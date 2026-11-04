@@ -78,9 +78,10 @@ scendono da 3.982 a 1.267 mm, e nessun punto oltre 6,5 mm. Ma:
 - **651 mm sono doppi nuovi fra zig zag**: partono tutti con la stessa fase e cadono uno sull'altro. Gli zig zag vanno sfalsati.
 - **Spostare non toglie filo.** A y = 520 mm la striscia ha 21 fili su 12 file; in 2 mm ce ne stanno fino a 8, che diventano 9 con
   gli zig zag, contro i 4 di una riga ogni 0,5 mm. Non è stato deciso se serve un limite.
-- **597 mm restano fermi.** Quasi tutti sono un'unica andata e ritorno lungo una riga, 430 mm, verso la fine del ricamo: dopo non
-  passa quasi più niente (43% di copertura). Né il primo né il secondo passaggio si coprono. La risposta di Lorenzo per questo caso
-  manca.
+- **597 mm restano fermi.** 384 mm sono un'unica andata e ritorno lungo una riga di 430 mm, verso la fine del ricamo: dopo non
+  passa quasi più niente (43% di copertura). Né il primo né il secondo passaggio si coprono. Altri 170 mm stanno su una riga
+  accanto, coperti all'85–88%, appena sotto la soglia. La risposta di Lorenzo per questi casi manca.
+- **Un punto** esce sotto 1 mm, il minimo del riempimento (`PIFillMinStitchLength`). L'originale non ne ha.
 - **12 doppi sono di un punto solo**: uno zig zag con lo stesso numero di punti non li muove. Vanno trattati a parte.
 
 **Non ancora misurato:** gli altri file, le eliminazioni (nel file di prova non ce ne sono), come il filo si vede davvero una
