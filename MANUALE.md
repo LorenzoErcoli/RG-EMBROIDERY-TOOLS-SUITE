@@ -1133,6 +1133,8 @@ e se un punto è uscito dai limiti. Se hai corretto una copia a fianco, tieni l'
 tastiera, con Maiusc di 100), **Cuci** va da solo, la barra porta dove vuoi. **Segui l'ago** tiene l'ago in vista da vicino. La riga sotto dice dove sei e, quando il filo
 ripassa, **QUI RIPASSA** (o *qui ripasserà dopo*, sul primo passaggio). In **Doppio scelto**, **Cuci dal primo** e **Cuci dal secondo** portano lì.
 
+**Apri punti da file…** apre una prova fatta al calcolatore (un JSON con gli oggetti e i loro punti, come li dà il plugin): la guardi, la cuci punto per punto e la confronti col «prima». Non va in Stilista.
+
 **Esempio** carica un ricamo finto, per provare la pagina senza Stilista. **Simula** cuce sullo schermo gli oggetti letti, con la sua tela.
 
 **Cosa non fa ancora.** Non toglie i doppi da solo: non scrive niente in Stilista. Non guarda il verso complessivo del ricamo. Dove staranno gli assistenti è da

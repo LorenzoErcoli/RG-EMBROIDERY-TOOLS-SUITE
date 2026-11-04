@@ -44,7 +44,7 @@ export { lineaTratto as pmgLinea, cordoncino as pmgCordoncino, cuci as pmgCuci, 
 export { costruisci as rzCostruisci, pezzoDa as rzPezzoDa, rettangolo as rzRettangolo, stratiDaRisultato as rzStrati, stratiPerDst as rzStratiPerDst, progetto as rzProgetto, leggiProgetto as rzLeggiProgetto, daDiPassaggio as rzDaDiPassaggio, PARAMETRI_RAZZA as RZ_PARAMETRI } from ${JSON.stringify(posix('apps/razza/src/motore.ts'))};
 export { documentoVuoto as cmpVuoto, documentoEsempio as cmpEsempio, aggiungiDst as cmpAggiungi, apriDst as cmpApri, documentoDaDst as cmpDaDst, componi as cmpComponi, dstNudo as cmpNudo, dstDocumento as cmpDst, controlla as cmpControlla, contaGiunti as cmpContaGiunti, ordineProposto as cmpOrdine, refertoDi as cmpReferto, puntiDi as cmpPunti, sposta as cmpSposta } from ${JSON.stringify(posix('apps/compositore/src/documento.ts'))};
 export { diagnosi as dopDiagnosi, percentuale as dopPercentuale, TAG_FERMATURA as DOP_FERMATURA } from ${JSON.stringify(posix('apps/doppi-passaggi/src/doppi.ts'))};
-export { indiciDellaSelezione as dopSelezione, leggiElenco as dopLeggiElenco, scriviElenco as dopScriviElenco } from ${JSON.stringify(posix('apps/doppi-passaggi/src/lettura.ts'))};
+export { indiciDellaSelezione as dopSelezione, leggiElenco as dopLeggiElenco, scriviElenco as dopScriviElenco, oggettiDaFile as dopDaFile } from ${JSON.stringify(posix('apps/doppi-passaggi/src/lettura.ts'))};
 export { proponi as dopProponi, applica as dopApplica, valuta as dopValuta } from ${JSON.stringify(posix('apps/doppi-passaggi/src/proposta.ts'))};
 export { ricamoEsempio as dopEsempio } from ${JSON.stringify(posix('apps/doppi-passaggi/src/esempio.ts'))};
 export * from ${JSON.stringify(posix('packages/core/src/index.ts'))};
@@ -8008,6 +8008,11 @@ console.log('\nrete-testa-speciale — travetta della testa speciale: compensazi
   const corti = [...base.slice(0, 3), [base[2][0] + 500, 0, 0], ...base.slice(3)];
   check('...i punti sotto il minimo si contano, prima e dopo', rg.dopValuta([og(base)], [og(corti)]).puntiCorti, [0, 1]);
   check('nessuna soglia di serie sparisce dalla pagina', ['zigzagDaMm', 'zigzagAMm', 'zigzagGambaMm', 'coperturaEntroMm'].every((c) => readFileSync(join(root, 'apps/doppi-passaggi/src/tool.ts'), 'utf8').includes(c)), true);
+  const provaFile = rg.dopDaFile(JSON.stringify({ oggetti: [{ indice: 7, ago: 2, punti: [[0, 0, 0], [1000, 0]] }, { punti: [[5, 5, 4]] }] }));
+  const rifiuta = (t) => { try { rg.dopDaFile(t); return ''; } catch (e) { return e.message; } };
+  check('i punti da un file: l\'indice si tiene se c\'è, il tag manca = 0; un file sbagliato si dice',
+    [provaFile.map((o) => [o.indice, o.ago, o.punti.length]), provaFile[0].punti[1][2], /JSON/.test(rifiuta('non json')), /oggetti/.test(rifiuta('{}')), /\[x, y, tag\]/.test(rifiuta('{"oggetti":[{"punti":[[1]]}]}'))],
+    [[[7, 2, 2], [1, null, 1]], 0, true, true, true]);
   check('il ricamo di esempio ha i casi che dice: andata e ritorno, stesso verso, fra oggetti, la fermatura non doppia',
     [es.riepilogo.andataRitornoMm > 0, es.riepilogo.stessoVersoMm > 0, es.riepilogo.fraOggettiMm > 0, es.riepilogo.puntiFermatura, es.doppi.every((d) => d.primo.da >= 5)], [true, true, true, 5, true]);
 

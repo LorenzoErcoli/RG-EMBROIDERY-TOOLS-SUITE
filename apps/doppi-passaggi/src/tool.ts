@@ -19,7 +19,7 @@ import { hookPanZoom } from '@rg/ui/panzoom';
 import { collegaSimula, datiDaStrati } from '@rg/ui/simulatore';
 import { portaDaIndirizzo, nomeDocumento, type FinestraStilista } from '@rg/ui/stilista';
 import { diagnosi, percentuale, SOGLIE_DI_SERIE, type Diagnosi, type Doppio, type OggettoCucito, type Passaggio, type Soglie } from './doppi';
-import { finestreAperte, elencoDocumento, improntePrescelte, indiciDellaSelezione, puntiCuciti, leggiElenco, scriviElenco, type OggettoDocumento } from './lettura';
+import { finestreAperte, elencoDocumento, improntePrescelte, indiciDellaSelezione, puntiCuciti, leggiElenco, scriviElenco, oggettiDaFile, type OggettoDocumento } from './lettura';
 import { proponi, applica, valuta, type Proposta, type Valutazione } from './proposta';
 import { montaMappa, SCALA_ORDINE } from './mappa';
 import { ricamoEsempio } from './esempio';
@@ -81,6 +81,7 @@ export function mountDoppiPassaggi(root: HTMLElement, opts: { backHref?: string 
       <button id="prendiBtn" class="rg-button rg-button--outline rg-button--small" type="button">Prendi la selezione da Stilista</button>
       <button id="cercaBtn" class="rg-button rg-button--ghost rg-button--small" type="button">Cerca le finestre</button>
       <button id="demoBtn" class="rg-button rg-button--ghost rg-button--small" type="button">Esempio</button>
+      <label class="rg-file-input__control"><input type="file" id="apriPunti" accept=".json" /><span class="rg-button rg-button--ghost rg-button--small">Apri punti da file…</span></label>
     </div>
     <p class="rg-field__help rg-param-grid__wide">Solo lettura: Stilista non cambia. Si lavora sui punti letti adesso; se cambi il documento, riprendili.</p>
     <div class="rg-param-grid__wide" id="sceltaOggetti" hidden>
@@ -617,6 +618,22 @@ export function mountDoppiPassaggi(root: HTMLElement, opts: { backHref?: string 
     disegnaOggetti();
     spunta(es.map((o) => o.indice));
     calcola(es.map((o) => o.indice), ' (ricamo di esempio, non viene da Stilista)');
+  });
+  $('apriPunti').addEventListener('change', () => {
+    const scelto = ($('apriPunti') as HTMLInputElement).files?.[0];
+    if (!scelto) return;
+    scelto.text().then((testo) => {
+      const letto = oggettiDaFile(testo);
+      lettura++;
+      const prendi = documento;
+      documento = letto.map((o) => ({ indice: o.indice, ago: o.ago, colore: prendi.find((d) => d.indice === o.indice)?.colore ?? '#808080', punti: o.punti.length, righeMm: prendi.find((d) => d.indice === o.indice)?.righeMm ?? null, impronta: '' }));
+      letti.clear();
+      for (const o of letto) letti.set(o.indice, o);
+      disegnaOggetti();
+      spunta(letto.map((o) => o.indice));
+      calcola(letto.map((o) => o.indice), ` (dal file ${scelto.name}, non da Stilista)`);
+    }).catch((e: Error) => stato(`${scelto.name}: ${e.message}`));
+    ($('apriPunti') as HTMLInputElement).value = '';
   });
   $('oggetti').addEventListener('change', () => { ($('elencoTesto') as HTMLInputElement).value = scriviElenco(spuntati()); });
   $('elencoTesto').addEventListener('change', () => { spunta(leggiElenco(($('elencoTesto') as HTMLInputElement).value, documento.length)); });

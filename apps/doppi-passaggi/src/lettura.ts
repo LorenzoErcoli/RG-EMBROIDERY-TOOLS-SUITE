@@ -153,3 +153,19 @@ export function scriviElenco(indici: readonly number[]): string {
   }
   return parti.join(', ');
 }
+
+/**
+ * I punti da un file JSON fatto come la risposta di `/punti-cuciti`: per guardare una prova fatta al calcolatore, che in Stilista non c'è.
+ * Se un oggetto dice il suo `indice` si tiene, altrimenti conta la posizione nel file. Un file che non è questo si dice, non si indovina.
+ */
+export function oggettiDaFile(testo: string): OggettoCucito[] {
+  let dati: { oggetti?: Array<{ indice?: number; ago?: number | null; punti?: unknown }> };
+  try { dati = JSON.parse(testo); } catch { throw new Error('non è un file JSON'); }
+  if (!Array.isArray(dati.oggetti) || !dati.oggetti.length) throw new Error('nel file non ci sono oggetti');
+  return dati.oggetti.map((o, i) => {
+    if (!Array.isArray(o.punti) || o.punti.some((q) => !Array.isArray(q) || q.length < 2 || !Number.isFinite(q[0]) || !Number.isFinite(q[1]))) {
+      throw new Error(`i punti dell'oggetto ${i} non sono [x, y, tag]`);
+    }
+    return { indice: o.indice ?? i, ago: o.ago ?? null, punti: (o.punti as number[][]).map((q) => [q[0], q[1], q[2] ?? 0] as const) };
+  });
+}

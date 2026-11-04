@@ -142,6 +142,10 @@ Oggi il primo caso ha già quell'ordine di massima: sinistra fino al punto 17.68
 
 Le lingue, contate a 20 mm dall'asse: 16 a sinistra e 14 a destra. Fra una lingua di destra e l'altra ci sono 363 mm di vuoto, di cui 231 mm in un pezzo solo (y da 360 a 591), dove non ci sono lingue da nessun lato.
 
+Lorenzo (2026-11-04), alle tre domande: il filo a vista è l'ultima riga del corpo centrale, con lo stesso punto e allineata alle sue righe; dalla lingua si esce con una strada sotto verso la punta e le righe a tornare; il tratto senza lingue resta a vista. **La strada sotto c'è già**: nel primo caso ogni lingua va alla punta con punti da circa 3 mm lungo la lingua e torna a raso fino al centro.
+
+**La prova al calcolatore sul primo caso** (non in Stilista): le lingue restano punto per punto, il corpo centrale si rifà. Sinistra dall'alto in basso con la prima riga del corpo che le collega, poi il raso col punto a 3,2 mm e sfasamento 70%, poi destra con l'ultima riga. Misurato sul risultato: doppi da 4.801 a 556 mm, 125 tratti, il più lungo 22,4 mm; filo da 109,2 a 106,2 m; fili in 2 mm al massimo da 12 a 9; punti da 36.634 a 35.602, nessuno sotto 1 mm né oltre 6,5 mm. Fra una lingua e l'altra la prima riga fa 610 mm e l'ultima 481 mm. **Non è ancora pulito:** nel raso restano 58 spostamenti, 963 mm in tutto, alcuni di traverso sul corpo centrale. La superficie ricamata resta quasi la stessa: su 55.483 celle da 1 mm se ne perdono 32. Il programma della prova non è nel repo.
+
 **Attenzione nel provare.** Rompendo il codice apposta (regola 8) col server di prova acceso, la pagina aperta ha caricato una versione che faceva `POST /stato`: il plugin ha risposto 403 alle 4 finestre, perché manca `X-RG-Link`, e il documento non è stato toccato. Il codice si rompe a server spento.
 
 ### Cosa si è fatto in produzione (misurato il 2026-11-04)
