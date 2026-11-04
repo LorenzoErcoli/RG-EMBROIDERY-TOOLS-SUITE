@@ -139,6 +139,38 @@ coi salti ridotti al minimo; *«dove le macchie si toccano conviene mettere in c
    del secondo solo se un colore ha quel ruolo): `daSinistra`, `rasoAngolo`, `rasoInterlinea`, `rasoPuntoMax`, `rasoFase`,
    `sfrangiatura`, `sfrangiaturaFuori` e gli stessi col 2 in fondo. Ponti, zone e punto sopra restano comuni: l'ho scelto
    io, da confermare. Un progetto senza i parametri del secondo gli dà quelli del primo, come lavorava allora.
+31. (2026-11-03) **L'anteprima dice di chi è il salto, e il filo non salta nemmeno dentro la macchia.** *«hai risolto i
+   passaggi delle macchia sotto quelle sopra? perchè ora non fa il passaggio fa dei salti»*: li guardava nell'anteprima.
+   I passaggi erano spenti di serie e i tratteggi erano i 175 salti del secondo livello, contati insieme al primo: sembrava
+   che il primo saltasse. Ora i passaggi fra le macchie del primo livello (`vista.fra`) sono accesi, i salti hanno un colore
+   e un conto per livello, e fra due stop non c'è più un tratteggio (lì il filo è tagliato). Ma c'era anche un difetto vero:
+   col raso fitto restavano salti dentro le macchie (9 a interlinea 0,25). Dove sotto il raso non c'è strada il filo
+   prende la stessa strada di fra le macchie: nella parte ancora da cucire, o fuori (`giraFuori`), mai sopra le righe già
+   cucite. *«considera che le macchie piccole sono quelle sotto e quelle grandi quelle sopra»*: sul suo disegno sotto
+   le viola (62) e sopra le verdi (177), confermato da lui, ed è già così. Il tool però sceglie il livello dall'ordine dei
+   colori, non dalla grandezza: non ho messo una regola, perché qui mediana (312 contro 242 mm²) e massimo (957 contro 1887)
+   direbbero il contrario l'una dell'altro. Se un disegno viene al contrario si cambia il ruolo nel menu.
+32. (2026-11-04) **Con due livelli i ponti stanno solo sul secondo, e il filo del primo li sfrutta.** *«le macchie nere più
+   grandi abbiano poi dei punti in cui si creano ponti che possono essere sfruttati per i passaggi»*, poi *«i ponti li
+   costruisce il sistema non è che vanno forzati per forza per far passare il filo. Deve collaborare, se non ci sono
+   rimarranno i salti»*. Nera è la macchia sopra. Il sistema fa i ponti fra le nere che si seguono e dove il filo del primo
+   livello dovrebbe attraversare lo spazio fra due nere, mai oltre la distanza scelta. Il primo livello si ferma anche sotto
+   i ponti, e la strada del filo li conta come coperti. *«i ponti poi lo scelgo io quanto in fase di costruizione. è la logica
+   che mi interessa sia insertita»*: la distanza resta il campo `ponti`, di serie 0, e senza ponti il ricamo è identico a
+   prima. Alla domanda se per le macchie sotto, senza copertura, volesse il salto o i punti ha risposto *«sotto punti»*:
+   `secondoVista` non cambia, di serie 12 mm, e può abbassarlo lui.
+33. (2026-11-04) **Sotto la macchia è anche dove arrivano le punte del raso.** *«nella base, sotto alla macchia si crea una
+   situazione strana, vengono messi dei punti in più ripetto al normale passaggio singolo che dovrebbe avere sotto la
+   macchia»*. Sul suo DST (sfrangiatura 7 mm, 3,5 fuori) la barretta della foto attraversava una rientranza della macchia
+   larga 2,2 mm: le punte la riempiono di raso, ma la base guardava solo il contorno e la credeva fuori (1 mm a 2 passaggi, 1,6
+   a 4, 1,5 a 2, quindi due punti in mezzo). Ora conta come sotto anche la metà della sfrangiatura che va fuori, lungo il
+   raso: lì arrivano almeno metà delle righe (misurato: 2,9 righe al mm dentro, 1,9 a 1 mm dal contorno, 1,2 a 2 mm, 0,4 a 3
+   mm). Poi, sulle barrette a cavallo del bordo vero (fuori 4 passaggi, dentro 2): *«no quelle a cavallo toglile rendi tutto
+   a 2.»* Una barretta che tocca una macchia ora è una sola andata e ritorno, tutta intera, senza punti in mezzo; tutta fuori
+   resta com'è. Questo supera il «fuori resta com'è» della decisione 23 per il pezzo fuori di quelle barrette. Sul pannello: da
+   796 barrette spezzate a 4 (tre o più posizioni d'ago su una riga, non nate da qui), da 4.417 a 2.061 mm ripassati, di cui
+   sotto il raso pieno da 270 a 4 mm; da 26.017 a 23.265 punti, da 70,7 a 65,9 m di filo; raso, punto sopra e capi della base
+   restano uguali. Non è provato a macchina: **da guardare se ai bordi delle macchie la base resta troppo leggera**.
 
 ## Come è fatto, e perché
 - **I due livelli** (2026-11-03). `costruisciMacchie(…, secondo)` lavora un livello alla volta (`unLivello`), con lo stesso
@@ -168,13 +200,12 @@ coi salti ridotti al minimo; *«dove le macchie si toccano conviene mettere in c
   mette; se così un punto supera il massimo, quel punto si divide in parti uguali. Le righe corte (non oltre il punto
   massimo) restano un punto solo.
 - **La base sotto le macchie a due passaggi** (2026-10-29, decisione 23, `dueSottoLeMacchie`). Dopo i ponti, perché
-  il raso copre le forme coi ponti: ogni corsa a, b, a, b, a della base che entra in una macchia diventa una sola
-  andata e ritorno dentro. Una barretta a cavallo del bordo si spezza sul bordo (a fuori, b dentro: a, c, a, c, b,
-  a — fuori 4 passaggi, dentro 2). Perché non nascano punti corti: un pezzo dentro più corto di 1 mm si allunga a
-  1,01 mm restando sulla barretta, cioè un po' fuori dalla macchia, sotto le punte del raso (prima tornava a 4
-  passaggi: 127 mm dentro le macchie, tolti il 2026-10-29); un pezzo fuori più corto di 1 mm passa a 2. Una barretta
-  che sfiora appena la macchia passa quindi a 2 tutta. I capi della base non cambiano: l'ordine delle macchie, che
-  parte dalla fine della base, resta lo stesso.
+  il raso copre le forme coi ponti: ogni corsa a, b, a, b, a della base che tocca una macchia diventa una sola
+  andata e ritorno, tutta intera e senza punti in mezzo, anche il pezzo che sta fuori (decisione 33; fino al 2026-11-04
+  si spezzava sul bordo: fuori 4 passaggi, dentro 2). I capi della base non cambiano: l'ordine delle macchie, che
+  parte dalla fine della base, resta lo stesso. «Tocca» comprende anche le punte del raso: la barretta si sposta lungo il
+  raso, ogni quarto di millimetro, fino a metà della sfrangiatura che va fuori (`PUNTE_COPRONO`), e si taglia su ogni
+  macchia. Ogni macchia usa la sfrangiatura e l'angolo del suo livello.
 - **Ingresso e uscita.** In ogni macchia si entra nel punto dell'interno più vicino a dove si è usciti; un passaggio
   SOTTO il raso (A* su griglia, lontano dal bordo più della sfrangiatura: il raso lo copre) porta all'inizio delle righe.
   Il raso sceglie da quale cella e da quale angolo cominciare guardando dove FINISCE: dal lato della macchia dopo. Il
@@ -372,12 +403,32 @@ La tabella qui sopra è con `secondoVista` a 0 (solo filo coperto).
 |---|---|---|---|
 | `secondoVista` 0, di serie | 51 (1.089 mm) | 85 mm | 0 |
 | di serie | **0** | 1.256 mm | 285 mm in 61 attraversamenti |
-| interlinea 0,2 | 2 (23 mm), dentro le macchie | 1.252 mm | 286 mm in 62 |
-| sfrangiatura 5 | 3 (45 mm) | 1.348 mm | 520 mm in 116 |
+| interlinea 0,25 | **0** | 1.309 mm | 288 mm in 64 |
+| interlinea 0,2 | **0** | 1.275 mm | 286 mm in 62 |
+| interlinea 0,15 | 1 (0,5 mm) | 1.401 mm | 291 mm in 64 |
+| angolo 45° | **0** | 1.291 mm | 290 mm in 64 |
+| sfrangiatura 5 | **0** | 1.415 mm | 538 mm in 122 |
+| interlinea 0,2, sfrangiatura 3 | 1 (0,6 mm) | 1.369 mm | 421 mm in 114 |
 
-**Lo zero non è garantito.** I salti rimasti con interlinea 0,2 sono dentro una macchia, dove fra due parti non c'è strada sotto il
-raso (decisione 8). Con la sfrangiatura 5 la zona sicura sotto il secondo si restringe, e se chiude le strade il filo passa a 0,5 mm dal
-suo contorno: lì le righe sfrangiate potrebbero non coprirlo. Da guardare a macchina. Il secondo livello salta ancora (175 salti).
+Prima di `giraFuori` (decisione 31), a parità del resto: 9 salti a interlinea 0,25, 2 a 0,2, 1 con l'angolo 45°, 3 con la sfrangiatura 5.
+
+**Lo zero non è garantito** su ogni disegno: il limite è `secondoVista` (con 5 mm, misurato prima di `giraFuori`, 19 salti). Con la
+sfrangiatura 5 la zona sicura sotto il secondo si restringe, e se chiude le strade il filo passa a 0,5 mm dal suo contorno: lì le righe
+sfrangiate potrebbero non coprirlo. Da guardare a macchina. Il secondo livello salta ancora: 175 salti senza ponti.
+
+I ponti sul secondo livello (decisione 32), stesso disegno e il resto di serie, ponti larghi 2 mm:
+
+| Ponti fino a | Salti 2° livello | Salti 1° livello | Filo a vista | Punti 2° livello |
+|---|---|---|---|---|
+| Nessuno | 175 | 0 | 285 mm in 61 | 60.442 |
+| 3 mm | 113 | 0 | 249 mm in 53 | 61.516 |
+| 5 mm | 65 | 0 | 131 mm in 35 | 63.038 |
+| 8 mm | 25 | 0 | 47 mm in 23 | 64.362 |
+
+A 5 mm con `secondoVista` 3: 16 salti nel primo livello, 15 mm a vista; con 0: 27 salti, nessun filo a vista. Allargare i ponti non
+aiuta: a 3 mm, 69 salti e 140 mm a vista. Nella pagina (col pannello) a 5 mm: 143 ponti, 65 salti, 129 mm a vista. Il calcolo dura
+circa il doppio, perché prima di cucire prova i passaggi fino a tre volte (da 35 a 72 s in Node, 88 s nella pagina, sulla macchina occupata).
+Le strade provate prima di cucire partono dalla macchia, non dall'uscita vera: un ponte utile può mancare.
 
 ## Strade scartate
 - **Il punto sopra ridisegnato in ogni macchia** (2026-10-28): colonne che seguono la forma, denti sovrapposti, la
@@ -432,6 +483,8 @@ suo contorno: lì le righe sfrangiate potrebbero non coprirlo. Da guardare a mac
   le parti della macchia, e i salti dentro salivano da 6 a 18.
 
 ## Da guardare a macchina
+- (2026-11-04) i ponti sul secondo livello: se quello largo 2 mm copre davvero il filo che ci passa sotto, e dove entra
+  nella macchia dopo se il filo in più si sente;
 - (2026-11-03) i due livelli sul disegno vero di Lorenzo: se 1 mm sotto lo scuro basta e non fa troppo spessore; se i
   passaggi sotto lo scuro restano davvero coperti (`sfrangiatura dentro + 0,3 mm` dal suo contorno);
 - (2026-10-29) la base a 2 passaggi sotto le macchie: se il raso copre ancora bene, e le barrette spezzate sul bordo;
