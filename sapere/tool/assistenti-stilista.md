@@ -54,6 +54,44 @@ punto giusto quelli visibili, e quelli coperti che si muovono a zig zag sotto il
    *«l'ho fatto a mano»*.
 4. **Quando si elimina.** *«Si elimina quando si capisce che facendo passare il filo in un'altra maniera si riesce a
    ricreare la stessa linea con i punti nel punto corretto.»*
+5. **Il verso complessivo** vuol dire agganciarsi a un blocco più grande. *«nel globale cercare di non andare a ricamare una
+   striscia unica ma agganciarla all'andamento di un blocco più grande.»*
+6. **Quando non si riesce a coprire**, si cambia la strada. *«farlo passare da un'altra parte o anche modificare completamente
+   quella parte di ricamo, inserire magari una riga in più dalla linea vicina ed evitare di tornarci dopo.»*
+7. **Quanto deve essere coperto.** *«Il passaggio deve essere coperto interamente in teoria.»* Il 90% usato nella prova sotto è
+   quindi troppo basso.
+
+### Cosa si è fatto in produzione (misurato il 2026-11-04)
+
+Due file di Lorenzo, ognuno con una prima versione e quella messa in produzione, affiancate. I file non sono nel repo. Sono più
+di un ricalcolo: oggetti riorganizzati e in gran parte a punti manuali.
+
+Il conteggio qui conta anche il filo che torna indietro subito (gap 2). Le cifre del primo caso, più sotto, usano ancora gap 30 e
+sono più basse: col gap 2 l'originale ha 4.801 mm (4,40%) e il ritocco a mano 4.222 mm (3,86%).
+
+| file | versione | filo | doppi |
+|---|---|---|---|
+| blocco grande con isole | prima | 570 m | 13.244 mm (2,32%) |
+| | produzione | 526 m | 5.215 mm (0,99%) |
+| strisce e bande (animalier) | prima | 227 m | 19.982 mm (8,82%) |
+| | produzione | 213 m | 217 mm (0,10%) dentro la forma, più 1.286 mm su una cornice fuori dalla forma |
+
+**Strada 1, blocco grande: le strade diventano oggetti a sé.** 38 oggetti, 6.311 mm in tutto, cuciti prima delle righe che li coprono.
+
+- 35 sono zig zag **lenti**: larghezza mediana 7,7 mm (fra 3,5 e 15,7), cambio di verso ogni ~10 mm, punto 2,36 mm contro i 3,37 delle
+  righe, filo più lungo del 9%. Coperti al 99,1%, il peggiore all'87%. Lo zig zag provato a mano sul primo caso alterna invece a ogni
+  punto, largo ~1,5 mm.
+- 3 sono dritti col punto delle righe, coperti almeno al 97%: la strada fa da riga. **Da confermare** con Lorenzo: è la sua «riga in più».
+- Restano 5.215 mm di doppi, soprattutto dentro le righe: per esempio 240 mm di andata e ritorno sugli stessi fori.
+  **Da chiedere a Lorenzo** se sono sfuggiti o accettati.
+
+**Strada 2, animalier: una banda alla volta.** Non c'è più una strada lungo la striscia.
+
+- Righe verticali invece che orizzontali, e ogni banda è un oggetto suo.
+- Ogni banda ha 5 punti col tag `33554432` all'inizio e 5 alla fine, da 1,09 mm: **per ipotesi le fermature**, da confermare.
+- La striscia centrale è cucita per ultima, a punti manuali (32.444 punti).
+- Il prezzo sono gli spostamenti: 74 passaggi fra oggetti, mediana 14,6 mm, 46 oltre 12 mm. In parte passano da una cornice fuori dalla
+  forma. **Da chiedere** a cosa serve la cornice e se quegli spostamenti sono tagliati.
 
 ### Cosa si è misurato sul primo caso (2026-11-04)
 
