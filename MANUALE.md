@@ -1129,7 +1129,11 @@ che restano, doppi nuovi, copertura. La proposta **non va in Stilista**: i punti
 nuovo. La pagina trova da sola i punti spostati, aggiunti e tolti e dice quanti doppi sono andati via, quanti ne sono nati, quanto sono coperti i tratti cambiati
 e se un punto è uscito dai limiti. Se hai corretto una copia a fianco, tieni l'originale come «prima» e scegli la copia: lo spostamento lo trova da solo.
 
-**Esempio** carica un ricamo finto, per provare la pagina senza Stilista. **Simula** cuce sullo schermo gli oggetti letti.
+**Punto per punto**, sotto la mappa: l'ago cuce sulla mappa stessa, quello già cucito diventa scuro e il punto di adesso è arancio. ◀ e ▶ un punto (o le frecce della
+tastiera, con Maiusc di 100), **Cuci** va da solo, la barra porta dove vuoi. **Segui l'ago** tiene l'ago in vista da vicino. La riga sotto dice dove sei e, quando il filo
+ripassa, **QUI RIPASSA** (o *qui ripasserà dopo*, sul primo passaggio). In **Doppio scelto**, **Cuci dal primo** e **Cuci dal secondo** portano lì.
+
+**Esempio** carica un ricamo finto, per provare la pagina senza Stilista. **Simula** cuce sullo schermo gli oggetti letti, con la sua tela.
 
 **Cosa non fa ancora.** Non toglie i doppi da solo: non scrive niente in Stilista. Non guarda il verso complessivo del ricamo. Dove staranno gli assistenti è da
 decidere. Le scelte di Lorenzo sono in `sapere/tool/assistenti-stilista.md`.

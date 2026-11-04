@@ -24,14 +24,17 @@ function stessoRicamo(a: Diagnosi, b: Diagnosi): boolean {
 
 export interface Mappa {
   mostra(d: Diagnosi | null, scelto: Doppio | null, proposta?: Proposta | null): void;
+  /** Dove è arrivato l'ago, per seguire la cucitura punto per punto. null: la mappa torna normale. */
+  ago(punto: number | null, segui?: boolean): void;
   /** Tutto il ricamo nella tela. */
   adatta(): void;
   /** Il doppio al centro della tela, grande quanto entra. */
   vaiA(d: Doppio): void;
 }
 
-const CARTA = '#f7f6f3', RICAMO = '#d4d3cf', SCELTO = '#111111', PROPOSTA = '#e6007e';
+const CARTA = '#f7f6f3', RICAMO = '#d4d3cf', SCELTO = '#111111', PROPOSTA = '#e6007e', CUCITO = '#55544f', AGO = '#ff5a00';
 const PX_MM_MAX = 400;
+const PX_MM_SEGUI = 12;
 const SOTTO_SPOSTAMENTO_UM = (d: Diagnosi): number => d.soglie.saltoMm * 1000;
 
 export function montaMappa(tela: HTMLCanvasElement, avvisi: { scegli(d: Doppio | null): void; zoom(testo: string): void }): Mappa {
@@ -39,6 +42,7 @@ export function montaMappa(tela: HTMLCanvasElement, avvisi: { scegli(d: Doppio |
   let diag: Diagnosi | null = null;
   let scelto: Doppio | null = null;
   let proposta: Proposta | null = null;
+  let puntoAgo: number | null = null;
   let cx = 0, cy = 0, scala = 1, scalaIntera = 1; // il centro della vista in mm, e i pixel per mm
   let richiesto = false;
 
@@ -95,6 +99,35 @@ export function montaMappa(tela: HTMLCanvasElement, avvisi: { scegli(d: Doppio |
       g.beginPath();
       tratto(p);
       g.stroke();
+    }
+
+    // la cucitura fin qui: scura. Il punto di adesso è spesso, e se è uno spostamento è a tratti
+    if (puntoAgo !== null) {
+      const fino = Math.min(puntoAgo, n - 1);
+      const px = (i: number): number => (x[i] / 1000 - cx) * scala + w / 2, py = (i: number): number => (y[i] / 1000 - cy) * scala + h / 2;
+      g.strokeStyle = CUCITO;
+      g.lineWidth = Math.max(0.7, Math.min(2, scala * 0.25));
+      g.beginPath();
+      let insieme = 0;
+      for (let i = 0; i < fino; i++) {
+        const ax = x[i] / 1000, ay = y[i] / 1000, bx = x[i + 1] / 1000, by = y[i + 1] / 1000;
+        if ((ax < x0 && bx < x0) || (ax > x1 && bx > x1) || (ay < y0 && by < y0) || (ay > y1 && by > y1)) continue;
+        if (Math.hypot(bx - ax, by - ay) * 1000 >= salto) continue;
+        g.moveTo(px(i), py(i));
+        g.lineTo(px(i + 1), py(i + 1));
+        if (++insieme >= 4000) { g.stroke(); g.beginPath(); insieme = 0; }
+      }
+      g.stroke();
+      if (fino > 0) {
+        const lungo = Math.hypot(x[fino] - x[fino - 1], y[fino] - y[fino - 1]) >= salto;
+        g.setLineDash(lungo ? [6, 5] : []);
+        g.beginPath(); g.moveTo(px(fino - 1), py(fino - 1)); g.lineTo(px(fino), py(fino));
+        g.strokeStyle = AGO; g.lineWidth = Math.max(3, Math.min(8, scala * 0.5)); g.stroke();
+        g.setLineDash([]);
+      }
+      g.beginPath(); g.arc(px(fino), py(fino), 6, 0, Math.PI * 2);
+      g.fillStyle = '#ffffff'; g.fill();
+      g.strokeStyle = AGO; g.lineWidth = 2.5; g.stroke();
     }
 
     if (scelto) {
@@ -250,6 +283,17 @@ export function montaMappa(tela: HTMLCanvasElement, avvisi: { scegli(d: Doppio |
       if (nuovo) adatta(); else ridisegna();
     },
     adatta,
+    ago(punto, segui = false) {
+      puntoAgo = punto;
+      if (punto !== null && segui && diag) {
+        const { w, h } = lato();
+        const ax = diag.sequenza.x[punto] / 1000, ay = diag.sequenza.y[punto] / 1000;
+        // da vicino, se non lo si è già; e la vista si muove solo quando l'ago sta per uscire
+        if (scala < PX_MM_SEGUI) { scala = PX_MM_SEGUI; cx = ax; cy = ay; }
+        if (Math.abs(ax - cx) * scala > w * 0.35 || Math.abs(ay - cy) * scala > h * 0.35) { cx = ax; cy = ay; }
+      }
+      ridisegna();
+    },
     vaiA(d) {
       // qualche millimetro attorno, così si vede cosa gli passa di fianco; e mai così vicino da perdere i fori vicini
       const r = d.riquadro;

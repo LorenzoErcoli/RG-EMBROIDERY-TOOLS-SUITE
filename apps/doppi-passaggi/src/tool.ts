@@ -135,6 +135,26 @@ export function mountDoppiPassaggi(root: HTMLElement, opts: { backHref?: string 
   elenco.hidden = true;
   $('status').closest('footer')!.before(elenco);
 
+  // la cucitura punto per punto, sulla mappa: Simula ha una tela fissa grande quanto il ricamo, qui si arriva vicino e l'ago si segue
+  const avanza = document.createElement('section');
+  avanza.className = 'dop-avanza';
+  avanza.setAttribute('aria-label', 'Avanzamento punto per punto');
+  avanza.hidden = true;
+  avanza.innerHTML = `<div class="rg-cluster">
+      <button type="button" class="rg-button rg-button--outline rg-button--small" id="avanzaBtn" aria-pressed="false">Punto per punto</button>
+      <span class="rg-cluster dop-avanza__comandi" id="avanzaComandi" hidden>
+        <button type="button" class="rg-button rg-button--ghost rg-button--small" data-passi="-100" title="100 punti indietro">−100</button>
+        <button type="button" class="rg-button rg-button--ghost rg-button--small" data-passi="-1" title="Un punto indietro (freccia a sinistra)">◀</button>
+        <button type="button" class="rg-button rg-button--outline rg-button--small" id="cuciBtn">Cuci</button>
+        <button type="button" class="rg-button rg-button--ghost rg-button--small" data-passi="1" title="Un punto avanti (freccia a destra)">▶</button>
+        <button type="button" class="rg-button rg-button--ghost rg-button--small" data-passi="100" title="100 punti avanti">+100</button>
+        <label class="rg-choice"><input type="checkbox" id="seguiAgo" checked><span>Segui l’ago</span></label>
+        <label class="rg-field dop-avanza__velocita"><span class="rg-u-muted">Punti al secondo</span><select class="rg-select" id="velocita"><option>5</option><option selected>20</option><option>100</option><option>500</option></select></label>
+      </span>
+    </div>
+    <div id="avanzaRiga" hidden><input class="dop-avanza__barra" type="range" id="avanzaPos" min="0" max="0" value="0" aria-label="Punto"><p class="rg-mono dop-avanza__lettura" id="avanzaLettura"></p></div>`;
+  elenco.before(avanza);
+
   let finestre: FinestraStilista[] = [];
   let finestra: FinestraStilista | null = null;
   let documento: OggettoDocumento[] = [];
@@ -202,6 +222,85 @@ export function mountDoppiPassaggi(root: HTMLElement, opts: { backHref?: string 
     }
     return so;
   };
+
+  // ---- punto per punto ----------------------------------------------------------------------------------------------
+
+  let puntoAgo: number | null = null;
+  let filoFinQui = new Float64Array(0);
+  /** Per ogni filo, in quale doppio sta: serve a dire «qui ripassa». */
+  let doppioDelFilo = new Map<number, { d: Doppio; quale: string }>();
+  let cuciTimer = 0;
+
+  const preparaAvanza = (): void => {
+    if (!diag) return;
+    const q = diag.sequenza, n = q.x.length, salto = diag.soglie.saltoMm * 1000;
+    filoFinQui = new Float64Array(n);
+    for (let i = 1; i < n; i++) {
+      const l = Math.hypot(q.x[i] - q.x[i - 1], q.y[i] - q.y[i - 1]);
+      filoFinQui[i] = filoFinQui[i - 1] + (l < salto ? l : 0);
+    }
+    doppioDelFilo = new Map();
+    // prima i primi passaggi e poi i secondi: se un filo è tutti e due, conta che sta ripassando
+    for (const d of diag.doppi) for (let i = d.primo.da; i <= d.primo.a; i++) doppioDelFilo.set(i, { d, quale: 'primo' });
+    for (const d of diag.doppi) for (let i = d.secondo.da; i <= d.secondo.a; i++) doppioDelFilo.set(i, { d, quale: 'secondo' });
+    ($('avanzaPos') as HTMLInputElement).max = String(Math.max(0, n - 1));
+    if (puntoAgo !== null) vaiAlPunto(Math.min(puntoAgo, n - 1));
+  };
+
+  const fermaCuci = (): void => {
+    if (cuciTimer) window.clearInterval(cuciTimer);
+    cuciTimer = 0;
+    $('cuciBtn').textContent = 'Cuci';
+  };
+
+  function vaiAlPunto(i: number): void {
+    if (!diag) return;
+    const q = diag.sequenza, n = q.x.length;
+    puntoAgo = Math.max(0, Math.min(n - 1, i));
+    const p = puntoAgo;
+    ($('avanzaPos') as HTMLInputElement).value = String(p);
+    mappa.ago(p, ($('seguiAgo') as HTMLInputElement).checked);
+    const l = p ? Math.hypot(q.x[p] - q.x[p - 1], q.y[p] - q.y[p - 1]) / 1000 : 0;
+    const salto = l >= diag.soglie.saltoMm;
+    const qui = p ? doppioDelFilo.get(p - 1) : undefined;
+    $('avanzaLettura').textContent = `punto ${n0(p)} su ${n0(n - 1)} · oggetto ${q.oggetto[p]} · x ${n2(q.x[p] / 1000)}, y ${n2(q.y[p] / 1000)} · ${salto ? 'spostamento' : 'punto'} ${n1(l)} mm · filo ${n1(filoFinQui[p] / 1e6)} m${qui ? ` · ${qui.quale === 'secondo' ? 'QUI RIPASSA' : 'qui ripasserà dopo'}: doppio di ${n1(qui.d.mm)} mm, ${qui.d.verso}` : ''}`;
+  }
+
+  const accendiAvanza = (acceso: boolean): void => {
+    fermaCuci();
+    $('avanzaBtn').setAttribute('aria-pressed', String(acceso));
+    $('avanzaComandi').hidden = !acceso;
+    $('avanzaRiga').hidden = !acceso;
+    if (acceso) vaiAlPunto(puntoAgo ?? 0);
+    else { puntoAgo = null; mappa.ago(null); }
+  };
+
+  avanza.addEventListener('click', (e) => {
+    const t = e.target as HTMLElement;
+    if (t.closest('#avanzaBtn')) { accendiAvanza($('avanzaBtn').getAttribute('aria-pressed') !== 'true'); return; }
+    if (t.closest('#cuciBtn')) {
+      if (cuciTimer) { fermaCuci(); return; }
+      $('cuciBtn').textContent = 'Ferma';
+      const alSecondo = Number(($('velocita') as HTMLSelectElement).value);
+      // sopra i 25 al secondo si salta qualche punto a ogni giro: l'occhio non li vede comunque
+      const ogni = Math.max(40, 1000 / alSecondo), passo = Math.max(1, Math.round(alSecondo * ogni / 1000));
+      cuciTimer = window.setInterval(() => {
+        if (!diag || (puntoAgo ?? 0) >= diag.sequenza.x.length - 1) { fermaCuci(); return; }
+        vaiAlPunto((puntoAgo ?? 0) + passo);
+      }, ogni);
+      return;
+    }
+    const b = t.closest<HTMLElement>('[data-passi]');
+    if (b) { fermaCuci(); vaiAlPunto((puntoAgo ?? 0) + Number(b.dataset.passi)); }
+  });
+  $('avanzaPos').addEventListener('input', () => { fermaCuci(); vaiAlPunto(Number(($('avanzaPos') as HTMLInputElement).value)); });
+  $('seguiAgo').addEventListener('change', () => { if (puntoAgo !== null) vaiAlPunto(puntoAgo); });
+  avanza.addEventListener('keydown', (e) => {
+    if (puntoAgo === null || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || (e.target as HTMLElement).id === 'avanzaPos') return;
+    e.preventDefault();
+    fermaCuci();
+    vaiAlPunto(puntoAgo + (e.key === 'ArrowRight' ? 1 : -1) * (e.shiftKey ? 100 : 1));
+  });
 
   // ---- gli oggetti --------------------------------------------------------------------------------------------------
 
@@ -297,6 +396,8 @@ export function mountDoppiPassaggi(root: HTMLElement, opts: { backHref?: string 
       disegnaElenco();
       disegnaDettaglio();
       disegnaConfronto();
+      avanza.hidden = false;
+      preparaAvanza();
       $('misure').textContent = `${n0(d.riepilogo.punti)} punti · ${n1(d.riepilogo.filoM)} m di filo · ${n0(d.riepilogo.doppiMm)} mm doppi`;
       stato(`${d.riepilogo.doppi === 1 ? "un doppio" : `${n0(d.riepilogo.doppi)} doppi`} su ${indici.length === 1 ? 'un oggetto' : `${indici.length} oggetti`}, in ${n0(performance.now() - t0)} ms${nota}`);
     }, 20);
@@ -314,6 +415,8 @@ export function mountDoppiPassaggi(root: HTMLElement, opts: { backHref?: string 
     disegnaElenco();
     disegnaDettaglio();
     disegnaConfronto();
+    accendiAvanza(false);
+    avanza.hidden = true;
     $('misure').textContent = '';
   };
 
@@ -393,7 +496,7 @@ export function mountDoppiPassaggi(root: HTMLElement, opts: { backHref?: string 
       <dt>Fili in ${n1(so.larghezzaFiliMm)} mm</dt><dd>${d.fili.max} al massimo, ${d.fili.mediana} di solito</dd>
       ${riga(d.primo, 'Primo')}
       ${riga(d.secondo, 'Secondo')}
-    </dl>${disegnaProposta()}`;
+    </dl><div class="rg-cluster dop-spazio"><button type="button" class="rg-button rg-button--ghost rg-button--small" data-al-punto="${d.primo.da}">Cuci dal primo</button><button type="button" class="rg-button rg-button--ghost rg-button--small" data-al-punto="${d.secondo.da}">Cuci dal secondo</button></div>${disegnaProposta()}`;
   };
 
   /** Come lo sposterei: si vede in rosa sulla mappa. Non va in Stilista, le correzioni si fanno a mano. */
@@ -478,6 +581,8 @@ export function mountDoppiPassaggi(root: HTMLElement, opts: { backHref?: string 
   });
 
   $('dettaglio').addEventListener('click', (e) => {
+    const alPunto = (e.target as HTMLElement).closest<HTMLElement>('[data-al-punto]');
+    if (alPunto) { accendiAvanza(true); vaiAlPunto(Number(alPunto.dataset.alPunto)); return; }
     if (!(e.target as HTMLElement).closest('#provaBtn') || !diag || !proposta) return;
     stato('Provo la proposta…');
     const o = diag.sequenza.oggetti, q = proposta, so = diag.soglie;

@@ -130,6 +130,18 @@ Lorenzo: *«Iniziamo a fare delle prove. Tu suggerisci come sposteresti o aggius
 | 11.236–11.338 | 103 | 4,11 mm | 98,7% |
 | 14.437 | 1 | 0,01 mm | 8,3% |
 
+**Spezzare il ricamo: un'idea di Lorenzo, misurata sul primo caso e non ancora provata.** *«come succede spesso il ricamo venga spezzato. e viene spezzato in modo che prima fa tutte la lingue di sinistra, poi fa il corpo centrale con un raso bello pulito, poi fa le lingue di destra. Ovviamente il centro deve lasciare lo spazio ai passaggi delle lingue di destra che appunto non potranno essere ricoperte e quindi saranno ricamo a vista vero»*.
+
+Oggi il primo caso ha già quell'ordine di massima: sinistra fino al punto 17.689, solo centro fino al 19.895, poi destra fino al 36.483. Il filo passa da un lato all'altro una volta. La differenza è che le lingue si raggiungono facendo strada nel centro (zona a ±14 mm dall'asse x = 211,5):
+
+| fase | filo nel centro | doppi con tutti e due i passaggi in fase | |
+|---|---|---|---|
+| lingue di sinistra | 12,2 m | 2.008 mm | |
+| solo centro | 7,0 m | 675 mm | più 759 mm col secondo passaggio nella fase dopo |
+| lingue di destra | 8,8 m | 1.330 mm | |
+
+Le lingue, contate a 20 mm dall'asse: 16 a sinistra e 14 a destra. Fra una lingua di destra e l'altra ci sono 363 mm di vuoto, di cui 231 mm in un pezzo solo (y da 360 a 591), dove non ci sono lingue da nessun lato.
+
 **Attenzione nel provare.** Rompendo il codice apposta (regola 8) col server di prova acceso, la pagina aperta ha caricato una versione che faceva `POST /stato`: il plugin ha risposto 403 alle 4 finestre, perché manca `X-RG-Link`, e il documento non è stato toccato. Il codice si rompe a server spento.
 
 ### Cosa si è fatto in produzione (misurato il 2026-11-04)

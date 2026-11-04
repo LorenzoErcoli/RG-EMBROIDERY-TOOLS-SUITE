@@ -46,3 +46,12 @@ body {
 /* i punti da spostare, nel pannello: scorrono da soli */
 .dop-punti { margin-top: var(--rg-space-3); }
 .dop-punti .rg-table-wrap { max-height: 16rem; overflow: auto; }
+
+/* la cucitura punto per punto, fra la mappa e l'elenco */
+.dop-avanza { display: grid; gap: var(--rg-space-2); margin: 0 var(--rg-space-6) var(--rg-space-3); }
+.dop-avanza[hidden] { display: none; }
+.dop-avanza__comandi[hidden], #avanzaRiga[hidden] { display: none; }
+.dop-avanza__velocita { display: inline-flex; flex-direction: row; align-items: center; gap: var(--rg-space-2); }
+.dop-avanza__velocita .rg-select { width: auto; min-height: 32px; padding-top: 2px; padding-bottom: 2px; }
+.dop-avanza__barra { width: 100%; }
+.dop-avanza__lettura { margin: 0; font-size: var(--rg-font-size-sm); }
