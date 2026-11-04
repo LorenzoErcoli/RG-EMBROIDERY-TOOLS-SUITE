@@ -43,6 +43,9 @@ export { regioniDiProva, bandaCurva, ventaglio, cerchio } from ${JSON.stringify(
 export { lineaTratto as pmgLinea, cordoncino as pmgCordoncino, cuci as pmgCuci, strati as pmgStrati, progetto as pmgProgetto, leggiProgetto as pmgLeggiProgetto, PARAMETRI_MAGLIA as PMG_PARAMETRI } from ${JSON.stringify(posix('apps/punto-maglia/src/motore.ts'))};
 export { costruisci as rzCostruisci, pezzoDa as rzPezzoDa, rettangolo as rzRettangolo, stratiDaRisultato as rzStrati, stratiPerDst as rzStratiPerDst, progetto as rzProgetto, leggiProgetto as rzLeggiProgetto, daDiPassaggio as rzDaDiPassaggio, PARAMETRI_RAZZA as RZ_PARAMETRI } from ${JSON.stringify(posix('apps/razza/src/motore.ts'))};
 export { documentoVuoto as cmpVuoto, documentoEsempio as cmpEsempio, aggiungiDst as cmpAggiungi, apriDst as cmpApri, documentoDaDst as cmpDaDst, componi as cmpComponi, dstNudo as cmpNudo, dstDocumento as cmpDst, controlla as cmpControlla, contaGiunti as cmpContaGiunti, ordineProposto as cmpOrdine, refertoDi as cmpReferto, puntiDi as cmpPunti, sposta as cmpSposta } from ${JSON.stringify(posix('apps/compositore/src/documento.ts'))};
+export { diagnosi as dopDiagnosi, percentuale as dopPercentuale, TAG_FERMATURA as DOP_FERMATURA } from ${JSON.stringify(posix('apps/doppi-passaggi/src/doppi.ts'))};
+export { indiciDellaSelezione as dopSelezione, leggiElenco as dopLeggiElenco, scriviElenco as dopScriviElenco } from ${JSON.stringify(posix('apps/doppi-passaggi/src/lettura.ts'))};
+export { ricamoEsempio as dopEsempio } from ${JSON.stringify(posix('apps/doppi-passaggi/src/esempio.ts'))};
 export * from ${JSON.stringify(posix('packages/core/src/index.ts'))};
 export * as ui from ${JSON.stringify(posix('packages/ui/src/anatomia.ts'))};
 export { DEBITO_ANATOMIA } from ${JSON.stringify(posix('packages/ui/src/debito-anatomia.ts'))};
@@ -7552,7 +7555,7 @@ console.log('\npunto-maglia — il cordoncino del campione, mai spezzato, con gl
   const delRegistro = (t) => new Set(regU5.parametriDelTool(t).flatMap((p) => [p.etichetta, p.tool[t]?.etichetta].filter(Boolean)));
   // Il Compositore non è un tool: non ha parametri di punto nel registro (non è in TOOLS), i suoi campi sono del
   // documento (nome, spostamento, come si arriva a un oggetto). Gli altri cricchetti dell'interfaccia (U1, U3, U4) li passa.
-  const toolsU5 = tools.filter((t) => t !== 'compositore');
+  const toolsU5 = tools.filter((t) => t !== 'compositore' && t !== 'doppi-passaggi'); // come il Compositore: i campi dei Doppi passaggi sono soglie della diagnosi
   const fuoriRegistro = Object.fromEntries(toolsU5.map((t) => [t, etichetteDi(sorgenteDi(t)).filter((e) => !delRegistro(t).has(e))]));
   const DEBITO_ETICHETTE_ATTUALE = 65;
   const debitoEt = rg.DEBITO_ETICHETTE;
@@ -7871,6 +7874,101 @@ console.log('\nrete-testa-speciale — travetta della testa speciale: compensazi
   check('lato diviso in 3 e in 4: punti da 3,29 e 2,47 mm (oltre l’85%), mai più lunghi; ogni incrocio (91) col punto su tutte e due le linee; senza divisioni quasi nessuno',
     [Math.abs(d3.max - 3.287) < 0.01, d3.lati > 0.85, Math.abs(d4.max - 2.465) < 0.01, d4.lati > 0.85, d3.incroci, d4.incroci, d0.incroci < 20, rg.RTS_PARAMETRI.sideDivisions],
     [true, true, true, true, 91, 91, true, 0]);
+}
+
+// I DOPPI PASSAGGI (apps/doppi-passaggi): la diagnosi. Tutti dati finti, costruiti qui: i file dei clienti non entrano nel repo.
+// Lorenzo: «nel riempire a volte passa più volte nello stesso punto con linee dritte»; «Il passaggio deve essere coperto
+// interamente in teoria». Le soglie di serie non sono sue, per questo si prova anche che si possono cambiare.
+{
+  console.log('\ndoppi passaggi — la diagnosi (apps/doppi-passaggi/src/doppi.ts)');
+  const riga = (y, x0, x1, passo = 3000) => { const v = []; const p = x1 > x0 ? passo : -passo; for (let x = x0; x1 > x0 ? x <= x1 : x >= x1; x += p) v.push([x, y, 0]); return v; };
+  // per andare da un posto all'altro senza fare doppi: un salto largo (oltre i 20 mm non si guarda), lontano da tutto
+  const via = (x) => [[x, 90000, 0], [x + 40000, 90000, 0], [x, 60000, 0]];
+  const og = (punti, indice = 0) => ({ indice, ago: 1, punti });
+  const vicino = (a, b, tol = 0.01) => Math.abs(a - b) <= tol;
+
+  const due = rg.dopDiagnosi([og([...riga(0, 0, 30000), ...via(0), ...riga(0, 0, 30000)])]);
+  check('una riga cucita due volte: un doppio di 30 mm, stesso verso, sugli stessi fori, con 2 passaggi',
+    [due.doppi.length, vicino(due.riepilogo.doppiMm, 30), due.doppi[0].verso, due.doppi[0].stessiFori, due.doppi[0].passaggiLinea, due.doppi[0].unPunto, due.doppi[0].primo.punti, due.doppi[0].secondo.punti],
+    [1, true, 'stesso verso', 1, 2, false, 10, 10]);
+
+  const ar = [...riga(0, 0, 30000), ...riga(0, 30000, 0).slice(1)];
+  check('un\'andata e ritorno: stesso tracciato al contrario. Coi 2 punti in mezzo di serie il punto della svolta non conta (27 mm su 30), con 0 punti sì',
+    [rg.dopDiagnosi([og(ar)]).doppi[0].verso, vicino(rg.dopDiagnosi([og(ar)]).riepilogo.doppiMm, 27), vicino(rg.dopDiagnosi([og(ar)], { puntiInMezzo: 0 }).riepilogo.doppiMm, 30), rg.dopDiagnosi([og(ar)]).doppi.length],
+    ['andata e ritorno', true, true, 1]);
+
+  const accanto = (dy, s = {}) => rg.dopDiagnosi([og([...riga(0, 0, 30000), ...via(0), ...riga(dy, 0, 30000)])], s).riepilogo.doppiMm;
+  check('due righe vicine non sono doppie (0,5 mm), a 0,14 mm sì, a 0,16 no; ma la distanza si può cambiare',
+    [accanto(500), vicino(accanto(140), 30), accanto(160), vicino(accanto(160, { distanzaMm: 0.2 }), 30)], [0, true, 0, true]);
+
+  // un punto solo, girato: quello che conta è l'angolo, la distanza agli estremi resta sotto 0,15 mm
+  const girato = (gradi, s = {}) => {
+    const c = Math.cos(gradi * Math.PI / 180) * 600, d = Math.sin(gradi * Math.PI / 180) * 600;
+    return rg.dopDiagnosi([og([[-600, 0, 0], [600, 0, 0], ...via(0), [-c, -d, 0], [c, d, 0]])], s);
+  };
+  check('quasi paralleli: entro 8° sì, a 9° no, e la soglia si può cambiare; un punto solo lo dice',
+    [girato(7).doppi.length, girato(9).doppi.length, girato(9, { angoloGradi: 10 }).doppi.length, girato(7).doppi[0].unPunto], [1, 0, 1, true]);
+  check('sovrapposti: un punto più corto della soglia non fa un doppio', [girato(0, { sovrappostiMm: 1.3 }).doppi.length, girato(0, { sovrappostiMm: 1.1 }).doppi.length], [0, 1]);
+
+  const tre = rg.dopDiagnosi([og([...riga(0, 0, 30000), ...via(0), ...riga(0, 0, 30000), ...via(0), ...riga(0, 0, 30000)])]);
+  check('una linea con tre passaggi: tre coppie, 90 mm (ogni coppia conta), una linea sola, e ogni doppio dice 3 passaggi',
+    [tre.doppi.length, vicino(tre.riepilogo.doppiMm, 90), tre.riepilogo.linee, tre.doppi.map((d) => d.passaggiLinea)], [3, true, 1, [3, 3, 3]]);
+  const dueLinee = rg.dopDiagnosi([og([...riga(0, 0, 30000), ...via(0), ...riga(0, 0, 30000), ...via(0), ...riga(30000, 0, 30000), ...via(0), ...riga(30000, 0, 30000)])]);
+  check('...due linee diverse restano due linee, con 2 passaggi ciascuna', [dueLinee.riepilogo.linee, dueLinee.doppi.map((d) => d.passaggiLinea)], [2, [2, 2]]);
+
+  const F = rg.DOP_FERMATURA;
+  const fermata = (punti) => rg.dopDiagnosi([og([...riga(0, 0, 30000), ...via(0), ...punti])]);
+  check('la fermatura (per ipotesi il tag 33554432) non conta: su tutti i punti niente doppi; su un punto solo cade il filo di quel punto; il conteggio la dice',
+    [fermata(riga(0, 0, 30000).map(([x, y]) => [x, y, F])).riepilogo.doppiMm, vicino(fermata(riga(0, 0, 30000).map(([x, y], i) => [x, y, i === 0 ? F : 0])).riepilogo.doppiMm, 27), vicino(fermata(riga(0, 0, 30000).map(([x, y], i) => [x, y, i === 3 ? F : 0])).riepilogo.doppiMm, 24), fermata(riga(0, 0, 30000).map(([x, y]) => [x, y, F])).riepilogo.puntiFermatura],
+    [0, true, true, 11]);
+  check('...un altro tag non è una fermatura: il doppio resta, e il conteggio dice che c\'è un tag che non si conosce',
+    [vicino(fermata(riga(0, 0, 30000).map(([x, y]) => [x, y, 4])).riepilogo.doppiMm, 30), fermata(riga(0, 0, 30000).map(([x, y]) => [x, y, 4])).riepilogo.puntiAltriTag], [true, 11]);
+
+  // la copertura: due righe dopo, a 0,7 e 1,6 mm di fianco alla linea, cioè dove finirebbe il passaggio spostato
+  const sopra = (x1) => [...via(0), ...riga(700, 0, x1), ...riga(1600, x1, 0)];
+  const coperto = rg.dopDiagnosi([og([...riga(0, 0, 30000), ...via(0), ...riga(0, 0, 30000), ...sopra(30000)])]).doppi[0];
+  check('un tratto coperto: due righe cucite dopo, tutte e due di fianco, da un lato solo → 100% su quel lato e 0% sull\'altro, per tutti e due i passaggi',
+    [coperto.primo.copertura, coperto.secondo.copertura, Math.min(...coperto.primo.coperturaLati), Math.max(...coperto.primo.coperturaLati)], [1, 1, 0, 1]);
+  const scoperto = rg.dopDiagnosi([og([...riga(0, 0, 30000), ...via(0), ...riga(0, 0, 30000)])]).doppi[0];
+  check('un tratto scoperto: dopo non passa niente → 0%', [scoperto.primo.copertura, scoperto.secondo.copertura], [0, 0]);
+  const meta = rg.dopDiagnosi([og([...riga(0, 0, 30000), ...via(0), ...riga(0, 0, 30000), ...sopra(15000)])]).doppi[0];
+  check('coperto a metà: la percentuale è la metà, non un sì o un no', [meta.primo.copertura > 0.45 && meta.primo.copertura < 0.56, rg.dopPercentuale(meta.primo.copertura) === '100%'], [true, false]);
+  const mezzo = rg.dopDiagnosi([og([...riga(0, 0, 30000), ...sopra(30000), ...via(0), ...riga(0, 0, 30000)])]).doppi[0];
+  check('conta solo chi è cucito DOPO: righe fra il primo e il secondo passaggio coprono il primo e non il secondo', [mezzo.primo.copertura, mezzo.secondo.copertura], [1, 0]);
+  const unaSola = rg.dopDiagnosi([og([...riga(0, 0, 30000), ...via(0), ...riga(0, 0, 30000), ...via(0), ...riga(700, 0, 30000)])]).doppi[0];
+  check('coperto vuol dire a tutte e due le distanze: con la sola riga a 0,7 mm resta 0%', [unaSola.primo.copertura], [0]);
+  check('Lorenzo vuole il pieno: quasi pieno non si scrive mai 100%', [rg.dopPercentuale(1), rg.dopPercentuale(0.9996), rg.dopPercentuale(0.905), rg.dopPercentuale(0)], ['100%', '99,9%', '90,5%', '0%']);
+
+  check('stessi fori: cuciti sfalsati il doppio c\'è, ma i fori non coincidono',
+    (() => { const d = rg.dopDiagnosi([og([...riga(0, 0, 30000), ...via(0), ...riga(0, 1500, 28500)])]).doppi[0]; return [d.verso, d.stessiFori]; })(), ['stesso verso', 0]);
+
+  // i fili: 5 righe in 2 mm (-1, -0,5, 0, 0,5, 1), più il secondo passaggio sulla riga 0, sono 6
+  const pacco = [...[-2000, -1500, -1000, -500, 0, 500, 1000, 1500, 2000].flatMap((y, k) => (k % 2 ? riga(y, 30000, 0) : riga(y, 0, 30000))), ...via(0), ...riga(0, 0, 30000)];
+  const fili = rg.dopDiagnosi([og(pacco)]);
+  check('i fili contati nelle zone doppie: 6 in 2 mm dove il filo ripassa su righe ogni 0,5 mm; in 1 mm sono 4', [fili.doppi[0].fili.max, fili.doppi[0].fili.mediana, fili.riepilogo.filiMax, rg.dopDiagnosi([og(pacco)], { larghezzaFiliMm: 1 }).doppi[0].fili.max], [6, 6, 6, 4]);
+  const conSalto = [...pacco, [10000, -8000, 0], [10000.5, 8000, 0]];
+  check('...uno spostamento che attraversa non è un filo (oltre 12 mm), ma lo diventa se la soglia lo dice', [rg.dopDiagnosi([og(conSalto)]).doppi[0].fili.max, rg.dopDiagnosi([og(conSalto)], { saltoMm: 30 }).doppi[0].fili.max], [6, 7]);
+
+  const fra = rg.dopDiagnosi([og(riga(0, 0, 30000), 5), og([...via(0), ...riga(0, 0, 30000)], 7)]);
+  check('fra due oggetti: gli indici sono quelli del documento, il filo non conta gli spostamenti (30 + 30 mm)',
+    [fra.doppi[0].primo.oggetti, fra.doppi[0].secondo.oggetti, vicino(fra.riepilogo.fraOggettiMm, 30), vicino(fra.riepilogo.filoM, 0.06, 1e-6), fra.riepilogo.salti > 0], [[5], [7], true, true, true]);
+  check('ricamo vuoto o di un punto solo: nessun doppio, niente errori', [rg.dopDiagnosi([]).doppi.length, rg.dopDiagnosi([og([[0, 0, 0]])]).riepilogo.doppiMm], [0, 0]);
+
+  check('l\'elenco scritto a mano: «0-2, 5» → 0, 1, 2, 5; quello che sta fuori dal documento si scarta; e si riscrive uguale',
+    [rg.dopLeggiElenco('0-2, 5, x, 99', 10), rg.dopLeggiElenco('8-12', 10), rg.dopScriviElenco([5, 0, 1, 2]), rg.dopScriviElenco([])], [[0, 1, 2, 5], [8, 9], '0-2, 5', '']);
+  const docu = [{ indice: 0, impronta: 'a' }, { indice: 1, impronta: 'b' }, { indice: 2, impronta: 'c' }, { indice: 3, impronta: 'b' }];
+  check('la selezione si rimette nell\'ordine del documento (il plugin la dà nel suo ordine e la numera da 0); due copie uguali non si perdono; una che non c\'è si conta',
+    [rg.dopSelezione(docu, ['c', 'a']), rg.dopSelezione(docu, ['b', 'b']), rg.dopSelezione(docu, ['x', 'b'])], [{ indici: [0, 2], nonTrovati: 0 }, { indici: [1, 3], nonTrovati: 0 }, { indici: [1], nonTrovati: 1 }]);
+
+  const es = rg.dopDiagnosi(rg.dopEsempio());
+  check('il ricamo di esempio ha i casi che dice: andata e ritorno, stesso verso, fra oggetti, la fermatura non doppia',
+    [es.riepilogo.andataRitornoMm > 0, es.riepilogo.stessoVersoMm > 0, es.riepilogo.fraOggettiMm > 0, es.riepilogo.puntiFermatura, es.doppi.every((d) => d.primo.da >= 5)], [true, true, true, 5, true]);
+
+  // la sicurezza viene prima: in questa fase su Stilista solo letture
+  const sorgentiDop = readdirSync(join(root, 'apps/doppi-passaggi/src')).filter((f) => f.endsWith('.ts'));
+  check('i Doppi passaggi non possono cambiare il documento: nei loro file niente POST, niente metodi di una richiesta, niente strade di scrittura del plugin',
+    sorgentiDop.filter((f) => /\bPOST\b|method\s*:|puntiAStilista|dstAStilista|riempimentiAStilista|inviaAStilista|collegaStilista|\/riscrivi-punti|\/salva-copia|\/apri-copia/.test(readFileSync(join(root, 'apps/doppi-passaggi/src', f), 'utf8'))), []);
+  check('...e il motore non sa della pagina', /\b(document|window|fetch)\b[.(]/.test(readFileSync(join(root, 'apps/doppi-passaggi/src/doppi.ts'), 'utf8')), false);
 }
 
 // La chiusura sta SEMPRE in fondo: un blocco scritto dopo process.exit non gira (è successo col cartamodello curvo del cannage, 2026-10-14).

@@ -13,6 +13,10 @@ const ICONS: Record<string, string> = {
   compositore:
     '<rect x="4" y="6" width="8" height="8"/><circle cx="23" cy="10" r="4"/><rect x="10" y="20" width="12" height="7"/><path d="M12 10h7M23 14 18 20" stroke-dasharray="2 2"/>',
 
+  // Doppi passaggi: due fili sulla stessa linea, e il filo cucito dopo che li attraversa.
+  'doppi-passaggi':
+    '<path d="M4 13h24M4 19h24"/><path d="M12 6 9 26M23 6l-3 20" stroke-dasharray="2 2"/>',
+
   // Rete 45°: il reticolo di cordoncini a rombi.
   'net-45':
     '<path d="M4 16 16 4 28 16 16 28Z"/><path d="M10 10 22 22M22 10 10 22"/>',

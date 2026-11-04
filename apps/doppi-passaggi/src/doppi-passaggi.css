@@ -1,0 +1,44 @@
+/* Solo quel poco che il DS non copre: la tela della mappa, la legenda dell'ordine, l'elenco sotto la mappa.
+   Niente colori inventati: i valori vengono dai token del design system (la scala dell'ordine è un dato, sta in mappa.ts). */
+
+/* L'altezza del guscio la mette l'app (pattern workspace): senza, la tela si allunga quanto il pannello. */
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--rg-color-background);
+  color: var(--rg-color-text-primary);
+  font-family: var(--rg-font-body);
+}
+#app { display: flex; flex-direction: column; height: 100vh; }
+.dop-workspace { flex: 1 1 auto; min-height: 0; }
+
+.dop-mappa { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+.dop-mappa.is-dragging { cursor: grabbing; }
+.dop-mappa[hidden] { display: none; }
+
+.dop-vuoto {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; margin: 0;
+  color: var(--rg-color-text-secondary); pointer-events: none;
+}
+.dop-vuoto[hidden] { display: none; }
+
+.dop-legenda { display: flex; align-items: center; gap: var(--rg-space-2); color: var(--rg-color-text-secondary); font-size: var(--rg-font-size-sm); }
+.dop-legenda__scala { display: inline-block; width: 8rem; height: 0.6rem; border: 1px solid var(--rg-color-border); }
+
+.dop-spazio { margin-top: var(--rg-space-3); margin-bottom: var(--rg-space-3); }
+.dop-oggetti { display: grid; gap: var(--rg-space-1); max-height: 16rem; overflow-y: auto; }
+.dop-oggetto { display: flex; }
+.dop-tinta { display: inline-block; width: 0.8rem; height: 0.8rem; flex: none; border: 1px solid var(--rg-color-border); }
+
+/* l'elenco sta nella griglia dello stage, sotto la tela: scorre da solo e tiene ferma l'intestazione */
+.dop-elenco { max-height: 34vh; margin: 0 var(--rg-space-6) var(--rg-space-4); overflow: auto; background: var(--rg-color-surface, #fff); border: 1px solid var(--rg-color-border); }
+.dop-elenco[hidden] { display: none; }
+.dop-elenco .rg-table-wrap { overflow: visible; }
+.dop-elenco thead th { position: sticky; top: 0; z-index: 1; background: var(--rg-color-surface, #fff); white-space: nowrap; }
+.dop-elenco tbody tr { cursor: pointer; }
+.dop-elenco td { white-space: nowrap; }
+.dop-elenco tr.dop-scelto, .dop-elenco tr.dop-scelto:hover { background: var(--rg-color-neutral-100); }
+.dop-vai { min-height: 0; padding-top: 0; padding-bottom: 0; }
+
+/* il titolo della colonna è un bottone (ordina): senza il chrome del bottone */
+.dop-ordina { padding: 0; font: inherit; color: inherit; text-align: inherit; background: none; border: 0; cursor: pointer; }
+.dop-ordina:focus-visible { outline: var(--rg-border-strong) var(--rg-border-style) var(--rg-color-focus); outline-offset: 2px; }

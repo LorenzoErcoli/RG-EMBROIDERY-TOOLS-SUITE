@@ -1,0 +1,448 @@
+// Guscio dell'assistente Doppi passaggi, fase 1: la diagnosi (DOM/browser). Il calcolo è in `doppi.ts` e resta puro; quello
+// che si chiede a Stilista è in `lettura.ts` e sono solo letture. Questa pagina non cambia niente nel documento.
+//
+// Non è un tool come gli altri, come il Compositore: non genera punti, non sta in `TOOLS`, i suoi campi non sono parametri di
+// punto. Dove staranno gli assistenti Lorenzo non l'ha ancora deciso del tutto: per questo il calcolo non sa della pagina.
+//
+// Il pannello, in ordine di lavoro:
+// 01 Oggetti — quale finestra di Stilista, quali oggetti (di serie i selezionati);
+// 02 Soglie — cosa vuol dire «doppio» e «coperto»: valori di partenza, non di Lorenzo;
+// 03 Risultato — i totali;
+// 04 Doppio scelto — tutto di quello scelto nell'elenco o sulla mappa.
+import '@rg/ui/rg.css';
+import './doppi-passaggi.css';
+import type { ExportLayer } from '@rg/core';
+import { topbar } from '@rg/ui/tools';
+import { scheletro, sezione, campoNumero, attivaCampiNumero, leggiCampo, impostaNumero } from '@rg/ui/anatomia';
+import { hookPanZoom } from '@rg/ui/panzoom';
+import { collegaSimula, datiDaStrati } from '@rg/ui/simulatore';
+import { portaDaIndirizzo, nomeDocumento, type FinestraStilista } from '@rg/ui/stilista';
+import { diagnosi, percentuale, SOGLIE_DI_SERIE, type Diagnosi, type Doppio, type OggettoCucito, type Passaggio, type Soglie } from './doppi';
+import { finestreAperte, elencoDocumento, improntePrescelte, indiciDellaSelezione, puntiCuciti, leggiElenco, scriviElenco, type OggettoDocumento } from './lettura';
+import { montaMappa, SCALA_ORDINE } from './mappa';
+import { ricamoEsempio } from './esempio';
+
+// in italiano il punto delle migliaia si mette solo da 10.000: qui 4.801 e 13.244 devono leggersi allo stesso modo
+const migliaia = (t: string): string => t.replace(/^(\d)(\d{3})(?=,|$)/, '$1.$2');
+const n0 = (v: number): string => migliaia(v.toLocaleString('it-IT', { maximumFractionDigits: 0 }));
+const n1 = (v: number): string => migliaia(v.toLocaleString('it-IT', { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
+const n2 = (v: number): string => migliaia(v.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+const esc = (s: string): string => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
+
+/** I campi delle soglie: quello che si può cambiare, e il valore di partenza viene dal motore. */
+const CAMPI: Array<{ chiave: keyof Soglie; etichetta: string; unita: string; passo: number; min: number; max: number; aiuto?: string }> = [
+  { chiave: 'angoloGradi', etichetta: 'Quasi paralleli entro', unita: '°', passo: 1, min: 0, max: 45 },
+  { chiave: 'distanzaMm', etichetta: 'Vicini entro', unita: 'mm', passo: 0.05, min: 0, max: 2 },
+  { chiave: 'sovrappostiMm', etichetta: 'Sovrapposti almeno', unita: 'mm', passo: 0.1, min: 0.1, max: 20 },
+  { chiave: 'puntiInMezzo', etichetta: 'Punti in mezzo, almeno', unita: '', passo: 1, min: 0, max: 1000, aiuto: 'Fra i due fili, nella sequenza. Con 0 conta anche il filo che torna indietro al punto subito dopo.' },
+  { chiave: 'saltoMm', etichetta: 'Spostamento oltre', unita: 'mm', passo: 1, min: 1, max: 100, aiuto: 'Un punto più lungo non conta nel filo totale e non copre niente.' },
+  { chiave: 'puntoMaxMm', etichetta: 'Non guardare punti oltre', unita: 'mm', passo: 1, min: 1, max: 100 },
+  { chiave: 'latoMinMm', etichetta: 'Di lato, da', unita: 'mm', passo: 0.1, min: 0, max: 20, aiuto: 'Per la copertura: dove finirebbe il passaggio spostato di lato.' },
+  { chiave: 'latoMaxMm', etichetta: 'Di lato, fino a', unita: 'mm', passo: 0.1, min: 0, max: 20 },
+  { chiave: 'coperturaEntroMm', etichetta: 'Coperto da un filo entro', unita: 'mm', passo: 0.05, min: 0.05, max: 2 },
+  { chiave: 'stessoForoMm', etichetta: 'Stesso foro entro', unita: 'mm', passo: 0.01, min: 0, max: 1 },
+  { chiave: 'larghezzaFiliMm', etichetta: 'Fili contati in', unita: 'mm', passo: 0.5, min: 0.5, max: 10 },
+];
+
+type Colonna = { id: string; titolo: string; valore: (d: Doppio) => number | string; cella: (d: Doppio) => string; numero?: boolean; aiuto?: string };
+
+const oggettiDi = (d: Doppio): string => {
+  const a = d.primo.oggetti.join('+'), b = d.secondo.oggetti.join('+');
+  return a === b ? a : `${a} · ${b}`;
+};
+
+const COLONNE: Colonna[] = [
+  { id: 'mm', titolo: 'mm', numero: true, valore: (d) => d.mm, cella: (d) => n1(d.mm), aiuto: 'La lunghezza sovrapposta dei due passaggi' },
+  { id: 'verso', titolo: 'Verso', valore: (d) => d.verso, cella: (d) => d.verso },
+  { id: 'passaggi', titolo: 'Passaggi', numero: true, valore: (d) => d.passaggiLinea, cella: (d) => String(d.passaggiLinea), aiuto: 'Quanti passaggi ha la linea' },
+  { id: 'primo', titolo: 'Primo coperto', numero: true, valore: (d) => d.primo.copertura, cella: (d) => percentuale(d.primo.copertura), aiuto: 'Spostato di lato, quanto del primo passaggio ha sopra un filo cucito dopo' },
+  { id: 'secondo', titolo: 'Secondo coperto', numero: true, valore: (d) => d.secondo.copertura, cella: (d) => percentuale(d.secondo.copertura), aiuto: 'Lo stesso per il secondo passaggio' },
+  { id: 'fori', titolo: 'Stessi fori', numero: true, valore: (d) => d.stessiFori, cella: (d) => percentuale(d.stessiFori), aiuto: 'Quanti punti del secondo passaggio cadono su un punto del primo' },
+  { id: 'unPunto', titolo: 'Un punto', valore: (d) => (d.unPunto ? 1 : 0), cella: (d) => (d.unPunto ? 'sì' : ''), aiuto: 'Uno dei due passaggi è un punto solo' },
+  { id: 'fili', titolo: 'Fili', numero: true, valore: (d) => d.fili.max, cella: (d) => String(d.fili.max), aiuto: 'Il massimo di fili contati di traverso, lungo il doppio' },
+  { id: 'oggetti', titolo: 'Oggetti', valore: (d) => d.primo.oggetti[0] * 1e6 + d.secondo.oggetti[0], cella: oggettiDi },
+];
+
+export function mountDoppiPassaggi(root: HTMLElement, opts: { backHref?: string } = {}): void {
+  root.innerHTML = scheletro({
+    topbar: topbar('Doppi passaggi', opts.backHref),
+    classe: 'dop-workspace',
+    pannello: [
+      sezione({
+        indice: 1, titolo: 'Oggetti',
+        contenuto: `<div class="rg-param-grid">
+    <label class="rg-field rg-param-grid__wide"><span class="rg-field__label">Finestra di Stilista</span><select class="rg-select" id="finestra"></select></label>
+    <div class="rg-cluster rg-param-grid__wide">
+      <button id="prendiBtn" class="rg-button rg-button--outline rg-button--small" type="button">Prendi la selezione da Stilista</button>
+      <button id="cercaBtn" class="rg-button rg-button--ghost rg-button--small" type="button">Cerca le finestre</button>
+      <button id="demoBtn" class="rg-button rg-button--ghost rg-button--small" type="button">Esempio</button>
+    </div>
+    <p class="rg-field__help rg-param-grid__wide">Solo lettura: Stilista non cambia. Si lavora sui punti letti adesso; se cambi il documento, riprendili.</p>
+    <div class="rg-param-grid__wide" id="sceltaOggetti" hidden>
+      <label class="rg-field"><span class="rg-field__label">Quali oggetti, nell'ordine del documento</span><input class="rg-input" id="elencoTesto" type="text" autocomplete="off" placeholder="0-28, 30"></label>
+      <div class="rg-cluster dop-spazio">
+        <button id="cercaDoppiBtn" class="rg-button rg-button--outline rg-button--small" type="button">Cerca i doppi</button>
+        <button id="tuttiBtn" class="rg-button rg-button--ghost rg-button--small" type="button">Tutti</button>
+        <button id="nessunoBtn" class="rg-button rg-button--ghost rg-button--small" type="button">Nessuno</button>
+      </div>
+      <div class="dop-oggetti" id="oggetti"></div>
+    </div>
+  </div>`,
+      }),
+      sezione({
+        indice: 2, titolo: 'Soglie', apribile: true, aperta: false,
+        contenuto: `<div class="rg-param-grid" style="--rg-input-numeric-width: 7ch">
+    <p class="rg-field__help rg-param-grid__wide">Valori di partenza scelti misurando: non sono decisioni di Lorenzo.</p>
+    ${CAMPI.map((c) => campoNumero({ id: c.chiave, etichetta: c.etichetta, unita: c.unita, valore: SOGLIE_DI_SERIE[c.chiave], passo: c.passo, min: c.min, max: c.max, aiuto: c.aiuto })).join('\n    ')}
+    <div class="rg-cluster rg-param-grid__wide"><button id="sogliePartenzaBtn" class="rg-button rg-button--ghost rg-button--small" type="button">Valori di partenza</button></div>
+  </div>`,
+      }),
+      sezione({ indice: 3, titolo: 'Risultato', contenuto: '<dl class="rg-key-value" id="risultato"></dl>' }),
+      sezione({ indice: 4, titolo: 'Doppio scelto', contenuto: '<div id="dettaglio"><p class="rg-field__help">Scegli un doppio nell’elenco o sulla mappa.</p></div>' }),
+    ],
+    anteprima: {
+      titolo: 'Mappa dei doppi', simula: true, esportaSvg: false, esportaDst: false,
+      viste: `<div class="dop-legenda" aria-label="Il colore dei doppi è l'ordine di cucitura"><span>primo punto</span><span class="dop-legenda__scala" style="background: linear-gradient(to right, ${SCALA_ORDINE.join(', ')})"></span><span>ultimo punto</span></div>`,
+    },
+    tela: `<div class="rg-workspace__layer" id="layer" style="--rg-zoom:1;--rg-pan-x:0px;--rg-pan-y:0px"></div>
+        <canvas class="dop-mappa" id="mappa" aria-label="La mappa dei doppi sul ricamo"></canvas>
+        <p class="dop-vuoto" id="vuoto">Prendi gli oggetti da Stilista, o guarda l’Esempio.</p>`,
+  });
+  attivaCampiNumero(root);
+
+  const $ = (id: string): HTMLElement => root.querySelector(`#${id}`) as HTMLElement;
+  const stato = (t: string): void => { $('status').textContent = t; };
+  const tela = $('mappa') as HTMLCanvasElement;
+
+  // l'elenco dei doppi sta sotto la mappa: è largo, e nel pannello non ci starebbe
+  const elenco = document.createElement('section');
+  elenco.className = 'dop-elenco';
+  elenco.setAttribute('aria-label', 'Elenco dei doppi');
+  elenco.hidden = true;
+  $('status').closest('footer')!.before(elenco);
+
+  let finestre: FinestraStilista[] = [];
+  let finestra: FinestraStilista | null = null;
+  let documento: OggettoDocumento[] = [];
+  /** I punti già letti in questa lettura del documento: cambiare gli oggetti scelti non rilegge quelli che si hanno. */
+  const letti = new Map<number, OggettoCucito>();
+  let diag: Diagnosi | null = null;
+  let scelto: Doppio | null = null;
+  let ordine: { id: string; verso: 1 | -1 } = { id: 'mm', verso: -1 };
+  let giro = 0;
+  /** Cresce a ogni lettura nuova e a ogni cambio di finestra: una lettura ancora in corso capisce che è vecchia e non scrive. */
+  let lettura = 0;
+
+  const mappa = montaMappa(tela, {
+    scegli: (d) => { scegli(d, false); },
+    zoom: (t) => { if (!tela.hidden) $('zoom').textContent = t; },
+  });
+  const pz = hookPanZoom($('canvas'), $('layer'), (z) => { if (tela.hidden) $('zoom').textContent = `zoom ${Math.round(z * 100)}%`; });
+  $('fitBtn').addEventListener('click', () => { if (tela.hidden) pz.fit(); else mappa.adatta(); });
+
+  const mostraMappa = (): void => {
+    tela.hidden = false;
+    $('layer').innerHTML = '';
+    mappa.mostra(diag, scelto);
+  };
+  const sim = collegaSimula({
+    pulsante: $('simBtn') as HTMLButtonElement, host: $('layer'), controlli: $('simControlli'), stato,
+    dati: () => {
+      const d = datiSimula();
+      if (d) tela.hidden = true;
+      return d;
+    },
+    ripristina: mostraMappa,
+    senzaDati: 'Niente da simulare: prendi prima gli oggetti.',
+  });
+
+  /** Per il simulatore: un blocco per ago, nell'ordine di cucitura; gli spostamenti spezzano il filo. */
+  function datiSimula(): ReturnType<typeof datiDaStrati> {
+    if (!diag) return null;
+    const salto = diag.soglie.saltoMm * 1000;
+    const strati: ExportLayer[] = [];
+    for (const o of diag.sequenza.oggetti) {
+      if (!o.punti.length) continue;
+      const colore = documento.find((d) => d.indice === o.indice)?.colore ?? '#808080';
+      let strato = strati[strati.length - 1];
+      if (!strato || strato.color !== colore) { strato = { id: `ago-${o.ago ?? o.indice}`, color: colore, polylines: [] }; strati.push(strato); }
+      let linea: Array<{ x: number; y: number }> = [];
+      strato.polylines.push(linea);
+      for (let i = 0; i < o.punti.length; i++) {
+        const p = o.punti[i];
+        if (i && Math.hypot(p[0] - o.punti[i - 1][0], p[1] - o.punti[i - 1][1]) >= salto) { linea = []; strato.polylines.push(linea); }
+        linea.push({ x: p[0] / 1000, y: p[1] / 1000 });
+      }
+    }
+    return datiDaStrati(strati, { label: 'doppi' });
+  }
+
+  const soglie = (): Partial<Soglie> => {
+    const so: Partial<Soglie> = {};
+    for (const c of CAMPI) {
+      const v = leggiCampo($(c.chiave) as HTMLInputElement);
+      if (Number.isFinite(v)) so[c.chiave] = v;
+    }
+    return so;
+  };
+
+  // ---- gli oggetti --------------------------------------------------------------------------------------------------
+
+  const spuntati = (): number[] => [...$('oggetti').querySelectorAll<HTMLInputElement>('input:checked')].map((c) => Number(c.value));
+  const spunta = (indici: number[]): void => {
+    const si = new Set(indici);
+    $('oggetti').querySelectorAll<HTMLInputElement>('input').forEach((c) => { c.checked = si.has(Number(c.value)); });
+    ($('elencoTesto') as HTMLInputElement).value = scriviElenco(indici);
+  };
+
+  const disegnaOggetti = (): void => {
+    $('sceltaOggetti').hidden = false;
+    $('oggetti').innerHTML = documento.map((o) => `<label class="rg-choice dop-oggetto"><input type="checkbox" value="${o.indice}"><span class="dop-tinta" style="background:${esc(o.colore)}"></span><span class="rg-mono">${o.indice}</span><span class="rg-u-muted">ago ${o.ago ?? '—'} · ${n0(o.punti)} punti</span></label>`).join('');
+  };
+
+  const disegnaFinestre = (): void => {
+    const sel = $('finestra') as HTMLSelectElement;
+    sel.innerHTML = finestre.length
+      ? finestre.map((f) => `<option value="${f.porta}">${esc(f.oggetti ? nomeDocumento(f) : 'senza documento')} · ${f.oggetti} oggetti, ${f.selezionati} selezionati</option>`).join('')
+      : '<option value="">nessuna finestra risponde</option>';
+    if (finestra && finestre.some((f) => f.porta === finestra!.porta)) sel.value = String(finestra.porta);
+    finestra = finestre.find((f) => f.porta === Number(sel.value)) ?? null;
+  };
+
+  const cerca = async (): Promise<void> => {
+    finestre = await finestreAperte();
+    disegnaFinestre();
+    stato(finestre.length ? 'Pronto' : 'Stilista non risponde: è aperto, con RG Stilista Link installato?');
+  };
+
+  /** Tutto da capo su una finestra: l'elenco del documento, la selezione, i punti, i doppi. */
+  const prendi = async (): Promise<void> => {
+    const mia = ++lettura;
+    try {
+      await cerca();
+      if (mia !== lettura || !finestra) return;
+      if (!finestra.oggetti) { stato('In questa finestra non c’è un documento con degli oggetti.'); return; }
+      stato('Leggo l’elenco degli oggetti…');
+      const quanti = finestra.oggetti;
+      const elencoLetto = await elencoDocumento(finestra, (k) => { if (mia === lettura) stato(`Leggo l’elenco degli oggetti… ${k} su ${quanti}`); });
+      if (mia !== lettura) return;
+      documento = elencoLetto;
+      letti.clear();
+      disegnaOggetti();
+      const selezione = await improntePrescelte(finestra);
+      if (mia !== lettura) return;
+      const { indici, nonTrovati } = indiciDellaSelezione(documento, selezione);
+      spunta(indici);
+      if (!indici.length) {
+        pulisci();
+        stato('In Stilista non c’è niente di selezionato: scegli gli oggetti qui a sinistra, poi «Cerca i doppi».');
+        return;
+      }
+      await cercaDoppi(nonTrovati ? ` (${nonTrovati} oggetti selezionati non riconosciuti: scelti a mano)` : '');
+    } catch (e) {
+      if (mia === lettura) stato('Stilista: ' + (e as Error).message);
+    }
+  };
+
+  const cercaDoppi = async (nota = ''): Promise<void> => {
+    const indici = spuntati();
+    if (!indici.length) { stato('Nessun oggetto scelto.'); return; }
+    const mancano = indici.filter((i) => !letti.has(i));
+    if (mancano.length) {
+      if (!finestra) { stato('Stilista non risponde.'); return; }
+      const mia = ++lettura;
+      stato('Leggo i punti…');
+      const nuovi = await puntiCuciti(finestra, mancano, (k) => { if (mia === lettura) stato(`Leggo i punti… ${k} oggetti su ${mancano.length}`); });
+      if (mia !== lettura) return;
+      for (const o of nuovi) letti.set(o.indice, o);
+    }
+    calcola(indici, nota);
+  };
+
+  const calcola = (indici: number[], nota = ''): void => {
+    const mio = ++giro;
+    stato('Cerco i doppi…');
+    // un attimo perché la barra di stato si veda: su un ricamo grande ci vuole circa un secondo
+    window.setTimeout(() => {
+      if (mio !== giro) return;
+      const t0 = performance.now();
+      sim.ferma();
+      const d = diagnosi(indici.map((i) => letti.get(i)!), soglie());
+      diag = d;
+      const prima = scelto;
+      scelto = prima ? d.doppi.find((x) => x.primo.da === prima.primo.da && x.secondo.da === prima.secondo.da) ?? null : null;
+      $('vuoto').hidden = true;
+      tela.hidden = false;
+      $('layer').innerHTML = '';
+      mappa.mostra(d, scelto);
+      disegnaRisultato();
+      disegnaElenco();
+      disegnaDettaglio();
+      $('misure').textContent = `${n0(d.riepilogo.punti)} punti · ${n1(d.riepilogo.filoM)} m di filo · ${n0(d.riepilogo.doppiMm)} mm doppi`;
+      stato(`${d.riepilogo.doppi === 1 ? "un doppio" : `${n0(d.riepilogo.doppi)} doppi`} su ${indici.length === 1 ? 'un oggetto' : `${indici.length} oggetti`}, in ${n0(performance.now() - t0)} ms${nota}`);
+    }, 20);
+  };
+
+  const pulisci = (): void => {
+    giro++;
+    sim.ferma();
+    diag = null; scelto = null;
+    $('vuoto').hidden = false;
+    tela.hidden = false;
+    $('layer').innerHTML = '';
+    mappa.mostra(null, null);
+    disegnaRisultato();
+    disegnaElenco();
+    disegnaDettaglio();
+    $('misure').textContent = '';
+  };
+
+  // ---- i risultati --------------------------------------------------------------------------------------------------
+
+  /** La distanza fra le righe più usata negli oggetti letti, per dare un metro ai fili contati. */
+  const righeUsate = (): number | null => {
+    const peso = new Map<number, number>();
+    if (!diag) return null;
+    for (const o of diag.sequenza.oggetti) {
+      const r = documento.find((d) => d.indice === o.indice)?.righeMm;
+      if (r) peso.set(r, (peso.get(r) ?? 0) + o.punti.length);
+    }
+    return [...peso.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+  };
+
+  const disegnaRisultato = (): void => {
+    if (!diag) { $('risultato').innerHTML = ''; return; }
+    const r = diag.riepilogo, so = diag.soglie;
+    const righe = righeUsate();
+    $('risultato').innerHTML = `
+      <dt>Filo</dt><dd>${n1(r.filoM)} m</dd>
+      <dt>Doppi</dt><dd>${n0(r.doppiMm)} mm</dd>
+      <dt>Sul filo</dt><dd>${n2(r.percento)}%</dd>
+      <dt>Quanti doppi</dt><dd>${n0(r.doppi)}, su ${n0(r.linee)} linee</dd>
+      <dt>Andata e ritorno</dt><dd>${n0(r.andataRitornoMm)} mm</dd>
+      <dt>Stesso verso</dt><dd>${n0(r.stessoVersoMm)} mm</dd>
+      <dt>Fra oggetti diversi</dt><dd>${n0(r.fraOggettiMm)} mm</dd>
+      <dt>Di un punto solo</dt><dd>${n0(r.unPunto)}</dd>
+      <dt>Primo passaggio coperto al 100%</dt><dd>${n0(r.primoCopribileMm)} mm</dd>
+      <dt>Secondo passaggio coperto al 100%</dt><dd>${n0(r.secondoCopribileMm)} mm</dd>
+      <dt>Nessuno dei due al 100%</dt><dd>${n0(r.nessunoCopribileMm)} mm</dd>
+      <dt>Fili in ${n1(so.larghezzaFiliMm)} mm, il massimo</dt><dd>${r.filiMax}</dd>
+      <dt>Fili in ${n1(so.larghezzaFiliMm)} mm, di solito</dt><dd>${r.filiMediana}</dd>
+      ${righe ? `<dt>Una riga ogni ${n2(righe)} mm farebbe</dt><dd>${n0(so.larghezzaFiliMm / righe)} fili</dd>` : ''}
+      <dt>Punti di fermatura, non contati</dt><dd>${n0(r.puntiFermatura)}</dd>
+      <dt>Spostamenti, non contati</dt><dd>${n0(r.salti)}</dd>
+      ${r.puntiAltriTag ? `<dt>Punti con un altro tag</dt><dd>${n0(r.puntiAltriTag)}</dd>` : ''}`;
+  };
+
+  const disegnaElenco = (): void => {
+    elenco.hidden = !diag;
+    if (!diag) { elenco.innerHTML = ''; return; }
+    const col = COLONNE.find((c) => c.id === ordine.id) ?? COLONNE[0];
+    const righe = [...diag.doppi].sort((a, b) => {
+      const va = col.valore(a), vb = col.valore(b);
+      const r = typeof va === 'number' && typeof vb === 'number' ? va - vb : String(va).localeCompare(String(vb));
+      return r * ordine.verso || b.mm - a.mm;
+    });
+    elenco.innerHTML = `<div class="rg-table-wrap"><table class="rg-table rg-table--compact">
+      <thead><tr><th scope="col"></th>${COLONNE.map((c) => `<th scope="col"${c.numero ? ' class="rg-table__numeric"' : ''}${c.id === ordine.id ? ` aria-sort="${ordine.verso > 0 ? 'ascending' : 'descending'}"` : ''}><button type="button" class="dop-ordina" data-ordina="${c.id}"${c.aiuto ? ` title="${esc(c.aiuto)}"` : ''}>${c.titolo}${c.id === ordine.id ? (ordine.verso > 0 ? ' ↑' : ' ↓') : ''}</button></th>`).join('')}</tr></thead>
+      <tbody>${righe.map((d) => `<tr data-doppio="${d.id}"${scelto?.id === d.id ? ' class="dop-scelto"' : ''}><td><button type="button" class="rg-button rg-button--ghost rg-button--small dop-vai" data-doppio="${d.id}" aria-label="Vai al doppio ${d.id + 1}">Vai</button></td>${COLONNE.map((c) => `<td${c.numero ? ' class="rg-table__numeric"' : ''}>${esc(c.cella(d))}</td>`).join('')}</tr>`).join('')}</tbody>
+    </table></div>`;
+  };
+
+  const riga = (p: Passaggio, nome: string): string => `
+      <dt>${nome}: punti</dt><dd>${n0(p.punti)}, ${n1(p.mm)} mm</dd>
+      <dt>${nome}: dal punto al punto</dt><dd>${n0(p.da)}–${n0(p.a + 1)}</dd>
+      <dt>${nome}: oggetti</dt><dd>${p.oggetti.join(', ')}</dd>
+      <dt>${nome}: coperto, lato migliore</dt><dd>${percentuale(p.copertura)}</dd>
+      <dt>${nome}: coperto, sui due lati</dt><dd>${percentuale(p.coperturaLati[0])} · ${percentuale(p.coperturaLati[1])}</dd>`;
+
+  const disegnaDettaglio = (): void => {
+    if (!scelto) {
+      $('dettaglio').innerHTML = `<p class="rg-field__help">${diag?.doppi.length ? 'Scegli un doppio nell’elenco o sulla mappa.' : diag ? 'Nessun doppio con queste soglie.' : 'Scegli un doppio nell’elenco o sulla mappa.'}</p>`;
+      return;
+    }
+    const d = scelto;
+    const so = diag!.soglie;
+    $('dettaglio').innerHTML = `<dl class="rg-key-value">
+      <dt>Verso</dt><dd>${d.verso}</dd>
+      <dt>Lunghezza</dt><dd>${n1(d.mm)} mm</dd>
+      <dt>Passaggi sulla linea</dt><dd>${d.passaggiLinea}</dd>
+      <dt>Stessi fori</dt><dd>${percentuale(d.stessiFori)}</dd>
+      <dt>Di un punto solo</dt><dd>${d.unPunto ? 'sì' : 'no'}</dd>
+      <dt>Punti in mezzo</dt><dd>${n0(d.puntiInMezzo)}</dd>
+      <dt>Fili in ${n1(so.larghezzaFiliMm)} mm</dt><dd>${d.fili.max} al massimo, ${d.fili.mediana} di solito</dd>
+      ${riga(d.primo, 'Primo')}
+      ${riga(d.secondo, 'Secondo')}
+    </dl>`;
+  };
+
+  function scegli(d: Doppio | null, vai: boolean): void {
+    scelto = d;
+    if (tela.hidden) { sim.ferma(); mostraMappa(); }
+    mappa.mostra(diag, scelto);
+    if (d && vai) mappa.vaiA(d);
+    elenco.querySelectorAll('tr.dop-scelto').forEach((r) => r.classList.remove('dop-scelto'));
+    if (d) {
+      const riga = elenco.querySelector(`tr[data-doppio="${d.id}"]`);
+      riga?.classList.add('dop-scelto');
+      if (!vai) riga?.scrollIntoView({ block: 'nearest' });
+    }
+    disegnaDettaglio();
+  }
+
+  // ---- gli eventi ---------------------------------------------------------------------------------------------------
+
+  elenco.addEventListener('click', (e) => {
+    const t = e.target as HTMLElement;
+    const ordina = t.closest<HTMLElement>('[data-ordina]');
+    if (ordina) {
+      const id = ordina.dataset.ordina!;
+      ordine = { id, verso: ordine.id === id ? (ordine.verso === 1 ? -1 : 1) : (COLONNE.find((c) => c.id === id)?.numero ? -1 : 1) };
+      disegnaElenco();
+      return;
+    }
+    const r = t.closest<HTMLElement>('[data-doppio]');
+    if (r && diag) scegli(diag.doppi[Number(r.dataset.doppio)] ?? null, true);
+  });
+
+  $('prendiBtn').addEventListener('click', () => { void prendi(); });
+  $('cercaBtn').addEventListener('click', () => { void cerca(); });
+  $('finestra').addEventListener('change', () => {
+    finestra = finestre.find((f) => f.porta === Number(($('finestra') as HTMLSelectElement).value)) ?? null;
+    lettura++;
+    documento = [];
+    letti.clear();
+    $('sceltaOggetti').hidden = true;
+    pulisci();
+  });
+  $('demoBtn').addEventListener('click', () => {
+    lettura++;
+    const es = ricamoEsempio();
+    documento = es.map((o) => ({ indice: o.indice, ago: o.ago, colore: o.colore, punti: o.punti.length, righeMm: o.righeMm, impronta: '' }));
+    letti.clear();
+    for (const o of es) letti.set(o.indice, o);
+    disegnaOggetti();
+    spunta(es.map((o) => o.indice));
+    calcola(es.map((o) => o.indice), ' (ricamo di esempio, non viene da Stilista)');
+  });
+  $('oggetti').addEventListener('change', () => { ($('elencoTesto') as HTMLInputElement).value = scriviElenco(spuntati()); });
+  $('elencoTesto').addEventListener('change', () => { spunta(leggiElenco(($('elencoTesto') as HTMLInputElement).value, documento.length)); });
+  $('tuttiBtn').addEventListener('click', () => { spunta(documento.map((o) => o.indice)); });
+  $('nessunoBtn').addEventListener('click', () => { spunta([]); });
+  $('cercaDoppiBtn').addEventListener('click', () => {
+    const mia = lettura + 1;
+    cercaDoppi().catch((e: Error) => { if (mia === lettura) stato('Stilista: ' + e.message); });
+  });
+  for (const c of CAMPI) {
+    $(c.chiave).addEventListener('change', () => { if (diag) calcola(diag.sequenza.oggetti.map((o) => o.indice)); });
+  }
+  $('sogliePartenzaBtn').addEventListener('click', () => {
+    for (const c of CAMPI) impostaNumero($(c.chiave) as HTMLInputElement, SOGLIE_DI_SERIE[c.chiave]);
+    if (diag) calcola(diag.sequenza.oggetti.map((o) => o.indice));
+  });
+
+  disegnaRisultato();
+  // aperta dal pulsante di Stilista (?stilista=<porta>) prende subito la selezione, come gli altri tool
+  if (portaDaIndirizzo()) void prendi();
+  else void cerca();
+}

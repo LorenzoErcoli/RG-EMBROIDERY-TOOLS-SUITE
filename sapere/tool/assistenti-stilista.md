@@ -20,7 +20,7 @@ documento aperto, se chiedono conferma zona per zona o mostrano il risultato fin
 
 | assistente | stato |
 |---|---|
-| **Doppi passaggi** | il primo, scelto da Lorenzo il 2026-11-04. In definizione: nessun codice |
+| **Doppi passaggi** | il primo, scelto da Lorenzo il 2026-11-04. Fase 1 di 3 fatta: la diagnosi (`apps/doppi-passaggi`). Non cambia ancora niente nel documento |
 
 ## Doppi passaggi
 
@@ -38,7 +38,7 @@ punto giusto quelli visibili, e quelli coperti che si muovono a zig zag sotto il
 
 | capacità | stato |
 |---|---|
-| leggere i punti (`GET /punti-cuciti`), i parametri (`GET /selezione.json`) | provato su questo caso: 2 oggetti da 36.634 punti |
+| leggere i punti (`GET /punti-cuciti`), i parametri (`GET /selezione.json`) | provato su tre file, fino a 140 oggetti e 344.557 punti. A pezzi da 20 oggetti ogni richiesta sta sotto 0,3 s |
 | salvare e aprire una copia (`/salva-copia`, `/apri-copia`) | provato su altri file |
 | riscrivere i punti di un riempimento (`POST /riscrivi-punti`) | provato su una base; **su un riempimento di queste dimensioni no**, va provato su una copia |
 | l'oggetto riscritto resta com'è dopo salvataggio, riapertura e senza ricalcolo | non provato. Un ricalcolo cancella i ritocchi fatti a mano: vedi [`stilista-oggetto-manuale.md`](../codice/stilista-oggetto-manuale.md) |
@@ -60,6 +60,47 @@ punto giusto quelli visibili, e quelli coperti che si muovono a zig zag sotto il
    quella parte di ricamo, inserire magari una riga in più dalla linea vicina ed evitare di tornarci dopo.»*
 7. **Quanto deve essere coperto.** *«Il passaggio deve essere coperto interamente in teoria.»* Il 90% usato nella prova sotto è
    quindi troppo basso.
+
+### La diagnosi, fase 1 (2026-11-04)
+
+Lorenzo: *«si apri la sotto-chat e parti dalla diagnosi»*. Le tre fasi: 1 diagnosi, 2 strade a zig zag nei blocchi grandi, 3
+riorganizzare una banda alla volta. La pagina è `apps/doppi-passaggi`, in «In sviluppo»: legge con le sole GET e non cambia niente.
+
+**Le soglie non sono di Lorenzo.** Doppio: entro 8°, 0,15 mm, sovrapposti almeno 0,8 mm, almeno 2 punti in mezzo. Spostamento: oltre
+12 mm non è filo. Non si guardano punti oltre 20 mm. Coperto: spostato di lato di 0,7 e di 1,6 mm, a tutte e due le distanze passa un
+filo cucito dopo, entro 0,3 mm; si guardano i due lati e vale il migliore. Stesso foro: entro 0,05 mm. Fili contati in 2 mm.
+
+**Misurato sui tre file**, con quelle soglie. *Primo 100%* e *secondo 100%* sono i mm di doppio con quel passaggio coperto del tutto;
+*nessuno* i mm con nessuno dei due al 100%.
+
+| caso | filo | doppi | andata e ritorno | stesso verso | primo 100% | secondo 100% | nessuno | fili in 2 mm, massimo |
+|---|---|---|---|---|---|---|---|---|
+| primo caso, originale | 109,2 m | 4.801 mm | 3.605 | 1.196 | 3.175 | 3.148 | 1.627 | 12 |
+| primo caso, ritocco a mano | 109,3 m | 4.222 mm | 3.046 | 1.176 | 2.595 | 2.568 | 1.627 | 12 |
+| blocco grande, prima | 569,6 m | 13.244 mm | 10.105 | 3.139 | 9.239 | 7.792 | 4.002 | 21 |
+| blocco grande, produzione | 526,3 m | 5.215 mm | 4.429 | 787 | 3.789 | 3.627 | 1.422 | 16 |
+| animalier, prima | 226,5 m | 19.982 mm | 16.511 | 3.472 | 9.401 | 8.395 | 10.573 | 10 |
+| animalier, produzione | 212,8 m | 1.503 mm | 1.426 | 77 | 104 | 87 | 1.397 | 10 |
+
+I doppi e il filo coincidono, arrotondati, con i conti delle prime misure qui sopra (per l'animalier di produzione 217 + 1.286 mm).
+Letti dal vivo dalla pagina danno gli stessi numeri.
+
+- **Il ritocco a mano sul primo caso** toglie 579 mm di doppi; i 1.627 mm con nessuno dei due passaggi coperto del tutto restano uguali.
+- **Il 43% di prima e lo 0% di ora sono la stessa andata e ritorno** (punti 30.972–31.242, 429 mm qui). Il 43% veniva dalla prova della regola, che provava più zig zag e sceglieva il migliore; qui la misura è una sola, di lato a 0,7 e 1,6 mm.
+- **La riga del primo caso coi 3 passaggi** (6.583, 11.142, 11.252 nelle prime misure) qui ne ha 4: si aggiunge un tratto corto di 6 punti, 8.816–8.822.
+- **Con 2 punti in mezzo, il filo che torna indietro al punto dopo non conta**, e neppure il punto della svolta di un'andata e ritorno. Con la soglia a 0 i mm salgono: primo caso 4.801 → 5.286 e 4.222 → 4.699, blocco grande 13.244 → 15.449 e 5.215 → 6.747, animalier 19.982 → 21.692 e 1.503 → 2.291. I doppi diventano molti di più e corti: sul primo caso da 109 a 303. Con la soglia a 1 il primo caso dà 4.810.
+- **I fili fra un oggetto e l'altro** si contano come filo se sono sotto 12 mm: come negli script. Nei doppi pesano al più 3 mm. Se sono tagliati o no, dai punti non si sa.
+
+**Trappola del plugin.** `GET /selezione.json` numera `index` dentro la risposta, non nel documento, e senza `?oggetti=` dà gli oggetti
+nell'ordine della selezione. Per cucirli nell'ordine giusto la pagina legge l'elenco del documento e riconosce lì i selezionati
+da ago, numero di punti e riquadri. La lettura della selezione è **provata solo con un finto plugin**: nei tre file di Lorenzo non c'era
+niente di selezionato, e la selezione in Stilista non si tocca da qui.
+
+**Da chiedere a Lorenzo**, oltre a quello segnato sopra:
+
+- I punti col tag `33554432` sono le fermature? Oggi non contano come doppi per questa ipotesi.
+- Coperto «interamente»: 0,7 e 1,6 mm di lato ed entro 0,3 mm vanno bene come misura? Gli zig zag di produzione sono molto più larghi, 7,7 mm di mediana.
+- Il filo che torna indietro al punto subito dopo è un doppio da contare? Conta parecchio: vedi i numeri sopra.
 
 ### Cosa si è fatto in produzione (misurato il 2026-11-04)
 

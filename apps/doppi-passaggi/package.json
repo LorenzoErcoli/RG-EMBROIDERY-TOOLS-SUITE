@@ -1,0 +1,20 @@
+{
+  "name": "doppi-passaggi",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Assistente su Stilista, fase 1: legge i punti cuciti con le sole GET del plugin e dice dove il filo ripassa sulla stessa linea e cosa si può coprire. Non cambia niente nel documento.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@rg/core": "*"
+  },
+  "devDependencies": {
+    "@types/node": "^26.1.1",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.7"
+  }
+}

@@ -1086,6 +1086,46 @@ non sceglie da sé dove entra e dove esce ogni oggetto, non fa passaggi nascosti
 
 ---
 
+## Doppi passaggi (`doppi-passaggi`)
+
+**A cosa serve.** A vedere dove, in un ricamo di Stilista, il filo ripassa sulla stessa linea. È il primo degli
+assistenti su Stilista, e per ora fa solo la diagnosi: **legge e mostra, non cambia niente nel documento**. Sta
+nella pagina «In sviluppo».
+
+**Come si usa.**
+1. Apri il documento in Stilista con RG Stilista Link, seleziona gli oggetti, e qui premi **Prendi la selezione da
+   Stilista**. Se hai più finestre aperte, scegli prima quella giusta in **Finestra di Stilista**. Stilista può
+   tenerti selezionati gli oggetti come vuole: qui si cuciono sempre nell'ordine del documento.
+2. **Scegli altri oggetti** se vuoi: spunta nella lista, o scrivi nel campo (`0-28, 30`), poi **Cerca i doppi**. Si rileggono
+   solo gli oggetti che mancano. Se intanto hai cambiato il documento, premi di nuovo «Prendi la selezione».
+3. **Risultato**: il filo, i doppi in mm e in percentuale, e quanti di quei mm hanno un passaggio che si può coprire del
+   tutto. Una linea a tre passaggi fa tre coppie, e nei mm contano tutte e tre.
+4. **La mappa** ha il ricamo in grigio e i doppi col colore dell'ordine di cucitura: blu i primi, viola gli ultimi. Trascini,
+   giri la rotella, **Adatta** torna a tutto il ricamo. Un clic su un doppio lo sceglie.
+5. **L'elenco** sotto la mappa si ordina cliccando sul titolo di una colonna. **Vai**, o un clic sulla riga, porta il doppio
+   al centro. In **Doppio scelto** c'è tutto di quel doppio; sulla mappa il primo passaggio è pieno e il secondo a tratti, e da
+   vicino si vedono i fori e il verso.
+
+**Cosa dice di ogni doppio.**
+- **mm**: la lunghezza sovrapposta. **Verso**: andata e ritorno, o stesso verso. **Passaggi**: quanti ne ha quella linea.
+- **Primo coperto, Secondo coperto**: se quel passaggio si spostasse di lato, quanto avrebbe sopra un filo cucito dopo. È una
+  percentuale e non si arrotonda mai a 100: *«Il passaggio deve essere coperto interamente in teoria»*.
+- **Stessi fori**: quanti punti del secondo passaggio cadono su un punto del primo. **Un punto**: uno dei due passaggi è un punto solo.
+- **Fili**: quanti fili ci sono al massimo nella larghezza scelta (2 mm). Spostare un filo non lo toglie. È solo una misura:
+  un limite non è stato deciso.
+
+**Le soglie** (02) dicono cosa vuol dire «doppio» e «coperto». **I valori di partenza li ha scelti chi ha misurato, non Lorenzo**,
+e cambiandone uno il conto si rifà. **Punti in mezzo** è quanti punti ci devono stare fra i due fili: con 2, di serie, il punto
+della svolta di un'andata e ritorno non conta; con 0 conta anche quello. I punti col tag `33554432` non contano come doppi perché
+**per ipotesi** sono le fermature: è da confermare.
+
+**Esempio** carica un ricamo finto, per provare la pagina senza Stilista. **Simula** cuce sullo schermo gli oggetti letti.
+
+**Cosa non fa ancora.** Non toglie i doppi: non sposta punti e non scrive niente in Stilista. Dove staranno gli assistenti è da
+decidere. Le scelte di Lorenzo sono in `sapere/tool/assistenti-stilista.md`.
+
+---
+
 ## Se qualcosa non torna
 
 - **"Non vedo niente in anteprima."** Controlla di aver assegnato i **ruoli** ai colori (spesso manca l'area da riempire), e prova **Adatta**.
