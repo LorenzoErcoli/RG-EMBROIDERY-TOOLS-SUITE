@@ -45,7 +45,9 @@ vanno sui punti scritti. Ingresso e uscita vanno quindi dati **sul contorno** de
 | non toccato | sul taglio | **sulla punta**, li ha messi Stilista | sulla punta |
 | Lorenzo sposta a mano ingresso e uscita | sul taglio | **sul taglio** | sul taglio |
 
-Ricalcolare, o riscrivere Inizio e Fine con `POST /ingresso-uscita`, non cambia niente. Le macchie provate prima erano piccole, e lì non si vedeva. **Serve scrivere anche `PuntoIngresso` e `PuntoUscita`:** il plugin oggi non lo fa, e non è ancora provato che scriverli da codice basti.
+Ricalcolare, o riscrivere Inizio e Fine con `POST /ingresso-uscita`, non cambia niente. Le macchie provate prima erano piccole, e lì non si vedeva. **Basta scrivere anche `PuntoIngresso` e `PuntoUscita`** (`segni_veri` in `POST /riempimenti` e `POST /ingresso-uscita`, plugin installato il 2026-11-04). Provato su una copia, chiedendo gli estremi sul taglio verso il centro: primo punto a 0,7 mm e ultimo a 0,6 mm dal chiesto, senza toccare niente a mano.
+
+**`EseguiIndietro`** cuce lo stesso ricamo all'incontrario: sulle lingue il primo punto va dove sarebbe l'ultimo. Sulla striscia (stessi ingresso e uscita chiesti) non ha cambiato il percorso.
 
 **Ancora da vedere.** Le macchie piccole a raso verticale del pannello, più macchie in fila nel nostro ordine,
 e se il punto di annulla (`createUndoPoint`) funziona davvero in Stilista.

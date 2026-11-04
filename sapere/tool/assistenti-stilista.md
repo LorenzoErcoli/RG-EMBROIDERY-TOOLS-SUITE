@@ -159,7 +159,18 @@ Lorenzo (2026-11-04), alle tre domande: il filo a vista è l'ultima riga del cor
 | corpo centrale con le rientranze | 7.297 | 22,8 m | 5.018 mm | le rientranze spezzano le righe e Stilista rifà le strade |
 | striscia dritta, x da 212,1 a 217,3 (11 righe) | 2.126 | 6,8 m | 54 mm | righe intere, ma **da destra a sinistra**: ingresso e uscita chiesti ignorati |
 
-Il verso non è un parametro. Lorenzo ha spostato a mano ingresso e uscita di una lingua di sinistra verso il centro, e il filo fa come a destra: dal centro alla punta con la strada, ritorno a raso al centro, 1,97 m e nessun doppio. Il plugin scriveva altri due valori: vedi [`stilista-ingresso-uscita.md`](../codice/stilista-ingresso-uscita.md). Per la striscia del corpo centrale non è ancora provato. Ogni `POST /riempimenti` col modello col lucchetto fa uscire in Stilista la domanda se togliere il lucchetto: finché non si risponde, la richiesta aspetta. I passaggi di `POST /punti` sono usciti con l'ago 1, non con quello del modello: va passato `ago`.
+Il verso non è un parametro. Lorenzo ha spostato a mano ingresso e uscita di una lingua di sinistra verso il centro, e il filo fa come a destra: dal centro alla punta con la strada, ritorno a raso al centro, 1,97 m e nessun doppio. Il plugin scriveva altri due valori: vedi [`stilista-ingresso-uscita.md`](../codice/stilista-ingresso-uscita.md).
+
+**Col plugin corretto, senza toccare niente a mano (stessa copia, 2026-11-04):**
+
+| area | punti | filo | doppi | dove parte e finisce |
+|---|---|---|---|---|
+| lingue di sinistra (2) | 698 e 669 | 2,09 e 1,97 m | 0 | sul taglio verso il centro, entrambe le estremità |
+| lingue di destra (2) | 751 e 742 | 2,24 e 2,21 m | 0 | sul taglio verso il centro, entrambe le estremità |
+| striscia dritta, in basso a sinistra → in alto a destra | 2.597 | 8,30 m | 294 mm | **da sinistra a destra, una colonna dopo l'altra**. I 294 mm sono l'ultima colonna, più corta perché il mio contorno stringe in basso: va raddrizzato |
+| striscia, in alto a sinistra → in basso a destra | 3.069 | 9,81 m | 2.099 mm | le colonne sono dispari: dall'alto non si può finire in basso senza ripassare |
+
+Il numero delle colonne conta: con colonne dispari l'uscita sta dall'altra parte, in alto o in basso, rispetto all'ingresso. Ogni `POST /riempimenti` col modello col lucchetto fa uscire in Stilista la domanda se togliere il lucchetto: finché non si risponde, la richiesta aspetta. I passaggi di `POST /punti` sono usciti con l'ago 1, non con quello del modello: va passato `ago`.
 
 **Attenzione nel provare.** Rompendo il codice apposta (regola 8) col server di prova acceso, la pagina aperta ha caricato una versione che faceva `POST /stato`: il plugin ha risposto 403 alle 4 finestre, perché manca `X-RG-Link`, e il documento non è stato toccato. Il codice si rompe a server spento.
 

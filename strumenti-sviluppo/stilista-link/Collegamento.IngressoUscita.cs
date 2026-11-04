@@ -31,7 +31,7 @@ namespace StilistaHostSkeleton
         [DataMember(Name = "fine_mm")] public double[] FineMm { get; set; }
         /// <summary>Scrive anche PuntoIngresso e PuntoUscita, gli stessi punti: sono quelli che Lorenzo sposta a mano (2026-11-04).</summary>
         [DataMember(Name = "segni_veri")] public bool? SegniVeri { get; set; }
-        /// <summary>MarkersPoints.EseguiIndietro: da provare, Doppi passaggi.</summary>
+        /// <summary>MarkersPoints.EseguiIndietro: il ricamo all'incontrario, provato sulle lingue (Doppi passaggi).</summary>
         [DataMember(Name = "indietro")] public bool? Indietro { get; set; }
         /// <summary>MarkersPoints.InvertiContorno(): da provare, Doppi passaggi.</summary>
         [DataMember(Name = "inverti_contorno")] public bool? InvertiContorno { get; set; }
