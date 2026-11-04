@@ -38,6 +38,15 @@ Con i punti sul bordo, Stilista li rispetta: uguali subito e 1,5 s dopo, e anche
 (`/ricalcola`, 35.260 punti prima e dopo, ingresso e uscita fermi). Le icone (`PuntoIngresso`, `PuntoUscita`)
 vanno sui punti scritti. Ingresso e uscita vanno quindi dati **sul contorno** della macchia.
 
+**Correzione (2026-11-04, Lorenzo): il plugin non scrive l'ingresso e l'uscita veri.** *«ho spostato ingresso e uscita verso il centro. sto notando che tu non stai spostano ingresso e uscia ma altri 2 valori si passaggio»*. Sopra si diceva che `PuntoIngresso` e `PuntoUscita` hanno solo la posizione dell'icona e seguono Inizio e Fine: su forme lunghe e strette non è così. Misurato su due riempimenti gemelli su una copia, una lingua lunga 137 mm, entrambi con `PuntoInizio` e `PuntoFine` scritti dal plugin sul taglio verso il centro:
+
+| | `PuntoInizio`, `PuntoFine` | `PuntoIngresso`, `PuntoUscita` | primo e ultimo punto cucito |
+|---|---|---|---|
+| non toccato | sul taglio | **sulla punta**, li ha messi Stilista | sulla punta |
+| Lorenzo sposta a mano ingresso e uscita | sul taglio | **sul taglio** | sul taglio |
+
+Ricalcolare, o riscrivere Inizio e Fine con `POST /ingresso-uscita`, non cambia niente. Le macchie provate prima erano piccole, e lì non si vedeva. **Serve scrivere anche `PuntoIngresso` e `PuntoUscita`:** il plugin oggi non lo fa, e non è ancora provato che scriverli da codice basti.
+
 **Ancora da vedere.** Le macchie piccole a raso verticale del pannello, più macchie in fila nel nostro ordine,
 e se il punto di annulla (`createUndoPoint`) funziona davvero in Stilista.
 Vedi anche [`stilista-oggetto-manuale.md`](stilista-oggetto-manuale.md).
