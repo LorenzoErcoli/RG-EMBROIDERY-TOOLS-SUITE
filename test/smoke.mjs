@@ -8004,6 +8004,11 @@ console.log('\nrete-testa-speciale — travetta della testa speciale: compensazi
   const tratto = lunga.map(([x, y, t], i) => (i >= 37 && i <= 62 ? [x, y + 2000, t] : [x, y, t]));
   check('...anche con un tratto lungo e il passaggio dopo a pochi punti: 26 spostati, un gruppo solo',
     (() => { const v = rg.dopValuta([og(lunga)], [og(tratto)]); return [v.spostati, v.aggiunti, v.tolti, v.gruppi.length]; })(), [26, 0, 0, 1]);
+  const girata = (() => { let v = []; for (let k = 0; k < 6; k++) v = [...v, ...riga(k * 7000, 0, 30000)]; return v; })();
+  const ricucita = (() => { let v = []; for (const k of [3, 0, 5, 1, 4, 2]) v = [...v, ...riga(k * 7000 + 1, 30000, 0)]; return v; })();
+  check('...un ricamo riordinato non si spaccia per una copia spostata: lo dice, e lo spostamento resta zero',
+    (() => { const v = rg.dopValuta([og(girata)], [og(ricucita)]); return [v.riordinato, v.traslazione]; })(), [true, [0, 0]]);
+  check('...una correzione normale invece non è un riordino', rg.dopValuta([og(base)], [og(mosso)]).riordinato, false);
   check('...un filo spostato sopra un altro è un doppio nuovo, e si dice', (() => { const v = rg.dopValuta([og(riva)], [og(suRiga)]); return [v.prima.doppiMm, v.nuovi > 0, v.nuoviMm > 0]; })(), [0, true, true]);
   const corti = [...base.slice(0, 3), [base[2][0] + 500, 0, 0], ...base.slice(3)];
   check('...i punti sotto il minimo si contano, prima e dopo', rg.dopValuta([og(base)], [og(corti)]).puntiCorti, [0, 1]);

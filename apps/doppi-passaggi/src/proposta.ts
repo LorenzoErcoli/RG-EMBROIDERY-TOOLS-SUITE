@@ -211,6 +211,8 @@ export interface GruppoCambiato {
 }
 
 export interface Valutazione {
+  /** Il ricamo è stato riordinato: la maggior parte dei punti non corrisponde più. Valgono i totali, non il confronto punto per punto. */
+  riordinato: boolean;
   /** Lo spostamento fra le due letture, se la correzione è stata fatta su una copia a fianco, in mm. */
   traslazione: [number, number];
   spostati: number;
@@ -239,6 +241,8 @@ function traslazioneDi(a: Sequenza, b: Sequenza): [number, number] {
   }
   let top = '0,0', max = 0;
   for (const [c, v] of conta) if (v > max) { max = v; top = c; }
+  // una copia ha lo stesso spostamento su quasi tutti i punti: se non è così, non è una copia
+  if (max * 2 < Math.ceil(n / passo)) return [0, 0];
   const [dx, dy] = top.split(',').map(Number);
   return [dx, dy];
 }
@@ -336,6 +340,7 @@ export function valuta(prima: OggettoCucito[], dopo: OggettoCucito[], soglie: Pa
   };
   const fp = fuoriLimite(a), fd = fuoriLimite(b);
   return {
+    riordinato: gruppi.reduce((v, x) => v + x.spostati + x.aggiunti + x.tolti, 0) * 2 > Math.max(a.x.length, b.x.length),
     traslazione: [tx / UM, ty / UM],
     spostati: gruppi.reduce((v, x) => v + x.spostati, 0),
     aggiunti: gruppi.reduce((v, x) => v + x.aggiunti, 0),

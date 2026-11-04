@@ -524,14 +524,14 @@ export function mountDoppiPassaggi(root: HTMLElement, opts: { backHref?: string 
       ${tabella}`;
   };
 
-  const voceValutazione = (v: Valutazione): string => `<dl class="rg-key-value">
-      <dt>Punti spostati</dt><dd>${n0(v.spostati)}</dd>
-      <dt>Aggiunti, tolti</dt><dd>${n0(v.aggiunti)}, ${n0(v.tolti)}</dd>
+  const voceValutazione = (v: Valutazione): string => `${v.riordinato ? '<p class="rg-field__help">Il ricamo è riordinato: i punti non si corrispondono più uno a uno, quindi qui valgono solo i totali.</p>' : ''}<dl class="rg-key-value">
+      ${v.riordinato ? `<dt>Punti, prima e dopo</dt><dd>${n0(v.prima.punti)}, ${n0(v.dopo.punti)}</dd>` : `<dt>Punti spostati</dt><dd>${n0(v.spostati)}</dd>
+      <dt>Aggiunti, tolti</dt><dd>${n0(v.aggiunti)}, ${n0(v.tolti)}</dd>`}
       ${v.traslazione[0] || v.traslazione[1] ? `<dt>Copia spostata di</dt><dd>${n1(v.traslazione[0])}, ${n1(v.traslazione[1])} mm</dd>` : ''}
       <dt>Doppi, prima</dt><dd>${n0(v.prima.doppiMm)} mm</dd>
       <dt>Doppi, dopo</dt><dd>${n0(v.dopo.doppiMm)} mm</dd>
-      <dt>Doppi nuovi, coi fili cambiati</dt><dd>${n0(v.nuoviMm)} mm</dd>
-      <dt>Tratti cambiati coperti</dt><dd>${percentuale(v.copertura)}</dd>
+      ${v.riordinato ? '' : `<dt>Doppi nuovi, coi fili cambiati</dt><dd>${n0(v.nuoviMm)} mm</dd>
+      <dt>Tratti cambiati coperti</dt><dd>${percentuale(v.copertura)}</dd>`}
       <dt>Punti sotto il minimo, prima e dopo</dt><dd>${n0(v.puntiCorti[0])}, ${n0(v.puntiCorti[1])}</dd>
       <dt>Punti oltre il massimo, prima e dopo</dt><dd>${n0(v.puntiLunghi[0])}, ${n0(v.puntiLunghi[1])}</dd>
       <dt>Filo, prima e dopo</dt><dd>${n1(v.prima.filoM)}, ${n1(v.dopo.filoM)} m</dd>
@@ -545,7 +545,7 @@ export function mountDoppiPassaggi(root: HTMLElement, opts: { backHref?: string 
     const v = valuta(prima, diag.sequenza.oggetti, diag.soglie);
     $('confronto').innerHTML = (v.spostati || v.aggiunti || v.tolti ? '' : '<p class="rg-field__help">Uguale al «prima»: se hai corretto in Stilista, riprendi gli oggetti.</p>')
       + voceValutazione(v)
-      + (v.gruppi.length ? `<div class="rg-table-wrap dop-spazio"><table class="rg-table rg-table--compact">
+      + (v.gruppi.length && !v.riordinato ? `<div class="rg-table-wrap dop-spazio"><table class="rg-table rg-table--compact">
       <thead><tr><th scope="col" class="rg-table__numeric">Dal punto</th><th scope="col" class="rg-table__numeric">Punti</th><th scope="col" class="rg-table__numeric">Mosso al più</th><th scope="col" class="rg-table__numeric">Coperto</th></tr></thead>
       <tbody>${v.gruppi.slice(0, 200).map((g) => `<tr><td class="rg-table__numeric">${n0(g.da)}</td><td class="rg-table__numeric">${n0(g.spostati + g.aggiunti)}</td><td class="rg-table__numeric">${n2(g.maxMm)} mm</td><td class="rg-table__numeric">${percentuale(g.copertura)}</td></tr>`).join('')}</tbody>
     </table></div>` : '');
