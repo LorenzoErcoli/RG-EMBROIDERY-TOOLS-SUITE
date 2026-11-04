@@ -16,7 +16,7 @@ export interface Soglie {
   distanzaMm: number;
   /** Sovrapposti almeno per tanto. Un punto più corto non può fare un doppio. */
   sovrappostiMm: number;
-  /** Quanti punti ci devono stare in mezzo fra i due fili. Con 0 conta anche il filo che torna indietro al punto dopo. */
+  /** Quanti punti ci devono stare in mezzo fra i due fili. Lorenzo: il ritorno al punto subito dopo non si conta. */
   puntiInMezzo: number;
   /** Un punto più lungo non è filo che resta sul tessuto: è uno spostamento. Non entra nel filo totale e non copre. */
   saltoMm: number;
@@ -27,6 +27,9 @@ export interface Soglie {
   zigzagAMm: number;
   /** ...e a ogni gamba avanza di tanto lungo la linea. I valori di serie sono le mediane delle strade di produzione. */
   zigzagGambaMm: number;
+  /** Il punto più corto e il più lungo ammessi quando si sposta qualcosa: `PIFillMinStitchLength` e `PIMaxLunghezzaCasuale` del primo caso. */
+  limiteMinMm: number;
+  limiteMaxMm: number;
   /** Un filo cucito dopo copre un punto se gli passa così vicino. */
   coperturaEntroMm: number;
   /** Due punti di due passaggi cadono «sullo stesso foro» entro questa distanza. */
@@ -45,6 +48,8 @@ export const SOGLIE_DI_SERIE: Soglie = {
   zigzagDaMm: 1.7,
   zigzagAMm: 4.3,
   zigzagGambaMm: 7.8,
+  limiteMinMm: 1,
+  limiteMaxMm: 6.5,
   coperturaEntroMm: 0.3,
   stessoForoMm: 0.05,
   larghezzaFiliMm: 2,
@@ -162,7 +167,7 @@ const UM = 1000;
 const CELLA_UM = 1500;
 const chiave = (cx: number, cy: number): number => (cx + 1_000_000) * 2_097_152 + (cy + 1_000_000);
 
-function griglia(s: Sequenza, tiene: (i: number) => boolean): Map<number, number[]> {
+export function griglia(s: Sequenza, tiene: (i: number) => boolean): Map<number, number[]> {
   const g = new Map<number, number[]>();
   const { x, y } = s;
   for (let i = 0; i + 1 < x.length; i++) {
@@ -183,7 +188,7 @@ function griglia(s: Sequenza, tiene: (i: number) => boolean): Map<number, number
   return g;
 }
 
-function vicini(g: Map<number, number[]>, xq: number, yq: number, f: (i: number) => void): void {
+export function vicini(g: Map<number, number[]>, xq: number, yq: number, f: (i: number) => void): void {
   const cx = Math.floor(xq / CELLA_UM), cy = Math.floor(yq / CELLA_UM);
   for (let a = -1; a <= 1; a++) {
     for (let b = -1; b <= 1; b++) {
@@ -285,7 +290,7 @@ function corse(s: Sequenza, coppie: Array<[number, number, number]>): Grezzo[] {
 }
 
 /** La distanza di un punto da un filo. */
-function distanzaFilo(s: Sequenza, i: number, px: number, py: number): number {
+export function distanzaFilo(s: Sequenza, i: number, px: number, py: number): number {
   const ax = s.x[i], ay = s.y[i], dx = s.x[i + 1] - ax, dy = s.y[i + 1] - ay;
   const q = dx * dx + dy * dy;
   const t = q > 0 ? Math.min(1, Math.max(0, ((px - ax) * dx + (py - ay) * dy) / q)) : 0;

@@ -42,3 +42,7 @@ body {
 /* il titolo della colonna è un bottone (ordina): senza il chrome del bottone */
 .dop-ordina { padding: 0; font: inherit; color: inherit; text-align: inherit; background: none; border: 0; cursor: pointer; }
 .dop-ordina:focus-visible { outline: var(--rg-border-strong) var(--rg-border-style) var(--rg-color-focus); outline-offset: 2px; }
+
+/* i punti da spostare, nel pannello: scorrono da soli */
+.dop-punti { margin-top: var(--rg-space-3); }
+.dop-punti .rg-table-wrap { max-height: 16rem; overflow: auto; }

@@ -8,7 +8,8 @@
 // 01 Oggetti — quale finestra di Stilista, quali oggetti (di serie i selezionati);
 // 02 Soglie — cosa vuol dire «doppio» e «coperto»: valori di partenza, non di Lorenzo;
 // 03 Risultato — i totali;
-// 04 Doppio scelto — tutto di quello scelto nell'elenco o sulla mappa.
+// 04 Doppio scelto — tutto di quello scelto nell'elenco o sulla mappa, e come lo sposterei;
+// 05 Confronto — cos'è cambiato fra due letture: per valutare le correzioni fatte a mano in Stilista.
 import '@rg/ui/rg.css';
 import './doppi-passaggi.css';
 import type { ExportLayer } from '@rg/core';
@@ -19,6 +20,7 @@ import { collegaSimula, datiDaStrati } from '@rg/ui/simulatore';
 import { portaDaIndirizzo, nomeDocumento, type FinestraStilista } from '@rg/ui/stilista';
 import { diagnosi, percentuale, SOGLIE_DI_SERIE, type Diagnosi, type Doppio, type OggettoCucito, type Passaggio, type Soglie } from './doppi';
 import { finestreAperte, elencoDocumento, improntePrescelte, indiciDellaSelezione, puntiCuciti, leggiElenco, scriviElenco, type OggettoDocumento } from './lettura';
+import { proponi, applica, valuta, type Proposta, type Valutazione } from './proposta';
 import { montaMappa, SCALA_ORDINE } from './mappa';
 import { ricamoEsempio } from './esempio';
 
@@ -34,12 +36,14 @@ const CAMPI: Array<{ chiave: keyof Soglie; etichetta: string; unita: string; pas
   { chiave: 'angoloGradi', etichetta: 'Quasi paralleli entro', unita: '°', passo: 1, min: 0, max: 45 },
   { chiave: 'distanzaMm', etichetta: 'Vicini entro', unita: 'mm', passo: 0.05, min: 0, max: 2 },
   { chiave: 'sovrappostiMm', etichetta: 'Sovrapposti almeno', unita: 'mm', passo: 0.1, min: 0.1, max: 20 },
-  { chiave: 'puntiInMezzo', etichetta: 'Punti in mezzo, almeno', unita: '', passo: 1, min: 0, max: 1000, aiuto: 'Fra i due fili, nella sequenza. Con 0 conta anche il filo che torna indietro al punto subito dopo.' },
+  { chiave: 'puntiInMezzo', etichetta: 'Punti in mezzo, almeno', unita: '', passo: 1, min: 0, max: 1000, aiuto: 'Fra i due fili, nella sequenza. Il ritorno al punto subito dopo non si conta, per scelta di Lorenzo. Con 0 si vede quanto pesa.' },
   { chiave: 'saltoMm', etichetta: 'Spostamento oltre', unita: 'mm', passo: 1, min: 1, max: 100, aiuto: 'Un punto più lungo non conta nel filo totale e non copre niente.' },
   { chiave: 'puntoMaxMm', etichetta: 'Non guardare punti oltre', unita: 'mm', passo: 1, min: 1, max: 100 },
   { chiave: 'zigzagDaMm', etichetta: 'Zig zag, di lato da', unita: 'mm', passo: 0.1, min: 0, max: 30, aiuto: 'Per la copertura: lo zig zag provato su ogni passaggio. I valori di partenza sono le mediane delle strade di produzione.' },
   { chiave: 'zigzagAMm', etichetta: 'Zig zag, di lato fino a', unita: 'mm', passo: 0.1, min: 0, max: 30 },
   { chiave: 'zigzagGambaMm', etichetta: 'Zig zag, avanti per gamba', unita: 'mm', passo: 0.5, min: 0.5, max: 50 },
+  { chiave: 'limiteMinMm', etichetta: 'Punto spostato, almeno', unita: 'mm', passo: 0.1, min: 0, max: 20 },
+  { chiave: 'limiteMaxMm', etichetta: 'Punto spostato, al massimo', unita: 'mm', passo: 0.5, min: 0.5, max: 50 },
   { chiave: 'coperturaEntroMm', etichetta: 'Coperto da un filo entro', unita: 'mm', passo: 0.05, min: 0.05, max: 2 },
   { chiave: 'stessoForoMm', etichetta: 'Stesso foro entro', unita: 'mm', passo: 0.01, min: 0, max: 1 },
   { chiave: 'larghezzaFiliMm', etichetta: 'Fili contati in', unita: 'mm', passo: 0.5, min: 0.5, max: 10 },
@@ -100,6 +104,15 @@ export function mountDoppiPassaggi(root: HTMLElement, opts: { backHref?: string 
       }),
       sezione({ indice: 3, titolo: 'Risultato', contenuto: '<dl class="rg-key-value" id="risultato"></dl>' }),
       sezione({ indice: 4, titolo: 'Doppio scelto', contenuto: '<div id="dettaglio"><p class="rg-field__help">Scegli un doppio nell’elenco o sulla mappa.</p></div>' }),
+      sezione({
+        indice: 5, titolo: 'Confronto',
+        contenuto: `<p class="rg-field__help">Per valutare una correzione: tieni i punti di adesso, correggi in Stilista, riprendi gli oggetti. Vale anche se hai corretto una copia a fianco: la scegli, e si confronta da sola.</p>
+    <div class="rg-cluster dop-spazio">
+      <button id="tieniBtn" class="rg-button rg-button--outline rg-button--small" type="button">Tieni questi punti come «prima»</button>
+      <button id="dimenticaBtn" class="rg-button rg-button--ghost rg-button--small" type="button" disabled>Dimentica</button>
+    </div>
+    <div id="confronto"></div>`,
+      }),
     ],
     anteprima: {
       titolo: 'Mappa dei doppi', simula: true, esportaSvg: false, esportaDst: false,
@@ -129,6 +142,9 @@ export function mountDoppiPassaggi(root: HTMLElement, opts: { backHref?: string 
   const letti = new Map<number, OggettoCucito>();
   let diag: Diagnosi | null = null;
   let scelto: Doppio | null = null;
+  let proposta: Proposta | null = null;
+  /** La lettura di riferimento per il confronto. */
+  let prima: OggettoCucito[] | null = null;
   let ordine: { id: string; verso: 1 | -1 } = { id: 'mm', verso: -1 };
   let giro = 0;
   /** Cresce a ogni lettura nuova e a ogni cambio di finestra: una lettura ancora in corso capisce che è vecchia e non scrive. */
@@ -144,7 +160,7 @@ export function mountDoppiPassaggi(root: HTMLElement, opts: { backHref?: string 
   const mostraMappa = (): void => {
     tela.hidden = false;
     $('layer').innerHTML = '';
-    mappa.mostra(diag, scelto);
+    mappa.mostra(diag, scelto, proposta);
   };
   const sim = collegaSimula({
     pulsante: $('simBtn') as HTMLButtonElement, host: $('layer'), controlli: $('simControlli'), stato,
@@ -270,15 +286,17 @@ export function mountDoppiPassaggi(root: HTMLElement, opts: { backHref?: string 
       sim.ferma();
       const d = diagnosi(indici.map((i) => letti.get(i)!), soglie());
       diag = d;
-      const prima = scelto;
-      scelto = prima ? d.doppi.find((x) => x.primo.da === prima.primo.da && x.secondo.da === prima.secondo.da) ?? null : null;
+      const gia = scelto;
+      scelto = gia ? d.doppi.find((x) => x.primo.da === gia.primo.da && x.secondo.da === gia.secondo.da) ?? null : null;
+      proposta = scelto ? proponi(d, scelto) : null;
       $('vuoto').hidden = true;
       tela.hidden = false;
       $('layer').innerHTML = '';
-      mappa.mostra(d, scelto);
+      mappa.mostra(d, scelto, proposta);
       disegnaRisultato();
       disegnaElenco();
       disegnaDettaglio();
+      disegnaConfronto();
       $('misure').textContent = `${n0(d.riepilogo.punti)} punti · ${n1(d.riepilogo.filoM)} m di filo · ${n0(d.riepilogo.doppiMm)} mm doppi`;
       stato(`${d.riepilogo.doppi === 1 ? "un doppio" : `${n0(d.riepilogo.doppi)} doppi`} su ${indici.length === 1 ? 'un oggetto' : `${indici.length} oggetti`}, in ${n0(performance.now() - t0)} ms${nota}`);
     }, 20);
@@ -287,7 +305,7 @@ export function mountDoppiPassaggi(root: HTMLElement, opts: { backHref?: string 
   const pulisci = (): void => {
     giro++;
     sim.ferma();
-    diag = null; scelto = null;
+    diag = null; scelto = null; proposta = null;
     $('vuoto').hidden = false;
     tela.hidden = false;
     $('layer').innerHTML = '';
@@ -295,6 +313,7 @@ export function mountDoppiPassaggi(root: HTMLElement, opts: { backHref?: string 
     disegnaRisultato();
     disegnaElenco();
     disegnaDettaglio();
+    disegnaConfronto();
     $('misure').textContent = '';
   };
 
@@ -374,13 +393,65 @@ export function mountDoppiPassaggi(root: HTMLElement, opts: { backHref?: string 
       <dt>Fili in ${n1(so.larghezzaFiliMm)} mm</dt><dd>${d.fili.max} al massimo, ${d.fili.mediana} di solito</dd>
       ${riga(d.primo, 'Primo')}
       ${riga(d.secondo, 'Secondo')}
+    </dl>${disegnaProposta()}`;
+  };
+
+  /** Come lo sposterei: si vede in rosa sulla mappa. Non va in Stilista, le correzioni si fanno a mano. */
+  const disegnaProposta = (): string => {
+    const q = proposta;
+    if (!q) return '';
+    const mm = (v: number): string => n2(v);
+    const voci = q.punti.length ? `
+      <dt>Quale</dt><dd>il ${q.quale}, ${q.lato}</dd>
+      <dt>Zig zag, di lato</dt><dd>da ${n1(q.banda.da)} a ${n1(q.banda.a)} mm</dd>
+      <dt>Avanti per gamba</dt><dd>${n1(q.gambaMm)} mm</dd>
+      <dt>Coperto</dt><dd>${percentuale(q.copertura)}</dd>
+      <dt>Punti da spostare</dt><dd>${n0(q.punti.length)}</dd>
+      <dt>Punto, da e a</dt><dd>${mm(q.puntoMinMm)} e ${mm(q.puntoMaxMm)} mm</dd>
+      ${q.fuoriLimite ? `<dt>Punti fuori limite</dt><dd>${n0(q.fuoriLimite)}</dd>` : ''}` : '';
+    const tabella = q.punti.length ? `<details class="dop-punti"><summary>Tutti i punti da spostare</summary><div class="rg-table-wrap"><table class="rg-table rg-table--compact">
+      <thead><tr><th scope="col">Oggetto</th><th scope="col" class="rg-table__numeric">Punto</th><th scope="col" class="rg-table__numeric">Da x, y</th><th scope="col" class="rg-table__numeric">A x, y</th><th scope="col" class="rg-table__numeric">mm</th></tr></thead>
+      <tbody>${q.punti.map((v) => `<tr><td>${v.oggetto}</td><td class="rg-table__numeric">${n0(v.puntoOggetto)}</td><td class="rg-table__numeric">${mm(v.da[0])}, ${mm(v.da[1])}</td><td class="rg-table__numeric">${mm(v.a[0])}, ${mm(v.a[1])}</td><td class="rg-table__numeric">${mm(v.scostoMm)}</td></tr>`).join('')}</tbody>
+    </table></div></details>` : '';
+    return `<h3 class="rg-field__label dop-spazio">Come lo sposterei</h3>
+      <p class="rg-field__help">${esc(q.perche)}</p>
+      <dl class="rg-key-value">${voci}</dl>
+      ${q.punti.length ? '<div class="rg-cluster dop-spazio"><button id="provaBtn" class="rg-button rg-button--outline rg-button--small" type="button">Cosa succederebbe</button></div><div id="esitoProva"></div>' : ''}
+      ${tabella}`;
+  };
+
+  const voceValutazione = (v: Valutazione): string => `<dl class="rg-key-value">
+      <dt>Punti spostati</dt><dd>${n0(v.spostati)}</dd>
+      <dt>Aggiunti, tolti</dt><dd>${n0(v.aggiunti)}, ${n0(v.tolti)}</dd>
+      ${v.traslazione[0] || v.traslazione[1] ? `<dt>Copia spostata di</dt><dd>${n1(v.traslazione[0])}, ${n1(v.traslazione[1])} mm</dd>` : ''}
+      <dt>Doppi, prima</dt><dd>${n0(v.prima.doppiMm)} mm</dd>
+      <dt>Doppi, dopo</dt><dd>${n0(v.dopo.doppiMm)} mm</dd>
+      <dt>Doppi nuovi, coi fili cambiati</dt><dd>${n0(v.nuoviMm)} mm</dd>
+      <dt>Tratti cambiati coperti</dt><dd>${percentuale(v.copertura)}</dd>
+      <dt>Punti sotto il minimo, prima e dopo</dt><dd>${n0(v.puntiCorti[0])}, ${n0(v.puntiCorti[1])}</dd>
+      <dt>Punti oltre il massimo, prima e dopo</dt><dd>${n0(v.puntiLunghi[0])}, ${n0(v.puntiLunghi[1])}</dd>
+      <dt>Filo, prima e dopo</dt><dd>${n1(v.prima.filoM)}, ${n1(v.dopo.filoM)} m</dd>
+      <dt>Fili in ${n1(diag!.soglie.larghezzaFiliMm)} mm al massimo, prima e dopo</dt><dd>${v.prima.filiMax}, ${v.dopo.filiMax}</dd>
     </dl>`;
+
+  const disegnaConfronto = (): void => {
+    ($('dimenticaBtn') as HTMLButtonElement).disabled = !prima;
+    if (!prima) { $('confronto').innerHTML = ''; return; }
+    if (!diag) { $('confronto').innerHTML = '<p class="rg-field__help">C’è un «prima» da confrontare: riprendi gli oggetti.</p>'; return; }
+    const v = valuta(prima, diag.sequenza.oggetti, diag.soglie);
+    $('confronto').innerHTML = (v.spostati || v.aggiunti || v.tolti ? '' : '<p class="rg-field__help">Uguale al «prima»: se hai corretto in Stilista, riprendi gli oggetti.</p>')
+      + voceValutazione(v)
+      + (v.gruppi.length ? `<div class="rg-table-wrap dop-spazio"><table class="rg-table rg-table--compact">
+      <thead><tr><th scope="col" class="rg-table__numeric">Dal punto</th><th scope="col" class="rg-table__numeric">Punti</th><th scope="col" class="rg-table__numeric">Mosso al più</th><th scope="col" class="rg-table__numeric">Coperto</th></tr></thead>
+      <tbody>${v.gruppi.slice(0, 200).map((g) => `<tr><td class="rg-table__numeric">${n0(g.da)}</td><td class="rg-table__numeric">${n0(g.spostati + g.aggiunti)}</td><td class="rg-table__numeric">${n2(g.maxMm)} mm</td><td class="rg-table__numeric">${percentuale(g.copertura)}</td></tr>`).join('')}</tbody>
+    </table></div>` : '');
   };
 
   function scegli(d: Doppio | null, vai: boolean): void {
     scelto = d;
+    proposta = d && diag ? proponi(diag, d) : null;
     if (tela.hidden) { sim.ferma(); mostraMappa(); }
-    mappa.mostra(diag, scelto);
+    mappa.mostra(diag, scelto, proposta);
     if (d && vai) mappa.vaiA(d);
     elenco.querySelectorAll('tr.dop-scelto').forEach((r) => r.classList.remove('dop-scelto'));
     if (d) {
@@ -406,6 +477,22 @@ export function mountDoppiPassaggi(root: HTMLElement, opts: { backHref?: string 
     if (r && diag) scegli(diag.doppi[Number(r.dataset.doppio)] ?? null, true);
   });
 
+  $('dettaglio').addEventListener('click', (e) => {
+    if (!(e.target as HTMLElement).closest('#provaBtn') || !diag || !proposta) return;
+    stato('Provo la proposta…');
+    const o = diag.sequenza.oggetti, q = proposta, so = diag.soglie;
+    window.setTimeout(() => {
+      $('esitoProva').innerHTML = voceValutazione(valuta(o, applica(o, q), so));
+      stato('Prova fatta qui, solo sui punti letti: Stilista non cambia.');
+    }, 20);
+  });
+  $('tieniBtn').addEventListener('click', () => {
+    if (!diag) { stato('Prendi prima gli oggetti.'); return; }
+    prima = diag.sequenza.oggetti;
+    disegnaConfronto();
+    stato('Ora correggi in Stilista, poi riprendi gli oggetti: il confronto è in 05.');
+  });
+  $('dimenticaBtn').addEventListener('click', () => { prima = null; disegnaConfronto(); });
   $('prendiBtn').addEventListener('click', () => { void prendi(); });
   $('cercaBtn').addEventListener('click', () => { void cerca(); });
   $('finestra').addEventListener('change', () => {

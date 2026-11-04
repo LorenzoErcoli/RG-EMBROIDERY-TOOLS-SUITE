@@ -3,6 +3,7 @@
 //
 // Il ricamo è grigio; i doppi prendono il colore dell'ordine di cucitura: freddo i primi, caldo gli ultimi.
 import type { Diagnosi, Doppio, Passaggio } from './doppi';
+import type { Proposta } from './proposta';
 
 /** La scala dell'ordine di cucitura, dal primo punto all'ultimo. */
 export const SCALA_ORDINE = ['#2b4bb8', '#14919b', '#5c9e1e', '#d98a00', '#d7263d', '#8e1b8e'];
@@ -22,14 +23,14 @@ function stessoRicamo(a: Diagnosi, b: Diagnosi): boolean {
 }
 
 export interface Mappa {
-  mostra(d: Diagnosi | null, scelto: Doppio | null): void;
+  mostra(d: Diagnosi | null, scelto: Doppio | null, proposta?: Proposta | null): void;
   /** Tutto il ricamo nella tela. */
   adatta(): void;
   /** Il doppio al centro della tela, grande quanto entra. */
   vaiA(d: Doppio): void;
 }
 
-const CARTA = '#f7f6f3', RICAMO = '#d4d3cf', SCELTO = '#111111';
+const CARTA = '#f7f6f3', RICAMO = '#d4d3cf', SCELTO = '#111111', PROPOSTA = '#e6007e';
 const PX_MM_MAX = 400;
 const SOTTO_SPOSTAMENTO_UM = (d: Diagnosi): number => d.soglie.saltoMm * 1000;
 
@@ -37,6 +38,7 @@ export function montaMappa(tela: HTMLCanvasElement, avvisi: { scegli(d: Doppio |
   const g = tela.getContext('2d')!;
   let diag: Diagnosi | null = null;
   let scelto: Doppio | null = null;
+  let proposta: Proposta | null = null;
   let cx = 0, cy = 0, scala = 1, scalaIntera = 1; // il centro della vista in mm, e i pixel per mm
   let richiesto = false;
 
@@ -135,6 +137,23 @@ export function montaMappa(tela: HTMLCanvasElement, avvisi: { scegli(d: Doppio |
         }
       }
     }
+    // la proposta: come andrebbe il passaggio, coi punti nuovi. Gli estremi restano dov'erano.
+    if (scelto && proposta?.punti.length) {
+      const p = proposta.quale === 'primo' ? scelto.primo : scelto.secondo;
+      const px = (mm: number): number => (mm - cx) * scala + w / 2, py = (mm: number): number => (mm - cy) * scala + h / 2;
+      g.beginPath();
+      g.moveTo(px(x[p.da] / 1000), py(y[p.da] / 1000));
+      for (const q of proposta.punti) g.lineTo(px(q.a[0]), py(q.a[1]));
+      g.lineTo(px(x[p.a + 1] / 1000), py(y[p.a + 1] / 1000));
+      g.strokeStyle = PROPOSTA; g.lineWidth = Math.max(1.8, Math.min(5, scala * 0.3)); g.stroke();
+      if (scala >= 2) {
+        for (const q of proposta.punti) {
+          g.beginPath(); g.arc(px(q.a[0]), py(q.a[1]), 3, 0, Math.PI * 2);
+          g.fillStyle = '#ffffff'; g.fill();
+          g.strokeStyle = PROPOSTA; g.lineWidth = 1.4; g.stroke();
+        }
+      }
+    }
     avvisi.zoom(`zoom ${Math.round(scala / scalaIntera * 100).toLocaleString('it-IT')}%`);
   };
 
@@ -224,10 +243,10 @@ export function montaMappa(tela: HTMLCanvasElement, avvisi: { scegli(d: Doppio |
   new ResizeObserver(() => ridisegna()).observe(tela);
 
   return {
-    mostra(d, s) {
+    mostra(d, s, prop = null) {
       // cambiando una soglia il ricamo è lo stesso: la vista resta dov'è
       const nuovo = d !== null && (!diag || !stessoRicamo(diag, d));
-      diag = d; scelto = s;
+      diag = d; scelto = s; proposta = prop;
       if (nuovo) adatta(); else ridisegna();
     },
     adatta,

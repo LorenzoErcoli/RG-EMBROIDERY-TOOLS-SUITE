@@ -1120,9 +1120,18 @@ della svolta di un'andata e ritorno non conta; con 0 conta anche quello. **Lo zi
 avanti per gamba) è la mediana delle strade messe in produzione: se ne vuoi provare uno più stretto o più largo, cambialo qui. I punti col
 tag `33554432` non contano come doppi perché sono le fermature.
 
+**Come lo sposterei.** In **Doppio scelto** c'è la proposta, e in rosa sulla mappa la strada nuova coi suoi punti: quale passaggio, da che
+parte, di quanto, e l'elenco dei punti da spostare (oggetto, punto, da dove a dove). Si sposta il secondo se riesce a essere coperto, altrimenti il
+primo; se non si copre nessuno dei due la pagina lo dice: va vista un'altra strada. **Cosa succederebbe** la prova sui punti letti: doppi
+che restano, doppi nuovi, copertura. La proposta **non va in Stilista**: i punti li sposti tu, a mano.
+
+**Confronto** (05). Per valutare una correzione: **Tieni questi punti come «prima»**, correggi in Stilista, poi **Prendi la selezione** di
+nuovo. La pagina trova da sola i punti spostati, aggiunti e tolti e dice quanti doppi sono andati via, quanti ne sono nati, quanto sono coperti i tratti cambiati
+e se un punto è uscito dai limiti. Se hai corretto una copia a fianco, tieni l'originale come «prima» e scegli la copia: lo spostamento lo trova da solo.
+
 **Esempio** carica un ricamo finto, per provare la pagina senza Stilista. **Simula** cuce sullo schermo gli oggetti letti.
 
-**Cosa non fa ancora.** Non toglie i doppi: non sposta punti e non scrive niente in Stilista. Dove staranno gli assistenti è da
+**Cosa non fa ancora.** Non toglie i doppi da solo: non scrive niente in Stilista. Non guarda il verso complessivo del ricamo. Dove staranno gli assistenti è da
 decidere. Le scelte di Lorenzo sono in `sapere/tool/assistenti-stilista.md`.
 
 ---

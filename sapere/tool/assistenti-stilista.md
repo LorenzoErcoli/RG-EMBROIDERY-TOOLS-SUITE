@@ -105,7 +105,7 @@ Letti dal vivo dalla pagina danno gli stessi numeri.
 - **Il ritocco a mano sul primo caso** toglie 579 mm di doppi; i 2.684 mm con nessuno dei due passaggi coperto del tutto restano uguali.
 - **Il 43% di prima e lo 0% di ora sono la stessa andata e ritorno** (punti 30.972–31.242, 429 mm qui). Il 43% veniva dalla prova della regola, che provava zig zag più stretti, vicini alla linea; quello di produzione sta più lontano, dove dopo non passa niente.
 - **La riga del primo caso coi 3 passaggi** (6.583, 11.142, 11.252 nelle prime misure) qui ne ha 4: si aggiunge un tratto corto di 6 punti, 8.816–8.822.
-- **Con 2 punti in mezzo, il filo che torna indietro al punto dopo non conta**, e neppure il punto della svolta di un'andata e ritorno. Con la soglia a 0 i mm salgono: primo caso 4.801 → 5.286 e 4.222 → 4.699, blocco grande 13.244 → 15.449 e 5.215 → 6.747, animalier 19.982 → 21.692 e 1.503 → 2.291. I doppi diventano molti di più e corti: sul primo caso da 109 a 303. Con la soglia a 1 il primo caso dà 4.810.
+- **Il ritorno al punto subito dopo non conta.** Lorenzo: *«no, il ritorno al punto subito dopo non contarlo»*. Con 2 punti in mezzo resta fuori anche il punto della svolta di un'andata e ritorno. Con la soglia a 0 i mm salgono: primo caso 4.801 → 5.286 e 4.222 → 4.699, blocco grande 13.244 → 15.449 e 5.215 → 6.747, animalier 19.982 → 21.692 e 1.503 → 2.291. I doppi diventano molti di più e corti: sul primo caso da 109 a 303. Con la soglia a 1 il primo caso dà 4.810.
 - **I fili fra un oggetto e l'altro** si contano come filo se sono sotto 12 mm: come negli script. Nei doppi pesano al più 3 mm. Se sono tagliati o no, dai punti non si sa.
 
 **Trappola del plugin.** `GET /selezione.json` numera `index` dentro la risposta, non nel documento, e senza `?oggetti=` dà gli oggetti
@@ -113,9 +113,24 @@ nell'ordine della selezione. Per cucirli nell'ordine giusto la pagina legge l'el
 da ago, numero di punti e riquadri. La lettura della selezione è provata dal vivo con **un** oggetto selezionato da Lorenzo; con più
 oggetti in ordine sparso, solo con un finto plugin.
 
-**Da chiedere a Lorenzo**, oltre a quello segnato sopra:
 
-- Il filo che torna indietro al punto subito dopo è un doppio da contare? Conta parecchio: vedi i numeri sopra.
+### Le prove con Lorenzo (dal 2026-11-04)
+
+Lorenzo: *«Iniziamo a fare delle prove. Tu suggerisci come sposteresti o aggiusteresti per evitare il doppio passaggio, io convalido o faccio a mano delle correzioni e tu valuti le correzioni»*. La proposta non va in Stilista: i punti li sposta lui.
+
+**La regola della proposta** (`proposta.ts`). Viene dalla decisione 2: si sposta il secondo se riesce a essere coperto al 100%, altrimenti il primo; se non si copre nessuno dei due si dice, e la scelta è sua. I punti in mezzo al passaggio vanno sullo zig zag, gli estremi restano e lo stesso numero di punti, come nel suo ritocco. Si prova prima lo zig zag delle soglie, poi quelli al primo e al terzo quarto delle strade di produzione (da 0,7 a 3,6 e da 3,2 a 6,9 mm), sui due lati. Scelta di chi ha misurato. Il «verso complessivo» della decisione 2 non si guarda ancora.
+
+**La valutazione provata sul suo ritocco del primo caso:** 124 punti spostati, nessuno aggiunto né tolto, negli stessi 5 gruppi misurati a mano; doppi da 4.801 a 4.222 mm, 4 mm di doppi nuovi, nessun punto fuori limite, fili in 2 mm al massimo sempre 12.
+
+| punti | quanti | mosso al più | coperti |
+|---|---|---|---|
+| 2–16 | 15 | 2,04 mm | 93,8% |
+| 6.484–6.486 | 3 | 2,96 mm | 100% |
+| 6.583–6.584 | 2 | 0,98 mm | 45,8% |
+| 11.236–11.338 | 103 | 4,11 mm | 98,7% |
+| 14.437 | 1 | 0,01 mm | 8,3% |
+
+**Attenzione nel provare.** Rompendo il codice apposta (regola 8) col server di prova acceso, la pagina aperta ha caricato una versione che faceva `POST /stato`: il plugin ha risposto 403 alle 4 finestre, perché manca `X-RG-Link`, e il documento non è stato toccato. Il codice si rompe a server spento.
 
 ### Cosa si è fatto in produzione (misurato il 2026-11-04)
 
