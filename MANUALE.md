@@ -1108,16 +1108,17 @@ nella pagina «In sviluppo».
 
 **Cosa dice di ogni doppio.**
 - **mm**: la lunghezza sovrapposta. **Verso**: andata e ritorno, o stesso verso. **Passaggi**: quanti ne ha quella linea.
-- **Primo coperto, Secondo coperto**: se quel passaggio si spostasse di lato, quanto avrebbe sopra un filo cucito dopo. È una
-  percentuale e non si arrotonda mai a 100: *«Il passaggio deve essere coperto interamente in teoria»*.
+- **Primo coperto, Secondo coperto**: se quel passaggio diventasse uno zig zag come quelli messi in produzione, da un lato della
+  linea, quanto ne avrebbe sopra un filo cucito dopo. Si prova sui due lati e vale il migliore. È una percentuale e non si arrotonda mai a 100: *«Il passaggio deve essere coperto interamente in teoria»*.
 - **Stessi fori**: quanti punti del secondo passaggio cadono su un punto del primo. **Un punto**: uno dei due passaggi è un punto solo.
 - **Fili**: quanti fili ci sono al massimo nella larghezza scelta (2 mm). Spostare un filo non lo toglie. È solo una misura:
   un limite non è stato deciso.
 
 **Le soglie** (02) dicono cosa vuol dire «doppio» e «coperto». **I valori di partenza li ha scelti chi ha misurato, non Lorenzo**,
 e cambiandone uno il conto si rifà. **Punti in mezzo** è quanti punti ci devono stare fra i due fili: con 2, di serie, il punto
-della svolta di un'andata e ritorno non conta; con 0 conta anche quello. I punti col tag `33554432` non contano come doppi perché
-**per ipotesi** sono le fermature: è da confermare.
+della svolta di un'andata e ritorno non conta; con 0 conta anche quello. **Lo zig zag** di partenza (da 1,7 a 4,3 mm di lato, 7,8 mm
+avanti per gamba) è la mediana delle strade messe in produzione: se ne vuoi provare uno più stretto o più largo, cambialo qui. I punti col
+tag `33554432` non contano come doppi perché sono le fermature.
 
 **Esempio** carica un ricamo finto, per provare la pagina senza Stilista. **Simula** cuce sullo schermo gli oggetti letti.
 

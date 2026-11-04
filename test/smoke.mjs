@@ -7918,16 +7918,16 @@ console.log('\nrete-testa-speciale — travetta della testa speciale: compensazi
 
   const F = rg.DOP_FERMATURA;
   const fermata = (punti) => rg.dopDiagnosi([og([...riga(0, 0, 30000), ...via(0), ...punti])]);
-  check('la fermatura (per ipotesi il tag 33554432) non conta: su tutti i punti niente doppi; su un punto solo cade il filo di quel punto; il conteggio la dice',
+  check('la fermatura (il tag 33554432, confermato da Lorenzo) non conta: su tutti i punti niente doppi; su un punto solo cade il filo di quel punto; il conteggio la dice',
     [fermata(riga(0, 0, 30000).map(([x, y]) => [x, y, F])).riepilogo.doppiMm, vicino(fermata(riga(0, 0, 30000).map(([x, y], i) => [x, y, i === 0 ? F : 0])).riepilogo.doppiMm, 27), vicino(fermata(riga(0, 0, 30000).map(([x, y], i) => [x, y, i === 3 ? F : 0])).riepilogo.doppiMm, 24), fermata(riga(0, 0, 30000).map(([x, y]) => [x, y, F])).riepilogo.puntiFermatura],
     [0, true, true, 11]);
   check('...un altro tag non è una fermatura: il doppio resta, e il conteggio dice che c\'è un tag che non si conosce',
     [vicino(fermata(riga(0, 0, 30000).map(([x, y]) => [x, y, 4])).riepilogo.doppiMm, 30), fermata(riga(0, 0, 30000).map(([x, y]) => [x, y, 4])).riepilogo.puntiAltriTag], [true, 11]);
 
-  // la copertura: due righe dopo, a 0,7 e 1,6 mm di fianco alla linea, cioè dove finirebbe il passaggio spostato
-  const sopra = (x1) => [...via(0), ...riga(700, 0, x1), ...riga(1600, x1, 0)];
+  // la copertura: righe cucite dopo, ogni 0,5 mm da 1,5 a 4,5 mm di fianco alla linea, dove oscilla lo zig zag di produzione
+  const sopra = (x1, y1 = 4500) => { const v = [...via(0)]; let k = 0; for (let y = 1500; y <= y1; y += 500, k++) v.push(...(k % 2 ? riga(y, x1, 0) : riga(y, 0, x1))); return v; };
   const coperto = rg.dopDiagnosi([og([...riga(0, 0, 30000), ...via(0), ...riga(0, 0, 30000), ...sopra(30000)])]).doppi[0];
-  check('un tratto coperto: due righe cucite dopo, tutte e due di fianco, da un lato solo → 100% su quel lato e 0% sull\'altro, per tutti e due i passaggi',
+  check('un tratto coperto: righe cucite dopo, dove passerebbe lo zig zag, da un lato solo → 100% su quel lato e 0% sull\'altro, per tutti e due i passaggi',
     [coperto.primo.copertura, coperto.secondo.copertura, Math.min(...coperto.primo.coperturaLati), Math.max(...coperto.primo.coperturaLati)], [1, 1, 0, 1]);
   const scoperto = rg.dopDiagnosi([og([...riga(0, 0, 30000), ...via(0), ...riga(0, 0, 30000)])]).doppi[0];
   check('un tratto scoperto: dopo non passa niente → 0%', [scoperto.primo.copertura, scoperto.secondo.copertura], [0, 0]);
@@ -7935,8 +7935,12 @@ console.log('\nrete-testa-speciale — travetta della testa speciale: compensazi
   check('coperto a metà: la percentuale è la metà, non un sì o un no', [meta.primo.copertura > 0.45 && meta.primo.copertura < 0.56, rg.dopPercentuale(meta.primo.copertura) === '100%'], [true, false]);
   const mezzo = rg.dopDiagnosi([og([...riga(0, 0, 30000), ...sopra(30000), ...via(0), ...riga(0, 0, 30000)])]).doppi[0];
   check('conta solo chi è cucito DOPO: righe fra il primo e il secondo passaggio coprono il primo e non il secondo', [mezzo.primo.copertura, mezzo.secondo.copertura], [1, 0]);
-  const unaSola = rg.dopDiagnosi([og([...riga(0, 0, 30000), ...via(0), ...riga(0, 0, 30000), ...via(0), ...riga(700, 0, 30000)])]).doppi[0];
-  check('coperto vuol dire a tutte e due le distanze: con la sola riga a 0,7 mm resta 0%', [unaSola.primo.copertura], [0]);
+  const stretto = (s = {}) => rg.dopDiagnosi([og([...riga(0, 0, 30000), ...via(0), ...riga(0, 0, 30000), ...sopra(30000, 2500)])], s).doppi[0].primo.copertura;
+  check('lo zig zag oscilla davvero: con righe solo fino a 2,5 mm una parte resta fuori; se lo zig zag si stringe (soglia) entra tutto',
+    [stretto() > 0.1 && stretto() < 0.6, stretto({ zigzagAMm: 2.5 })], [true, 1]);
+  const lontano = (x1) => [...via(0), ...riga(-1700, 0, x1)];
+  check('...e sta fuori dalla linea: una riga sola a 1,7 mm dall\'altro lato ne copre poco, non tutto',
+    (() => { const c = rg.dopDiagnosi([og([...riga(0, 0, 30000), ...via(0), ...riga(0, 0, 30000), ...lontano(30000)])]).doppi[0].primo.copertura; return c > 0 && c < 0.3; })(), true);
   check('Lorenzo vuole il pieno: quasi pieno non si scrive mai 100%', [rg.dopPercentuale(1), rg.dopPercentuale(0.9996), rg.dopPercentuale(0.905), rg.dopPercentuale(0)], ['100%', '99,9%', '90,5%', '0%']);
 
   check('stessi fori: cuciti sfalsati il doppio c\'è, ma i fori non coincidono',
@@ -7961,6 +7965,7 @@ console.log('\nrete-testa-speciale — travetta della testa speciale: compensazi
     [rg.dopSelezione(docu, ['c', 'a']), rg.dopSelezione(docu, ['b', 'b']), rg.dopSelezione(docu, ['x', 'b'])], [{ indici: [0, 2], nonTrovati: 0 }, { indici: [1, 3], nonTrovati: 0 }, { indici: [1], nonTrovati: 1 }]);
 
   const es = rg.dopDiagnosi(rg.dopEsempio());
+  check('nessuna soglia di serie sparisce dalla pagina', ['zigzagDaMm', 'zigzagAMm', 'zigzagGambaMm', 'coperturaEntroMm'].every((c) => readFileSync(join(root, 'apps/doppi-passaggi/src/tool.ts'), 'utf8').includes(c)), true);
   check('il ricamo di esempio ha i casi che dice: andata e ritorno, stesso verso, fra oggetti, la fermatura non doppia',
     [es.riepilogo.andataRitornoMm > 0, es.riepilogo.stessoVersoMm > 0, es.riepilogo.fraOggettiMm > 0, es.riepilogo.puntiFermatura, es.doppi.every((d) => d.primo.da >= 5)], [true, true, true, 5, true]);
 

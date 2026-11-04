@@ -33,7 +33,7 @@ function righe(y0: number, y1: number): Punto[] {
 export interface OggettoEsempio extends OggettoCucito { colore: string; righeMm: number }
 
 export function ricamoEsempio(): OggettoEsempio[] {
-  // la fermatura: su e giù sullo stesso tratto, coi punti col tag che per ipotesi la riconosce
+  // la fermatura: su e giù sullo stesso tratto, coi punti col tag che la riconosce
   const fermatura: Punto[] = [0, 1, 2, 3, 4].map((k) => [k % 2 ? 1_100 : 0, 10_000, TAG_FERMATURA]);
   // la strada lungo y = 10 mm, andata e ritorno sugli stessi fori: poi ci passano sopra le righe
   const strada = [...riga(10_000, 0, LARGHEZZA_UM), ...riga(10_000, LARGHEZZA_UM, 0).slice(1)];

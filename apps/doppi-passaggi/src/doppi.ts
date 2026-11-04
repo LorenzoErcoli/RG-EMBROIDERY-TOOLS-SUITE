@@ -6,7 +6,7 @@
 //
 // I punti arrivano da Stilista in µm, e in µm si calcola. Quello che esce per la pagina è in mm.
 
-/** Il tag dei punti che per ipotesi sono le fermature (da confermare con Lorenzo): non contano come doppi. */
+/** Il tag delle fermature (confermato da Lorenzo il 2026-11-04): non contano come doppi. */
 export const TAG_FERMATURA = 33554432;
 
 export interface Soglie {
@@ -22,9 +22,11 @@ export interface Soglie {
   saltoMm: number;
   /** Un punto più lungo non si guarda come doppio. */
   puntoMaxMm: number;
-  /** Di quanto si sposterebbe di lato il passaggio, al minimo e al massimo: lì si cerca chi lo copre. */
-  latoMinMm: number;
-  latoMaxMm: number;
+  /** Lo zig zag con cui si prova a coprire un passaggio: oscilla di lato fra queste due distanze dalla linea... */
+  zigzagDaMm: number;
+  zigzagAMm: number;
+  /** ...e a ogni gamba avanza di tanto lungo la linea. I valori di serie sono le mediane delle strade di produzione. */
+  zigzagGambaMm: number;
   /** Un filo cucito dopo copre un punto se gli passa così vicino. */
   coperturaEntroMm: number;
   /** Due punti di due passaggi cadono «sullo stesso foro» entro questa distanza. */
@@ -40,8 +42,9 @@ export const SOGLIE_DI_SERIE: Soglie = {
   puntiInMezzo: 2,
   saltoMm: 12,
   puntoMaxMm: 20,
-  latoMinMm: 0.7,
-  latoMaxMm: 1.6,
+  zigzagDaMm: 1.7,
+  zigzagAMm: 4.3,
+  zigzagGambaMm: 7.8,
   coperturaEntroMm: 0.3,
   stessoForoMm: 0.05,
   larghezzaFiliMm: 2,
@@ -292,8 +295,10 @@ function distanzaFilo(s: Sequenza, i: number, px: number, py: number): number {
 const PASSO_CAMPIONE_UM = 500;
 
 /**
- * Di fianco al tratto passano fili cuciti dopo? Si spostano i punti del tratto di lato (al minimo e al massimo) e si guarda
- * se lì sopra passa un filo cucito dopo la fine del tratto. Un campione è coperto solo se lo è a tutte e due le distanze.
+ * Il passaggio si può coprire? Lo zig zag che Lorenzo ha messo in produzione sul blocco grande sta da un lato solo della linea
+ * (28 strade su 35) e oscilla senza tornare sulla linea: si prova quello, su ogni lato, e si guarda quanto ne ha sopra un filo
+ * cucito dopo la fine del tratto. Le oscillazioni si provano in due fasi, opposte, e vale la migliore: la fase si può scegliere.
+ * Le due estremità, dove la strada si riattacca alla linea, non si guardano: lì il primo passaggio è coperto dal secondo.
  */
 function coperturaTratto(s: Sequenza, g: Map<number, number[]>, da: number, a: number, so: Soglie): [number, number] {
   const { x, y } = s;
@@ -303,23 +308,35 @@ function coperturaTratto(s: Sequenza, g: Map<number, number[]>, da: number, a: n
     vicini(g, xq, yq, (k) => { if (!si && k > a && distanzaFilo(s, k, xq, yq) <= entro) si = true; });
     return si;
   };
-  let tot = 0, ok0 = 0, ok1 = 0;
-  for (let i = da; i <= a; i++) {
-    const dx = x[i + 1] - x[i], dy = y[i + 1] - y[i], l = Math.hypot(dx, dy);
-    if (l === 0) continue;
-    const nx = -dy / l, ny = dx / l;
-    const k = Math.max(1, Math.round(l / PASSO_CAMPIONE_UM));
-    // al centro di ogni pezzetto, così i campioni pesano la lunghezza e nessuno cade due volte sullo stesso foro
-    for (let t = 0; t < k; t++) {
-      const px = x[i] + dx * (t + 0.5) / k, py = y[i] + dy * (t + 0.5) / k;
-      tot++;
-      const lato = (seg: number): boolean => coperto(px + nx * seg * so.latoMinMm * UM, py + ny * seg * so.latoMinMm * UM)
-        && coperto(px + nx * seg * so.latoMaxMm * UM, py + ny * seg * so.latoMaxMm * UM);
-      if (lato(1)) ok0++;
-      if (lato(-1)) ok1++;
+  const basso = so.zigzagDaMm * UM, ampiezza = (so.zigzagAMm - so.zigzagDaMm) * UM;
+  const gamba = Math.max(1, so.zigzagGambaMm * UM);
+  /** Di quanto si scosta lo zig zag dopo `lungo` µm di linea: su e giù fra le due distanze, a fase 0 parte dal basso. */
+  const scosto = (lungo: number, fase: number): number => {
+    const q = (lungo / gamba + fase) % 2;
+    return basso + ampiezza * (q <= 1 ? q : 2 - q);
+  };
+  const lato = (segno: number, fase: number): number => {
+    let tot = 0, ok = 0, lungo = 0;
+    for (let i = da; i <= a; i++) {
+      const dx = x[i + 1] - x[i], dy = y[i + 1] - y[i], l = Math.hypot(dx, dy);
+      if (l === 0) continue;
+      const nx = -dy / l, ny = dx / l;
+      const k = Math.max(1, Math.round(l / PASSO_CAMPIONE_UM));
+      // al centro di ogni pezzetto, così i campioni pesano la lunghezza
+      for (let t = 0; t < k; t++) {
+        const d = scosto(lungo + l * (t + 0.5) / k, fase) * segno;
+        tot++;
+        if (coperto(x[i] + dx * (t + 0.5) / k + nx * d, y[i] + dy * (t + 0.5) / k + ny * d)) ok++;
+      }
+      lungo += l;
     }
-  }
-  return tot ? [ok0 / tot, ok1 / tot] : [0, 0];
+    return tot ? ok / tot : 0;
+  };
+  const migliore = (segno: number): number => {
+    const prima = lato(segno, 0);
+    return prima >= 1 ? prima : Math.max(prima, lato(segno, 1));
+  };
+  return [migliore(1), migliore(-1)];
 }
 
 /** Quanti fili attraversano la riga lunga `larghezza` messa di traverso in (px, py). Ogni passaggio del filo conta una volta. */

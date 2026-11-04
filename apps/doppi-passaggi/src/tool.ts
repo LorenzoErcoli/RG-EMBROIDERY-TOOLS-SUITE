@@ -37,8 +37,9 @@ const CAMPI: Array<{ chiave: keyof Soglie; etichetta: string; unita: string; pas
   { chiave: 'puntiInMezzo', etichetta: 'Punti in mezzo, almeno', unita: '', passo: 1, min: 0, max: 1000, aiuto: 'Fra i due fili, nella sequenza. Con 0 conta anche il filo che torna indietro al punto subito dopo.' },
   { chiave: 'saltoMm', etichetta: 'Spostamento oltre', unita: 'mm', passo: 1, min: 1, max: 100, aiuto: 'Un punto più lungo non conta nel filo totale e non copre niente.' },
   { chiave: 'puntoMaxMm', etichetta: 'Non guardare punti oltre', unita: 'mm', passo: 1, min: 1, max: 100 },
-  { chiave: 'latoMinMm', etichetta: 'Di lato, da', unita: 'mm', passo: 0.1, min: 0, max: 20, aiuto: 'Per la copertura: dove finirebbe il passaggio spostato di lato.' },
-  { chiave: 'latoMaxMm', etichetta: 'Di lato, fino a', unita: 'mm', passo: 0.1, min: 0, max: 20 },
+  { chiave: 'zigzagDaMm', etichetta: 'Zig zag, di lato da', unita: 'mm', passo: 0.1, min: 0, max: 30, aiuto: 'Per la copertura: lo zig zag provato su ogni passaggio. I valori di partenza sono le mediane delle strade di produzione.' },
+  { chiave: 'zigzagAMm', etichetta: 'Zig zag, di lato fino a', unita: 'mm', passo: 0.1, min: 0, max: 30 },
+  { chiave: 'zigzagGambaMm', etichetta: 'Zig zag, avanti per gamba', unita: 'mm', passo: 0.5, min: 0.5, max: 50 },
   { chiave: 'coperturaEntroMm', etichetta: 'Coperto da un filo entro', unita: 'mm', passo: 0.05, min: 0.05, max: 2 },
   { chiave: 'stessoForoMm', etichetta: 'Stesso foro entro', unita: 'mm', passo: 0.01, min: 0, max: 1 },
   { chiave: 'larghezzaFiliMm', etichetta: 'Fili contati in', unita: 'mm', passo: 0.5, min: 0.5, max: 10 },
@@ -55,7 +56,7 @@ const COLONNE: Colonna[] = [
   { id: 'mm', titolo: 'mm', numero: true, valore: (d) => d.mm, cella: (d) => n1(d.mm), aiuto: 'La lunghezza sovrapposta dei due passaggi' },
   { id: 'verso', titolo: 'Verso', valore: (d) => d.verso, cella: (d) => d.verso },
   { id: 'passaggi', titolo: 'Passaggi', numero: true, valore: (d) => d.passaggiLinea, cella: (d) => String(d.passaggiLinea), aiuto: 'Quanti passaggi ha la linea' },
-  { id: 'primo', titolo: 'Primo coperto', numero: true, valore: (d) => d.primo.copertura, cella: (d) => percentuale(d.primo.copertura), aiuto: 'Spostato di lato, quanto del primo passaggio ha sopra un filo cucito dopo' },
+  { id: 'primo', titolo: 'Primo coperto', numero: true, valore: (d) => d.primo.copertura, cella: (d) => percentuale(d.primo.copertura), aiuto: 'Spostato a zig zag, quanto del primo passaggio ha sopra un filo cucito dopo' },
   { id: 'secondo', titolo: 'Secondo coperto', numero: true, valore: (d) => d.secondo.copertura, cella: (d) => percentuale(d.secondo.copertura), aiuto: 'Lo stesso per il secondo passaggio' },
   { id: 'fori', titolo: 'Stessi fori', numero: true, valore: (d) => d.stessiFori, cella: (d) => percentuale(d.stessiFori), aiuto: 'Quanti punti del secondo passaggio cadono su un punto del primo' },
   { id: 'unPunto', titolo: 'Un punto', valore: (d) => (d.unPunto ? 1 : 0), cella: (d) => (d.unPunto ? 'sì' : ''), aiuto: 'Uno dei due passaggi è un punto solo' },
@@ -92,7 +93,7 @@ export function mountDoppiPassaggi(root: HTMLElement, opts: { backHref?: string 
       sezione({
         indice: 2, titolo: 'Soglie', apribile: true, aperta: false,
         contenuto: `<div class="rg-param-grid" style="--rg-input-numeric-width: 7ch">
-    <p class="rg-field__help rg-param-grid__wide">Valori di partenza scelti misurando: non sono decisioni di Lorenzo.</p>
+    <p class="rg-field__help rg-param-grid__wide">Valori di partenza scelti misurando, lo zig zag dalle strade di produzione: non sono decisioni di Lorenzo.</p>
     ${CAMPI.map((c) => campoNumero({ id: c.chiave, etichetta: c.etichetta, unita: c.unita, valore: SOGLIE_DI_SERIE[c.chiave], passo: c.passo, min: c.min, max: c.max, aiuto: c.aiuto })).join('\n    ')}
     <div class="rg-cluster rg-param-grid__wide"><button id="sogliePartenzaBtn" class="rg-button rg-button--ghost rg-button--small" type="button">Valori di partenza</button></div>
   </div>`,

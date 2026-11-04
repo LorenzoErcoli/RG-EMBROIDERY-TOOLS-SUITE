@@ -67,39 +67,54 @@ Lorenzo: *«si apri la sotto-chat e parti dalla diagnosi»*. Le tre fasi: 1 diag
 riorganizzare una banda alla volta. La pagina è `apps/doppi-passaggi`, in «In sviluppo»: legge con le sole GET e non cambia niente.
 
 **Le soglie non sono di Lorenzo.** Doppio: entro 8°, 0,15 mm, sovrapposti almeno 0,8 mm, almeno 2 punti in mezzo. Spostamento: oltre
-12 mm non è filo. Non si guardano punti oltre 20 mm. Coperto: spostato di lato di 0,7 e di 1,6 mm, a tutte e due le distanze passa un
-filo cucito dopo, entro 0,3 mm; si guardano i due lati e vale il migliore. Stesso foro: entro 0,05 mm. Fili contati in 2 mm.
+12 mm non è filo. Non si guardano punti oltre 20 mm. Stesso foro: entro 0,05 mm. Fili contati in 2 mm.
+
+**Coperto: si prova lo zig zag di produzione.** Lorenzo: *«usa i dati della produzione per essere più preciso con lo zig zag»*. Sul passaggio si
+prova uno zig zag con la forma mediana delle strade del blocco grande, e si conta quanto ne ha sopra, entro 0,3 mm, un filo cucito dopo la fine del
+passaggio. Si provano i due lati e due fasi opposte, e vale il meglio. Le due estremità, dove la strada si riattacca alla linea, non si guardano.
+
+| misurato sui 35 zig zag di produzione | 5% | mediana | 95% |
+|---|---|---|---|
+| punto di svolta basso, mm dalla linea | -2,1 | 1,7 | 5,7 |
+| punto di svolta alto, mm dalla linea | 0,9 | 4,3 | 12,3 |
+| avanti per gamba, mm | 4,6 | 7,8 | 17,0 |
+| di lato per gamba, mm | 1,6 | 3,1 | 6,5 |
+| punti per gamba | 2 | 4 | 7 |
+
+28 zig zag su 35 stanno da un lato solo della linea che unisce il loro inizio e la loro fine; 7 la attraversano. Usare le mediane è una scelta di chi ha
+misurato: una strada vera si adatta al posto che trova, e la pagina non lo fa. I tre valori si cambiano dalla pagina.
+
+**La controprova:** le 38 strade vere, 6.311 mm, con la stessa misura sono coperte al 98,9% e 30 su 38 al 100%; la peggiore all'83,3%, 313 mm. Sono le stesse
+strade dei 99,1% e 87% qui sotto, che avevano un'altra griglia.
 
 **Misurato sui tre file**, con quelle soglie. *Primo 100%* e *secondo 100%* sono i mm di doppio con quel passaggio coperto del tutto;
 *nessuno* i mm con nessuno dei due al 100%.
 
 | caso | filo | doppi | andata e ritorno | stesso verso | primo 100% | secondo 100% | nessuno | fili in 2 mm, massimo |
 |---|---|---|---|---|---|---|---|---|
-| primo caso, originale | 109,2 m | 4.801 mm | 3.605 | 1.196 | 3.175 | 3.148 | 1.627 | 12 |
-| primo caso, ritocco a mano | 109,3 m | 4.222 mm | 3.046 | 1.176 | 2.595 | 2.568 | 1.627 | 12 |
-| blocco grande, prima | 569,6 m | 13.244 mm | 10.105 | 3.139 | 9.239 | 7.792 | 4.002 | 21 |
-| blocco grande, produzione | 526,3 m | 5.215 mm | 4.429 | 787 | 3.789 | 3.627 | 1.422 | 16 |
-| animalier, prima | 226,5 m | 19.982 mm | 16.511 | 3.472 | 9.401 | 8.395 | 10.573 | 10 |
-| animalier, produzione | 212,8 m | 1.503 mm | 1.426 | 77 | 104 | 87 | 1.397 | 10 |
+| primo caso, originale | 109,2 m | 4.801 mm | 3.605 | 1.196 | 2.117 | 2.102 | 2.684 | 12 |
+| primo caso, ritocco a mano | 109,3 m | 4.222 mm | 3.046 | 1.176 | 1.538 | 1.523 | 2.684 | 12 |
+| blocco grande, prima | 569,6 m | 13.244 mm | 10.105 | 3.139 | 8.051 | 6.940 | 4.894 | 21 |
+| blocco grande, produzione | 526,3 m | 5.215 mm | 4.429 | 787 | 3.481 | 3.182 | 1.720 | 16 |
+| animalier, prima | 226,5 m | 19.982 mm | 16.511 | 3.472 | 6.824 | 6.210 | 13.037 | 10 |
+| animalier, produzione | 212,8 m | 1.503 mm | 1.426 | 77 | 102 | 77 | 1.397 | 10 |
 
 I doppi e il filo coincidono, arrotondati, con i conti delle prime misure qui sopra (per l'animalier di produzione 217 + 1.286 mm).
 Letti dal vivo dalla pagina danno gli stessi numeri.
 
-- **Il ritocco a mano sul primo caso** toglie 579 mm di doppi; i 1.627 mm con nessuno dei due passaggi coperto del tutto restano uguali.
-- **Il 43% di prima e lo 0% di ora sono la stessa andata e ritorno** (punti 30.972–31.242, 429 mm qui). Il 43% veniva dalla prova della regola, che provava più zig zag e sceglieva il migliore; qui la misura è una sola, di lato a 0,7 e 1,6 mm.
+- **Il ritocco a mano sul primo caso** toglie 579 mm di doppi; i 2.684 mm con nessuno dei due passaggi coperto del tutto restano uguali.
+- **Il 43% di prima e lo 0% di ora sono la stessa andata e ritorno** (punti 30.972–31.242, 429 mm qui). Il 43% veniva dalla prova della regola, che provava zig zag più stretti, vicini alla linea; quello di produzione sta più lontano, dove dopo non passa niente.
 - **La riga del primo caso coi 3 passaggi** (6.583, 11.142, 11.252 nelle prime misure) qui ne ha 4: si aggiunge un tratto corto di 6 punti, 8.816–8.822.
 - **Con 2 punti in mezzo, il filo che torna indietro al punto dopo non conta**, e neppure il punto della svolta di un'andata e ritorno. Con la soglia a 0 i mm salgono: primo caso 4.801 → 5.286 e 4.222 → 4.699, blocco grande 13.244 → 15.449 e 5.215 → 6.747, animalier 19.982 → 21.692 e 1.503 → 2.291. I doppi diventano molti di più e corti: sul primo caso da 109 a 303. Con la soglia a 1 il primo caso dà 4.810.
 - **I fili fra un oggetto e l'altro** si contano come filo se sono sotto 12 mm: come negli script. Nei doppi pesano al più 3 mm. Se sono tagliati o no, dai punti non si sa.
 
 **Trappola del plugin.** `GET /selezione.json` numera `index` dentro la risposta, non nel documento, e senza `?oggetti=` dà gli oggetti
 nell'ordine della selezione. Per cucirli nell'ordine giusto la pagina legge l'elenco del documento e riconosce lì i selezionati
-da ago, numero di punti e riquadri. La lettura della selezione è **provata solo con un finto plugin**: nei tre file di Lorenzo non c'era
-niente di selezionato, e la selezione in Stilista non si tocca da qui.
+da ago, numero di punti e riquadri. La lettura della selezione è provata dal vivo con **un** oggetto selezionato da Lorenzo; con più
+oggetti in ordine sparso, solo con un finto plugin.
 
 **Da chiedere a Lorenzo**, oltre a quello segnato sopra:
 
-- I punti col tag `33554432` sono le fermature? Oggi non contano come doppi per questa ipotesi.
-- Coperto «interamente»: 0,7 e 1,6 mm di lato ed entro 0,3 mm vanno bene come misura? Gli zig zag di produzione sono molto più larghi, 7,7 mm di mediana.
 - Il filo che torna indietro al punto subito dopo è un doppio da contare? Conta parecchio: vedi i numeri sopra.
 
 ### Cosa si è fatto in produzione (misurato il 2026-11-04)
@@ -129,7 +144,7 @@ sono più basse: col gap 2 l'originale ha 4.801 mm (4,40%) e il ritocco a mano 4
 **Strada 2, animalier: una banda alla volta.** Non c'è più una strada lungo la striscia.
 
 - Righe verticali invece che orizzontali, e ogni banda è un oggetto suo.
-- Ogni banda ha 5 punti col tag `33554432` all'inizio e 5 alla fine, da 1,09 mm: **per ipotesi le fermature**, da confermare.
+- Ogni banda ha 5 punti col tag `33554432` all'inizio e 5 alla fine, da 1,09 mm: **sono le fermature** (Lorenzo, 2026-11-04: *«si sono le fermature»*).
 - La striscia centrale è cucita per ultima, a punti manuali (32.444 punti).
 - Il prezzo sono gli spostamenti: 74 passaggi fra oggetti, mediana 14,6 mm, 46 oltre 12 mm. In parte passano da una cornice fuori dalla
   forma. **Da chiedere** a cosa serve la cornice e se quegli spostamenti sono tagliati.
