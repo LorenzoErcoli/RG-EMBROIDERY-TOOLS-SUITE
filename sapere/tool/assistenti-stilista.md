@@ -150,6 +150,17 @@ Lorenzo (2026-11-04), alle tre domande: il filo a vista è l'ultima riga del cor
 
 **Spezzare le aree: cosa dicono i dati del primo caso, non ancora provato.** Il contorno è un anello solo da 32.576 punti, senza fori. Tagliato a x = 207 e x = 222 mm dà 22 tratti pieni per lato, cioè 22 lingue a sinistra, 22 a destra e il corpo centrale: 45 aree. Sono più delle lingue contate a 20 mm dall'asse, perché lì alcune si uniscono. Le strade già scritte nel plugin ci sono tutte: `POST /riempimenti` fa copie del riempimento selezionato con ingresso, uscita e ordine; `POST /punti` fa i passaggi come oggetti a punti fissi. Non è provato su forme così lunghe e strette. Un ricalcolo rifà i passaggi a punti fissi ([`stilista-oggetto-manuale.md`](../codice/stilista-oggetto-manuale.md)).
 
+**La prima prova delle aree, su una copia in Stilista (2026-11-04).** Lorenzo: *«sì, lavora sulla copia; intendevo le lingue di destra»*. Copie del suo riempimento fatte con `POST /riempimenti`, due giri, memoria della finestra sotto 0,4 GB. Cosa si è misurato:
+
+| area | punti | filo | doppi | cosa fa il filo |
+|---|---|---|---|---|
+| lingue di destra (2) | 751 e 742 | 2,2 m l'una | 0 | esce dal lato del centro, strada fino alla punta, raso che torna al centro: quello che si voleva. Ingresso e uscita chiesti risultano scambiati |
+| lingue di sinistra (2) | 698 e 669 | 2,0–2,1 m l'una | 3 mm e 0 | parte dalla punta, strada fino al centro, raso fino alla punta: **finisce lontano dal centro**. Ingresso e uscita chiesti ignorati (oltre 125 mm). Con l'orientamento a 270 invece che a 90 non cambia niente |
+| corpo centrale con le rientranze | 7.297 | 22,8 m | 5.018 mm | le rientranze spezzano le righe e Stilista rifà le strade |
+| striscia dritta, x da 212,1 a 217,3 (11 righe) | 2.126 | 6,8 m | 54 mm | righe intere, ma **da destra a sinistra**: ingresso e uscita chiesti ignorati |
+
+In questa prova le righe avanzano sempre verso la x che cala, e fra i 258 parametri non si è trovato chi comanda il verso (`PIDirectionUnused` è 0). **Da capire con Lorenzo.** Ogni `POST /riempimenti` col modello col lucchetto fa uscire in Stilista la domanda se togliere il lucchetto: finché non si risponde, la richiesta aspetta. I passaggi di `POST /punti` sono usciti con l'ago 1, non con quello del modello: va passato `ago`.
+
 **Attenzione nel provare.** Rompendo il codice apposta (regola 8) col server di prova acceso, la pagina aperta ha caricato una versione che faceva `POST /stato`: il plugin ha risposto 403 alle 4 finestre, perché manca `X-RG-Link`, e il documento non è stato toccato. Il codice si rompe a server spento.
 
 ### Cosa si è fatto in produzione (misurato il 2026-11-04)
