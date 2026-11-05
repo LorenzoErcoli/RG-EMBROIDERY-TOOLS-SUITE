@@ -268,6 +268,27 @@ Il numero delle colonne conta: con colonne dispari l'uscita sta dall'altra parte
 - **I pezzi interrotti:** nelle colonne fra x 355 e 357 ci sono più righe che pezzi: 29 righe a x 356 contro circa 20 pezzi. Il raso di ogni lingua si ferma alla propria altezza anche dove il disegno è continuo, per 1–2 mm. Sul primo caso avevo tagliato a x 213,6, e Lorenzo ha bocciato quei contatti. Quanto contatto sia accettabile non è stabilito.
 - **Il disegno non è la spiegazione:** colonne interrotte, da 24 pezzi a 1 in 2,5 mm nel v3, da 27 a 1 in 3 mm nel primo caso.
 
+**Lo schema del v3 sul contorno esatto (2026-11-05). In Stilista non è costruito, le lingue sono simulate.** Lorenzo sui contatti da 1–2 mm: *«sì, come il v3, procedi»*.
+
+- **Come è cucito:** i bordi a x 211,1 e 218,1, 7 mm. Sinistra dall'alto in basso: strada dal bordo alla punta, raso di ritorno, l'ultima colonna porta alla lingua dopo. I piccoli pezzi che spuntano dal bordo dove non ci sono lingue (8 gruppi) si cuciono quando il filo ci passa accanto. Poi le colonne interrotte di sinistra, verso l'interno; destra dal basso in alto, con lo stesso schema; colonne interrotte di destra, verso l'interno; per ultime le 6 colonne intere, da sinistra a destra. Nessun taglio.
+- **Differenza dal v3:** il v3 cuce il corpo prima delle lingue di destra. Provato così sul primo caso: 12 tratti scoperti oltre 8 mm, fino a 28 mm, perché il filo gira attorno alle punte di destra sopra colonne già cucite. Con tutto verso l'interno nessuno. Come faccia il v3 a destra non è ancora stato letto punto per punto.
+
+| | v3, senza cornice | esterno verso interno | schema del v3 |
+|---|---|---|---|
+| doppi | 217 mm in 57 | 47 mm in 17 | **17 mm** in 4, di cui 13 mm fra lingue simulate |
+| il tratto scoperto più lungo, zona di 11–14 mm | 5,7 mm | 4,1 mm | **4,2 mm** |
+| tratti scoperti, 4–8 mm / oltre 8 mm | 24 / 0 | 4 / 0 | **9 / 0** |
+| cambi di verso fra le lingue | 11 | 16 | **2** |
+| filo non colonna fra i bordi | 0,13 m, 1% | non misurato così | **1,01 m, 9%** |
+| filo non colonna, zona larga | 0,95 m | 3,72 m | **1,93 m** |
+| filo per mm² fra i bordi, al 90% e al 99% | 2,2 e 3,1 | non misurato così | 2,9 e 4,0 |
+| il salto più lungo | 7 mm | 639 mm | **84 mm** |
+
+- **Controllo del contorno:** nel corpo nessun filo oltre 0,5 mm fuori, al massimo 0,39 mm, 0,3 mm² scoperti. Le lingue simulate hanno 382 mm oltre 0,5 mm fuori, dai salti fra i rami.
+- **Contatti:** 7 a sinistra e 4 a destra, al massimo 1,93 mm.
+- **Colonne cucite con la vicina esterna ancora da fare:** il tratto peggiore è 21 mm, 0,54 m in tutto.
+- **Resta da fare:** 15 salti oltre 15 mm e 1 senza strada obliqua; il filo fra i bordi è ancora 8 volte quello del v3.
+
 **Attenzione nel provare.** Rompendo il codice apposta (regola 8) col server di prova acceso, la pagina aperta ha caricato una versione che faceva `POST /stato`: il plugin ha risposto 403 alle 4 finestre, perché manca `X-RG-Link`, e il documento non è stato toccato. Il codice si rompe a server spento.
 
 ### Cosa si è fatto in produzione (misurato il 2026-11-04)
