@@ -221,7 +221,7 @@ Il numero delle colonne conta: con colonne dispari l'uscita sta dall'altra parte
 - **Regola per il tool:** i doppi da soli premiano la soluzione sbagliata. La misura deve contare insieme doppi, filo che non è colonna e spostamenti.
 - **La colonna «spostamenti» è da scartare.** Lorenzo: *«il v3 non ha tagli. il corpo centrale è completamente attacato. solo le lungue staccate hanno il taglio e va bene»*.
 
-**Come fa il v3, letto punto per punto (2026-11-05).** Le lingue staccate sono riempimenti con fermature e taglio. Il resto è attaccato e senza tagli: la strada parte dal bordo del corpo e arriva alla punta, 150–180 mm sotto il raso; il raso torna fino al bordo; per passare alla lingua dopo il filo scende lungo il bordo cucendo una colonna, che è già ricamo. Oggetto 118: lingue di sinistra, corpo da sinistra a destra, lingue di destra. Le rientranze si fermano quasi tutte allo stesso bordo: colonne interrotte quasi solo fra x 355 e 357.
+**Come fa il v3, letto punto per punto (2026-11-05).** Le lingue staccate sono riempimenti con fermature e taglio. Il resto è attaccato e senza tagli: la strada parte dal bordo del corpo e arriva alla punta, 150–180 mm sotto il raso; il raso torna fino al bordo; per passare alla lingua dopo il filo scende lungo il bordo cucendo una colonna, che è già ricamo. Oggetto 118: lingue di sinistra, corpo da sinistra a destra, lingue di destra.
 
 **Lo stesso schema col bordo dritto: scartato (2026-11-05).** Riempiva 852 mm² di disegno, quindi il suo «0 doppi» non vale. Lorenzo: *«aspetta, ma così hai modificato il disegno. questo è molto grave»*. Regola in [`decisioni/doppi-il-disegno-non-si-tocca.md`](../decisioni/doppi-il-disegno-non-si-tocca.md). Resta valido solo il controllo della misura: ricucendo apposta 642 mm ne vede 642. Lo schema del v3 sul contorno vero del primo caso non è ancora misurato.
 
@@ -257,8 +257,16 @@ Il numero delle colonne conta: con colonne dispari l'uscita sta dall'altra parte
 
 - **Controllo del contorno:** nel corpo nessun filo oltre 0,5 mm fuori, al massimo 0,34 mm, 0,6 mm² scoperti.
 - **Il difetto:** troppo filo nascosto sotto il raso, in 154 salti, 36 oltre i 15 mm. Sono i «malloppi» bocciati da Lorenzo a 5,33 m: qui sono meno, ma non è il livello del v3.
-- **La causa misurata:** quando un pezzo ha colonne dispari il filo finisce dalla parte sbagliata e deve tornare indietro. Sul primo caso ce ne sono 23, perché le rientranze arrivano a profondità diverse; nel v3 si fermano quasi tutte allo stesso bordo.
+- **La causa misurata:** quando un pezzo ha colonne dispari il filo finisce dalla parte sbagliata e deve tornare indietro. Sul primo caso ce ne sono 23. **Correzione:** avevo attribuito la differenza col v3 alle rientranze del disegno. La misura sotto non lo conferma: la causa principale è il modo di cucire.
 - **Non provato:** cucire colonne a tratti per evitare i ritorni. Conto preliminare, nessuna misura.
+
+**Quanto è coperto il v3, come e perché (2026-11-05, misurato, senza cornice).** Lorenzo sulla mia sequenza: *«lavora prima a caso da sotto poi torna su poi riscende (le lungue) cos' si creano un sacco di passaggi innecessari»*.
+
+- **Quanto:** le strade (almeno 15 mm, inclinate oltre 25 gradi) sono circa il 5–6% del filo: 11,72 m su 208,6, l'originale 6,4%, la mia 7,5%. Contando solo quelle di almeno 15 mm consecutivi a oltre 25 gradi e con la lettura per tratti lunghi, 94 strade e 9,63 m: **coperte dal cucito dopo al 99,7% entro 0,55 mm, al 100% entro 0,8 mm.**
+- **Dove:** dentro le lingue. Nel corpo il v3 ne ha 0,07 m, l'originale 0,13 m, la mia 2,01 m. Il totale è simile: la differenza è il posto.
+- **Come:** dalla base alla punta, a 78 gradi dalle colonne, punto di 3,1 mm; il raso torna subito indietro e le ricopre. L'ultima colonna del raso, a x 357,5 nell'oggetto 112, continua oltre l'altezza della lingua fino alla base della successiva, dove parte subito la strada dopo. Quella colonna è lunga in mediana 13,4 mm. La colonna di viaggio non è sempre alla stessa x: 357,5, 357,4, 355,4.
+- **I pezzi interrotti:** nelle colonne fra x 355 e 357 ci sono più righe che pezzi: 29 righe a x 356 contro circa 20 pezzi. Il raso di ogni lingua si ferma alla propria altezza anche dove il disegno è continuo, per 1–2 mm. Sul primo caso avevo tagliato a x 213,6, e Lorenzo ha bocciato quei contatti. Quanto contatto sia accettabile non è stabilito.
+- **Il disegno non è la spiegazione:** colonne interrotte, da 24 pezzi a 1 in 2,5 mm nel v3, da 27 a 1 in 3 mm nel primo caso.
 
 **Attenzione nel provare.** Rompendo il codice apposta (regola 8) col server di prova acceso, la pagina aperta ha caricato una versione che faceva `POST /stato`: il plugin ha risposto 403 alle 4 finestre, perché manca `X-RG-Link`, e il documento non è stato toccato. Il codice si rompe a server spento.
 
