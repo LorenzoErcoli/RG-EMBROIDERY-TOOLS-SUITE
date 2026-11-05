@@ -358,6 +358,20 @@ Il numero delle colonne conta: con colonne dispari l'uscita sta dall'altra parte
 - **Aperto in Stilista:** 1 oggetto, 36.293 punti, nessun segno di taglio o fermatura; 31 mm di doppi sui punti che legge lui, filo 108,1 m. Il più lungo 6,1 mm; 1.505 punti sotto 1,5 mm, 2 sotto 1 mm. Fuori dal contorno oltre 0,5 mm: 1 mm, al massimo 0,67 mm.
 - **Non è ancora cucito.** Il file ha un solo ago e nessun taglio dentro.
 
+**I passaggi coperti a zig zag (2026-11-05).** Lorenzo sul file per la macchina: *«hai messo in alcune righe del centrale dei passaggi molto vicini in maniera verticale, abbiamo detto che la prima situazione era rendere a zig zag i passaggi copeti»*. La causa: togliendo i becchi avevo fatto girare gli spostamenti con uno o due vertici, e i tratti restavano quasi verticali accanto alle colonne. Ora ogni spostamento oltre il punto corto è a zig zag, ogni tratto almeno 12 gradi dalle colonne.
+
+| fra i bordi | v3 | prima | ora |
+|---|---|---|---|
+| tratti quasi verticali fuori riga, oltre 6 mm | 12 | 4, il più lungo 25 mm | **1**, 8 mm |
+| oltre 15 mm | 0 | 2 | **0** |
+| doppi nella copia | | 26 mm | **13 mm** in 5 |
+| doppi nel file per la macchina | | 31 mm con le fermature | **21 mm**, di cui 6,6 fermature |
+| filo non colonna | 0,13 m | 0,44 m | 0,59 m, 5% |
+
+- **Il prezzo:** il filo non colonna sale, il tratto più lungo è 30 mm: lo zig zag è più lungo della linea dritta.
+- **Non è sicuro che fossero questi i passaggi che Lorenzo ha visto:** è la lettura mia, da verificare con lui.
+- **Come far capire le correzioni a mano, proposta:** Lorenzo modifica sulla copia e dice perché in una frase; il tool confronta coi punti di partenza, elenca cosa è cambiato e ne ricava la regola, da confermare. Fatto una volta, sull'oggetto 124.
+
 **Attenzione nel provare.** Rompendo il codice apposta (regola 8) col server di prova acceso, la pagina aperta ha caricato una versione che faceva `POST /stato`: il plugin ha risposto 403 alle 4 finestre, perché manca `X-RG-Link`, e il documento non è stato toccato. Il codice si rompe a server spento.
 
 ### Cosa si è fatto in produzione (misurato il 2026-11-04)
