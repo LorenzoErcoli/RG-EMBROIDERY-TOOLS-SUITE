@@ -431,6 +431,21 @@ Il numero delle colonne conta: con colonne dispari l'uscita sta dall'altra parte
 - **Controllo coi punti dell'originale:** 2 zone di filo nuovo oltre 1 mm², nessuna oltre 5; filo nei vuoti 335 mm contro 342. 14 punti escono oltre 0,3 mm, al massimo 0,63 mm oltre 0,5.
 - **Non è provato in macchina.**
 
+**I passaggi dentro più ordinati (2026-11-05), sulla copia, punti riletti.** Lorenzo: *«riesci a rendere i passaggi dentro un po' più ordinati però? tipo stessa distanza se possibile e meno verticali»*. 55 passaggi rifatti con la stessa geometria: rombo alle estremità, 25 gradi dalle colonne, tratti da 6 mm in altezza, punte su corsie a passo di colonna, così quelli affiancati restano paralleli. Le 9 V corrette da Lorenzo sono rifatte anche loro, con le sue misure ma non più i suoi punti.
+
+| | prima | ora |
+|---|---|---|
+| tratti sotto i 15 gradi | 28% | **11%** |
+| tratti sotto i 25 gradi | 46% | **24%** |
+| doppi | 51 mm | **37 mm**, 31 fra lingue |
+| filo non colonna fra i bordi | 0,64 m | 0,81 m, 7% |
+| quanto entrano nel corpo, mediana | 1,9 mm | 2,3 mm, fino a 4,5 |
+| il tratto più lungo | 26 mm | 51 mm |
+| filo per mm² fra i bordi, al 90% e al 99% | 2,1 e 3,8 | 2,5 e 3,9 |
+
+- **Restano com'erano:** 9 passaggi senza strada con questa geometria, quasi tutti le uscite verso le lingue a destra; 5 passano su colonne già cucite.
+- **Non è provato in macchina.**
+
 **Attenzione nel provare.** Rompendo il codice apposta (regola 8) col server di prova acceso, la pagina aperta ha caricato una versione che faceva `POST /stato`: il plugin ha risposto 403 alle 4 finestre, perché manca `X-RG-Link`, e il documento non è stato toccato. Il codice si rompe a server spento.
 
 ### Cosa si è fatto in produzione (misurato il 2026-11-04)
