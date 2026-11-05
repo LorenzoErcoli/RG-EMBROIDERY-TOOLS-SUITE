@@ -416,6 +416,14 @@ Il numero delle colonne conta: con colonne dispari l'uscita sta dall'altra parte
 - **Controllo aggiunto:** ogni versione si confronta anche coi punti dell'originale, e il filo nei vuoti si misura.
 - **Prossimo passo, Lorenzo:** *«le modifico io a mano e tu capisci cosa ho fatto e lo rendiamo regole globali»*. Il riferimento per il confronto sono i punti di questa versione. Non è provato in macchina.
 
+**Le V corrette a mano da Lorenzo (2026-11-05), lette confrontando i punti.** Lorenzo: *«le modifico io a mano e tu capisci cosa ho fatto e lo rendiamo regole globali»*. 90 oggetti, 75 uguali; le lingue non sono state toccate, salvo una ricalcolata (S 6). Le regole qui sotto sono la mia lettura, **non ancora confermate da Lorenzo e non ancora applicate**.
+
+- **Una V diventa un rombo:** 14 figure. Dal capo della colonna il filo non va subito alla punta: fa prima un punto all'indietro, 1,6 mm contro il verso di marcia e 0,8 mm di lato; poi la punta; poi un punto oltre l'arrivo, 1,4 mm oltre e 0,9 mm di lato; poi torna sulla colonna. Il filo non lascia e non riprende più la colonna con un angolo stretto.
+- **Punta più vicina, in un caso:** a y 205 da x 215,9 a 214,0. Nelle 14 figure resta a 2,3 mm di lato in mediana.
+- **Un giro inutile tolto:** a y 103–108 toglie il giro verso l'interno e fa un passo dritto alla colonna esterna, da x 211,11 a x 210,16.
+- **Pezzi piccoli tolti:** a x 210,1 e 210,6, y 434–445, ha tolto 9 punti in tutto, due pezzetti di colonna e il loro giro. È un ritocco al contorno fatto da lui.
+- **Conti:** filo da 105,25 a 105,30 m; doppi da 38,6 a 47,4 mm, non ancora guardati uno a uno: una parte può venire dalla lingua ricalcolata.
+
 **Attenzione nel provare.** Rompendo il codice apposta (regola 8) col server di prova acceso, la pagina aperta ha caricato una versione che faceva `POST /stato`: il plugin ha risposto 403 alle 4 finestre, perché manca `X-RG-Link`, e il documento non è stato toccato. Il codice si rompe a server spento.
 
 ### Cosa si è fatto in produzione (misurato il 2026-11-04)
