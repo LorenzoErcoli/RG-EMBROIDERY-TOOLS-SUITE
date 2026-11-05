@@ -172,6 +172,21 @@ Il verso non è un parametro. Lorenzo ha spostato a mano ingresso e uscita di un
 
 Il numero delle colonne conta: con colonne dispari l'uscita sta dall'altra parte, in alto o in basso, rispetto all'ingresso. Ogni `POST /riempimenti` col modello col lucchetto fa uscire in Stilista la domanda se togliere il lucchetto: finché non si risponde, la richiesta aspetta. I passaggi di `POST /punti` sono usciti con l'ago 1, non con quello del modello: va passato `ago`.
 
+**Tutto il primo caso spezzato in aree, su una copia in Stilista (2026-11-05).** Lorenzo: *«sì, va bene questa divisione, costruisci tutto»*. 51 riempimenti di Stilista, copie del suo, con ingresso e uscita veri: sinistra dall'alto in basso, corpo centrale da sinistra a destra, destra dal basso in alto. 28 secondi, memoria della finestra sotto 0,8 GB.
+
+| | originale | 51 aree |
+|---|---|---|
+| doppi | 4.801 mm in 109 tratti | **621 mm** in 58, il più lungo 108,8 mm |
+| filo | 109,2 m | 110,6 m |
+| fili in 2 mm, al massimo | 12 | 7 |
+| punti | 36.634 | 37.089 |
+| salti fra un'area e la successiva | | 50, il più lungo 1,3 mm: i passaggi obliqui e a vista non sono serviti |
+
+- **Il corpo centrale ha 0 doppi**, 4,53 m di filo, ma è **largo 2,8 mm** (x da 213,6 a 216,4), non i 5 mm di cui si era parlato. Con 5,25 mm faceva 1.547 mm di doppi: due rientranze profonde, a y 722 e a y 705–726, spezzano le colonne e Stilista ci ritorna sopra. **Da decidere con Lorenzo.**
+- **I 621 mm rimasti** non sono ancora guardati uno a uno. I più lunghi stanno nelle fasce laterali lunghe, fra y 405 e 575.
+- **Non è ancora provato:** il risultato in macchina, e i tagli fra le aree: oggi le lingue arrivano sopra le righe della striscia per 0,5 mm, scelta di chi ha misurato.
+- **`/punti` toglie la selezione**, e `/riempimenti` la vuole: i passaggi a punti vanno creati dopo le aree. **Il lucchetto:** `POST /ricalcola?sblocca=1` lo toglie al modello, e le copie non chiedono più niente, ma sui riempimenti col contorno da 32.576 punti è fallito e li ha lasciati a 0 punti: mai sui documenti veri.
+
 **Attenzione nel provare.** Rompendo il codice apposta (regola 8) col server di prova acceso, la pagina aperta ha caricato una versione che faceva `POST /stato`: il plugin ha risposto 403 alle 4 finestre, perché manca `X-RG-Link`, e il documento non è stato toccato. Il codice si rompe a server spento.
 
 ### Cosa si è fatto in produzione (misurato il 2026-11-04)
