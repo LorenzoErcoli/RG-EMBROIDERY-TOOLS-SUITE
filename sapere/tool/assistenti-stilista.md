@@ -289,6 +289,26 @@ Il numero delle colonne conta: con colonne dispari l'uscita sta dall'altra parte
 - **Colonne cucite con la vicina esterna ancora da fare:** il tratto peggiore è 21 mm, 0,54 m in tutto.
 - **Resta da fare:** 15 salti oltre 15 mm e 1 senza strada obliqua; il filo fra i bordi è ancora 8 volte quello del v3.
 
+**Lo schema del v3 costruito in Stilista, su una copia (2026-11-05), punti veri.** Lorenzo: *«sì, provala sulla copia in Stilista»*. 44 lingue come riempimenti veri, copie di un'area già sbloccata, con ingresso e uscita veri; 45 oggetti a punti fra una lingua e l'altra; 1 oggetto per le 6 colonne intere. 83 secondi, 0,58 GB nella finestra della copia. Non è stato provato in macchina.
+
+| | originale | v3, senza cornice | schema, punti veri |
+|---|---|---|---|
+| doppi | 4.801 mm in 109 | 217 mm in 57 | **71 mm** in 23, il più lungo 14,4 mm; 50 mm fra lingue |
+| filo | 109,2 m | 208,7 m | 108,9 m |
+| punti | 36.634 | 72.128 | 36.681 |
+| fuori dal contorno, oltre 0,5 mm | 9 mm, al massimo 1,42 mm | non misurato | **0 mm**, al massimo 0,48 mm |
+| fermature | non misurate qui | 432 punti, sulle lingue staccate | 0 |
+| salti fra gli oggetti | | 50 oltre 2 mm | il più lungo 1,2 mm |
+| cambi di verso fra le lingue | 5 | 11 | 2 |
+| filo non colonna fra i bordi | | 0,13 m, 1% | **1,36 m, 11%**, il tratto più lungo 131 mm |
+| filo non colonna, zona larga | 1,08 m | 0,95 m | 2,11 m |
+| tratti scoperti, 4–8 mm / oltre 8 mm | 27 / 0 | 24 / 0 | 7 / 0, il più lungo 4,4 mm |
+| filo per mm² fra i bordi, al 90% e al 99% | | 2,2 e 3,1 | 3,0 e 4,1 |
+
+- **Il controllo sulla zona scoperta:** 0,1 mm² contro i 1.292 mm² dell'originale misurato allo stesso modo. La differenza non è spiegata: nell'originale gran parte sta sulle lingue. Non è ancora un confronto affidabile.
+- **Da vedere:** quanto filo non colonna resta sotto il corpo, e se Stilista nel file per la macchina aggiunge tagli o fermature fra gli oggetti: letti dal plugin non ce ne sono.
+- **Le copie da un'area già sbloccata** non hanno fermato il programma: 44 riempimenti in 23 secondi.
+
 **Attenzione nel provare.** Rompendo il codice apposta (regola 8) col server di prova acceso, la pagina aperta ha caricato una versione che faceva `POST /stato`: il plugin ha risposto 403 alle 4 finestre, perché manca `X-RG-Link`, e il documento non è stato toccato. Il codice si rompe a server spento.
 
 ### Cosa si è fatto in produzione (misurato il 2026-11-04)
