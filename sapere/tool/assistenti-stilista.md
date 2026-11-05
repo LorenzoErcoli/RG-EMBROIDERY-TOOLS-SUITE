@@ -382,6 +382,23 @@ Il numero delle colonne conta: con colonne dispari l'uscita sta dall'altra parte
 - **Numeri:** doppi 19 mm in 10, filo non colonna fra i bordi 0,53 m, il più lungo 26 mm; zona larga 1,40 m. Tolti 9 pezzi di colonna, 29 mm²; 18 punti chiudono punte sotto i 2 mm, 27,7 mm.
 - **Il file per la macchina:** 36.233 punti, 1 oggetto letto da Stilista, nessun taglio; doppi 27 mm, di cui 6,6 di fermature; punto più lungo 7,0 mm. Non è ancora cucito.
 
+**Errore grave: 6 vuoti dell'originale riempiti (2026-11-05). I file per la macchina di oggi non vanno cuciti.** Lorenzo: *«ripsetto all'originale tu hai effettivamente tolto le aree vuote in alcuni punti»*. Misurato confrontando i punti, non il contorno: 6 fessure oblique dentro 6 lingue, ognuna 170–210 mm², 1.224 mm² in tutto.
+
+| x | y | mm² |
+|---|---|---|
+| 170–210 | 673–689 | 207 |
+| 170–210 | 256–272 | 206 |
+| 220–264 | 258–271 | 185 |
+| 220–264 | 674–687 | 184 |
+| 279–327 | 701–724 | 169 |
+| 279–327 | 221–244 | 168 |
+
+- **Perché non si è visto:** nel contorno letto dal plugin (`source_path`) gli orli di questi vuoti non ci sono: nei riquadri ci sono solo gli orli esterni. Quindi il controllo sul contorno li dava per pieni, e i riempimenti nuovi li hanno riempiti.
+- **Il segnale c'era:** il controllo dava 1.292 mm² scoperti sull'originale contro quasi 0 sulla copia. L'avevo scritto come «non spiegato» e avevo proseguito: andava controllato subito.
+- **Non è ancora verificato** dove Stilista tenga questi vuoti: il `README` del plugin parla di fori (`holes`) non letti al ritorno.
+- **Regola nuova:** una proposta si confronta anche coi punti dell'originale: dove l'originale è vuoto non si cuce. Zone oltre 1 mm² di filo nuovo: 6, tutte queste. Oltre 5 mm² di filo tolto: 5, i pezzi di colonna tolti.
+- **Sospeso:** la riduzione delle V, finché i vuoti non sono rimessi.
+
 **Attenzione nel provare.** Rompendo il codice apposta (regola 8) col server di prova acceso, la pagina aperta ha caricato una versione che faceva `POST /stato`: il plugin ha risposto 403 alle 4 finestre, perché manca `X-RG-Link`, e il documento non è stato toccato. Il codice si rompe a server spento.
 
 ### Cosa si è fatto in produzione (misurato il 2026-11-04)
