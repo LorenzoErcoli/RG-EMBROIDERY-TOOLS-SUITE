@@ -352,6 +352,12 @@ Il numero delle colonne conta: con colonne dispari l'uscita sta dall'altra parte
 - **Peggiorato:** colonne cucite con la vicina esterna da fare: il tratto peggiore è passato da 18 a 46 mm, 0,62 m in tutto.
 - **Non è provato in macchina.** Lo stesso metodo non è stato provato sul blocco grande né sull'animalier, e il programma non è nel repo.
 
+**Il file per la macchina (2026-11-05).** Lorenzo: *«sì, prepara il file per la macchina»*. Il plugin non sa esportare da Stilista: il DST è scritto con `buildDst` dai punti riletti, di fila, centrato, con 5 punti di fermatura su 1,1 mm a inizio e a fine, come il v3. Il file non sta nel repo.
+
+- **Il DST arrotonda a 0,1 mm, e conta:** i doppi passavano da 26 a 70 mm, uno da 36 mm. Le correzioni vanno rifatte sui punti già arrotondati: 25 punti in più spostati, 33 mm misurati rileggendo i byte, di cui 9,6 sono le fermature. Quindi il file e la copia in Stilista non hanno esattamente gli stessi punti.
+- **Aperto in Stilista:** 1 oggetto, 36.293 punti, nessun segno di taglio o fermatura; 31 mm di doppi sui punti che legge lui, filo 108,1 m. Il più lungo 6,1 mm; 1.505 punti sotto 1,5 mm, 2 sotto 1 mm. Fuori dal contorno oltre 0,5 mm: 1 mm, al massimo 0,67 mm.
+- **Non è ancora cucito.** Il file ha un solo ago e nessun taglio dentro.
+
 **Attenzione nel provare.** Rompendo il codice apposta (regola 8) col server di prova acceso, la pagina aperta ha caricato una versione che faceva `POST /stato`: il plugin ha risposto 403 alle 4 finestre, perché manca `X-RG-Link`, e il documento non è stato toccato. Il codice si rompe a server spento.
 
 ### Cosa si è fatto in produzione (misurato il 2026-11-04)
