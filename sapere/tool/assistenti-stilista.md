@@ -309,6 +309,14 @@ Il numero delle colonne conta: con colonne dispari l'uscita sta dall'altra parte
 - **Da vedere:** quanto filo non colonna resta sotto il corpo, e se Stilista nel file per la macchina aggiunge tagli o fermature fra gli oggetti: letti dal plugin non ce ne sono.
 - **Le copie da un'area già sbloccata** non hanno fermato il programma: 44 riempimenti in 23 secondi.
 
+**Il giudizio di Lorenzo sulla copia, e le sue correzioni (2026-11-05).** *«è una buona partenza, ma io vedo proprio che ci sono un sacco di sbacature becchi piccoli tratti non utili. in più vedo che è tutto in punto semplice, e non generato da stilista e poi corretto da te.»*
+
+- **Chi ha fatto cosa nella copia:** 44 lingue sono riempimenti di Stilista, 93,1 m, l'86% del filo. I 46 oggetti rimanenti, compreso il corpo, sono punti calcolati da me, 15,7 m: lì non c'è niente di generato da Stilista.
+- **Cosa ha corretto Lorenzo a mano,** su una sua copia, oggetto 124 diventato 214, in basso (y da 797 a 823): 3 punti in meno e 6 spostati. Ha tolto i miei giri laterali a fine colonna: dove andavo da 209,61,801,6 a 210,77,801,6, 211,52,800,2 e 210,11,798,7, lui va da 209,61,800,1 a 210,11,798,7. Da una colonna alla successiva, un punto corto e dritto.
+- **La causa nel mio calcolo:** per non correre vicino a una colonna facevo girare in obliquo anche gli spostamenti di pochi millimetri. Nei 46 oggetti ci sono 314 tratti non colonna: 141 da 1 a 3 mm, 125 da 3 a 8, 31 da 8 a 20, 17 oltre 20. Evitavo doppi da pochi millimetri creando becchi che si vedono: la regola era sbagliata.
+- **Il v3:** i 47 oggetti delle lingue staccate hanno un contorno vero; i 17 attaccati (tipi 7 e 8) hanno il contorno uguale ai punti, circa il 55% dei punti del secondo ago. Non si ricalcolano. Come siano stati fatti è da chiedere a Lorenzo.
+- **La strada che chiede Lorenzo, non ancora provata:** Stilista genera tutto, compreso il corpo; il tool corregge solo dove serve.
+
 **Attenzione nel provare.** Rompendo il codice apposta (regola 8) col server di prova acceso, la pagina aperta ha caricato una versione che faceva `POST /stato`: il plugin ha risposto 403 alle 4 finestre, perché manca `X-RG-Link`, e il documento non è stato toccato. Il codice si rompe a server spento.
 
 ### Cosa si è fatto in produzione (misurato il 2026-11-04)
