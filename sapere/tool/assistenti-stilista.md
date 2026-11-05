@@ -332,6 +332,26 @@ Il numero delle colonne conta: con colonne dispari l'uscita sta dall'altra parte
 - **Resta:** i 13 tratti lunghi e i 33 medi, cioè i passaggi che Lorenzo chiama assurdi. Sono dove è ammesso ritoccare il contorno, ma non è ancora provato.
 - **Non è provato in macchina.**
 
+**Più pulito, sulla copia (2026-11-05), punti riletti da Stilista.** Lorenzo sulla versione senza becchi: *«mi sembra più pulito, sei in grado di migliorare anche il resto?»*.
+
+- **Partenze:** il filo arriva alla lingua partendo vicino alla sua base, non dalla cima del suo tratto.
+- **Gruppi di colonne dispari isolati:** se la colonna esterna è corta si toglie, altrimenti il filo finisce dalla parte sbagliata. Tolti 7 pezzi, 27,4 mm²: è un ritocco al contorno.
+- **Doppi rimasti, Stilista genera e il tool corregge:** per ogni doppio si spostano di lato di pochi decimi i punti di uno dei due passaggi, e si tiene solo se i doppi scendono e si resta nel contorno. 3 lingue e 4 oggetti a punti, 61 punti: da 152 a 26 mm. Le lingue corrette non vanno ricalcolate, o la correzione si perde.
+- **Attorno alle punte profonde** il filo gira con due vertici invece di attraversare il vuoto.
+
+| | v3, senza cornice | primo giro | ora |
+|---|---|---|---|
+| doppi | 217 mm in 57 | 71 mm in 23 | **26 mm** in 11, il più lungo 4,0 mm |
+| filo non colonna fra i bordi | 0,13 m | 1,36 m | **0,44 m, 4%** |
+| filo non colonna, zona larga | 0,95 m | 2,11 m | **1,22 m** |
+| il tratto non colonna più lungo | 7 mm | 131 mm | **25 mm** |
+| filo per mm² fra i bordi, al 90% e al 99% | 2,2 e 3,1 | 3,0 e 4,1 | **2,0 e 3,4** |
+| tratti scoperti, 4–8 mm / oltre 8 mm | 24 / 0 | 7 / 0 | 18 / 0, il più lungo 4,6 mm |
+
+- **Ritocchi al contorno in tutto:** i 7 pezzi tolti; 23 punti che chiudono punte larghe meno di 2 mm, 34,4 mm; 7 punti escono oltre 0,3 mm, al massimo 0,66 mm. Nessuno è ancora stato visto da Lorenzo.
+- **Peggiorato:** colonne cucite con la vicina esterna da fare: il tratto peggiore è passato da 18 a 46 mm, 0,62 m in tutto.
+- **Non è provato in macchina.** Lo stesso metodo non è stato provato sul blocco grande né sull'animalier, e il programma non è nel repo.
+
 **Attenzione nel provare.** Rompendo il codice apposta (regola 8) col server di prova acceso, la pagina aperta ha caricato una versione che faceva `POST /stato`: il plugin ha risposto 403 alle 4 finestre, perché manca `X-RG-Link`, e il documento non è stato toccato. Il codice si rompe a server spento.
 
 ### Cosa si è fatto in produzione (misurato il 2026-11-04)
