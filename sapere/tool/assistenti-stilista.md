@@ -187,6 +187,23 @@ Il numero delle colonne conta: con colonne dispari l'uscita sta dall'altra parte
 - **Non è ancora provato:** il risultato in macchina, e i tagli fra le aree: oggi le lingue arrivano sopra le righe della striscia per 0,5 mm, scelta di chi ha misurato.
 - **`/punti` toglie la selezione**, e `/riempimenti` la vuole: i passaggi a punti vanno creati dopo le aree. **Il lucchetto:** `POST /ricalcola?sblocca=1` lo toglie al modello, e le copie non chiedono più niente, ma sui riempimenti col contorno da 32.576 punti è fallito e li ha lasciati a 0 punti: mai sui documenti veri.
 
+**Le 51 aree non vanno, il giudizio di Lorenzo (2026-11-05).** *«no a me così non convince»*: dove due lingue si toccano sopra e sotto il ricamo viene male e il raso non è compatto; il corpo deve essere molto più grande. Indica come esempio il secondo ago del suo file `-v3`. Lì, misurato: colonne intere per circa 7 mm e colonne interrotte ai lati, circa 10 mm in tutto, con un oggetto a punti che cuce le colonne intere da sinistra a destra, e oggetti a punti ai lati che cuciono le lingue insieme ai pezzi di colonna vicini. Poi Lorenzo lascia a me la scelta: *«ti ricordo che l'obiettivo di questo tools è eliminare i passaggi doppi»*.
+
+**La divisione che ne viene, calcolata fuori da Stilista (2026-11-05). In Stilista non è ancora stata provata.** Corpo largo 10,7 mm, tagliato dove ogni rientranza ci arriva, così le lingue restano separate. Ordine: ogni lingua continua nel suo dente, i denti confluiscono verso il centro, prima tutta la sinistra e poi tutta la destra; per ultime le 6 colonne intere, da sinistra a destra. A differenza di quanto detto all'inizio, anche la destra viene prima del centro: così non restano passaggi a vista fra le lingue.
+
+| | originale | calcolata |
+|---|---|---|
+| doppi | 4.801 mm in 109 tratti | **108 mm** in 44, il più lungo 8,4 mm |
+| filo | 109,2 m | 111,8 m |
+| fili in 2 mm, al massimo | 12 | 10 |
+| punti | 36.634 | 37.961 |
+
+- **Le lingue sono simulate:** strada verso la punta e ritorno a raso, come le fa Stilista nella prova, ma non sono i suoi punti. Saltano da un ramo all'altro di una lingua, e 3.400 celle su 55.483 dell'originale restano scoperte, quasi tutte fuori dal corpo. I numeri veri si avranno solo costruendole in Stilista.
+- **I salti costano:** 5,33 m di filo, 167 salti, tutti da passare sotto il raso. Regole usate: almeno 12 gradi dalle colonne, dentro il disegno, solo su colonne non ancora cucite, mai sopra un altro salto. Sono rimasti 0,49 m senza un punto cucito dopo entro 0,3 mm, il tratto più lungo 4,4 mm: da guardare, e non è ancora provato in macchina.
+- **Il corpo a punti fissi non si ricalcola:** se cambia la grafica si rifà il calcolo. 46 pezzi a punti, 19 m di filo.
+- **Da imparare per il tool:** contare solo i doppi non basta. Una versione aveva pochi doppi ma il 14,5% dei salti sopra colonne già cucite, cioè a vista. Serve anche questa misura.
+- **`/ricalcola?sblocca=1`** resta da non usare sui documenti veri. Il programma non è nel repo.
+
 **Attenzione nel provare.** Rompendo il codice apposta (regola 8) col server di prova acceso, la pagina aperta ha caricato una versione che faceva `POST /stato`: il plugin ha risposto 403 alle 4 finestre, perché manca `X-RG-Link`, e il documento non è stato toccato. Il codice si rompe a server spento.
 
 ### Cosa si è fatto in produzione (misurato il 2026-11-04)
