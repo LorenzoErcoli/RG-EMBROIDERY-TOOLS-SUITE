@@ -1,5 +1,5 @@
 ---
-titolo: Doppi passaggi: il disegno non si tocca
+titolo: Doppi passaggi: il disegno non si tocca, e niente filo a vista
 tipo: decisione
 tool: [doppi-passaggi]
 data: 2026-11-05
@@ -9,6 +9,10 @@ L'assistente Doppi passaggi può cambiare come il ricamo è cucito: ordine, divi
 ingressi e uscite. **Non può cambiare il disegno.** Il contorno resta quello: niente punte chiuse,
 rientranze allungate, svasature tolte, corpo allargato o bordi raddrizzati. Un risultato che ha
 cambiato il disegno non vale, qualunque sia il numero dei doppi.
+
+**E nessun filo a vista.** Lorenzo (2026-11-05), sulla versione ad anello: *«quel passaggio vertcale iniziale si vede sicuro, è proprio una cosa da evitare. filo a vista assolutamente niente»*. Quella versione cominciava con una colonna isolata lunga 626 mm e aveva tratti scoperti fino a 14,9 mm.
+
+Come si misura per ora, sul corpo: tratti che non sono colonna, con niente di cucito dopo entro 0,3 mm. Il v3, andato in produzione, ne ha fino a 5,7 mm, nessuno oltre 8 mm: sono le svolte del raso a fine colonna. Oltre quel livello, la proposta è scartata come per il contorno. Non è ancora stabilito se una colonna cucita da sola, con le vicine cucite dopo, sia sempre da evitare: per ora lo evito.
 
 ## Perché
 

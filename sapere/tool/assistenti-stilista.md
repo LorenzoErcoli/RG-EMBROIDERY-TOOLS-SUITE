@@ -225,7 +225,7 @@ Il numero delle colonne conta: con colonne dispari l'uscita sta dall'altra parte
 
 **Lo stesso schema col bordo dritto: scartato (2026-11-05).** Riempiva 852 mm² di disegno, quindi il suo «0 doppi» non vale. Lorenzo: *«aspetta, ma così hai modificato il disegno. questo è molto grave»*. Regola in [`decisioni/doppi-il-disegno-non-si-tocca.md`](../decisioni/doppi-il-disegno-non-si-tocca.md). Resta valido solo il controllo della misura: ricucendo apposta 642 mm ne vede 642. Lo schema del v3 sul contorno vero del primo caso non è ancora misurato.
 
-**Sul contorno esatto, primo risultato che passa il controllo (2026-11-05). In Stilista non è costruito, le lingue sono simulate.** Lorenzo: *«sì, vai avanti tenendo il contorno esatto»*.
+**La versione ad anello è bocciata da Lorenzo (2026-11-05):** filo a vista. La tabella qui sotto resta come misura di una strada scartata. **Sul contorno esatto, prima versione ad anello (2026-11-05). In Stilista non è costruita, le lingue sono simulate.** Lorenzo: *«sì, vai avanti tenendo il contorno esatto»*.
 
 - **Il controllo del disegno viene prima dei numeri:** nessun filo oltre 0,5 mm fuori dal contorno vero, nessuna zona scoperta. È provato: boccia il bordo dritto (circa 0,95 m oltre 0,5 mm fuori) e un primo tentativo con pezzi non cuciti (9.110 mm² scoperti sulle lingue). L'originale, misurato allo stesso modo, ha 1.292 mm² senza filo entro 0,5 mm: quindi è un confronto, non una garanzia. Per ora è uno script, non è nella pagina.
 - **Come è fatto:** ogni capo di colonna si unisce al capo vicino lungo il contorno, le lingue stanno su queste unioni e la strada fa da ponte; gli anelli che restano si fondono sul contorno, e in 8 punti interrompendo due colonne affiancate per 1 mm. Poi sinistra, le 6 colonne intere da sinistra a destra, destra.
@@ -242,6 +242,23 @@ Il numero delle colonne conta: con colonne dispari l'uscita sta dall'altra parte
 - **Non è ancora all'altezza del v3:** 0,87 m di filo non colonna non hanno niente di cucito sopra entro 0,3 mm, il tratto più lungo 14,9 mm. È il suo difetto principale.
 - **Strade scartate sullo stesso contorno:** dall'esterno verso l'interno, 3,53 m e 19% con l'ordine migliore trovato; il più vicino fra i pezzi pronti, 5,23 m e 27%.
 - **Le lingue:** i rami sono spezzati per misurare, quindi 355 mm di salti escono ancora dal contorno. I numeri veri si avranno solo con le lingue di Stilista.
+
+**Sul contorno esatto, dall'esterno verso l'interno (2026-11-05). In Stilista non è costruita, le lingue sono simulate.** Ogni pezzo di colonna si cuce dopo quelli che ci confluiscono; per ogni pezzo si sceglie da che parte entrare, così da tornare indietro il meno possibile. Le colonne sono spostate di 0,2 mm rispetto all'originale, passo uguale: il numero di colonne di ogni pezzo cambia, e con esso i ritorni, da 2.588 a 2.058 mm nel conto preliminare.
+
+| | v3, senza cornice | anello, bocciata | esterno verso interno |
+|---|---|---|---|
+| doppi | 217 mm in 57 | 28 mm in 19 | **47 mm** in 17 |
+| tratti scoperti nel corpo: 4–8 mm / oltre 8 mm | 14 / 0 | 54 / 10 | **4 / 0** |
+| il tratto scoperto più lungo | 5,7 mm | 14,9 mm | **4,1 mm** |
+| colonna cucita con la vicina esterna da fare, il tratto più lungo | non misurato | 617 mm | **14 mm** |
+| filo che non è colonna, nel corpo | 0,53 m, 4% | 2,29 m, 14% | **3,68 m, 21%** |
+| il salto più lungo | 7 mm | 47 mm | **639 mm** |
+| filo per mm², al 90% e al 99% | 2,2 e 3,3 | 3,0 e 4,1 | 3,1 e 4,1 |
+
+- **Controllo del contorno:** nel corpo nessun filo oltre 0,5 mm fuori, al massimo 0,34 mm, 0,6 mm² scoperti.
+- **Il difetto:** troppo filo nascosto sotto il raso, in 154 salti, 36 oltre i 15 mm. Sono i «malloppi» bocciati da Lorenzo a 5,33 m: qui sono meno, ma non è il livello del v3.
+- **La causa misurata:** quando un pezzo ha colonne dispari il filo finisce dalla parte sbagliata e deve tornare indietro. Sul primo caso ce ne sono 23, perché le rientranze arrivano a profondità diverse; nel v3 si fermano quasi tutte allo stesso bordo.
+- **Non provato:** cucire colonne a tratti per evitare i ritorni. Conto preliminare, nessuna misura.
 
 **Attenzione nel provare.** Rompendo il codice apposta (regola 8) col server di prova acceso, la pagina aperta ha caricato una versione che faceva `POST /stato`: il plugin ha risposto 403 alle 4 finestre, perché manca `X-RG-Link`, e il documento non è stato toccato. Il codice si rompe a server spento.
 
