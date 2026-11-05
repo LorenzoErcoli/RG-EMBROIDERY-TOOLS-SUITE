@@ -399,6 +399,23 @@ Il numero delle colonne conta: con colonne dispari l'uscita sta dall'altra parte
 - **Regola nuova:** una proposta si confronta anche coi punti dell'originale: dove l'originale è vuoto non si cuce. Zone oltre 1 mm² di filo nuovo: 6, tutte queste. Oltre 5 mm² di filo tolto: 5, i pezzi di colonna tolti.
 - **Sospeso:** la riduzione delle V, finché i vuoti non sono rimessi.
 
+**I vuoti rimessi, sulla copia (2026-11-05), punti riletti da Stilista.** Lorenzo: *«sì, aprilo e rimetti i vuoti»*.
+
+- **Dove stanno:** sono le aree vuote di Stilista, `EmptyAreaPaths`, da [`sapere/codice/stilista-fori.md`](../codice/stilista-fori.md): già scritto, non l'avevo letto. `POST /riempimenti` le azzera nelle copie. Nell'SVG dell'originale sono 6 tracciati a parte, circa 280 mm² ciascuno, 1.700 mm² in tutto.
+- **Senza cambiare il plugin:** 4 attraversano il taglio fra lingua e corpo, ed entrano nel contorno della lingua. 2 stanno dentro la lingua, e una linea di spessore zero nel verso delle colonne li collega al bordo. Stilista li rispetta tutti e sei. Le colonne del corpo si fermano ai vuoti.
+
+| | originale | prima | ora |
+|---|---|---|---|
+| filo nuovo dove l'originale è vuoto, zone oltre 1 mm² | | 6, 1.224 mm² | **0** |
+| filo dentro i vuoti | 342 mm, fino a 0,26 mm dall'orlo | | **336 mm**, 1 tratto a 0,33 mm |
+| senza filo entro 0,5 mm | 1.292 mm² | quasi 0 | **1.297 mm²** |
+| filo | 109,2 m | 108,0 m | **105,2 m** |
+| doppi | 4.801 mm | 19 mm | **39 mm** in 17, 31 fra lingue |
+
+- **Sono saliti i doppi:** le lingue coi vuoti sono ricalcolate, con doppi nuovi vicino alle punte dei vuoti, che il tool ha corretto solo in parte. Cambi di verso da 2 a 8: le lingue coi vuoti hanno più strade. Tagli piani da 2 a 6, sugli orli dei vuoti. V da 35 a 42.
+- **Controllo aggiunto:** ogni versione si confronta anche coi punti dell'originale, e il filo nei vuoti si misura.
+- **Prossimo passo, Lorenzo:** *«le modifico io a mano e tu capisci cosa ho fatto e lo rendiamo regole globali»*. Il riferimento per il confronto sono i punti di questa versione. Non è provato in macchina.
+
 **Attenzione nel provare.** Rompendo il codice apposta (regola 8) col server di prova acceso, la pagina aperta ha caricato una versione che faceva `POST /stato`: il plugin ha risposto 403 alle 4 finestre, perché manca `X-RG-Link`, e il documento non è stato toccato. Il codice si rompe a server spento.
 
 ### Cosa si è fatto in produzione (misurato il 2026-11-04)
