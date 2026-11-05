@@ -317,6 +317,21 @@ Il numero delle colonne conta: con colonne dispari l'uscita sta dall'altra parte
 - **Il v3:** i 47 oggetti delle lingue staccate hanno un contorno vero; i 17 attaccati (tipi 7 e 8) hanno il contorno uguale ai punti, circa il 55% dei punti del secondo ago. Non si ricalcolano. Come siano stati fatti è da chiedere a Lorenzo.
 - **La strada che chiede Lorenzo, non ancora provata:** Stilista genera tutto, compreso il corpo; il tool corregge solo dove serve.
 
+**Senza becchi, riscritto sulla copia (2026-11-05), punti riletti da Stilista.** Lorenzo: *«per me va bene in tutti i modi»*: i punti calcolati vanno bene. Le 44 lingue restano quelle di prima, i 46 oggetti a punti sono riscritti: fra una colonna e la successiva un punto corto e dritto; gli spostamenti che devono girare hanno un solo vertice; i tratti di bordo senza lingue si cuciono scendendo, prima della lingua. Nessun salto fra gli oggetti: i pezzi a punti partono e finiscono sui punti veri delle lingue.
+
+| | v3, fra x 355 e 368 | prima | senza becchi |
+|---|---|---|---|
+| doppi su tutto | 217 mm | 71 mm | **65 mm** in 16; 50 fra lingue, 10 a punti |
+| punti sotto 1,5 mm | 2,2% | 251 su 5.122, 4,9% | **124 su 4.956, 2,5%** |
+| tratti non colonna di 3–8 mm | 103 | 125 | 114 |
+| tratti non colonna di 8–20 mm | 1 | 31 | 33 |
+| tratti non colonna oltre 20 mm | 0 | 17, 0,97 m | **13, 0,65 m**, il più lungo 70 mm |
+| filo non colonna fra i bordi | 0,13 m | 1,36 m | **0,96 m, 8%** |
+
+- **Il ritocco al contorno:** 26 punti attraversano una punta di rientranza larga meno di 2 mm, 37,7 mm in tutto; altrove nessun filo oltre 0,5 mm fuori, salvo 1 mm, al massimo 0,63 mm. Tocca a Lorenzo dire se vanno bene.
+- **Resta:** i 13 tratti lunghi e i 33 medi, cioè i passaggi che Lorenzo chiama assurdi. Sono dove è ammesso ritoccare il contorno, ma non è ancora provato.
+- **Non è provato in macchina.**
+
 **Attenzione nel provare.** Rompendo il codice apposta (regola 8) col server di prova acceso, la pagina aperta ha caricato una versione che faceva `POST /stato`: il plugin ha risposto 403 alle 4 finestre, perché manca `X-RG-Link`, e il documento non è stato toccato. Il codice si rompe a server spento.
 
 ### Cosa si è fatto in produzione (misurato il 2026-11-04)
