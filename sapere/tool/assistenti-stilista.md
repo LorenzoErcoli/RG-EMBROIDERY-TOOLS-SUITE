@@ -215,10 +215,18 @@ Il numero delle colonne conta: con colonne dispari l'uscita sta dall'altra parte
 | fili in 2 mm, al massimo | 10 | 10 | 7 |
 | spostamenti oltre 2 mm | 50 | 0 | 133 |
 
-- **Il v3 non nasconde il filo:** fra gli oggetti si sposta. 47 oggetti hanno 10 fermature ciascuno; 48 oggetti su 75 le hanno in testa e 48 in coda. Il v3 è più grande: 208,7 m di filo senza cornice contro circa 109 m, i confronti valgono sulle percentuali.
+- **Il v3 è più grande:** 208,7 m di filo senza cornice contro circa 109 m, i confronti valgono sulle percentuali.
+- **«Fili in 2 mm» si calcola solo sui doppi:** con 0 doppi dà 0. Non è una misura di tutto il ricamo.
 - **I 1.503 mm del v3 nella tabella di riferimento:** togliendo i 10 oggetti di cornice (tipi 4 e 6) restano i 217 mm.
 - **Regola per il tool:** i doppi da soli premiano la soluzione sbagliata. La misura deve contare insieme doppi, filo che non è colonna e spostamenti.
-- **Da chiedere a Lorenzo:** se negli spostamenti la macchina taglia il filo, e quanti ne sono accettabili. La variante ne ha 133 contro 50.
+- **La colonna «spostamenti» è da scartare.** Lorenzo: *«il v3 non ha tagli. il corpo centrale è completamente attacato. solo le lungue staccate hanno il taglio e va bene»*.
+
+**Come fa il v3, letto punto per punto (2026-11-05).** Le lingue staccate sono riempimenti con fermature e taglio. Il resto è attaccato e senza tagli: la strada parte dal bordo del corpo e arriva alla punta, 150–180 mm sotto il raso; il raso torna fino al bordo; per passare alla lingua dopo il filo scende lungo il bordo cucendo una colonna, che è già ricamo. Oggetto 118: lingue di sinistra, corpo da sinistra a destra, lingue di destra. Le rientranze si fermano quasi tutte allo stesso bordo: colonne interrotte quasi solo fra x 355 e 357.
+
+**Lo stesso schema sul primo caso, calcolato, lingue simulate.** Corpo a bordo dritto, x da 209,6 a 219,6: **0 doppi**, filo 108,5 m, filo che non è colonna nel corpo 1%, nessun taglio. La misura è stata provata: ricucendo apposta 642 mm ne vede 642, una lingua due volte 1.921 mm, un pezzo di bordo 240 mm.
+- **Il prezzo è la forma:** il bordo dritto chiude le punte delle rientranze e allarga il corpo dove il disegno è più stretto, 852 mm² in tutto, e toglie le svasature delle lingue. **Da decidere con Lorenzo.**
+- **Da sistemare:** due punti da 23,1 e 8,8 mm in cima e in fondo alle prime colonne del corpo.
+- **Non è ancora provato:** niente in Stilista, niente in macchina. Le prove native di Stilista danno 0 doppi sulle lingue con ingresso e uscita veri e sulla striscia senza rientranze: si può sperare di tenere riempimenti veri anche per il corpo, da misurare.
 
 **Attenzione nel provare.** Rompendo il codice apposta (regola 8) col server di prova acceso, la pagina aperta ha caricato una versione che faceva `POST /stato`: il plugin ha risposto 403 alle 4 finestre, perché manca `X-RG-Link`, e il documento non è stato toccato. Il codice si rompe a server spento.
 
