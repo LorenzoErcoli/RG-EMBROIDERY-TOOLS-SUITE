@@ -225,6 +225,24 @@ Il numero delle colonne conta: con colonne dispari l'uscita sta dall'altra parte
 
 **Lo stesso schema col bordo dritto: scartato (2026-11-05).** Riempiva 852 mm² di disegno, quindi il suo «0 doppi» non vale. Lorenzo: *«aspetta, ma così hai modificato il disegno. questo è molto grave»*. Regola in [`decisioni/doppi-il-disegno-non-si-tocca.md`](../decisioni/doppi-il-disegno-non-si-tocca.md). Resta valido solo il controllo della misura: ricucendo apposta 642 mm ne vede 642. Lo schema del v3 sul contorno vero del primo caso non è ancora misurato.
 
+**Sul contorno esatto, primo risultato che passa il controllo (2026-11-05). In Stilista non è costruito, le lingue sono simulate.** Lorenzo: *«sì, vai avanti tenendo il contorno esatto»*.
+
+- **Il controllo del disegno viene prima dei numeri:** nessun filo oltre 0,5 mm fuori dal contorno vero, nessuna zona scoperta. È provato: boccia il bordo dritto (circa 0,95 m oltre 0,5 mm fuori) e un primo tentativo con pezzi non cuciti (9.110 mm² scoperti sulle lingue). L'originale, misurato allo stesso modo, ha 1.292 mm² senza filo entro 0,5 mm: quindi è un confronto, non una garanzia. Per ora è uno script, non è nella pagina.
+- **Come è fatto:** ogni capo di colonna si unisce al capo vicino lungo il contorno, le lingue stanno su queste unioni e la strada fa da ponte; gli anelli che restano si fondono sul contorno, e in 8 punti interrompendo due colonne affiancate per 1 mm. Poi sinistra, le 6 colonne intere da sinistra a destra, destra.
+
+| | originale | v3, senza cornice | contorno esatto |
+|---|---|---|---|
+| doppi | 4.801 mm in 109 | 217 mm in 57 | **28 mm** in 19, il più lungo 3,2 mm |
+| filo | 109,2 m | 208,7 m | 108,7 m |
+| tagli nel corpo | 0 | 0 | 0 |
+| filo che non è colonna, nel corpo | 1,07 m, 5% | 0,53 m, 4% | **2,29 m, 14%** |
+| tratti non colonna oltre 5 mm | 31 | 9 | 153 |
+| filo per mm², al 90% e al 99% | 4,0 e 5,0 | 2,2 e 3,3 | 3,0 e 4,1 |
+
+- **Non è ancora all'altezza del v3:** 0,87 m di filo non colonna non hanno niente di cucito sopra entro 0,3 mm, il tratto più lungo 14,9 mm. È il suo difetto principale.
+- **Strade scartate sullo stesso contorno:** dall'esterno verso l'interno, 3,53 m e 19% con l'ordine migliore trovato; il più vicino fra i pezzi pronti, 5,23 m e 27%.
+- **Le lingue:** i rami sono spezzati per misurare, quindi 355 mm di salti escono ancora dal contorno. I numeri veri si avranno solo con le lingue di Stilista.
+
 **Attenzione nel provare.** Rompendo il codice apposta (regola 8) col server di prova acceso, la pagina aperta ha caricato una versione che faceva `POST /stato`: il plugin ha risposto 403 alle 4 finestre, perché manca `X-RG-Link`, e il documento non è stato toccato. Il codice si rompe a server spento.
 
 ### Cosa si è fatto in produzione (misurato il 2026-11-04)
