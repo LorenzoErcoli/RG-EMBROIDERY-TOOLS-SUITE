@@ -424,6 +424,13 @@ Il numero delle colonne conta: con colonne dispari l'uscita sta dall'altra parte
 - **Pezzi piccoli tolti:** a x 210,1 e 210,6, y 434–445, ha tolto 9 punti in tutto, due pezzetti di colonna e il loro giro. È un ritocco al contorno fatto da lui.
 - **Conti:** filo da 105,25 a 105,30 m; doppi da 38,6 a 47,4 mm, non ancora guardati uno a uno: una parte può venire dalla lingua ricalcolata.
 
+**Le regole di Lorenzo applicate a tutte le V (2026-11-05), sulla copia, punti riletti.** Lorenzo: *«sì, le regole sono giuste, applicale a tutte le V»*. Le sue correzioni restano come le ha fatte; le lingue sono quelle della versione con i vuoti.
+
+- **37 V:** 9 già corrette da lui, 27 rombi nuovi con le sue misure (1,6 mm indietro, 0,8 di lato; 1,4 mm oltre, 0,9 di lato), 1 passo dritto. Nessun altro pezzetto risponde ai criteri (sotto 10 mm, al massimo 2 colonne, raggiunto e lasciato da una V, la colonna di prima che continua): oltre ai suoi 2, non ne è stato tolto nessuno.
+- **I rombi costano doppi:** da 39 a 51 mm, 31 fra lingue, 16 fra pezzi a punti. Filo non colonna fra i bordi da 0,57 a 0,64 m. Tratto scoperto più lungo 5,5 mm, come il v3.
+- **Controllo coi punti dell'originale:** 2 zone di filo nuovo oltre 1 mm², nessuna oltre 5; filo nei vuoti 335 mm contro 342. 14 punti escono oltre 0,3 mm, al massimo 0,63 mm oltre 0,5.
+- **Non è provato in macchina.**
+
 **Attenzione nel provare.** Rompendo il codice apposta (regola 8) col server di prova acceso, la pagina aperta ha caricato una versione che faceva `POST /stato`: il plugin ha risposto 403 alle 4 finestre, perché manca `X-RG-Link`, e il documento non è stato toccato. Il codice si rompe a server spento.
 
 ### Cosa si è fatto in produzione (misurato il 2026-11-04)
