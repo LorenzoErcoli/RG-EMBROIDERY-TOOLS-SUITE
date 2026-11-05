@@ -204,6 +204,22 @@ Il numero delle colonne conta: con colonne dispari l'uscita sta dall'altra parte
 - **Da imparare per il tool:** contare solo i doppi non basta. Una versione aveva pochi doppi ma il 14,5% dei salti sopra colonne già cucite, cioè a vista. Serve anche questa misura.
 - **`/ricalcola?sblocca=1`** resta da non usare sui documenti veri. Il programma non è nel repo.
 
+**I salti nascosti sotto il corpo non vanno, il confronto col v3 (2026-11-05).** Lorenzo sulla divisione qui sopra: *«si creano tanti malloppi sotto e non è un buon lavoro»*. Il metro è il suo `-v3`, secondo ago, che secondo Lorenzo è andato in produzione. Misure nella zona del corpo, 11 mm:
+
+| | v3, senza cornice | salti nascosti | spostamenti fra gli oggetti |
+|---|---|---|---|
+| doppi | 217 mm in 57 | 108 mm in 44 | 90 mm in 33 |
+| filo che non è colonna | 0,53 m, 4% | 5,33 m, 27% | 0,53 m, 4% |
+| il tratto più lungo | 7 mm | 495 mm | 7 mm |
+| filo per mm², al 90% | 2,2 | 3,9 | 2,0 |
+| fili in 2 mm, al massimo | 10 | 10 | 7 |
+| spostamenti oltre 2 mm | 50 | 0 | 133 |
+
+- **Il v3 non nasconde il filo:** fra gli oggetti si sposta. 47 oggetti hanno 10 fermature ciascuno; 48 oggetti su 75 le hanno in testa e 48 in coda. Il v3 è più grande: 208,7 m di filo senza cornice contro circa 109 m, i confronti valgono sulle percentuali.
+- **I 1.503 mm del v3 nella tabella di riferimento:** togliendo i 10 oggetti di cornice (tipi 4 e 6) restano i 217 mm.
+- **Regola per il tool:** i doppi da soli premiano la soluzione sbagliata. La misura deve contare insieme doppi, filo che non è colonna e spostamenti.
+- **Da chiedere a Lorenzo:** se negli spostamenti la macchina taglia il filo, e quanti ne sono accettabili. La variante ne ha 133 contro 50.
+
 **Attenzione nel provare.** Rompendo il codice apposta (regola 8) col server di prova acceso, la pagina aperta ha caricato una versione che faceva `POST /stato`: il plugin ha risposto 403 alle 4 finestre, perché manca `X-RG-Link`, e il documento non è stato toccato. Il codice si rompe a server spento.
 
 ### Cosa si è fatto in produzione (misurato il 2026-11-04)
