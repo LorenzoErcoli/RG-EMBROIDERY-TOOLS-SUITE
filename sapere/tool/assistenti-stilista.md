@@ -372,6 +372,16 @@ Il numero delle colonne conta: con colonne dispari l'uscita sta dall'altra parte
 - **Non è sicuro che fossero questi i passaggi che Lorenzo ha visto:** è la lettura mia, da verificare con lui.
 - **Come far capire le correzioni a mano, proposta:** Lorenzo modifica sulla copia e dice perché in una frase; il tool confronta coi punti di partenza, elenca cosa è cambiato e ne ricava la regola, da confermare. Fatto una volta, sull'oggetto 124.
 
+**Le fine colonna come nel raso vero (2026-11-05).** Lorenzo: *«quando finisce una linea e la spezzi cos' in maniera orizzontale quell punto si vede e lavora molto male. dovrebbero avere sia in ingresso che in uscita una piccola rientranza come quando finisce effettivmente il punto raso»*, e *«i passaggi rendiamoli più eleganti»*.
+
+- **Misurato sul v3, oggetti attaccati, 11.299 coppie di colonne:** la colonna successiva parte dentro, con un punto solo: 2,3 mm in mediana fra 4 e 15 mm di lunghezza, 5,4 mm oltre i 150 mm. A filo solo lo 0–3%.
+- **Giunte sui fori:** quando una colonna si spezza fra due lingue vicine, si spezza su un suo foro. I fori sono sfalsati fra una colonna e l'altra, quindi il taglio non è più una riga dritta. Tagli piani di 3 colonne o più: **da 12 a 2**, 3 colonne al massimo; il v3 ne ha 1.
+- **Rientranza:** 107 colonne ora partono dentro, prima foro oltre 2,3 mm, oltre 5 mm per le lunghe.
+- **Passaggi corti:** il controllo «non corre vicino a un altro passaggio» era più largo della misura dei doppi e allontanava i passaggi fino a 4–5 mm dalla punta. Ora ha le soglie della misura, e girano appena oltre la punta.
+- **Provato e tolto:** riordinare i pezzi interrotti scegliendo il più vicino: passaggi fino a 467 mm.
+- **Numeri:** doppi 19 mm in 10, filo non colonna fra i bordi 0,53 m, il più lungo 26 mm; zona larga 1,40 m. Tolti 9 pezzi di colonna, 29 mm²; 18 punti chiudono punte sotto i 2 mm, 27,7 mm.
+- **Il file per la macchina:** 36.233 punti, 1 oggetto letto da Stilista, nessun taglio; doppi 27 mm, di cui 6,6 di fermature; punto più lungo 7,0 mm. Non è ancora cucito.
+
 **Attenzione nel provare.** Rompendo il codice apposta (regola 8) col server di prova acceso, la pagina aperta ha caricato una versione che faceva `POST /stato`: il plugin ha risposto 403 alle 4 finestre, perché manca `X-RG-Link`, e il documento non è stato toccato. Il codice si rompe a server spento.
 
 ### Cosa si è fatto in produzione (misurato il 2026-11-04)
