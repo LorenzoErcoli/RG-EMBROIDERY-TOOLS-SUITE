@@ -517,6 +517,32 @@ Il numero delle colonne conta: con colonne dispari l'uscita sta dall'altra parte
 
 **Attenzione nel provare.** Rompendo il codice apposta (regola 8) col server di prova acceso, la pagina aperta ha caricato una versione che faceva `POST /stato`: il plugin ha risposto 403 alle 4 finestre, perché manca `X-RG-Link`, e il documento non è stato toccato. Il codice si rompe a server spento.
 
+**Il primo ricamo vero (2026-11-09).** Lorenzo, dopo altre 4 zone corrette a mano in alto: *«il ricamo è venuto abbastanza bene. non ci sono doppi passaggi visibili. ed il risultato è soddisfacente»*. Il riferimento sono i punti di quel file: 38.973 punti, 105,9 m, 40,2 mm di doppi in 19. Il confronto coi doppi originali (4.801 mm in 109) è fatto con la stessa misura. L'attesa di Lorenzo, adesso: *«capire se tutto il lavoro e le modifiche fatte possono essere replicate in automatico da zero su un nuovo riempimento di stilista»*, partendo da un riempimento simile con densità più alta.
+
+**La prova senza correzioni a mano, stesso disegno (2026-11-09), solo calcolo.** Rilanciate tutte le regole dalla versione con lingue e vuoti già costruiti, senza nessun punto messo da Lorenzo. Prima con le sue correzioni, per controllo: la catena ridà la versione di partenza salvo un passaggio di un oggetto. Punti su 0,1 mm, come il file ricamato.
+
+| | ricamato (con le sue correzioni) | senza correzioni a mano |
+|---|---|---|
+| doppi | 40,2 mm in 19 | 36,9 mm in 15 |
+| filo | 105,9 m | 105,9 m |
+| punti | 38.973 | 39.073 |
+| scoperta col controllo sul contorno | 1.303,4 mm² | 1.300,1 mm² |
+| oltre 0,5 mm fuori dal contorno | 4 mm, al massimo 0,89 | 4 mm, al massimo 0,89 |
+| fine colonna col dente | 289 su 361, 80% | 294 su 361, 81% |
+| tratti di passaggio a meno di 0,75 mm dal bordo | 43, 158 mm | 46, 170 mm |
+| buchi lunghi almeno 2 mm | 47 | 48: il più lungo è 8 mm, x 209,6 y 261–269 |
+
+- **Sequenza:** il 99,0% dei punti è uguale nello stesso ordine. Le zone diverse sono 138, 131 nel corpo: 94 di 1–2 punti, 34 di 3–8, 10 oltre 8.
+- **Cosa non torna:** lo stacco fra lingua e corpo era chiuso con coordinate scritte a mano, quindi senza quella riga il buco resta. I pezzi tolti a mano a x 210, y 434–446 restano cuciti.
+- **Non dimostra che funzioni su altri riempimenti:** le soglie sono state scelte guardando proprio questo disegno. E i numeri non dicono se a occhio è uguale: decide Lorenzo.
+- **Una misura sbagliata da non rifare:** «quanto filo sta vicino all'altro filo» dà il 99,7% entro 0,15 mm anche con percorsi diversi, perché le colonne stanno a 0,5 mm. Va seguita la sequenza dei punti.
+
+**Cosa manca per un riempimento nuovo, letto nei programmi (2026-11-09).**
+
+- **Numeri di questo disegno scritti nei programmi:** passo e partenza delle colonne (0,4996 e 209,613), centro del corpo (214,5), bordi (211,1 e 218,1), tagli a 207 e 222, zona 204–226. Sono in 8 programmi su 13. Le soglie sulle colonne vicine, come 0,35–0,65 mm, presuppongono il passo di 0,5.
+- **Fatti per questo caso:** i nomi delle 6 lingue coi vuoti; la riga dello stacco. Una regola che confronta le righe con l'originale ancora non c'è.
+- **Passi a mano in Stilista:** il riempimento modello da selezionare e il lucchetto da togliere.
+
 ### Cosa si è fatto in produzione (misurato il 2026-11-04)
 
 Due file di Lorenzo, ognuno con una prima versione e quella messa in produzione, affiancate. I file non sono nel repo. Sono più
