@@ -446,6 +446,12 @@ Il numero delle colonne conta: con colonne dispari l'uscita sta dall'altra parte
 - **Restano com'erano:** 9 passaggi senza strada con questa geometria, quasi tutti le uscite verso le lingue a destra; 5 passano su colonne già cucite.
 - **Non è provato in macchina.**
 
+**Addolcimento del contorno, un valore in colonne (2026-11-09).** Lorenzo: *«quando accade questo e quindi ci sono troppe spezzatire, togliamone una, cioè facciamo spostiamo in contorno e facciamo andare dirro il raso»*, e *«potrrebbe essere un volare di adolicmento contorno non so. Chge può essere 1/2 colonen, ovviamente bisogna mantenere il più possibile simile la forma del contorno»*. Dove una punta ha troppe V, le colonne più vicine alla punta non si spezzano più e passano dritte.
+
+- **Tre valori:** quante colonne (1 o 2, provato 2), da quante V si interviene (3), l'apertura massima del vuoto su quella colonna (4 mm, per restare vicini alla forma). Sono numeri miei, da confermare guardando il ricamo.
+- **Misurato sui punti della versione ordinata:** con 2 colonne le punte toccate sono y 307, y 708 e y 723, 5 colonne, circa 7 mm² di disegno in più in tutto; a y 708 la seconda colonna si ferma perché il vuoto è largo 5,6 mm. Con 1 colonna: 3 colonne, 3,3 mm².
+- **I doppi non cambiano,** 37 mm: serve a togliere spezzature, non doppi.
+
 **Attenzione nel provare.** Rompendo il codice apposta (regola 8) col server di prova acceso, la pagina aperta ha caricato una versione che faceva `POST /stato`: il plugin ha risposto 403 alle 4 finestre, perché manca `X-RG-Link`, e il documento non è stato toccato. Il codice si rompe a server spento.
 
 ### Cosa si è fatto in produzione (misurato il 2026-11-04)
