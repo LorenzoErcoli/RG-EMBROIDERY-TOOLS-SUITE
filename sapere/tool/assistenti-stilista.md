@@ -490,6 +490,17 @@ Il numero delle colonne conta: con colonne dispari l'uscita sta dall'altra parte
 - **Il cuneo finale:** *«nelle lingue a volte la parte finale si allunga troppo e quei punti troppo lunghi creano dei cunei che poi si vedono in ricamo. va aggiunto un punto se il cuneo finale è troppo lungo»*. Prima prova: oltre 3,5 mm si mette un punto sulla colonna nuova a 1,1 mm dalla svolta (soglia scelta da me, da confermare). Sono 2.815 punti in più.
 - **Due passate vicine:** dove il filo cuciva due volte quasi sulla stessa riga, la prima passa sotto il corpo a triangolo e resta una sola colonna: *«il primo l'ho fatto passare dove sotto va il corpo»*.
 
+**Le regole ricavate da tre giri di correzioni a mano di Lorenzo (2026-11-09).** Misurate confrontando i punti che gli ho mandato con quelli che ha spostato: 17, 2 e 23 zone. Sono regole da provare, non ancora nel tool.
+
+- **Cuneo finale:** mai sotto i 2,8 mm (0 casi su 89 nella zona ricontrollata), a volte fra 2,8 e 3,5 (6 su 39), sempre oltre, salvo le righe storte che il mio conto non vedeva. Il punto va sulla colonna nuova, di solito a circa 1 mm dalla svolta. Tutti i suoi sono vicini al corpo, x fra 204 e 211.
+- **Dente all'inizio del passaggio:** di lato 0,8-1,6 mm, indietro 1-2,4 mm, anche nei passaggi che escono verso una lingua.
+- **Punta del triangolo:** di solito a 2,3-3,5 mm dalla colonna; più in là solo nelle V larghe.
+- **Punti del passaggio:** regolari, 2,3-3,2 mm.
+- **Zig zag lungo il bordo:** largo, 1,1-1,4 mm di lato ogni 2-2,6 mm in altezza. Il mio era troppo stretto.
+- **Colonna prima di uscire verso la lingua:** arriva fino in fondo alla riga, poi esce. Accorciarla lascia un buco.
+- **Dove restano due passate vicine:** quella che rimane sta esattamente sulla sua riga.
+- **Uscita verso la lingua:** l'ultimo punto si ferma circa 0,3 mm prima dell'ultima riga.
+
 **Attenzione nel provare.** Rompendo il codice apposta (regola 8) col server di prova acceso, la pagina aperta ha caricato una versione che faceva `POST /stato`: il plugin ha risposto 403 alle 4 finestre, perché manca `X-RG-Link`, e il documento non è stato toccato. Il codice si rompe a server spento.
 
 ### Cosa si è fatto in produzione (misurato il 2026-11-04)
