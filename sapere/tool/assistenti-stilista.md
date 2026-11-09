@@ -475,7 +475,7 @@ Il numero delle colonne conta: con colonne dispari l'uscita sta dall'altra parte
 
 - **Come:** ogni passaggio si cerca a strati, a zig zag (mai sotto 15 gradi dalle colonne), sulla punta meno dentro possibile, sempre su filo non ancora cucito e senza ripassare altri tratti. Il dente all'inizio e alla fine resta.
 - **I punti messi da Lorenzo non si toccano:** un passaggio che ne contiene uno resta com'è.
-- **Misurato sulla prima prova:** oltre il centro da 8 a 3 (2 sono i passaggi in fondo e uno arriva al centro senza passarlo: x 214,6 contro 214,56); doppi da 53 a 45 mm; il 90% dei passaggi entra entro 3,0 mm (era 3,6); contorno invariato.
+- **Misurato sulla prima prova:** oltre il centro da 8 a 3 (2 sono i passaggi in fondo e uno arriva appena al centro, x 214,6, perché la rientranza lì non lascia altra strada); doppi da 53 a 45 mm; il 90% dei passaggi entra entro 3,0 mm (era 3,6); contorno invariato.
 - **Fuori riga:** gli altri punti che sembravano fuori riga erano passaggi a tratti quasi dritti, non colonne. Restano solo 2, messi da Lorenzo.
 
 **Attenzione nel provare.** Rompendo il codice apposta (regola 8) col server di prova acceso, la pagina aperta ha caricato una versione che faceva `POST /stato`: il plugin ha risposto 403 alle 4 finestre, perché manca `X-RG-Link`, e il documento non è stato toccato. Il codice si rompe a server spento.
