@@ -478,6 +478,13 @@ Il numero delle colonne conta: con colonne dispari l'uscita sta dall'altra parte
 - **Misurato sulla prima prova:** oltre il centro da 8 a 3 (2 sono i passaggi in fondo e uno arriva appena al centro, x 214,6, perché la rientranza lì non lascia altra strada); doppi da 53 a 45 mm; il 90% dei passaggi entra entro 3,0 mm (era 3,6); contorno invariato.
 - **Fuori riga:** gli altri punti che sembravano fuori riga erano passaggi a tratti quasi dritti, non colonne. Restano solo 2, messi da Lorenzo.
 
+**Le correzioni a mano di Lorenzo sui punti (2026-11-09).** Ha spostato i punti in Stilista su un file con un solo oggetto, senza toccare i sorgenti: *«così ha il riscontro immediato»*. Si leggono dalla finestra aperta, senza che salvi.
+
+- **Passaggi attorno alle V:** un triangolo pulito, non uno zig zag coi dentini. Dalla fine della colonna indietro di circa 2 mm e di lato di 1-1,6 mm, dritto alla punta (di solito a 2,8-3,3 mm dalla colonna, nella V più larga quasi 5 mm), dritto al dente finale; punti regolari da 2-3 mm.
+- **Il limite «mai oltre il centro del corpo» non era suo:** lui stesso lo supera in un caso. Da evitare è andare molto più dentro del necessario.
+- **Svolte nelle lingue:** in 8 punti spezza il punto lungo con uno sulla colonna nuova, a circa 1 mm dalla svolta. Non è ancora deciso se vale ovunque (circa 4.300 svolte oltre i 3 mm).
+- **Buchi:** *«hai lasciato un buco che è un errore super grave»*, poi *«una lingua non si collega al corpo»*. Il controllo sull'area coperta non li vede: una riga che manca, largo 1 mm, sta sotto la soglia. Vanno confrontate le righe con quelle dell'originale, riga per riga.
+
 **Attenzione nel provare.** Rompendo il codice apposta (regola 8) col server di prova acceso, la pagina aperta ha caricato una versione che faceva `POST /stato`: il plugin ha risposto 403 alle 4 finestre, perché manca `X-RG-Link`, e il documento non è stato toccato. Il codice si rompe a server spento.
 
 ### Cosa si è fatto in produzione (misurato il 2026-11-04)
