@@ -501,6 +501,10 @@ Il numero delle colonne conta: con colonne dispari l'uscita sta dall'altra parte
 - **Dove restano due passate vicine:** quella che rimane sta esattamente sulla sua riga.
 - **Uscita verso la lingua:** l'ultimo punto si ferma circa 0,3 mm prima dell'ultima riga.
 
+**Le regole applicate a tutto il disegno (2026-11-09, conferma di Lorenzo).** Cuneo: sempre da 3,4 mm in su (i 3,5 scelti prima lasciavano fuori i casi al limite), da 2,8 a 3,4 solo vicino al corpo. Misurato: 23 colonne allungate fino in fondo alla riga (71 mm), 19 passaggi rifatti, 419 punti aggiunti ai cunei, doppi saliti da 47 a 51 mm, filo dei passaggi non coperto subito da 0,68 a 0,39 m, contorno invariato.
+
+**Una trappola nel giro di correzioni:** Stilista, aprendo un DST, non conserva il primo punto. Se si riporta la differenza come fosse una correzione, a ogni giro l'inizio del ricamo si accorcia: in tre giri erano 7 mm di buco.
+
 **Attenzione nel provare.** Rompendo il codice apposta (regola 8) col server di prova acceso, la pagina aperta ha caricato una versione che faceva `POST /stato`: il plugin ha risposto 403 alle 4 finestre, perché manca `X-RG-Link`, e il documento non è stato toccato. Il codice si rompe a server spento.
 
 ### Cosa si è fatto in produzione (misurato il 2026-11-04)
