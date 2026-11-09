@@ -454,6 +454,16 @@ Il numero delle colonne conta: con colonne dispari l'uscita sta dall'altra parte
 
 **Addolcimento: si parte dal raso già pieno (2026-11-09).** Lorenzo: *«è errato. devi prendere quello verso il riempimento già pieno non colonne a caso»*. La prima versione sceglieva le colonne col vuoto più stretto e a y 723 saltava la x 212,6. Ora per ogni punta si parte dalla prima colonna interrotta accanto a una intera, e si va verso l'esterno senza saltarne; se una non si può chiudere ci si ferma. Una correzione precedente aveva spostato di poco i punti della x 212,6: il riconoscimento delle V ora ammette 0,45 mm.
 
+**Il dente all'indietro a ogni fine colonna (2026-11-09), sul calcolo.** Lorenzo: *«vedo tanti punti din cui non fa il dente all'indietro»*. Conto: a ogni fine colonna dei pezzi a punti, il primo punto dopo torna indietro di almeno 0,8 mm? Le lingue di Stilista non sono comprese.
+
+| | v3, corpo e bordi | prima | ora |
+|---|---|---|---|
+| fine colonna col dente | 162 su 248, 65% | 188 su 224, 84% | **217 su 225, 96%** |
+
+- **Come:** 10 colonne accanto partono più dentro, oltre il punto dove è finita la precedente (35 mm in meno sul bordo); 19 denti nuovi da 0,9–1,6 mm prima dei giri corti. 8 restano senza, perché non c'è spazio: x 211,1 y 103, 455 e 535; x 210,6 y 459; x 212,4 y 793; x 212,9 y 656; x 218,1 y 512 e 432.
+- **Conti:** doppi 35 mm, 31 fra lingue. Tratto scoperto più lungo 6,6 mm, oltre i 5,7 del v3: i denti nuovi stanno sul bordo. Da guardare.
+- **Solo calcolo:** Stilista non rispondeva, in copia non è scritto.
+
 **Attenzione nel provare.** Rompendo il codice apposta (regola 8) col server di prova acceso, la pagina aperta ha caricato una versione che faceva `POST /stato`: il plugin ha risposto 403 alle 4 finestre, perché manca `X-RG-Link`, e il documento non è stato toccato. Il codice si rompe a server spento.
 
 ### Cosa si è fatto in produzione (misurato il 2026-11-04)
