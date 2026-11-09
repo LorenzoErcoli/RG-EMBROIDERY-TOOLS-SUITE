@@ -509,6 +509,10 @@ Il numero delle colonne conta: con colonne dispari l'uscita sta dall'altra parte
 - **Punte:** ne ha spezzate o spostate 4, da 2,2 a 4,5 mm, mettendo un punto sulla colonna nuova a 1-1,6 mm dalla svolta. La regola del cuneo non guardava l'ultimo tratto di un oggetto: 8 punte da 2,9 a 4,2 mm alla radice delle lingue le erano sfuggite. Fra 2,2 e 2,8 mm ne ha toccate 2 su 116: non è una regola generale.
 - **Sovrappunti:** in 3 punti il filo tornava indietro di 1,3 mm sulla stessa riga; li ha rifatti in diagonale verso la colonna accanto. Ne restano 11, e 6 dei 19 doppi (18 mm su 43) stanno vicino a questi. In un caso ha tolto una riga da 7 mm cucita sul contorno.
 
+**Le regole del quarto giro applicate a tutto il disegno (2026-11-09, conferma di Lorenzo).** Misurato: 38 passaggi allontanati dal bordo (i tratti a meno di 0,75 mm, escluse le righe verticali di riempimento, da 75 a 10); 29 punte spezzate con un punto sulla colonna nuova, 4 no perché il punto uscirebbe dal contorno o ripasserebbe una riga; 11 ritorni sulla stessa riga portati in diagonale. Doppi da 50,5 a 46,5 mm, contorno invariato. Tre passaggi non si sono spostati perché avrebbero scoperto zone che l'originale cuce: il filo vicino al bordo a volte è l'unico a coprirle.
+
+**Una trappola alle giunte fra oggetti:** un punto aggiunto a mano alla fine di un oggetto finiva prima del primo punto dell'oggetto dopo, identico a quello precedente. Il filo andava e tornava sullo stesso foro. Erano 4; vanno controllate a ogni riporto delle correzioni.
+
 **Una trappola nel giro di correzioni:** Stilista, aprendo un DST, non conserva il primo punto. Se si riporta la differenza come fosse una correzione, a ogni giro l'inizio del ricamo si accorcia: in tre giri erano 7 mm di buco.
 
 **Attenzione nel provare.** Rompendo il codice apposta (regola 8) col server di prova acceso, la pagina aperta ha caricato una versione che faceva `POST /stato`: il plugin ha risposto 403 alle 4 finestre, perché manca `X-RG-Link`, e il documento non è stato toccato. Il codice si rompe a server spento.
