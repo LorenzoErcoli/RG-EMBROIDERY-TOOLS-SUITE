@@ -471,6 +471,13 @@ Il numero delle colonne conta: con colonne dispari l'uscita sta dall'altra parte
 - **V troppo dentro:** per tenerle a 25 gradi le punte arrivavano fino a 5 mm dentro, e da sinistra e da destra si incrociavano al centro. Ora la punta si cerca poco oltre la rientranza e, se non c'è posto, si prende la strada più corta attorno alla punta.
 - **Da tenere come regola per il tool:** nessuna correzione automatica può muovere i punti di una riga di raso.
 
+**I passaggi troppo dentro e quelli quasi verticali (2026-11-09), rifatti uno a uno.** Sei passaggi superavano il centro del corpo e altri erano quasi dritti lungo le colonne.
+
+- **Come:** ogni passaggio si cerca a strati, a zig zag (mai sotto 15 gradi dalle colonne), sulla punta meno dentro possibile, sempre su filo non ancora cucito e senza ripassare altri tratti. Il dente all'inizio e alla fine resta.
+- **I punti messi da Lorenzo non si toccano:** un passaggio che ne contiene uno resta com'è.
+- **Misurato sulla prima prova:** oltre il centro da 8 a 3 (2 sono i passaggi in fondo e uno arriva al centro senza passarlo: x 214,6 contro 214,56); doppi da 53 a 45 mm; il 90% dei passaggi entra entro 3,0 mm (era 3,6); contorno invariato.
+- **Fuori riga:** gli altri punti che sembravano fuori riga erano passaggi a tratti quasi dritti, non colonne. Restano solo 2, messi da Lorenzo.
+
 **Attenzione nel provare.** Rompendo il codice apposta (regola 8) col server di prova acceso, la pagina aperta ha caricato una versione che faceva `POST /stato`: il plugin ha risposto 403 alle 4 finestre, perché manca `X-RG-Link`, e il documento non è stato toccato. Il codice si rompe a server spento.
 
 ### Cosa si è fatto in produzione (misurato il 2026-11-04)
