@@ -452,6 +452,8 @@ Il numero delle colonne conta: con colonne dispari l'uscita sta dall'altra parte
 - **Misurato sui punti della versione ordinata:** con 2 colonne le punte toccate sono y 307, y 708 e y 723, 5 colonne, circa 7 mm² di disegno in più in tutto; a y 708 la seconda colonna si ferma perché il vuoto è largo 5,6 mm. Con 1 colonna: 3 colonne, 3,3 mm².
 - **I doppi non cambiano,** 37 mm: serve a togliere spezzature, non doppi.
 
+**Addolcimento: si parte dal raso già pieno (2026-11-09).** Lorenzo: *«è errato. devi prendere quello verso il riempimento già pieno non colonne a caso»*. La prima versione sceglieva le colonne col vuoto più stretto e a y 723 saltava la x 212,6. Ora per ogni punta si parte dalla prima colonna interrotta accanto a una intera, e si va verso l'esterno senza saltarne; se una non si può chiudere ci si ferma. Una correzione precedente aveva spostato di poco i punti della x 212,6: il riconoscimento delle V ora ammette 0,45 mm.
+
 **Attenzione nel provare.** Rompendo il codice apposta (regola 8) col server di prova acceso, la pagina aperta ha caricato una versione che faceva `POST /stato`: il plugin ha risposto 403 alle 4 finestre, perché manca `X-RG-Link`, e il documento non è stato toccato. Il codice si rompe a server spento.
 
 ### Cosa si è fatto in produzione (misurato il 2026-11-04)
