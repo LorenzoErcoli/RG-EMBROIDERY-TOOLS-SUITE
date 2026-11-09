@@ -539,7 +539,7 @@ Il numero delle colonne conta: con colonne dispari l'uscita sta dall'altra parte
 
 **Cosa manca per un riempimento nuovo, letto nei programmi (2026-11-09).**
 
-- **Numeri di questo disegno scritti nei programmi:** passo e partenza delle colonne (0,4996 e 209,613), centro del corpo (214,5), bordi (211,1 e 218,1), tagli a 207 e 222, zona 204–226. Sono in 8 programmi su 13. Le soglie sulle colonne vicine, come 0,35–0,65 mm, presuppongono il passo di 0,5.
+- **Numeri di questo disegno scritti nei programmi:** passo e partenza delle colonne (0,4996 e 209,613), centro del corpo (214,5), bordi (211,1 e 218,1), tagli a 207 e 222, zona 204–226. Sono in almeno 9 dei 14 programmi della catena. Le soglie sulle colonne vicine, come 0,35–0,65 mm, presuppongono il passo di 0,5.
 - **Fatti per questo caso:** i nomi delle 6 lingue coi vuoti; la riga dello stacco. Una regola che confronta le righe con l'originale ancora non c'è.
 - **Passi a mano in Stilista:** il riempimento modello da selezionare e il lucchetto da togliere.
 
