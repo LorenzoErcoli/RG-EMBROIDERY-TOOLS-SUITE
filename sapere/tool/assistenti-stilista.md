@@ -485,6 +485,11 @@ Il numero delle colonne conta: con colonne dispari l'uscita sta dall'altra parte
 - **Svolte nelle lingue:** in 8 punti spezza il punto lungo con uno sulla colonna nuova, a circa 1 mm dalla svolta. Non è ancora deciso se vale ovunque (circa 4.300 svolte oltre i 3 mm).
 - **Buchi:** *«hai lasciato un buco che è un errore super grave»*, poi *«una lingua non si collega al corpo»*. Il controllo sull'area coperta non li vede: una riga che manca, largo 1 mm, sta sotto la soglia. Vanno confrontate le righe con quelle dell'originale, riga per riga.
 
+**Due regole in più da Lorenzo (2026-11-09).**
+
+- **Il cuneo finale:** *«nelle lingue a volte la parte finale si allunga troppo e quei punti troppo lunghi creano dei cunei che poi si vedono in ricamo. va aggiunto un punto se il cuneo finale è troppo lungo»*. Prima prova: oltre 3,5 mm si mette un punto sulla colonna nuova a 1,1 mm dalla svolta (soglia scelta da me, da confermare). Sono 2.815 punti in più.
+- **Due passate vicine:** dove il filo cuciva due volte quasi sulla stessa riga, la prima passa sotto il corpo a triangolo e resta una sola colonna: *«il primo l'ho fatto passare dove sotto va il corpo»*.
+
 **Attenzione nel provare.** Rompendo il codice apposta (regola 8) col server di prova acceso, la pagina aperta ha caricato una versione che faceva `POST /stato`: il plugin ha risposto 403 alle 4 finestre, perché manca `X-RG-Link`, e il documento non è stato toccato. Il codice si rompe a server spento.
 
 ### Cosa si è fatto in produzione (misurato il 2026-11-04)
