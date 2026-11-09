@@ -503,6 +503,12 @@ Il numero delle colonne conta: con colonne dispari l'uscita sta dall'altra parte
 
 **Le regole applicate a tutto il disegno (2026-11-09, conferma di Lorenzo).** Cuneo: sempre da 3,4 mm in su (i 3,5 scelti prima lasciavano fuori i casi al limite), da 2,8 a 3,4 solo vicino al corpo. Misurato: 23 colonne allungate fino in fondo alla riga (71 mm), 19 passaggi rifatti, 419 punti aggiunti ai cunei, doppi saliti da 47 a 51 mm, filo dei passaggi non coperto subito da 0,68 a 0,39 m, contorno invariato.
 
+**Il quarto giro di correzioni di Lorenzo (2026-11-09).** Le sue parole: *«alcuni passaggi troppo scoperti sul bordo, alcune punte ancora troppo grandi e anche alcuni sovrappunti non perfetti»*. Misurato sulle 17 zone che ha cambiato; casi rimasti contati ma regole non ancora applicate.
+
+- **Passaggi sul bordo:** i miei correvano a 0-0,9 mm dal contorno; i suoi seguono la curva a 0,8-2 mm, di solito 1-1,5. Coperti dopo o no, vicino al bordo si vedono lo stesso. Restano 75 tratti di passaggio a meno di 0,75 mm dal bordo, 33 lunghi 3 mm o più. Le righe verticali di riempimento lungo il bordo non contano.
+- **Punte:** ne ha spezzate o spostate 4, da 2,2 a 4,5 mm, mettendo un punto sulla colonna nuova a 1-1,6 mm dalla svolta. La regola del cuneo non guardava l'ultimo tratto di un oggetto: 8 punte da 2,9 a 4,2 mm alla radice delle lingue le erano sfuggite. Fra 2,2 e 2,8 mm ne ha toccate 2 su 116: non è una regola generale.
+- **Sovrappunti:** in 3 punti il filo tornava indietro di 1,3 mm sulla stessa riga; li ha rifatti in diagonale verso la colonna accanto. Ne restano 11, e 6 dei 19 doppi (18 mm su 43) stanno vicino a questi. In un caso ha tolto una riga da 7 mm cucita sul contorno.
+
 **Una trappola nel giro di correzioni:** Stilista, aprendo un DST, non conserva il primo punto. Se si riporta la differenza come fosse una correzione, a ogni giro l'inizio del ricamo si accorcia: in tre giri erano 7 mm di buco.
 
 **Attenzione nel provare.** Rompendo il codice apposta (regola 8) col server di prova acceso, la pagina aperta ha caricato una versione che faceva `POST /stato`: il plugin ha risposto 403 alle 4 finestre, perché manca `X-RG-Link`, e il documento non è stato toccato. Il codice si rompe a server spento.
