@@ -464,6 +464,13 @@ Il numero delle colonne conta: con colonne dispari l'uscita sta dall'altra parte
 - **Conti:** doppi 35 mm, 31 fra lingue. Tratto scoperto più lungo 6,6 mm, oltre i 5,7 del v3: i denti nuovi stanno sul bordo. Da guardare.
 - **Solo calcolo:** Stilista non rispondeva, in copia non è scritto.
 
+**Tre errori visti da Lorenzo sul disegno (2026-11-09), corretti nelle cause.** Lorenzo ha cerchiato quattro zone: *«Ci sono una serie di gravi errori lo vedi?»*.
+
+- **Colonne storte:** la correzione automatica dei doppi spostava di 0,1–0,25 mm anche i punti delle colonne. Ora non tocca mai una colonna, anche se così restano più doppi.
+- **Denti in mezzo a una colonna:** nati dal punto prima: una colonna storta sembrava finita. Erano 10, ora nessuno.
+- **V troppo dentro:** per tenerle a 25 gradi le punte arrivavano fino a 5 mm dentro, e da sinistra e da destra si incrociavano al centro. Ora la punta si cerca poco oltre la rientranza e, se non c'è posto, si prende la strada più corta attorno alla punta.
+- **Da tenere come regola per il tool:** nessuna correzione automatica può muovere i punti di una riga di raso.
+
 **Attenzione nel provare.** Rompendo il codice apposta (regola 8) col server di prova acceso, la pagina aperta ha caricato una versione che faceva `POST /stato`: il plugin ha risposto 403 alle 4 finestre, perché manca `X-RG-Link`, e il documento non è stato toccato. Il codice si rompe a server spento.
 
 ### Cosa si è fatto in produzione (misurato il 2026-11-04)
