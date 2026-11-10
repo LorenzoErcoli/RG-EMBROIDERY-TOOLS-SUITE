@@ -570,6 +570,11 @@ Il numero delle colonne conta: con colonne dispari l'uscita sta dall'altra parte
 - **Restano da guardare:** 9 zone cucite nell'originale e vuote qui, 7,7 mm² in tutto, la più grande 0,2 × 11,5 mm a x 218,3; 20 passaggi che superano il centro del corpo, contro 14 nel ricamato vecchio. Il giudizio a occhio è di Lorenzo.
 - **Non ancora automatico:** il passo di 0,303 mm, la x dell'asse, le radici delle lingue e il punto sono ricavati a mano per questo riempimento e passati alla catena. La copia del modello e la risposta sul lucchetto restano due passi in Stilista.
 
+**Il giudizio di Lorenzo sul riempimento nuovo da zero (2026-11-10): errori gravi.** *«passaggi avanti e indietro inutili sulle lingue, probabilmente perché i punti di partenza e fine del ricamo sono estremamente errati quando spezzi e crei su stilista. poi ci sono dei doppi passaggi in verticale, che è ciò che va assolutamente evitato. Negli agganci tra le lingue ed il centrale si perde sia un po' la fase che un po' la densità.»*
+
+- **Da tenere:** il conto «coperti dal raso dopo» non dice che un doppio non si vede. I doppi in verticale vanno evitati sempre, coperti o no. Lo stesso si era già visto vicino al bordo nel quarto giro.
+- **La strada che propone Lorenzo:** *«partendo dal contorno del riempimento, e traendone dentro tutte le informazioni, ma il sistema non potrebbe provare a ricostruire da zero tutto il raso facendo un check preciso di come creare il raso, come far passare il filo, come non far venire passaggi doppi in verticali corrispondenti. Centrare sempre la fase soprattutto nelle aree più grandi, evitare punti piccoli nei becchi del raso, densità sempre precise ecc. Sapendo di poter spezzare la grafica ma con tutte le regole ricostruirla senza mai staccare il filo.»*
+
 ### Cosa si è fatto in produzione (misurato il 2026-11-04)
 
 Due file di Lorenzo, ognuno con una prima versione e quella messa in produzione, affiancate. I file non sono nel repo. Sono più
