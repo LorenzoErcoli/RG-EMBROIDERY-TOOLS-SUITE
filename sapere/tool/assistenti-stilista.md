@@ -674,6 +674,18 @@ Misurato sulla versione con le regole nuove, aperta in Stilista: doppi 37 mm nel
 
 Misurato sulla versione nuova, aperta in Stilista: doppi 23 mm nel calcolo e 22 nel file, in vista 6–8 mm in 2–3, tutti sulle punte dei vuoti; 1 doppio in verticale, 5 mm, sulla punta del vuoto a x 328 y 522; nessun buco da 2 mm; denti 94%; 63 punti sotto 0,5 mm (erano 37: da guardare). Differenza rimasta nella S 9: le mie strade si incrociano a X vicino alla punta della V, quelle di Lorenzo arrivano sulla punta e ripartono.
 
+**Le biforcazioni vicino al corpo e i punti piccoli (2026-11-10).** Lorenzo: *«ho corretto delle biforcazioni che però partono dal corpo»* e *«i punti sotto a 0,5 non devono esserci»*. Ha corretto la S 7, x 204–209 y 275–290. La S 9 è dello stesso tipo e non l'ha toccata.
+
+- **S 7:** per passare dal primo ramo al secondo la mia strada andava fino a x 208,8, quasi al corpo, e tornava. Poi c'era un salto di 11 mm in verticale lungo una colonna. Lui fa uno zig zag di circa 1,5 mm per lato sotto la parte ancora da cucire, e cuce intera, al ritorno, la colonna sulla punta della V, staccata di circa 1,1 mm. Regole: unione fino a 1,5 mm; il passaggio fra i rami, se non può andare dritto, è uno zig zag verso la radice, con punti fino a 2,5 mm.
+- **Mai unire attraverso un vuoto:** con 1,5 mm la radice della D 5 attraversava la punta del vuoto e faceva andata e ritorno, 9,6 mm in verticale.
+- **Capi del corpo:** in 5 punti lui porta il capo fino al contorno; i miei stavano 0,2–0,4 mm prima e l'allungamento non li prendeva. Ora l'allungamento prende anche i capi fino a 0,4 mm dentro.
+- **Nessun punto sotto 0,5 mm:** dove due punti di fila sono più vicini se ne toglie uno, tenendo il foro della colonna e il capo dell'oggetto. Quasi tutti erano fra la fine di una lingua, allungata di 0,2 mm, e l'inizio del pezzo dopo.
+- **Controllo finale sui doppi in verticale:** se uno dei due passaggi è una strada, i suoi punti si spostano di lato di 0,45–0,9 mm, solo se i doppi scendono. Le colonne non si toccano.
+
+Misurato sulla versione nuova: doppi 27 mm nel calcolo e 25 nel file a 0,1 mm, in vista 8–9 mm in 3, tutti sulle punte dei vuoti; doppi in verticale 0, anche nel file; punti sotto 0,5 mm 0, anche nel file; buchi da 2 mm 0; denti 95%; filo nei vuoti come l'originale.
+
+**Il plugin ha 10 porte (5370–5379).** Con 10 finestre aperte, un DST mandato con `POST /dst` si apre in una finestra nuova che il plugin non vede: la risposta è 200, ma la finestra non si trova. Prima di aprirne un'altra vanno chiuse delle finestre.
+
 ### Cosa si è fatto in produzione (misurato il 2026-11-04)
 
 Due file di Lorenzo, ognuno con una prima versione e quella messa in produzione, affiancate. I file non sono nel repo. Sono più
