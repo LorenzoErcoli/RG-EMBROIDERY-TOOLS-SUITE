@@ -575,6 +575,23 @@ Il numero delle colonne conta: con colonne dispari l'uscita sta dall'altra parte
 - **Da tenere:** il conto «coperti dal raso dopo» non dice che un doppio non si vede. I doppi in verticale vanno evitati sempre, coperti o no. Lo stesso si era già visto vicino al bordo nel quarto giro.
 - **La strada che propone Lorenzo:** *«partendo dal contorno del riempimento, e traendone dentro tutte le informazioni, ma il sistema non potrebbe provare a ricostruire da zero tutto il raso facendo un check preciso di come creare il raso, come far passare il filo, come non far venire passaggi doppi in verticali corrispondenti. Centrare sempre la fase soprattutto nelle aree più grandi, evitare punti piccoli nei becchi del raso, densità sempre precise ecc. Sapendo di poter spezzare la grafica ma con tutte le regole ricostruirla senza mai staccare il filo.»*
 
+**La decisione di Lorenzo (2026-11-10): il raso si ricostruisce da zero, coi parametri di Stilista.** *«parti tu da zero, ma con i parametri di stilista. cioè io faccio un riempimento con dei dati e valori precisi, che tu devi rispettare. e poi lo ricostruisci tu. ed anche in maniera intelligente ricalcoli i passaggi e eviti gli errori.»*
+
+**Cosa producono i parametri del raso, misurato sui punti di Stilista (2026-11-10).** Due riempimenti: il primo caso e quello nuovo. Il riempimento ha 258 parametri, per il raso ne contano una ventina.
+
+| parametro | primo caso | nuovo | cosa si vede nei punti |
+|---|---|---|---|
+| `PIThreadDistance` | 500 | 303 | passo delle colonne 0,500 e 0,303 mm |
+| `PISngLunghezzaPunto` | 3200 | 3000 | punti interni 3,200 e 3,000 mm; l'ultimo di ogni colonna fa il resto |
+| `PISngSfasamentoPuntoRaso` | 70 | 30 | in tutti e due i fori si spostano di 0,3 o 0,7 punti da una colonna all'altra: col verso che si alterna, 30 e 70 danno lo stesso disegno |
+| `PIAllungamentoPunto` | 300 | 200 | il capo della colonna esce dal contorno di 0,3 e 0,2 mm |
+| `PIFillMinStitchLength` | 1000 | 300 | il punto più corto è 1,16 e 0,35 mm |
+| `PITipoImbastitura` | 0 | 2 | nel nuovo, 28,2 m di filo a 0,5 mm dal bordo (`PIDistanzaBordoImbastitureFondo` 500), punti da 2,2 mm (`PILunghezzaPuntoSulBordoImbastitureFondo` 2200); nel primo caso vicino al bordo ci sono solo 11,1 m |
+| `PISormonto`, `PISngDistanzaBordoPrimaBattuta`, `PILivelloRitiroPunti` | 0, 0, 0 | 200, 500, 50 | non ancora riconosciuti nei punti |
+
+- **Le strade di Stilista:** nel nuovo 23,6 m di punti da 2,3–3,7 mm, inclinati di 82–85° sull'orizzontale, quasi paralleli alle colonne. Sono i doppi in verticale che Lorenzo vuole evitare.
+- **Come gira il raso:** la colonna parte con un punto obliquo dal capo della precedente, sul bordo, al primo foro della sua fase. Poi punti pieni, e l'ultimo arriva fino al contorno più l'allungamento.
+
 ### Cosa si è fatto in produzione (misurato il 2026-11-04)
 
 Due file di Lorenzo, ognuno con una prima versione e quella messa in produzione, affiancate. I file non sono nel repo. Sono più
