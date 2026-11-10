@@ -664,6 +664,16 @@ Il numero delle colonne conta: con colonne dispari l'uscita sta dall'altra parte
 
 Misurato sulla versione con le regole nuove, aperta in Stilista: doppi 37 mm nel calcolo, 48 nel file, in vista 14–16 mm in 4–5; prima erano 20 e 36. In più ci sono la biforcazione della S 8 (6,8 mm), S 3 (3,3 mm) e S 14 (4 mm): la regola della V va ancora rifinita. 1 doppio in verticale, 5 mm, sulla punta del vuoto a x 328 y 526. Denti 94%. 37 punti sotto 0,5 mm. Un buco al limite del controllo, 2,0 × 1,2 mm, a x 209,4 y 293–295, che prima dell'allungamento non c'è.
 
+**Le biforcazioni corrette da Lorenzo (2026-11-10), S 8 e S 9.** *«il problema che hai lasciato lungo il passaggio filo che stava sopra e quello sotto invece poteva benissimo muoversi diversamente»*. Letto confrontando i punti:
+
+- **La colonna sulla punta della V** si cuce una volta sola, intera, attraverso la punta, al ritorno dal secondo ramo. Le due parti erano staccate di 0,6–0,8 mm: la regola ora unisce fino a 1 mm.
+- **Dal primo ramo al secondo** il filo parte in obliquo dalla colonna prima della punta, senza cucire un pezzo della colonna sulla punta. Io lo cucivo e facevo un passaggio lungo, da 6 mm in verticale, per tornare alla parte comune.
+- **La strada non parte mai lungo la colonna dove si trova il filo** (S 5): tolto il primo tratto verticale.
+- **Radice della S 7:** la colonna arriva fino in fondo. Era il buco da 2 mm. Causa: la correzione automatica dei doppi spostava di lato fino a 0,5 mm i punti delle colonne delle lingue, contro la regola che le righe del raso non si toccano. Ora non tocca le lingue.
+- **Un errore mio:** la regola del capo nel corpo, tolta a mano, era rimasta nella catena. Da sola portava i doppi da 21 a 82 mm e i denti dal 92 al 79%.
+
+Misurato sulla versione nuova, aperta in Stilista: doppi 23 mm nel calcolo e 22 nel file, in vista 6–8 mm in 2–3, tutti sulle punte dei vuoti; 1 doppio in verticale, 5 mm, sulla punta del vuoto a x 328 y 522; nessun buco da 2 mm; denti 94%; 63 punti sotto 0,5 mm (erano 37: da guardare). Differenza rimasta nella S 9: le mie strade si incrociano a X vicino alla punta della V, quelle di Lorenzo arrivano sulla punta e ripartono.
+
 ### Cosa si è fatto in produzione (misurato il 2026-11-04)
 
 Due file di Lorenzo, ognuno con una prima versione e quella messa in produzione, affiancate. I file non sono nel repo. Sono più
