@@ -698,6 +698,15 @@ Misurato sulla versione nuova: doppi 27 mm nel calcolo e 25 nel file a 0,1 mm, i
 
 Misurato sulla versione nuova, aperta in Stilista: doppi 22 mm nel calcolo e 25 nel file, in vista 7–8 mm in 2–3, sulle punte dei vuoti; doppi in verticale 0; punti sotto 0,5 mm 0, anche nel file; nessun buco da 2 mm; denti 95%. Salti da una colonna all'altra oltre 5 mm: da 5 a 3, nelle biforcazioni S 8 a x 131, S 10 e S 14. Filo oltre 0,5 mm fuori dal contorno: 10 mm, al massimo 0,93, sulle punte delle V cucite di seguito.
 
+**Ricamato in macchina e altri passaggi inutili (2026-11-10).** Lorenzo: *«ho messo in macchina così come è, ma secondo me ci sono ancora dei passaggi che sono inutili»*. Ha ricamato la versione `doppi-raso-7`, il giudizio sul ricamo non c'è ancora. Ha corretto 4 zone, tutte nei pezzi del corpo:
+
+- **Il dente che torna indietro verso la lingua** (bordo 15 verso S 8, bordo 51 verso destra): a fine colonna il mio filo faceva il dente all'indietro e poi invertiva la marcia verso la lingua. Lui va dritto. Regola: il dente si toglie solo se il passaggio dopo va in una lingua e il giro è almeno il doppio della linea dritta, o 1,5 volte se è l'ultimo punto prima della lingua. Tolti 13. Provato prima su tutti i passaggi lunghi: i denti scendevano dal 99 all'86%, perché toglieva anche quelli giusti, prima delle V.
+- **Un giro lungo per cucire un pezzetto** (bordo 51, x 215–219 y 316–333): circa 25 mm di giro per cucire 2,8 mm di colonna e tornare. Lui toglie giro e pezzetto, come nel primo giro di correzioni. Regola: un pezzo di colonna sotto 3,5 mm raggiunto con un giro lungo più di 3 volte la strada dritta più 4 mm si toglie; si va dritto, o a zig zag di 0,9 mm se la linea dritta sarebbe quasi verticale. Un caso, 39 mm di giro tolti.
+- **Trappola nel riconoscere i pezzi:** un passo della strada fra colonne vicine sembrava un giro del raso. Ora un giro conta solo se ha accanto un tratto di colonna.
+- **La pulizia si rifà dopo aver tirato dritti i passaggi lunghi:** la strada nuova cambia i punti prima della lingua.
+
+Misurato sulla versione nuova, aperta in Stilista: doppi 17 mm nel calcolo e 20 nel file, in vista 7–8 mm in 2–3; doppi in verticale 0; punti sotto 0,5 mm 0, anche nel file; nessun buco; denti 92%. Restano 3 salti oltre 5 mm in biforcazioni (S 8 a x 131, S 10, S 14). Un dente verso la S 8 resta, perché la linea dritta passerebbe sulla punta della rientranza fra la S 7 e la S 8.
+
 ### Cosa si è fatto in produzione (misurato il 2026-11-04)
 
 Due file di Lorenzo, ognuno con una prima versione e quella messa in produzione, affiancate. I file non sono nel repo. Sono più
