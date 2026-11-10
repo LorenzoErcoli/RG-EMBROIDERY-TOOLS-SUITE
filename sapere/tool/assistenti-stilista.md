@@ -543,6 +543,33 @@ Il numero delle colonne conta: con colonne dispari l'uscita sta dall'altra parte
 - **Fatti per questo caso:** i nomi delle 6 lingue coi vuoti; la riga dello stacco. Una regola che confronta le righe con l'originale ancora non c'è.
 - **Passi a mano in Stilista:** il riempimento modello da selezionare e il lucchetto da togliere.
 
+**Da zero su un riempimento nuovo (2026-11-10), costruito su una copia in Stilista, nessuna correzione a mano.** Lorenzo ha aperto un riempimento della stessa famiglia: un altro disegno, alto 557 mm invece di 755, con 16 lingue a sinistra, 18 a destra e 6 vuoti. Anche i parametri sono diversi: colonne a 0,303 mm invece di 0,50, punto da 3,0 mm, sfasamento 30%, imbastitura sotto (`PITipoImbastitura` 2, a 0,5 mm dal bordo).
+
+- **Come:** il disegno è portato nel riferimento del vecchio, con l'asse del corpo sulla stessa x. Il passo delle colonne si ricava dai punti. In 12 programmi le misure del vecchio sono diventate valori regolabili, e con i valori di prima la catena ridà esattamente i risultati di ieri, schema e regole. Le lingue: 34 riempimenti di Stilista, copie del suo, in 83 secondi, 0,5 GB. La domanda sul lucchetto arriva alla prima copia; poi, usando quella copia come modello, non torna.
+- **Tre regole nuove, nate da questo riempimento:**
+  - il taglio fra corpo e lingue non si decide su una rientranza isolata, oltre 1,5 mm meno profonda delle altre: lì si sarebbe spostato di 2,7 mm;
+  - un vuoto dentro una lingua deve girare al contrario del bordo esterno, se no Stilista lo riempie: era successo a uno dei 6, 919 mm di filo nel vuoto;
+  - con l'imbastitura, la regola dei passaggi sul bordo non tocca le lingue di Stilista: spostava 3.889 punti dell'imbastitura e i doppi in vista salivano da 53 a 881 mm.
+- **Sul vecchio disegno le tre regole non cambiano niente:** schema e regole escono identici.
+
+| | riempimento di Lorenzo | da zero, calcolo | file aperto in Stilista (0,1 mm) |
+|---|---|---|---|
+| doppi | 9.573 mm in 314 | 645 mm in 131 | 666 mm |
+| doppi in vista (meno del 90% coperto dopo) | 4.260 mm in 124 | 58 mm in 18 | 60 mm in 20 |
+| filo | 145,8 m | 142,9 m | |
+| punti | 59.624 | 59.979 | 59.909 |
+| scoperta col controllo sul contorno | 1.307 mm² | 1.306 mm² | |
+| oltre 0,5 mm fuori dal contorno | 32 mm | 0 | |
+| filo nei 6 vuoti | 64 / 60 / 53 / 66 / 59 / 55 mm | 65 / 62 / 54 / 65 / 60 / 53 mm | |
+| buchi lunghi almeno 2 mm | 0 | 0 | |
+| fine colonna col dente | | 253 su 256, 99% | |
+
+- **Sul vecchio disegno, per confronto:** il ricamato aveva 8 mm di doppi in vista in 3, il calcolo senza mano 11 mm in 5.
+- **I doppi coperti sono quasi tutti dentro le lingue di Stilista:** l'imbastitura e la strada verso la punta fanno due passate affiancate dalla base alla punta, poi il raso le copre.
+- **I 58 mm in vista** stanno quasi tutti sulle punte dei vuoti, dentro le lingue: lì il filo va e torna.
+- **Restano da guardare:** 9 zone cucite nell'originale e vuote qui, 7,7 mm² in tutto, la più grande 0,2 × 11,5 mm a x 218,3; 20 passaggi che superano il centro del corpo, contro 14 nel ricamato vecchio. Il giudizio a occhio è di Lorenzo.
+- **Non ancora automatico:** il passo di 0,303 mm, la x dell'asse, le radici delle lingue e il punto sono ricavati a mano per questo riempimento e passati alla catena. La copia del modello e la risposta sul lucchetto restano due passi in Stilista.
+
 ### Cosa si è fatto in produzione (misurato il 2026-11-04)
 
 Due file di Lorenzo, ognuno con una prima versione e quella messa in produzione, affiancate. I file non sono nel repo. Sono più
