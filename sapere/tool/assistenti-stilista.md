@@ -592,6 +592,38 @@ Il numero delle colonne conta: con colonne dispari l'uscita sta dall'altra parte
 - **Le strade di Stilista:** nel nuovo 23,6 m di punti da 2,3–3,7 mm, inclinati di 82–85° sull'orizzontale, quasi paralleli alle colonne. Sono i doppi in verticale che Lorenzo vuole evitare.
 - **Come gira il raso:** la colonna parte con un punto obliquo dal capo della precedente, sul bordo, al primo foro della sua fase. Poi punti pieni, e l'ultimo arriva fino al contorno più l'allungamento.
 
+**Il raso ricostruito da me, sul riempimento nuovo (2026-11-10), solo calcolo, aperto in Stilista come oggetto unico.** Lo schema del corpo resta quello di prima. Le lingue non sono più riempimenti di Stilista: le cucio io col modello misurato.
+
+- **Il modello del raso di Stilista, misurato sui due riempimenti:**
+  - la fase è una sola su tutto il disegno: i fori della colonna k stanno a y = punto × (φ + s·k + n), con s = 0,3 nel nuovo e −0,3 nel primo caso, nei due versi e in tutte le aree;
+  - nessun foro più vicino al contorno di 0,5 mm nel nuovo e di 1,0 mm nel primo caso, cioè il maggiore fra `PISngDistanzaBordoPrimaBattuta` e `PIFillMinStitchLength`;
+  - il capo esce dal contorno di `PIAllungamentoPunto`;
+  - da una colonna alla successiva si va in obliquo al primo foro, mai al capo; il giro non è mai più corto di 0,66 mm;
+  - le colonne senza fori interni sono un punto obliquo solo, da capo a capo.
+- **Le lingue:** la stessa griglia e la stessa fase del corpo, quindi agli agganci né la fase né la densità cambiano. Ordine: strada a metà della lingua dalla radice alla punta, raso che torna. Dove la lingua si divide, un ramo alla volta. Le strisce che toccano un incrocio si cuciono prima di proseguire. La radice finisce dal lato dell'uscita.
+- **Regole nuove, nate da qui:**
+  - ogni strada sta ad almeno 30° dalle colonne: una strada partita in verticale lungo la colonna della radice faceva 11,6 mm di doppio in ognuna delle lingue di sinistra;
+  - il passo dritto alla colonna accanto (giro 1 di Lorenzo) non corre lungo la colonna dopo, se no fa andata e ritorno sulla stessa riga: limite 0,3 mm. Cambia anche il risultato sul primo caso;
+  - una colonna con un tratto scoperto fra due pezzi, che nessun punto copre entro 0,3 mm, si chiude allungando i due capi: 23 tratti, quasi tutti da un punto (3 mm), dove due pezzi del corpo si incontrano;
+  - nel programma del corpo il punto, lo sfasamento e il foro minimo erano ancora quelli del primo caso (3,2 mm, 70%, 1,0 mm): errore mio, è una delle cause della fase e della densità sbagliate agli agganci.
+- **Senza imbastitura**, per ora.
+
+| | riempimento di Lorenzo | lingue di Stilista (prova di ieri) | raso ricostruito |
+|---|---|---|---|
+| doppi, calcolo | 9.573 mm | 645 mm | **36 mm** in 14 |
+| doppi in vista | 4.260 mm | 58 mm | **10 mm** in 3 |
+| doppi nel file aperto (0,1 mm) | | 666 mm | 45 mm, in vista 10 |
+| doppi in verticale | | | 3, 18 mm |
+| punti sotto 0,5 mm | 55 | | 36 |
+| filo | 145,8 m (con 28 m di imbastitura) | 142,9 m | 131,7 m |
+| scoperta col controllo sul contorno | 1.307 mm² | 1.306 mm² | 1.309 mm² |
+| filo nei 6 vuoti | 64 / 60 / 53 / 66 / 59 / 55 mm | | 66 / 58 / 51 / 64 / 58 / 51 mm |
+| buchi lunghi almeno 2 mm | 0 | 0 | 0 |
+| fine colonna col dente | | 99% | 100% |
+
+- **I 3 doppi in verticale rimasti:** due nel corpo, 6,7 mm a x 218,5 y 327 e 5,2 mm a x 216,9 y 379. Li fa la regola delle V a rombo: con colonne a 0,30 mm il dente finale cade su una colonna e la segue. Il terzo, 5,8 mm, sta sulla punta di un vuoto, a x 170,3 y 250.
+- **Restano:** 19 passaggi oltre il centro del corpo e 8 piccole zone cucite nell'originale e vuote qui, 6,9 mm². Non è ancora un file per la macchina, e manca il giudizio di Lorenzo a occhio.
+
 ### Cosa si è fatto in produzione (misurato il 2026-11-04)
 
 Due file di Lorenzo, ognuno con una prima versione e quella messa in produzione, affiancate. I file non sono nel repo. Sono più
