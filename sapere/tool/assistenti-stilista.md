@@ -654,6 +654,16 @@ Il numero delle colonne conta: con colonne dispari l'uscita sta dall'altra parte
 
 **Niente imbastitura (2026-11-10).** Lorenzo: *«ma le imbastiture a cosa servono? togliele ovunque fanno solo confusione»*. Tolta. Lo stesso raso senza imbastitura, aperto in Stilista: doppi 19,9 mm in 10 nel calcolo e 36 mm nel file a 0,1 mm, in vista 10–12 mm in 3–4; 1 doppio in verticale, 5 mm, sulla punta del vuoto a x 328 y 526; 38 punti sotto 0,5 mm; nessun buco da 2 mm; denti a fine colonna 95%; filo 133,1 m.
 
+**Le correzioni di Lorenzo sulle lingue e sulle biforcazioni (2026-11-10).** *«alcune cose le ho gestite io per farti vedere come fare soprattutto quando ci sono le biforcazioni delle lingue»*. 11 zone, lette confrontando i punti:
+
+- **Biforcazione della S 8, x 132–134 y 306–320:** la punta della V fra i due rami è sottilissima, le due parti della colonna stanno a 0,1 mm. Io facevo due pezzi corti, lui cuce le colonne di seguito attraverso la punta della V. Regola applicata: nelle lingue, due parti della stessa colonna a meno di 0,5 mm sono una sola (10 casi).
+- **La colonna arriva fino in fondo, nelle lingue:** se il capo va oltre la fine della colonna prima, lui parte dal capo, mentre io andavo al primo foro come fa Stilista. Regola applicata: oltre 0,4 mm si va al capo.
+- **Nel corpo, 4 zone:** sono fessure fra due pezzi della stessa colonna, 1,2–4 mm, che io lasciavo perché il punto obliquo del giro ci passava sopra. Lui le chiude. Regola applicata: le fessure si chiudono sempre, 38, 102,5 mm.
+- **Provato e tolto:** far partire dal capo anche nel corpo, sulle fessure verso un altro pezzo. Con la chiusura delle fessure faceva due volte la stessa cosa: 96 mm di doppi e denti dal 95 al 79%. Sul contorno il dente deve restare.
+- **Due passaggi nel corpo rifatti** (x 217–219 y 600–606 e 315–320): evita un pezzetto di colonna da 2,5 mm cucito andando e tornando. Non è ancora una regola.
+
+Misurato sulla versione con le regole nuove, aperta in Stilista: doppi 37 mm nel calcolo, 48 nel file, in vista 14–16 mm in 4–5; prima erano 20 e 36. In più ci sono la biforcazione della S 8 (6,8 mm), S 3 (3,3 mm) e S 14 (4 mm): la regola della V va ancora rifinita. 1 doppio in verticale, 5 mm, sulla punta del vuoto a x 328 y 526. Denti 94%. 37 punti sotto 0,5 mm. Un buco al limite del controllo, 2,0 × 1,2 mm, a x 209,4 y 293–295, che prima dell'allungamento non c'è.
+
 ### Cosa si è fatto in produzione (misurato il 2026-11-04)
 
 Due file di Lorenzo, ognuno con una prima versione e quella messa in produzione, affiancate. I file non sono nel repo. Sono più
