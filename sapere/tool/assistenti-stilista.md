@@ -686,6 +686,18 @@ Misurato sulla versione nuova: doppi 27 mm nel calcolo e 25 nel file a 0,1 mm, i
 
 **Il plugin ha 10 porte (5370–5379).** Con 10 finestre aperte, un DST mandato con `POST /dst` si apre in una finestra nuova che il plugin non vede: la risposta è 200, ma la finestra non si trova. Prima di aprirne un'altra vanno chiuse delle finestre.
 
+**I passaggi lunghi sotto coperti e le biforcazioni (2026-11-10).** Lorenzo: *«hai messo alcuni passaggi inutili lunghissimi sotto coperti. ne ho corretti 3 ma ce ne sono di più»*. 15 zone, lette confrontando i punti:
+
+- **Arrivo alla lingua** (bordo 13 verso S 7, bordo 15 verso S 8): il mio filo scendeva a zig zag lungo il corpo per 20–30 mm fino al punto d'ingresso e poi risaliva. Lui va dalla fine della colonna in obliquo dritto alla strada della lingua, circa 45°.
+  - Regola su tutti i passaggi da 12 mm in su: fra il secondo e il penultimo punto si va il più dritto possibile, se la linea sta dentro con 0,6 mm di margine, non è più verticale di 60° sulle colonne e non passa sopra colonne già cucite prima. 44 passaggi accorciati, 0,53 m di filo in meno.
+  - Una trappola: due punti di una strada su colonne vicine sembravano un giro del raso e spezzavano il passaggio. Ora un giro è tale solo se ha una colonna subito prima o subito dopo.
+- **Biforcazioni S 3, S 7, S 8:** la colonna subito fuori dalla parte comune Lorenzo la cuce di seguito attraverso la punta della V anche con 1,6–1,9 mm di distacco. Regola: solo in quella colonna, fino a 2,5 mm (9 casi). Le altre colonne si uniscono fino a 1,5 mm solo entro 6 colonne da una colonna intera, così una fessura lunga e sottile non si riempie: nella S 2 ne riempiva 30 mm.
+- **Un pezzetto isolato** di 1,2 mm alla radice della S 8 veniva cucito per ultimo e la lingua finiva dalla parte sbagliata (salto di 24,8 mm). Ora le isole si cuciono per prime, e sotto 1 mm² si tolgono come i becchi.
+- **Capi nel corpo, a destra:** la colonna dopo partiva 2–4 mm più dentro del capo, lui la fa partire dal capo. Non ancora applicato.
+- **Un rombo inutile tolto** (bordo 51): non ancora una regola.
+
+Misurato sulla versione nuova, aperta in Stilista: doppi 22 mm nel calcolo e 25 nel file, in vista 7–8 mm in 2–3, sulle punte dei vuoti; doppi in verticale 0; punti sotto 0,5 mm 0, anche nel file; nessun buco da 2 mm; denti 95%. Salti da una colonna all'altra oltre 5 mm: da 5 a 3, nelle biforcazioni S 8 a x 131, S 10 e S 14. Filo oltre 0,5 mm fuori dal contorno: 10 mm, al massimo 0,93, sulle punte delle V cucite di seguito.
+
 ### Cosa si è fatto in produzione (misurato il 2026-11-04)
 
 Due file di Lorenzo, ognuno con una prima versione e quella messa in produzione, affiancate. I file non sono nel repo. Sono più
