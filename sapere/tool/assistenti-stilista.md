@@ -624,6 +624,34 @@ Il numero delle colonne conta: con colonne dispari l'uscita sta dall'altra parte
 - **I 3 doppi in verticale rimasti:** due nel corpo, 6,7 mm a x 218,5 y 327 e 5,2 mm a x 216,9 y 379. Li fa la regola delle V a rombo: con colonne a 0,30 mm il dente finale cade su una colonna e la segue. Il terzo, 5,8 mm, sta sulla punta di un vuoto, a x 170,3 y 250.
 - **Restano:** 19 passaggi oltre il centro del corpo e 8 piccole zone cucite nell'originale e vuote qui, 6,9 mm². Non è ancora un file per la macchina, e manca il giudizio di Lorenzo a occhio.
 
+**Le correzioni di Lorenzo sul raso ricostruito (2026-11-10).** *«ho modificato delle cose, e degli errori grossolani che facevi, non ho modificato tutto, restano delle sbavature»*. 11 zone, lette confrontando i punti:
+
+- **Vertici inutili:** in 5 zone il mio passaggio per cambiare lato andava a un punto 1,5 mm indietro e tornava, in un caso due volte allo stesso punto. Anche fra due colonne vicine, e per 2,4 mm in verticale. Lui va dritto.
+- **Arrivo alla lingua:** il filo scendeva al punto d'ingresso e risaliva. Lui va dritto verso la strada.
+- **In verticale lungo il taglio:** per 19 mm sulla linea fra la lingua e il corpo. Lui lo fa a zig zag, circa 0,9 mm per lato, punti da 1,3–2,5 mm.
+- **Punti lunghi:** un passaggio da 7,5 mm lo spezza in tre.
+- **Ritocchi di 0,3–0,6 mm** ai capi delle colonne in una biforcazione: non ancora una regola.
+
+**Una distanza fra due colonne più grande delle altre (2026-11-10).** Lorenzo: *«nel corpo centrale la distanza di due linee è molto di più delle altre. quella differenza si vede sicuro in fase di ricamo»*. Misurato sul file aperto: tutte 0,30 mm, una da 0,40, a x 215,7–216,1. La causa è il formato: il DST scrive a 0,1 mm, quindi il passo di 0,303 non si può scrivere e ogni 33 colonne circa una distanza diventa 0,4. Nel calcolo erano tutte 0,303. Lo stesso succede a un riempimento di Stilista con 303 portato in DST. Rimedio usato: passo 0,300, colonne sulla griglia da 0,1 mm. Nel file aperto dopo: 61 distanze, tutte 0,30.
+
+**Il raso ricostruito, seconda versione (2026-11-10), aperta in Stilista come oggetto unico.** Passo 0,300. Le regole qui sopra valgono su tutti i passaggi: vertici inutili tolti nelle lingue e all'arrivo nelle lingue, mai nel corpo, dove sono i denti; passaggi quasi verticali oltre 3 mm a zig zag; punti dei passaggi fino a 2,8 mm.
+
+- **L'imbastitura nelle lingue:** come Stilista, un giro solo lungo il contorno a 0,5 mm, punti da 2,2 mm, prima della strada, 10,6 m. Niente dove la lingua è più stretta di 2 mm e niente sul taglio. La prima prova seguiva le colonne: nelle parti strette l'andata, il ritorno e la strada finivano sulla stessa linea a metà lingua, 194 mm di doppi in vista. Nel corpo l'imbastitura non c'è ancora.
+- **La strada:** parte dal lato dove si trova il filo e arriva a metà lingua nei primi 8 mm. Prima partiva in verticale lungo la colonna della radice.
+- **Con l'imbastitura la regola dei passaggi sul bordo** va tenuta fuori dalle lingue: senza, i doppi in vista salivano da 22 a 230 mm.
+
+| | raso ricostruito, prima | seconda versione |
+|---|---|---|
+| doppi, calcolo | 36 mm | 50 mm |
+| doppi in vista | 10 mm in 3 | 12 mm in 4 |
+| doppi in verticale | 3, 18 mm | 1, 5 mm, sulla punta del vuoto a x 328 y 526 |
+| doppi nel file aperto | 45 mm | 66 mm, in vista 12 |
+| distanze fra colonne nel file aperto | 0,30 e una 0,40 | tutte 0,30 |
+| punti sotto 0,5 mm | 36 | 37 |
+| fine colonna col dente | 100% | 95%, 12 senza |
+| filo | 131,7 m | 140,8 m, con l'imbastitura |
+| buchi lunghi almeno 2 mm | 0 | 0 |
+
 ### Cosa si è fatto in produzione (misurato il 2026-11-04)
 
 Due file di Lorenzo, ognuno con una prima versione e quella messa in produzione, affiancate. I file non sono nel repo. Sono più
