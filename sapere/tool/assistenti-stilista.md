@@ -652,6 +652,8 @@ Il numero delle colonne conta: con colonne dispari l'uscita sta dall'altra parte
 | filo | 131,7 m | 140,8 m, con l'imbastitura |
 | buchi lunghi almeno 2 mm | 0 | 0 |
 
+**Niente imbastitura (2026-11-10).** Lorenzo: *«ma le imbastiture a cosa servono? togliele ovunque fanno solo confusione»*. Tolta. Lo stesso raso senza imbastitura, aperto in Stilista: doppi 19,9 mm in 10 nel calcolo e 36 mm nel file a 0,1 mm, in vista 10–12 mm in 3–4; 1 doppio in verticale, 5 mm, sulla punta del vuoto a x 328 y 526; 38 punti sotto 0,5 mm; nessun buco da 2 mm; denti a fine colonna 95%; filo 133,1 m.
+
 ### Cosa si è fatto in produzione (misurato il 2026-11-04)
 
 Due file di Lorenzo, ognuno con una prima versione e quella messa in produzione, affiancate. I file non sono nel repo. Sono più
