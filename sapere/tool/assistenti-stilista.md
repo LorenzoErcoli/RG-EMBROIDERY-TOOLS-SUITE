@@ -707,6 +707,17 @@ Misurato sulla versione nuova, aperta in Stilista: doppi 22 mm nel calcolo e 25 
 
 Misurato sulla versione nuova, aperta in Stilista: doppi 17 mm nel calcolo e 20 nel file, in vista 7–8 mm in 2–3; doppi in verticale 0; punti sotto 0,5 mm 0, anche nel file; nessun buco; denti 92%. Restano 3 salti oltre 5 mm in biforcazioni (S 8 a x 131, S 10, S 14). Un dente verso la S 8 resta, perché la linea dritta passerebbe sulla punta della rientranza fra la S 7 e la S 8.
 
+**La biforcazione della S 10 e la colonna fino in fondo (2026-11-10).** Lorenzo: *«passaggi vicino a biforcazioni con il passaggio sopra che non copre e fa un salto lungo, ho corretto quello»*. 3 zone:
+
+- **S 10, x 203–205 y 454–472:** la fessura fra i due rami resta larga 1,5–1,9 mm per più colonne. Lui cuce di seguito due colonne, non una: il primo ramo si ferma a 204,0 e la colonna 204,3 si cuce intera al ritorno.
+  - Regola: un secondo livello, la colonna dopo, fino a 3,2 mm.
+  - Prova con due livelli ovunque: i salti si spostavano di una colonna nelle biforcazioni che ne vogliono uno solo (S 3, S 7, S 8, S 9).
+  - Ora ogni lingua si costruisce con uno e con due livelli e si tiene quella con meno salti fra colonne vicine oltre 5 mm: da 3 salti a 1.
+  - Resta la S 8 a x 131: ha due biforcazioni, una ne vuole uno e l'altra due. La scelta va fatta per biforcazione, non per lingua.
+- **Bordo 21, colonna fino in fondo:** prima di uscire col passaggio la colonna arriva al contorno, 1,9 mm più in là. Era già una regola del 9 novembre. Ora l'allungamento porta il capo fino al contorno, fino a 2,5 mm, quando dopo parte un passaggio e il tratto non è cucito da un altro pezzo: 19 capi, 28 mm.
+
+Misurato sulla versione nuova, aperta in Stilista: doppi 17 mm nel calcolo e 20 nel file, in vista 7–8 mm in 2–3; doppi in verticale 0; punti sotto 0,5 mm 0; nessun buco; denti 93%. Filo oltre 0,5 mm fuori dal contorno: 13 mm, al massimo 1,09 mm, sulle punte delle V cucite di seguito.
+
 ### Cosa si è fatto in produzione (misurato il 2026-11-04)
 
 Due file di Lorenzo, ognuno con una prima versione e quella messa in produzione, affiancate. I file non sono nel repo. Sono più
