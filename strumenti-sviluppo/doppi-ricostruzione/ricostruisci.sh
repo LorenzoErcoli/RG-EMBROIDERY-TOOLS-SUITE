@@ -47,7 +47,8 @@ passo node tira.mjs o15.json o16.json
 passo node ripulisci.mjs o16.json o17.json
 passo node ritorno.mjs o17.json o18.json
 passo node dentini.mjs o18.json o18b.json
-passo node spezza.mjs o18b.json o19.json
+passo node attacchi.mjs o18b.json o18c.json
+passo node spezza.mjs o18c.json o19.json
 passo node piccoli.mjs o19.json finale.json
 # 4. i controlli e il file da guardare
 bash "$QUI/controlli.sh" "$LAV" finale.json | tee controlli.txt

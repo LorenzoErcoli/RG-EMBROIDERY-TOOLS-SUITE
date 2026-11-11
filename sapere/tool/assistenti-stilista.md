@@ -839,6 +839,23 @@ Misurato sulla versione nuova, aperta in Stilista: doppi 17 mm nel calcolo e 20 
 
 - **Resta aperto:** nei due riferimenti le righe con più di 3 passaggi restano (raso largo 20, al massimo 7; raso denso 35, al massimo 6). Vengono dalle lingue e dalle biforcazioni, non dal gambo.
 
+**Una grafica nuova della stessa famiglia (2026-11-11).** Lorenzo, dopo aver guardato la versione col gambo: *«va bene. ti ho selezionato una nuova grafica da fare»*.
+- La grafica:
+  - corpo verticale con 16 lingue a sinistra e 18 a destra, 6 vuoti;
+  - 291 × 557 mm;
+  - passo 0,5, punto 3,2, sfasamento 0,7.
+- Il sistema l'ha presa senza modifiche:
+  - doppi 9 mm, 4 in vista in un punto (Stilista: 3.320 mm, 1.311 in vista);
+  - salti 1;
+  - doppi in verticale e punti sotto 0,5 mm 0.
+- **8 buchi da 2–2,8 mm,** tutti nella prima colonna del corpo accanto al taglio (x 210,2 o 219,2), dove arriva una rientranza fra due lingue.
+  - Uscendo dalla lingua il filo andava al primo foro della colonna, 2–2,8 mm dentro il contorno, come nel raso di Stilista. Quel tratto restava coperto solo dal giro obliquo, mentre Stilista lì ha la colonna intera.
+  - Nei riferimenti il taglio cadeva più lontano da quella colonna e non succedeva.
+  - Ora (`attacchi.mjs`, dopo `dentini.mjs`): nelle colonne a meno di un passo dai tagli, se l'inizio o la fine sta fra 1,5 e 4 mm dal contorno, le due colonne accanto coprono quel tratto e lei no, la colonna arriva fino al contorno.
+  - Una prima versione, che guardava solo se il tratto era coperto da qualcosa, scattava 76 volte e portava i doppi a 42 mm.
+  - Risultato: buchi 0, doppi e salti uguali. Sui riferimenti: raso largo 31 attacchi, conti uguali; raso denso nessuno.
+- **Resta:** 9 righe del corpo con più di 3 passaggi, al massimo 6, in un punto di circa 3 × 5 mm accanto al taglio di sinistra (y 541–545). Ci passano tre zig zag corti delle colonne interrotte del corpo e l'inizio di due strade verso le punte delle lingue.
+
 ### Cosa si è fatto in produzione (misurato il 2026-11-04)
 
 Due file di Lorenzo, ognuno con una prima versione e quella messa in produzione, affiancate. I file non sono nel repo. Sono più
