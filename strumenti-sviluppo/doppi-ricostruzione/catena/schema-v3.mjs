@@ -1,0 +1,195 @@
+// Il primo caso con lo schema del v3, sul contorno esatto. Nessuna chiamata a Stilista. Le lingue sono simulate.
+// Sinistra dall'alto in basso: strada dal bordo alla punta, raso di ritorno fino al bordo, l'ultima colonna porta alla lingua dopo. Corpo da sinistra a destra. Destra a seguire.
+// Ambiente: BORDO_S, BORDO_D (x dei due bordi), USCITA (file).
+import { readFileSync, writeFileSync } from 'node:fs';
+import { fori, inForo, ring, lingue, colonne, piene, XL, XR, BASE_COL, PASSO_COL, giro, ricorda, libero, segnaCucita, azzeraFatti, aVista, dentroCorpo } from './piano.mjs';
+import { controllo } from './controllo-contorno.mjs';
+const O = (process.cwd().split(String.fromCharCode(92)).join('/') + '/');
+const { diagnosi } = await import('file:///' + O + 'motore.mjs');
+const PUNTO = Number(process.env.PUNTO ?? 3.2), SFASA = Number(process.env.SFASA ?? 0.7), MIN = Number(process.env.MIN_FORO ?? 1.0), TAN = Math.tan(12 * Math.PI / 180), LIMITE_CONTATTO = 2.05;
+const fase = (k) => ((k * SFASA * PUNTO) % PUNTO + PUNTO) % PUNTO;
+const interseca = (pol, x) => { const ys = []; for (let i = 0, j = pol.length - 1; i < pol.length; j = i++) { const [xi, yi] = pol[i], [xj, yj] = pol[j]; if ((xi > x) !== (xj > x)) ys.push(yi + (yj - yi) * (x - xi) / (xj - xi)); } ys.sort((p, q) => p - q); const o = []; for (let i = 0; i + 1 < ys.length; i += 2) if (ys[i + 1] - ys[i] >= 0.5) o.push([ys[i], ys[i + 1]]); return o; };
+const colDi = (x) => colonne.reduce((b, c) => (Math.abs(c.x - x) < Math.abs(b.x - x) ? c : b));
+const cS = colDi(Number(process.env.BORDO_S ?? 211.1)), cD = colDi(Number(process.env.BORDO_D ?? 218.1));
+const REALE = process.env.REALE === '1';
+const REP = { tolte: [], tolteMm2: 0, salti: 0, saltiMm: 0, saltoMax: 0, senzaStrada: 0, saltiLunghi: [] };
+azzeraFatti(); for (const c of colonne) for (const [a, b] of c.int) ricorda([c.x, a], [c.x, b]);
+const seq = []; let pt = null, tipo = 'bordo';
+const metti = (p) => { const u = pt[pt.length - 1]; if (Math.hypot(p[0] - u[0], p[1] - u[1]) >= MIN) pt.push(p); };
+const chiudi = () => { if (pt && pt.length > 1) seq.push({ tipo, punti: pt }); pt = pt ? [pt[pt.length - 1]] : null; };
+const riga = (k, x, y0, y1) => { const lo = Math.min(y0, y1), hi = Math.max(y0, y1), f = fase(k), o = []; for (let m = Math.ceil((lo - f) / PUNTO); m * PUNTO + f < hi; m++) { const y = m * PUNTO + f; if (y - lo >= MIN && hi - y >= MIN) o.push(y); } if (y1 < y0) o.reverse(); for (const y of o) metti([x, y]); metti([x, y1]); segnaCucita(k, y0, y1); };
+/** Il foro della colonna k più vicino all'altezza y: spezzando lì la giunta non si vede, e fra colonne vicine i fori sono sfalsati. */
+const foro = (k, y) => { const f = fase(k); return Math.round((y - f) / PUNTO) * PUNTO + f; };
+/** Dove parte davvero una colonna che comincia al bordo s e va verso e: il primo foro almeno R dentro, come il raso vero. */
+const partenza = (k, s_, e) => { const L = Math.abs(e - s_), R = L > 150 ? 5 : 2.3; if (L < 2 * R) return s_; const f = fase(k), v = Math.sign(e - s_); let m = v > 0 ? Math.ceil((s_ + R - f) / PUNTO) : Math.floor((s_ - R - f) / PUNTO); const y = m * PUNTO + f; return Math.abs(y - s_) < L - 1.5 ? y : s_; };
+const fuoriTratto = (a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(2, Math.ceil(l / 0.25)); for (let i = 1; i < n; i++) { const q = i / n; if (q * l < 0.35 || (1 - q) * l < 0.35) continue; if (!dentroCorpo(a[0] + (b[0] - a[0]) * q, a[1] + (b[1] - a[1]) * q)) return true; } return false; };
+const aPassi = (v) => { for (let i = 1; i < v.length; i++) { const [a, b] = [v[i - 1], v[i]], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(l / PUNTO)); for (let k = 1; k <= n; k++) metti([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); } };
+const CORTO_RIPIDO = Number(process.env.CORTO_RIPIDO ?? 3), TOGLI = Number(process.env.TOGLI ?? 35), SPALLA = Number(process.env.SPALLA ?? 12), CORTO = Number(process.env.CORTO ?? 6), PONTE = Number(process.env.PONTE ?? 2);
+/** Spostamento nel corpo, come le correzioni di Lorenzo: un punto corto e dritto. Se attraversa una punta di rientranza strettissima la chiude, e si conta. Se deve girare, un solo vertice. Solo i salti lunghi vanno a zig zag. */
+/** Il passaggio coperto: sempre a zig zag, ogni tratto almeno 12 gradi dalle colonne, sul non cucito se si può. */
+function aZigzag(a, b, seg) {
+  const dy = b[1] - a[1], dx = b[0] - a[0], tot = Math.abs(dy);
+  for (const rigido of [true, false]) for (const passo of [7.8, 6, 5, 4]) {
+    const n = Math.max(2, Math.round(tot / passo)), tratto = tot / n, amp = Math.max(0.5, 1.15 * TAN * tratto);
+    for (let d = amp; d < (tot < 15 ? 5 : 8); d += 0.15) for (const sg of [seg, -seg]) {
+      const v = [a]; for (let i = 1; i < n; i++) v.push([a[0] + dx * i / n + sg * (i % 2 ? d : d - amp), a[1] + dy * i / n]); v.push(b);
+      let ok = true; for (let i = 1; i < v.length && ok; i++) { ok = (i === v.length - 1 || dentroCorpo(v[i][0], v[i][1])) && !fuoriTratto(v[i - 1], v[i]); }
+      if (ok && (!rigido || (libero(v) && !aVista(v)))) { if (!rigido) REP.verticeSopra = (REP.verticeSopra ?? 0) + 1; return v; }
+    }
+  }
+  return null;
+}
+const vai = (b, seg) => {
+  const a = pt[pt.length - 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < MIN) return;
+  const fuori = fuoriTratto(a, b), ripido = Math.abs(b[1] - a[1]) > CORTO_RIPIDO && Math.abs(b[0] - a[0]) < TAN * Math.abs(b[1] - a[1]);
+  if (!fuori && !ripido && l <= CORTO) { ricorda(a, b); aPassi([a, b]); REP.dritti = (REP.dritti ?? 0) + 1; return; }
+  if (fuori && l <= PONTE) { ricorda(a, b); metti(b); REP.ponti = (REP.ponti ?? 0) + 1; REP.pontiMm = (REP.pontiMm ?? 0) + l; return; }
+  let via = aZigzag(a, b, seg);
+  if (via) REP.vertice = (REP.vertice ?? 0) + 1;
+  if (!via) { const g = giro(a, b, seg); if (g) via = g; else { via = [a, b]; REP.senzaStrada++; REP.senzaStradaDove = `${a[0].toFixed(1)},${a[1].toFixed(1)}>${b[0].toFixed(1)},${b[1].toFixed(1)}`; } }
+  for (let i = 1; i < via.length; i++) ricorda(via[i - 1], via[i]);
+  let t = 0; for (let i = 1; i < via.length; i++) t += Math.hypot(via[i][0] - via[i - 1][0], via[i][1] - via[i - 1][1]);
+  REP.salti++; REP.saltiMm += t; REP.saltoMax = Math.max(REP.saltoMax, t); if (t > 15) REP.saltiLunghi.push(`${t.toFixed(0)}@${a[0].toFixed(1)},${a[1].toFixed(0)}>${b[0].toFixed(1)},${b[1].toFixed(0)}`);
+  aPassi(via);
+};
+/** Una colonna del raso: se viene subito dopo quella accanto, parte dentro con un punto solo; altrimenti si arriva al suo inizio. */
+const cucitura = (g, diSeguito, seg) => { const u = pt[pt.length - 1];
+  if (diSeguito) { const yS = partenza(g.k, g.s, g.e), b = [g.x, yS], l = Math.hypot(b[0] - u[0], b[1] - u[1]); if (l <= 7 && !fuoriTratto(u, b)) { ricorda(u, b); metti(b); riga(g.k, g.x, yS, g.e); REP.rientri = (REP.rientri ?? 0) + 1; return; } }
+  vai([g.x, g.s], seg); riga(g.k, g.x, g.s, g.e); };
+/** Il contorno di una lingua col suo vuoto. Se il vuoto attraversa il taglio entra dal taglio; se sta dentro, una linea di spessore zero nel verso delle colonne lo collega al bordo. */
+function conVuoti(arco, l) {
+  const tx = arco[0][0], yE = arco[arco.length - 1][1], yS = arco[0][1], ya = Math.min(yE, yS), yb = Math.max(yE, yS), lato = tx < Number(process.env.CENTRO ?? 214.5) ? 'S' : 'D';
+  const dentroArco = (x, y) => { let c = false; const pol = arco; for (let i = 0, j = pol.length - 1; i < pol.length; j = i++) { const [xi, yi] = pol[i], [xj, yj] = pol[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+  let esito = arco, chiuso = null;
+  for (const f of fori) {
+    const P = f.punti, attr = P[0] && f.box[0] < tx && f.box[1] > tx;
+    if (attr) { // incroci col taglio
+      const inc = []; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; if ((a[0] < tx) !== (b[0] < tx)) inc.push({ i, y: a[1] + (b[1] - a[1]) * (tx - a[0]) / (b[0] - a[0]) }); }
+      if (inc.length !== 2) continue; const [u, v] = inc.sort((p, q) => p.y - q.y); if (v.y <= ya || u.y >= yb) continue;
+      if (u.y < ya + 0.5 || v.y > yb - 0.5) REP.foriSulBordo = (REP.foriSulBordo ?? 0) + 1;
+      // la parte del vuoto dalla parte della lingua, fra i due incroci
+      const fuori = (q) => (lato === 'S' ? q[0] < tx : q[0] > tx), giro1 = [], giro2 = []; for (let k = u.i + 1; ; k++) { const q = P[k % P.length]; giro1.push(q); if (k % P.length === v.i) break; } for (let k = v.i + 1; ; k++) { const q = P[k % P.length]; giro2.push(q); if (k % P.length === u.i) break; }
+      let pezzo = giro1.every(fuori) ? giro1 : giro2; const daU = pezzo === giro1;
+      // chiusura del contorno: dall'ultimo punto dell'arco, lungo il taglio, attorno al vuoto, lungo il taglio fino al primo
+      const scendo = yS > yE; let seq_ = daU ? pezzo : [...pezzo].reverse(); if (!scendo) seq_ = [...seq_].reverse();
+      const p1 = [tx, scendo ? u.y : v.y], p2 = [tx, scendo ? v.y : u.y];
+      esito = [...esito, p1, ...seq_, p2];
+      // il filo entra ed esce dal tratto di taglio più lungo
+      const sopra = Math.max(0, u.y - ya), sotto = Math.max(0, yb - v.y); chiuso = { tipo: 'taglio', tratto: sopra >= sotto ? [ya, Math.min(u.y, yb)] : [Math.max(v.y, ya), yb] };
+      REP.foriTaglio = (REP.foriTaglio ?? 0) + 1;
+    } else if (P.every((q) => dentroArco(q[0], q[1]))) { // dentro: il punto più alto del vuoto, su dritto fino al contorno
+      // il vuoto gira al contrario del bordo esterno, se no Stilista lo riempie
+      const verso = (Q) => { let s = 0; for (let i = 0, j = Q.length - 1; i < Q.length; j = i++) s += Q[j][0] * Q[i][1] - Q[i][0] * Q[j][1]; return Math.sign(s); }; const P = verso(f.punti) === verso(esito) ? [...f.punti].reverse() : f.punti;
+      let alto = 0; P.forEach((q, i) => { if (q[1] < P[alto][1]) alto = i; }); const T = P[alto]; let best = null; for (let i = 0; i + 1 < esito.length; i++) { const a = esito[i], b = esito[i + 1]; if ((a[0] > T[0]) === (b[0] > T[0])) continue; const y = a[1] + (b[1] - a[1]) * (T[0] - a[0]) / (b[0] - a[0]); if (y < T[1] && (!best || y > best.y)) best = { i, y }; }
+      if (!best) continue; const anello = [...P.slice(alto), ...P.slice(0, alto), T], ponte = [T[0], best.y];
+      esito = [...esito.slice(0, best.i + 1), ponte, ...anello, ponte, ...esito.slice(best.i + 1)]; chiuso = chiuso ?? { tipo: 'dentro' }; REP.foriDentro = (REP.foriDentro ?? 0) + 1;
+    }
+  }
+  return { arco: esito, chiuso };
+}
+/** Le rientranze fra una lingua e l'altra: fin dove arrivano e a che altezza finiscono. */
+function confini(tongues, nome) {
+  const ord = [...tongues].sort((p, q) => p.y0 - q.y0), cols = [...colonne].sort((p, q) => (nome === 'S' ? p.x - q.x : q.x - p.x)), out = [];
+  for (let i = 0; i + 1 < ord.length; i++) { const ya = (ord[i].y0 + ord[i].y1) / 2, yb = (ord[i + 1].y0 + ord[i + 1].y1) / 2; let apice = null, y = (ord[i].y1 + ord[i + 1].y0) / 2;
+    for (const c of cols) { if (nome === 'S' ? c.x > Number(process.env.CENTRO ?? 214.5) : c.x < Number(process.env.CENTRO ?? 214.5)) break; if (nome === 'S' ? c.x < XL : c.x > XR) continue; let g = null; for (let k = 0; k + 1 < c.int.length; k++) { const lo = c.int[k][1], hi = c.int[k + 1][0]; if (hi > ya && lo < yb && (!g || hi - lo > g[1] - g[0])) g = [lo, hi]; } if (g) { apice = c.x; y = (g[0] + g[1]) / 2; } }
+    out.push({ y, apice }); }
+  return { ord, confini: out };
+}
+function lato(tongues, nome, bordo, seg, inGiu) {
+  const { ord, confini: conf } = confini(tongues, nome);
+  const n = ord.length, alto = (i) => (i === 0 ? -1e9 : conf[i - 1].y), basso = (i) => (i === n - 1 ? 1e9 : conf[i].y);
+  const contatti = conf.map((c) => (c.apice === null ? Math.abs(bordo.x - (nome === 'S' ? XL : XR)) : (nome === 'S' ? bordo.x - c.apice : c.apice - bordo.x))).filter((d) => d > 0);
+  REP[`contatti${nome}`] = { n: contatti.length, max: Math.max(0, ...contatti), oltre: contatti.filter((d) => d > LIMITE_CONTATTO).length };
+  const dentro = (x) => (nome === 'S' ? x < bordo.x - 0.01 : x > bordo.x + 0.01);
+  const sequenzaI = inGiu ? [...Array(n).keys()] : [...Array(n).keys()].reverse();
+  // dove sta il bordo: a ogni lingua, l'altezza dove parte la strada
+  const inizio = (i) => { const lim = inGiu ? alto(i) : basso(i); const ok = bordo.int.filter(([a, b]) => b > alto(i) && a < basso(i)); if (!ok.length) return null; return inGiu ? Math.max(ok[0][0], lim) : Math.min(ok[ok.length - 1][1], lim); };
+  // il bordo avanza a pezzi: da y a y2, attraversando le rientranze che lo interrompono
+  const avanza = (y2_) => { const y2 = foro(bordo.k, y2_); let y = pt[pt.length - 1][1]; const lista = inGiu ? bordo.int : [...bordo.int].reverse(); for (const [a, b] of lista) { const s = inGiu ? Math.max(a, y) : Math.min(b, y), e = inGiu ? Math.min(b, y2) : Math.max(a, y2); if (inGiu ? s >= e : s <= e) continue; if (Math.abs(pt[pt.length - 1][1] - s) > 0.01 || Math.abs(pt[pt.length - 1][0] - bordo.x) > 0.01) vai([bordo.x, s], seg); riga(bordo.k, bordo.x, s, e); y = e; } };
+  for (const i of sequenzaI) {
+    const l = ord[i], y00 = inizio(i); if (y00 === null) { REP.senzaBordo = (REP.senzaBordo ?? 0) + 1; continue; }
+    // le colonne di questa lingua: dentro la lingua dal suo poligono; fra il taglio e il bordo dai pezzi del disegno, tagliati all'altezza delle rientranze vicine
+    const nodi = []; for (const c of colonne) { if (!dentro(c.x)) continue; for (const [a, b] of c.int) { const aC = alto(i) > a ? Math.max(a, foro(c.k, alto(i))) : a, bC = basso(i) < b ? Math.min(b, foro(c.k, basso(i))) : b; if (bC - aC >= 0.5) nodi.push({ k: c.k, x: c.x, a: aC, b: bC, poligono: false }); } }
+    const xs = l.c.map((p) => p[0]), kA = Math.ceil((Math.min(...xs) - BASE_COL) / PASSO_COL), kB = Math.floor((Math.max(...xs) - BASE_COL) / PASSO_COL);
+    for (let k = kA; k <= kB; k++) { const x = BASE_COL + k * PASSO_COL; if (!dentro(x) || (nome === 'S' ? x >= XL : x <= XR)) continue; for (const [a, b] of interseca(l.c, x)) nodi.push({ k, x, a, b, poligono: true }); }
+    // gruppi di pezzi che si toccano: quello con la lingua è il principale, gli altri sono isole da cucire quando il bordo ci passa accanto
+    const pad = new Map(nodi.map((n) => [n, n])), trova = (n) => { while (pad.get(n) !== n) { pad.set(n, pad.get(pad.get(n))); n = pad.get(n); } return n; };
+    const perK = new Map(); for (const n of nodi) { const e = perK.get(n.k) ?? []; e.push(n); perK.set(n.k, e); }
+    for (const n of nodi) for (const q of perK.get(n.k + 1) ?? []) if (Math.min(n.b, q.b) - Math.max(n.a, q.a) > 0.2 && Math.abs(n.a - q.a) + Math.abs(n.b - q.b) < 1e9) { const u = trova(n), v = trova(q); if (u !== v) pad.set(u, v); }
+    const poligono = nodi.filter((n) => n.poligono); const radice = poligono.length ? trova(poligono[0]) : null; for (const n of poligono) { const u = trova(n); if (u !== radice) pad.set(u, radice); }
+    const gruppi = new Map(); for (const n of nodi) { const r = trova(n), e = gruppi.get(r) ?? []; e.push(n); gruppi.set(r, e); }
+    const isole = [...gruppi.entries()].filter(([r]) => r !== radice).map(([, g]) => ({ nodi: g, ya: Math.min(...g.map((n) => n.a)), yb: Math.max(...g.map((n) => n.b)) }));
+    REP.isole = (REP.isole ?? 0) + isole.length;
+    let principale = gruppi.get(radice) ?? []; const baseY = (l.y0 + l.y1) / 2;
+    // il tratto di bordo senza lingue prima di arrivare a questa lingua si cuce scendendo, prima della lingua; le colonne si dividono all'altezza della base
+    const ySplit = inGiu ? l.y0 : l.y1; let yPartenza = null;
+    { const fascia = principale.filter((n) => !n.poligono), prima = (n) => (inGiu ? n.a < ySplit - 0.5 : n.b > ySplit + 0.5), altezza = fascia.filter(prima).reduce((m, n) => Math.max(m, inGiu ? ySplit - n.a : n.b - ySplit), 0);
+      if (altezza > SPALLA) { const spalla = [], resto = principale.filter((n) => n.poligono); for (const n of fascia) { if (!prima(n)) { resto.push(n); continue; } const yF = Math.min(n.b, Math.max(n.a, foro(n.k, ySplit))); const A = inGiu ? { ...n, b: yF } : { ...n, a: yF }; if (A.b - A.a >= 0.5) spalla.push(A); const B = inGiu ? { ...n, a: yF } : { ...n, b: yF }; if (B.b - B.a >= 0.5) { resto.push(B); REP.giunte = (REP.giunte ?? 0) + 1; } }
+        if (spalla.length) { isole.push({ nodi: spalla, ya: Math.min(...spalla.map((n) => n.a)), yb: Math.max(...spalla.map((n) => n.b)), spalla: true }); REP.spalle = (REP.spalle ?? 0) + 1; principale = resto; yPartenza = ySplit; } } }
+    { const fascia = principale.filter((n) => !n.poligono); const lim = fascia.length ? (inGiu ? Math.min(l.y0, ...fascia.map((n) => n.a)) : Math.max(l.y1, ...fascia.map((n) => n.b))) : (inGiu ? l.y0 : l.y1); if (yPartenza === null) yPartenza = inGiu ? Math.max(y00, lim) : Math.min(y00, lim); }
+    const voci = [...isole.map((g) => ({ g, y: (g.ya + g.yb) / 2 })), { lingua: true, y: baseY }].sort((p, q) => (inGiu ? p.y - q.y : q.y - p.y));
+    /** Cuce un gruppo dall'esterno verso l'interno e finisce vicino all'altezza y. */
+    const cuciGruppo = (lista, y, passaggio, yInizio = y) => {
+      const perC = new Map(); for (const n of lista) { const e = perC.get(n.k) ?? []; e.push(n); perC.set(n.k, e); }
+      const cols = [...perC.values()].map((e) => ({ k: e[0].k, x: e[0].x, poligono: e[0].poligono, int: e.sort((p, q) => p.a - q.a) })).sort((p, q) => (nome === 'S' ? p.x - q.x : q.x - p.x));
+      const prova = (primo) => { const r = []; let su = primo, u = null; for (const c of cols) { for (const n of su ? c.int : [...c.int].reverse()) { const a = su ? n.a : n.b, e = su ? n.b : n.a; r.push({ k: c.k, x: c.x, s: a, e, poligono: n.poligono }); u = e; } su = !su; } return { r, u }; };
+      const prezzo = (X) => Math.abs(X.u - y) + Math.abs(X.r[0].s - yInizio), A = prova(true), B = prova(false), raso = prezzo(A) <= prezzo(B) ? A : B;
+      if (passaggio) passaggio(raso.r[0]);
+      raso.r.forEach((g, ig) => { const u = pt[pt.length - 1], d = Math.hypot(g.x - u[0], g.s - u[1]); if (g.poligono) { if (d >= MIN) metti([g.x, g.s]); riga(g.k, g.x, g.s, g.e); return; } cucitura(g, ig > 0 && Math.abs(raso.r[ig - 1].x - g.x) < 0.7, seg); });
+    };
+    for (const voce of voci) {
+      const yCorr = pt[pt.length - 1][1];
+      if (!voce.lingua) {
+        const yb = inGiu ? voce.g.ya : voce.g.yb, yq = inGiu ? Math.max(yCorr, yb) : Math.min(yCorr, yb); avanza(yq); chiudi();
+        const yy = pt[pt.length - 1][1]; tipo = 'bordo';
+        let lista = voce.g.nodi; { const ks = [...new Set(lista.map((n) => n.k))].sort((p, q) => (nome === 'S' ? p - q : q - p)); if (ks.length % 2) { const fuori = lista.filter((n) => n.k === ks[0]), mm_ = fuori.reduce((t, n) => t + n.b - n.a, 0); if (mm_ <= TOGLI) { lista = lista.filter((n) => n.k !== ks[0]); REP.tolte.push(`${fuori[0].x.toFixed(1)},${fuori[0].a.toFixed(0)}-${fuori[fuori.length - 1].b.toFixed(0)}:${mm_.toFixed(0)}mm`); REP.tolteMm2 += mm_ * PASSO_COL; } } }
+        if (lista.length) cuciGruppo(lista, yy, null); chiudi(); vai([bordo.x, yy], seg); continue;
+      }
+      const y00b = yPartenza !== null ? yPartenza : y00, y0a = inGiu ? Math.max(yCorr, y00b) : Math.min(yCorr, y00b), y0F = foro(bordo.k, y0a), y0 = bordo.int.some(([p, q]) => y0F >= p && y0F <= q) && (inGiu ? y0F >= yCorr : y0F <= yCorr) ? y0F : y0a;
+      avanza(y0); if (Math.abs(pt[pt.length - 1][1] - y0) > 0.01) vai([bordo.x, y0], seg);
+      chiudi(); tipo = 'lingua';
+      if (REALE) {
+        // la lingua vera la cuce Stilista: dal bordo si arriva al taglio, poi riempimento con ingresso e uscita veri, poi i pezzi fra il taglio e il bordo
+        const fascia = principale.filter((n) => !n.poligono), arco0 = l.c.slice(1, -1), { arco, chiuso } = conVuoti(arco0, l), tx = arco0[0][0], yA0 = Math.min(arco0[0][1], arco0[arco0.length - 1][1]), yB0 = Math.max(arco0[0][1], arco0[arco0.length - 1][1]), [yA, yB] = chiuso?.tratto ?? [yA0, yB0], m = Math.min(0.3, (yB - yA) / 4);
+        const entra = (g) => { const yout = g ? Math.min(yB - m, Math.max(yA + m, g.s)) : (Math.abs(y0 - yA) <= Math.abs(y0 - yB) ? yA + m : yB - m), yin = Math.abs(yout - (yA + m)) >= Math.abs(yout - (yB - m)) ? yA + m : yB - m;
+          tipo = 'bordo'; vai([tx, yin], seg); chiudi(); seq.push({ tipo: 'lingua', vera: true, nome: `lingua ${nome} ${i + 1}`, contorno: arco, chiuso, in: [tx, yin], out: [tx, yout], punti: [] }); pt = [[tx, yout]]; tipo = 'bordo'; };
+        if (fascia.length) cuciGruppo(fascia, y0, entra, baseY); else entra(null);
+      } else if (principale.length) {
+        const perC = new Map(); for (const n of principale) { const e = perC.get(n.k) ?? []; e.push(n); perC.set(n.k, e); }
+        const dalBordo = [...perC.values()].map((e) => ({ x: e[0].x, int: e })).sort((p, q) => (nome === 'S' ? q.x - p.x : p.x - q.x));
+        let ux = bordo.x; for (const c of dalBordo) if (Math.abs(c.x - ux) >= PUNTO) { const m = c.int.reduce((q, t) => (t.b - t.a > q.b - q.a ? t : q)); metti([c.x, (m.a + m.b) / 2]); ux = c.x; }
+        cuciGruppo(principale, y0, null);
+      }
+      chiudi(); tipo = 'bordo';
+      vai([bordo.x, y0], seg);
+    }
+  }
+  avanza(inGiu ? bordo.int[bordo.int.length - 1][1] : bordo.int[0][0]); chiudi();
+  return seq;
+}
+// sinistra
+pt = [[cS.x, cS.int[0][0]]]; tipo = 'bordo'; lato(lingue.S, 'S', cS, 1, true);
+// verso l'interno da tutti e due i lati: le colonne interrotte di un lato, poi l'altro lato, per ultime le colonne intere da sinistra a destra
+const interrotte = (lista, seg) => { let prima = null; for (const c of lista) { const u = pt[pt.length - 1], giu = Math.abs(c.int[0][0] - u[1]) <= Math.abs(c.int[c.int.length - 1][1] - u[1]), elenco = giu ? c.int : [...c.int].reverse(); elenco.forEach(([a, b], i) => { const s_ = giu ? a : b, e = giu ? b : a; cucitura({ k: c.k, x: c.x, s: s_, e }, i === 0 && prima !== null, seg); }); prima = c; } };
+const pXa = piene[0].x, pXb = piene[piene.length - 1].x;
+tipo = 'denti'; const intS = colonne.filter((c) => c.x > cS.x + 0.01 && c.x < pXa - 0.01); interrotte(intS, 1); chiudi();
+tipo = 'bordo'; { const u = pt[pt.length - 1], giu = Math.abs(cD.int[0][0] - u[1]) <= Math.abs(cD.int[cD.int.length - 1][1] - u[1]); vai([cD.x, giu ? cD.int[0][0] : cD.int[cD.int.length - 1][1]], -1); lato(lingue.D, 'D', cD, -1, giu); }
+tipo = 'denti'; const intD = colonne.filter((c) => c.x > pXb + 0.01 && c.x < cD.x - 0.01).reverse(); interrotte(intD, -1); chiudi();
+tipo = 'centro'; const corpoCol = piene; interrotte(piene, 1); chiudi();
+if (REALE) {
+  // il piano per Stilista: i pezzi a punti di fila diventano un oggetto solo; il corpo resta a parte
+  const piano = []; for (const q of seq) { if (q.vera) { piano.push({ tipo: 'lingua', nome: q.nome, contorno: q.contorno, in: q.in, out: q.out, conVuoto: q.chiuso?.tipo ?? null }); continue; } const u = piano[piano.length - 1], gr = q.tipo === 'centro' ? 'corpo' : 'punti'; const P = q.punti.map((p) => [Math.round(p[0] * 1000) / 1000, Math.round(p[1] * 1000) / 1000, 0]); if (u && u.tipo === gr) u.punti.push(...P.slice(1)); else piano.push({ tipo: gr, nome: gr === 'corpo' ? 'corpo, colonne intere' : `bordo ${piano.length + 1}`, punti: P }); }
+  const conta = {}; piano.forEach((q) => { conta[q.tipo] = (conta[q.tipo] ?? 0) + 1; });
+  console.log('piano', JSON.stringify(conta), 'punti a punti', piano.filter((q) => q.punti).reduce((a, q) => a + q.punti.length, 0), 'salti', REP.salti, (REP.saltiMm / 1000).toFixed(2), 'm, il più lungo', REP.saltoMax.toFixed(0), 'senza strada', REP.senzaStrada, 'dritti', REP.dritti, 'a zig zag', REP.vertice, 'sopra il cucito', REP.verticeSopra ?? 0, 'rientri', REP.rientri ?? 0, 'ponti', REP.ponti ?? 0, (REP.pontiMm ?? 0).toFixed(1), 'mm', 'tratti di bordo', REP.spalle ?? 0, 'giunte', REP.giunte ?? 0); console.log('salti oltre 15 mm:', REP.saltiLunghi.join(' ')); console.log('vuoti: dal taglio', REP.foriTaglio ?? 0, 'dentro', REP.foriDentro ?? 0, 'sul bordo del tratto', REP.foriSulBordo ?? 0, '; lingue con vuoto:', piano.filter((q) => q.conVuoto).map((q) => `${q.nome}(${q.conVuoto}, ${q.contorno.length} punti)`).join(' ')); console.log('due vertici', REP.dueVertici ?? 0, 'senza strada', REP.senzaStradaDove ?? '-'); console.log('colonne tolte', REP.tolte.length, REP.tolteMm2.toFixed(1), 'mm2:', REP.tolte.join(' '));
+  writeFileSync(process.env.USCITA, JSON.stringify({ piano })); process.exit(0);
+}
+// le lingue simulate: dove saltano fuori da un ramo all'altro si spezzano
+const dentroR = (x, y) => { let c = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const [xi, yi] = ring[i], [xj, yj] = ring[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
+const fin = []; for (const s of seq) { const P = s.punti.map((p) => [Math.round(p[0] * 1000), Math.round(p[1] * 1000), 0]); if (s.tipo !== 'lingua') { fin.push({ indice: fin.length, ago: 9, tipo: s.tipo, punti: P }); continue; } let cur = [P[0]]; for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]) / 1000; if (l > 4.5 && !dentroR((a[0] + b[0]) / 2000, (a[1] + b[1]) / 2000)) { if (cur.length > 1) fin.push({ indice: fin.length, ago: 9, tipo: 'lingua', punti: cur }); cur = [b]; } else cur.push(b); } if (cur.length > 1) fin.push({ indice: fin.length, ago: 9, tipo: 'lingua', punti: cur }); }
+const C = controllo(ring, fin), f = (t) => C.fuori[t] ?? { mm: 0, oltre05: 0, max: 0 };
+console.log(`bordi x ${cS.x.toFixed(2)} ${cD.x.toFixed(2)}, largo ${(cD.x - cS.x).toFixed(1)} mm; colonne intere ${corpoCol.length}, interrotte ${intS.length}+${intD.length}; contatti ${JSON.stringify({ S: REP.contattiS, D: REP.contattiD })}, lingue senza bordo ${REP.senzaBordo ?? 0}, isole ${REP.isole ?? 0}`);
+console.log(`CONTROLLO: scoperta corpo ${(C.zone.corpo ?? 0).toFixed(1)} mm2, lingue ${((C.zone['lingue sx'] ?? 0) + (C.zone['lingue dx'] ?? 0)).toFixed(1)} mm2; fuori oltre 0,5 mm: bordo+corpo ${(f('bordo').oltre05 + f('centro').oltre05 + f('denti').oltre05).toFixed(0)} mm, lingue ${f('lingua').oltre05.toFixed(0)} mm; massimo fuori bordo+corpo ${Math.max(f('bordo').max, f('centro').max, f('denti').max).toFixed(2)} mm`);
+const v = diagnosi(fin), R = v.riepilogo; const t = (o) => fin[Number(String(o).split(/[^0-9]/)[0])]?.tipo ?? '?'; const dove = {}; for (const q of v.doppi) { const k = t(q.primo.oggetti) + '/' + t(q.secondo.oggetti); dove[k] = Math.round((dove[k] ?? 0) + q.mm); }
+console.log(`filo ${R.filoM.toFixed(1)} m, punti ${R.punti}, doppi ${R.doppiMm.toFixed(0)} mm in ${R.doppi} ${JSON.stringify(dove)}, il più lungo ${(v.doppi[0]?.mm ?? 0).toFixed(1)} @${v.doppi[0]?.centro.map((x) => x.toFixed(0)) ?? ''}`);
+console.log(`salti ${REP.salti}, ${(REP.saltiMm / 1000).toFixed(2)} m, il più lungo ${REP.saltoMax.toFixed(0)} mm, senza strada ${REP.senzaStrada}; oltre 15 mm ${REP.saltiLunghi.length}: ${REP.saltiLunghi.slice(0, 14).join(' ')}`);
+const usc = process.env.USCITA; if (usc) writeFileSync(usc, JSON.stringify({ ok: true, oggetti: fin }));

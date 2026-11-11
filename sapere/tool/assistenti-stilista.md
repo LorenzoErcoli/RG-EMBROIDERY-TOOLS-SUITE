@@ -718,6 +718,33 @@ Misurato sulla versione nuova, aperta in Stilista: doppi 17 mm nel calcolo e 20 
 
 Misurato sulla versione nuova, aperta in Stilista: doppi 17 mm nel calcolo e 20 nel file, in vista 7–8 mm in 2–3; doppi in verticale 0; punti sotto 0,5 mm 0; nessun buco; denti 93%. Filo oltre 0,5 mm fuori dal contorno: 13 mm, al massimo 1,09 mm, sulle punte delle V cucite di seguito.
 
+**I due riferimenti e il sistema salvato (2026-11-11).** Lorenzo: *«Provato in macchina funziona bene. Ora sia l'ultima versione con il raso più largo fatta all'inizio, che quella fatta alla fine con raso più vicino di densità sono i nostri oggetti di riferimento. Vanno salvati i sistemi di parametrizzazione che hanno permesso questo, perché ora avrò vari disegni da sistemare e correggere»*.
+
+- **Il sistema** è in [`strumenti-sviluppo/doppi-ricostruzione/`](../../strumenti-sviluppo/doppi-ricostruzione/README.md).
+  - `leggi.mjs` legge da Stilista il riempimento selezionato, solo GET.
+  - `prepara.mjs` lo porta nel riferimento della catena: asse del corpo a x 214,73, punto più alto a y 95,108.
+  - `parametri.mjs` ricava i valori dai parametri del riempimento: passo arrotondato a 0,1 per il DST, punto, sfasamento, foro minimo, allungamento, tagli e radici. Contiene anche le regole di Lorenzo.
+  - `ricostruisci.sh` fa tutta la catena, i controlli e il DST da guardare; `apri.mjs` lo apre in Stilista.
+  - I programmi sono quelli dell'ultima versione, senza percorsi locali. Il motore della diagnosi si costruisce dai sorgenti del tool, e dà gli stessi conti di prima.
+- **I dati dei due riferimenti** restano fuori dal repo, nelle note condivise (`doppi-riferimenti/`): i riempimenti letti da Stilista, i punti ricamati a raso largo con le correzioni di Lorenzo, le versioni 7 e 9 a raso denso.
+- **Provato partendo solo dai dati di Stilista:**
+
+| | raso largo (passo 0,5, punto 3,2) | raso denso (passo 0,303 → 0,3, punto 3,0) |
+|---|---|---|
+| doppi del riempimento di Stilista | 4.801 mm, in vista 2.068 | 9.573 mm, in vista 4.260 |
+| doppi ricostruito | 12 mm, in vista 6 | 19 mm, in vista 9 |
+| doppi in verticale | 0 | 0 |
+| punti sotto 0,5 mm | 0 | 0 |
+| punti di colonna oltre punto + 1,4 mm | 0 | 0 |
+| buchi lunghi almeno 2 mm | 11 (il ricamato a mano ne ha 47) | 0 |
+| filo oltre 0,5 mm fuori dal contorno | 14 mm, al massimo 1,44 | 13 mm, al massimo 0,95 |
+| denti a fine colonna | 94% | 93% |
+
+- **Il raso largo ricostruito da zero non l'ha ancora visto Lorenzo:** il ricamato a raso largo è quello fatto con le lingue di Stilista e le sue correzioni a mano.
+- **Una regola nuova, nata dal raso largo:** nessun punto di colonna oltre il punto + 1,3 mm, come Stilista (al massimo 4,5 mm col punto da 3,2). Le colonne senza fori interni più lunghe di così prendono un foro nel mezzo (588 nel raso largo). I punti allungati dalle fessure e dalla colonna fino in fondo si spezzano su un foro della fase (62 e 93).
+- **I «salti» fra colonne vicine:** con passo 0,5 e foro minimo 1 mm il giro normale arriva a 5–6 mm, e il raso di Stilista ne ha 180 così. La soglia del controllo ora è il punto più due volte il foro minimo più 0,5 mm.
+- **Limiti:** la catena vale per la famiglia corpo verticale con lingue ai lati; un disegno di forma diversa ha bisogno di uno schema del corpo suo. Nelle biforcazioni la scelta di una o due colonne si fa per lingua: dove una lingua ne ha due di tipo diverso resta un salto (1 per riferimento). Il DST non ha fermature.
+
 ### Cosa si è fatto in produzione (misurato il 2026-11-04)
 
 Due file di Lorenzo, ognuno con una prima versione e quella messa in produzione, affiancate. I file non sono nel repo. Sono più
