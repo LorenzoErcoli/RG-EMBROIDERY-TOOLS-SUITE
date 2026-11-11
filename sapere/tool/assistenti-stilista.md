@@ -855,6 +855,22 @@ Misurato sulla versione nuova, aperta in Stilista: doppi 17 mm nel calcolo e 20 
   - Una prima versione, che guardava solo se il tratto era coperto da qualcosa, scattava 76 volte e portava i doppi a 42 mm.
   - Risultato: buchi 0, doppi e salti uguali. Sui riferimenti: raso largo 31 attacchi, conti uguali; raso denso nessuno.
 - **Resta:** 9 righe del corpo con più di 3 passaggi, al massimo 6, in un punto di circa 3 × 5 mm accanto al taglio di sinistra (y 541–545). Ci passano tre zig zag corti delle colonne interrotte del corpo e l'inizio di due strade verso le punte delle lingue.
+- **Le correzioni di Lorenzo sulla grafica** (*«ho corretto delle cose, leggile»*): 8 zone.
+  - **Il primo punto del ricamo** l'ha tolto: stava 0,3 mm fuori dal contorno per l'allungamento. È la seconda volta (anche sul raso definitivo). Ora il primo punto non esce dal contorno (`strette.mjs`).
+  - **Lingua S 12, accanto a un vuoto.** Il passaggio tirato dritto correva lungo il bordo del vuoto a 0,7–0,8 mm; lui l'ha portato a 1,7–2,5. Ora `tira.mjs` tiene 1,7 mm dai vuoti (prima 0,6): la strada sta a 2,0–2,8 mm.
+    - Messo invece nella costruzione delle lingue, il margine non toccava quei punti e aggiungeva un doppio in vista altrove.
+  - **Le colonne strette a un punto obliquo sul bordo del vuoto** le ha allungate di circa 0,3 mm oltre il bordo, come l'allungamento di Stilista. Ora lo fa `strette.mjs`, solo sui vuoti, e solo se il punto resta sotto punto + 1,3 mm.
+    - Fatto anche sul contorno esterno, muoveva più di 1.000 punti e i salti salivano a 21–25.
+  - **Non diventano regole,** e restano da chiedere a Lorenzo:
+    - lo zig zag del passaggio stretto nel punto con 6 passaggi (y 541–545);
+    - un giro accorciato perché la colonna dopo parta a 0,7 mm dal contorno invece che al primo foro a 2,2. È il terzo caso così, su migliaia di giri come quelli di Stilista;
+    - due fini di colonna prima di un passaggio, cambiate in due modi diversi;
+    - un vertice da 0,5 mm tolto.
+  - **Rifatto:**
+    - grafica: doppi 9 mm (4 in vista), buchi 0, salti 1;
+    - raso largo: uguale;
+    - raso denso: doppi da 19 a 23 mm, tutti coperti (in vista sempre 9 mm in 3 punti);
+    - disegno col gambo: uguale.
 
 ### Cosa si è fatto in produzione (misurato il 2026-11-04)
 
