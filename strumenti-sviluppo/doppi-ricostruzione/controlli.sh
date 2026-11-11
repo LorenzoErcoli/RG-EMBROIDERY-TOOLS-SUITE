@@ -26,3 +26,4 @@ node -e "
 const g = JSON.parse(require('fs').readFileSync('$F', 'utf8')).oggetti, P = Number(process.env.PUNTO), D = Number(process.env.PASSO_COL); let n = 0;
 for (const o of g) for (let i = 1; i < o.punti.length; i++) { const a = o.punti[i - 1], b = o.punti[i], dx = Math.abs(b[0] - a[0]) / 1000, dy = Math.abs(b[1] - a[1]) / 1000; if (dx > 0.03 && dx <= 2 * D + 0.03 && dy > 2 * P) n++; }
 console.log('ritorni lunghi sopra le colonne (quasi paralleli, oltre', (2 * P).toFixed(1), 'mm):', n);"
+node "$(dirname "$0")/passaggi.mjs" "$F" .

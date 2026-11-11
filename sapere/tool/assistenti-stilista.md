@@ -809,6 +809,36 @@ Misurato sulla versione nuova, aperta in Stilista: doppi 17 mm nel calcolo e 20 
   - Ora una lingua col gambo tiene come altezza quella dell'arco intero, dalla cima del gambo. Le colonne del gambo sono intere, dalla cima al bordo della lingua, in un pezzo solo, in cima e in fondo.
   - Conti uguali: doppi 2 mm, coperti; salti 1; denti 89%.
 
+**Meno passaggi sotto il raso (2026-11-11).** Lorenzo, guardando il gambo del disegno nuovo in Stilista: *«si riesce ancora di più evitare tutti quei sotto passaggi? che rischiano di creare degli agglomerati di filo? A costo di semplificare il disegno. Anche questa come regola generale. Quando ci sono più di 3 passaggi sarebbe meglio semplificare»*. Sul timore di un dente fra lingua e gambo: lo stacco resta verticale, fra due colonne, e cambia solo l'ordine. Lorenzo: *«ok procedi»*.
+
+- **Il controllo** (`passaggi.mjs`, ora in `controlli.sh`): un passaggio è un tratto di filo di seguito che non è colonna né giro. Si contano le righe del corpo (ogni 2 mm) attraversate da più di 3 passaggi e le celle da 1 mm con più di 3 passaggi sovrapposti.
+- **Misurato prima:**
+  - disegno nuovo: 5 passaggi per riga nel gambo in alto, 6 in basso;
+  - Stilista sullo stesso disegno: quasi sempre al massimo 2;
+  - raso largo fino a 7, raso denso fino a 6.
+  - Nel gambo in alto c'erano tre viaggi dalla cima alla prima lingua: l'inizio che scende, la risalita per cucire il bordo del gambo, la salita finale dalla prima lingua di destra.
+  - In basso, sotto l'ultima lingua, una strozzatura (il contorno arriva a x 211,3 col taglio a 212,0) divideva ogni colonna del bordo in due tratti. Il filo la attraversava una volta per colonna.
+- **Le regole nuove, accese:**
+  - **Il gambo si cuce per primo.** All'inizio del ricamo, se la prima lingua ha il gambo, il gambo sopra di lei e la colonna-guida fino alla lingua si cuciono subito, dalla cima in giù. Si entra nella lingua proprio dall'ultimo punto del gambo e si esce dallo stesso lato, verso il resto. Un ingresso a meno di 0,5 mm veniva unito alla fine della colonna, e la pulizia la accorciava di 3 mm.
+  - **La strozzatura è come una rientranza.** Se fra il gambo e la lingua il contorno rientra di oltre 1 mm verso il taglio, la lingua si stacca lì. Il taglio è verticale, fra la colonna che la strozzatura lascia fuori e la prima dentro: la colonna in mezzo resta intera al corpo. Con un taglio orizzontale si spezzava e restavano 8 mm scoperti.
+  - **La fine della colonna resta anche prima di una lingua,** se arriva al contorno e il passaggio dopo si stacca.
+  - **Niente dentini sotto 1 mm a fine colonna prima del giro** (`dentini.mjs`). Lorenzo ne ha tolti 3; misurati 16 sul disegno nuovo, tutti nella colonna della radice di una lingua, e 37 nel raso largo.
+- **Le regole provate e spente** (restano, si accendono con `FINE_CUCITA=1`, `GRUPPO_LIBERO=1`, `ZONE=1`). Sul disegno nuovo davano poco; sui riferimenti peggioravano:
+  - l'ultima lingua del lato che cuce il resto fino in fondo: raso largo da 12 a 14 mm di doppi;
+  - il percorso libero nei gruppi di colonne, dal capo più vicino o a serpentina: raso denso da 1 a 2–9 salti, anche limitandolo ai giri normali;
+  - le zone separate nei gruppi: raso denso da 19 a 21 mm di doppi.
+- **Risultato:**
+
+| | prima | adesso |
+|---|---|---|
+| disegno nuovo, righe con più di 3 passaggi | 30 (al massimo 6) | 0 (al massimo 3) |
+| disegno nuovo, celle da 1 mm con più di 3 passaggi | 7 | 1 |
+| disegno nuovo, doppi | 2 mm, coperti | 2 mm, coperti |
+| raso largo | doppi 12 mm, salti 0 | uguale |
+| raso denso | doppi 19 mm, salti 1 | uguale |
+
+- **Resta aperto:** nei due riferimenti le righe con più di 3 passaggi restano (raso largo 20, al massimo 7; raso denso 35, al massimo 6). Vengono dalle lingue e dalle biforcazioni, non dal gambo.
+
 ### Cosa si è fatto in produzione (misurato il 2026-11-04)
 
 Due file di Lorenzo, ognuno con una prima versione e quella messa in produzione, affiancate. I file non sono nel repo. Sono più

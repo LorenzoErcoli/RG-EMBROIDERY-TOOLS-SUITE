@@ -63,6 +63,20 @@ const gambo = (z, a0) => {
     const xs = tratto[Math.floor(tratto.length * 0.05)];
     const kIn = s > 0 ? Math.ceil((xs - 0.1 - BASE_COL) / PASSO_COL) : Math.floor((xs + 0.1 - BASE_COL) / PASSO_COL); // anche la colonna sul bordo è del gambo
     const xt = BASE_COL + kIn * PASSO_COL - s * PASSO_COL / 2; if ((taglio - xt) * s < PASSO_COL) continue;
+    // la strozzatura: se fra il gambo e la lingua il contorno rientra fin quasi al taglio (oltre 1 mm dentro il bordo del gambo),
+    // la lingua si chiude lì, come a una rientranza fra due lingue: il gambo sotto è corpo, la radice della lingua sopra resta
+    // lingua. Senza, il corpo aveva pezzi sopra e sotto la strozzatura e il filo la attraversava 5-6 volte (Lorenzo: «più di 3
+    // passaggi»). Il taglio orizzontale nel punto più stretto tocca al massimo una colonna.
+    let iW = -1; for (let i = i5; i < iF; i++) if (iW < 0 || (b[i][0] - b[iW][0]) * s > 0) iW = i;
+    if (iW >= 0 && (b[iW][0] - xs) * s > 1.0 && process.env.STROZZATURA !== '0') {
+      // il taglio è verticale anche qui, fra la colonna che la strozzatura lascia fuori e la prima dentro: nessuna colonna spezzata
+      // (con un taglio orizzontale la colonna in mezzo si spezzava e restavano 8 mm scoperti)
+      const W = b[iW], kW = s > 0 ? Math.floor((W[0] - BASE_COL) / PASSO_COL) : Math.ceil((W[0] - BASE_COL) / PASSO_COL), xw = BASE_COL + kW * PASSO_COL + s * PASSO_COL / 2;
+      if ((taglio - xw) * s >= PASSO_COL / 2) {
+        let iQ2 = -1; for (let i = b.length - 2; i > iW; i--) if ((b[i][0] - xw) * s < 0 && (b[i + 1][0] - xw) * s >= 0) { iQ2 = i; break; }
+        if (iQ2 > iW) { const Q2 = incrocio(b[iQ2], b[iQ2 + 1], xw), Wc = [xw, W[1]]; return { rov, xt: xw, strozzatura: true, corpo: [...b.slice(0, iW + 1), Wc, Q2, ...b.slice(iQ2 + 1)], lingua: [Wc, ...b.slice(iW, iQ2 + 1), Q2] }; }
+      }
+    }
     // dove il contorno passa il taglio: alla spalla (andando) e al bordo inferiore della lingua (tornando)
     // dalla spalla indietro fino a dove il contorno passa il taglio
     let iP = -1; for (let i = iF - 1; i >= 0; i--) if ((b[i][0] - xt) * s >= 0 && (b[i + 1][0] - xt) * s < 0) { iP = i; break; }
@@ -83,7 +97,8 @@ for (const [z, a] of tutti) {
       const c = [[xg, L[0][1]], ...L, [xg, L[L.length - 1][1]]];
       // l'altezza della lingua resta quella dell'arco intero, dalla cima del gambo: lo schema divide il corpo prima di una lingua
       // alla sua altezza, e alla spalla lascerebbe le colonne del gambo spezzate in orizzontale (Lorenzo: «rischia di vedersi lo stacco»)
-      lingue[z].push({ c, y0: Math.min(a0[0][1], a0[a0.length - 1][1]), y1: Math.max(a0[0][1], a0[a0.length - 1][1]), xc: xg, taglio: g.xt, gambo: true });
+      const Y = g.strozzatura ? L : a0; // con la strozzatura la lingua è una lingua come le altre, alta quanto lei
+      lingue[z].push({ c, y0: Math.min(Y[0][1], Y[Y.length - 1][1]), y1: Math.max(Y[0][1], Y[Y.length - 1][1]), xc: xg, taglio: g.xt, gambo: true, strozzatura: !!g.strozzatura });
       corpoAnello.push(...(g.rov ? [...g.corpo].reverse() : g.corpo));
     } else {
       const c = [[xc, a[0][1]], ...a, [xc, a[a.length - 1][1]]];
