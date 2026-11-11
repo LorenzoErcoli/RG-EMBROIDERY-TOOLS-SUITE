@@ -24,6 +24,8 @@ if (process.env.STRETTE_ALLUNGA !== '0' && ALL > 0) for (let i = 1; i + 1 < F.le
 // il primo punto del ricamo non esce dal contorno (Lorenzo l'ha tolto due volte): se è fuori e il secondo è sulla stessa colonna, si toglie
 const inPol = (pol, x, y) => { let c = false; for (let i = 0, j = pol.length - 1; i < pol.length; j = i++) { const [xi, yi] = pol[i], [xj, yj] = pol[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
 const o0 = g.find((o) => o.punti.length > 1); let primo = 0;
-if (o0) { const [p0, p1] = o0.punti.map((p) => [p[0] / 1000, p[1] / 1000]); if (!inPol(ring, p0[0], p0[1]) && Math.abs(p0[0] - p1[0]) < 0.03) { o0.punti.shift(); primo = 1; } }
+// se il punto dopo è lontano (oltre 1,5 mm) il primo non si toglie ma si porta 0,1 mm dentro il contorno: togliendolo restava un buco
+if (o0) { const [p0, p1] = o0.punti.map((p) => [p[0] / 1000, p[1] / 1000]); if (!inPol(ring, p0[0], p0[1]) && Math.abs(p0[0] - p1[0]) < 0.03) { const v = Math.sign(p1[1] - p0[1]), t = tagli(p0[0]).filter((y) => (y - p0[1]) * v > 0).sort((u, w) => (u - p0[1]) * v - (w - p0[1]) * v)[0];
+  if (Math.abs(p1[1] - p0[1]) <= 1.5 || t === undefined) o0.punti.shift(); else o0.punti[0] = [o0.punti[0][0], Math.round((t + v * 0.1) * 1000), 0]; primo = 1; } }
 writeFileSync(usc, JSON.stringify({ ok: true, oggetti: g }));
 console.log(`capi delle colonne strette allungati di ${ALL} mm: ${mossi}; primo punto fuori dal contorno tolto: ${primo}`);

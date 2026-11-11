@@ -201,16 +201,35 @@ function lato(tongues, nome, bordo, seg, inGiu) {
           const G = [...fascia, inGiu ? { k: bordo.k, x: bordo.x, a: i0[0], b: yG, poligono: false } : { k: bordo.k, x: bordo.x, a: yG, b: i0[1], poligono: false }].filter((n) => n.b - n.a >= 0.5);
           const perC = new Map(); for (const nn of G) { const e = perC.get(nn.k) ?? []; e.push(nn); perC.set(nn.k, e); }
           const cols = [...perC.values()].map((e) => ({ k: e[0].k, x: e[0].x, int: e.sort((p, q) => p.a - q.a) })).sort((p, q) => (nome === 'S' ? q.x - p.x : p.x - q.x)); // dalla colonna-guida verso il bordo
+          // un pezzetto sotto 3 mm da solo su una colonna, lontano dal resto della colonna (nell'angolo del gambo), si toglie come un
+          // becco: andarlo a prendere voleva dire un passaggio sopra il gambo appena cucito (misurato: 2 mm in cima, 50 mm dal resto)
+          for (const c of cols) if (c.int.length > 1) { const lunghi = c.int.filter((n) => n.b - n.a >= 3); if (lunghi.length) { const via = c.int.filter((n) => n.b - n.a < 3 && lunghi.every((L) => Math.min(Math.abs(n.a - L.b), Math.abs(n.b - L.a)) > 6)); if (via.length) { c.int = c.int.filter((n) => !via.includes(n)); REP.becchiGambo = (REP.becchiGambo ?? 0) + via.length; } } }
           const fa = (primo) => { const rr = []; let u = null; cols.forEach((c, ic) => { const su = ic === 0 ? primo : Math.abs(c.int[0].a - u) <= Math.abs(c.int[c.int.length - 1].b - u); for (const nn of su ? c.int : [...c.int].reverse()) { const a = su ? nn.a : nn.b, e = su ? nn.b : nn.a; rr.push({ k: c.k, x: c.x, s: a, e }); u = e; } }); return rr; };
           // si entra e si esce dal capo verso il resto del lato (in basso a sinistra): il gambo finisce lì e lì si riparte
           const yEntra = inGiu ? yB : yA, verso = (rr) => { const e = rr[rr.length - 1]; return Math.abs(e.e - yEntra) + Math.abs(e.x - tx); };
-          const P1 = fa(true), P2 = fa(false), rr = verso(P1) <= verso(P2) ? P1 : P2;
+          // il viaggio fra una colonna e l'altra pesa tre volte: qui passerebbe sopra il gambo appena cucito (Lorenzo, 2026-11-11:
+          // «ci sono dei passaggi che passano sopra»; con 6 colonne il percorso scelto scendeva di 52 mm sopra il gambo)
+          const viaggioG = (rr) => { let t = 0; for (let h = 1; h < rr.length; h++) t += Math.max(0, Math.hypot(rr[h].x - rr[h - 1].x, rr[h].s - rr[h - 1].e) - (PUNTO + 2 * MIN + 0.5)); return t; };
+          // anche a serpentina, da qualunque tratto: da un tratto al tratto della colonna accanto che lo tocca, un salto solo quando
+          // non ce n'è (misurato: una colonna del gambo in due pezzi lontani 27 mm faceva passare il filo sopra il gambo)
+          const tr = cols.flatMap((c) => c.int.map((n) => ({ k: c.k, x: c.x, a: n.a, b: n.b })));
+          const serpeG = (c0, su0, dritto = true, isolati = false) => { const fatto = new Set(), rr = []; let cur = c0, su = su0, u = null, dk = 0;
+            while (cur) { fatto.add(cur); const a = su ? cur.a : cur.b, e = su ? cur.b : cur.a; rr.push({ k: cur.k, x: cur.x, s: a, e }); u = e;
+              const vic = tr.filter((t) => !fatto.has(t) && Math.abs(t.k - cur.k) === 1 && Math.min(t.b, cur.b) - Math.max(t.a, cur.a) > 0.2), pref = dritto ? vic.filter((t) => !dk || Math.sign(t.k - cur.k) === dk) : vic;
+              const vicino = (L) => L.sort((p, q) => Math.min(Math.abs(p.a - u), Math.abs(p.b - u)) - Math.min(Math.abs(q.a - u), Math.abs(q.b - u)))[0];
+              // con isolati: prima il tratto che ha meno vicini ancora da cucire, così non resta da solo in fondo
+              const liberi = (t) => tr.filter((w) => w !== t && w !== cur && !fatto.has(w) && Math.abs(w.k - t.k) === 1 && Math.min(w.b, t.b) - Math.max(w.a, t.a) > 0.2).length;
+              const L0 = pref.length ? pref : vic; let nx = isolati && L0.length > 1 ? (() => { const m = Math.min(...L0.map(liberi)); return vicino(L0.filter((t) => liberi(t) === m)); })() : vicino(L0); if (!nx) { nx = tr.filter((t) => !fatto.has(t)).sort((p, q) => Math.min(Math.hypot(p.x - cur.x, p.a - u), Math.hypot(p.x - cur.x, p.b - u)) - Math.min(Math.hypot(q.x - cur.x, q.a - u), Math.hypot(q.x - cur.x, q.b - u)))[0]; dk = 0; } else dk = Math.sign(nx.k - cur.k);
+              if (nx) su = Math.abs(nx.a - u) <= Math.abs(nx.b - u); cur = nx; }
+            return rr; };
+          const cand = [fa(true), fa(false), ...tr.flatMap((t) => [serpeG(t, true), serpeG(t, false), serpeG(t, true, false), serpeG(t, false, false), serpeG(t, true, false, true), serpeG(t, false, false, true)])].filter((q) => q.length);
+          const costo = (rr) => verso(rr) + 3 * viaggioG(rr), rr = cand.reduce((p, q) => (costo(q) < costo(p) - 0.01 ? q : p));
           pt = [[rr[0].x, rr[0].s]]; tipo = 'bordo';
           rr.forEach((g, ig) => { if (ig === 0) { riga(g.k, g.x, g.s, g.e); return; } cucitura(g, Math.abs(rr[ig - 1].x - g.x) < 0.7, seg); });
-          const u = pt[pt.length - 1], yin = Math.abs(u[1] - (yA + m)) <= Math.abs(u[1] - (yB - m)) ? yA + m : yB - m, yout = process.env.ESCI_DOVE_ENTRI === '0' ? (yin === yA + m ? yB - m : yA + m) : yin;
+          const u = pt[pt.length - 1], yin = Math.abs(u[1] - (yA + m)) <= Math.abs(u[1] - (yB - m)) ? yA + m : yB - m, yout = inGiu ? yB - m : yA + m; // si esce sempre verso il resto del lato: da lì si va alla lingua dopo senza passare sopra il gambo
           // se il gambo finisce accanto al taglio, la lingua comincia proprio da lì: un punto d'ingresso a meno di 0,5 mm verrebbe
           // unito alla fine della colonna e la pulizia la accorcerebbe (misurato: 3 mm scoperti)
-          const vicino = Math.abs(u[0] - tx) < 1 && u[1] > yA - 0.5 && u[1] < yB + 0.5, pin = vicino ? [u[0], u[1]] : [tx, yin], pout = vicino && yout === yin ? pin : [tx, yout];
+          const vicino = Math.abs(u[0] - tx) < 1 && u[1] > yA - 0.5 && u[1] < yB + 0.5, pin = vicino ? [u[0], u[1]] : [tx, yin], pout = vicino && Math.abs(yout - u[1]) < 0.5 ? pin : [tx, yout];
           if (!vicino) vai(pin, seg); chiudi(); seq.push({ tipo: 'lingua', vera: true, nome: `lingua ${nome} ${i + 1}`, contorno: arco, chiuso, in: pin, out: pout, punti: [] }); pt = [pout]; tipo = 'bordo';
           yRit = yG; REP.inizioGambo = (REP.inizioGambo ?? 0) + 1;
         } else if (fine_) {

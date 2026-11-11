@@ -872,6 +872,29 @@ Misurato sulla versione nuova, aperta in Stilista: doppi 17 mm nel calcolo e 20 
     - raso denso: doppi da 19 a 23 mm, tutti coperti (in vista sempre 9 mm in 3 punti);
     - disegno col gambo: uguale.
 
+**Un'altra grafica, e un errore grave (2026-11-11).** Grafica nuova della famiglia col gambo: 106 × 242 mm, 9 lingue per lato, nessun vuoto. Rifatta senza modifiche: doppi 10 mm (1 in vista; Stilista 762, 540 in vista), buchi 0. Lorenzo, guardando in Stilista: *«qui c'è un errore grave. ci sono dei passaggi che passano sopra. in alto»*.
+- **Misurato** (`sopra.mjs`, ora nei controlli): un tratto di passaggio è sopra se passa su colonne già cucite e nessuna colonna cucita dopo lo copre.
+  - grafica nuova: 45 mm sopra il raso, quasi tutti nel gambo in alto;
+  - disegno col gambo: 21,7 mm (prima della regola del gambo cucito per primo erano 1,8);
+  - Stilista sulle stesse grafiche: 20 e 5,5 mm.
+- **La causa:** la regola del gambo cucito per primo.
+  - Nella grafica nuova la colonna più esterna del gambo aveva un pezzetto di 2 mm nell'angolo in cima, 50 mm lontano dal resto: andarlo a prendere voleva dire scendere sopra il gambo appena cucito.
+  - Nel disegno col gambo una colonna era in due pezzi lontani 27 mm.
+  - E dopo la prima lingua il filo usciva dal lato da cui era entrato, e poi riattraversava il gambo per andare alla lingua dopo.
+- **Ora:**
+  - un pezzetto sotto 3 mm, da solo su una colonna del gambo e lontano dal resto, si toglie come un becco;
+  - il percorso nel gambo può cominciare da qualunque tratto e passa sempre al tratto vicino che lo tocca, prima a quello che altrimenti resterebbe isolato. Il viaggio fra un tratto e l'altro pesa tre volte;
+  - dalla prima lingua si esce sempre dal lato verso il resto;
+  - il primo punto del ricamo si porta 0,1 mm dentro il contorno, invece di toglierlo, quando il punto dopo è lontano più di 1,5 mm. Togliendolo restava un buco di 2,5 mm.
+- **Rifatto:**
+  - grafica nuova: 12 mm sopra il raso, a pezzetti fino a 1,4 mm;
+  - disegno col gambo: 8,1 mm, fino a 2 mm;
+  - buchi 0 su tutti e cinque i disegni;
+  - i riferimenti hanno gli stessi conti (il gambo lì non scatta).
+- **Restano nella grafica nuova:** due giri lunghi di circa 12 mm vicino alle spalle in basso.
+  - A destra il gambo sporge oltre il taglio meno di una colonna e non arriva al fondo: non è un gambo per la regola, e la colonna più lunga resta alla lingua.
+  - A sinistra c'è un pezzetto di colonna lungo zero seguito da un ritorno, che la regola dei ritorni non riconosce.
+
 ### Cosa si è fatto in produzione (misurato il 2026-11-04)
 
 Due file di Lorenzo, ognuno con una prima versione e quella messa in produzione, affiancate. I file non sono nel repo. Sono più
