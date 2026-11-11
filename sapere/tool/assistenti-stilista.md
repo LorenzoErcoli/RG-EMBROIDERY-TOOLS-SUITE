@@ -894,6 +894,12 @@ Misurato sulla versione nuova, aperta in Stilista: doppi 17 mm nel calcolo e 20 
 - **Restano nella grafica nuova:** due giri lunghi di circa 12 mm vicino alle spalle in basso.
   - A destra il gambo sporge oltre il taglio meno di una colonna e non arriva al fondo: non è un gambo per la regola, e la colonna più lunga resta alla lingua.
   - A sinistra c'è un pezzetto di colonna lungo zero seguito da un ritorno, che la regola dei ritorni non riconosce.
+- **Le correzioni di Lorenzo su quella grafica** (*«ho corretto delle cose, leggile»*): 3 zone.
+  - **Il primo punto del ricamo** l'ha tolto anche col punto dopo a 2,3 mm. I 2 mm in cima alla prima colonna gli vanno bene. Ora il primo punto fuori dal contorno si toglie sempre (con `PRIMO_DENTRO=1` si porta invece dentro).
+  - **Il ritorno lungo nella lingua S 8:** al posto del punto di 11,8 mm sopra la colonna ha messo uno zig zag sotto il raso, fra x 210,9 e 212,0, sotto le colonne del corpo cucite dopo, a passi di 1,5–1,7 mm, fino all'inizio della colonna.
+    - Ora `ritorno.mjs` fa così con i ritorni lunghi che non vengono da due colonne nello stesso verso: zig zag fra 0,65 e 1,75 mm dalla colonna d'arrivo, dal lato dove almeno due colonne si cuciono dopo, a passi di circa 1,6 mm.
+    - Risultato: grafica salti da 2 a 0 e ritorni da 2 a 0. Raso denso: sparisce il salto della S 8 che c'era dall'inizio, doppi da 23 a 21 mm. Disegno col gambo: salti da 1 a 0. Raso largo e l'altra grafica: uguali.
+  - **Resta da fare:** lì accanto Lorenzo ha portato dritta fino in fondo una colonna, dove la lingua faceva un giro storto e lasciava un groviglio di punti piccoli. Viene da come si costruisce la radice della lingua S 8.
 
 ### Cosa si è fatto in produzione (misurato il 2026-11-04)
 
