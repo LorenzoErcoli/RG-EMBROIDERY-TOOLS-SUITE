@@ -1,6 +1,6 @@
 // Legge da Stilista il riempimento selezionato, solo con richieste GET: oggetto (contorno e parametri), punti cuciti e SVG coi vuoti.
 // Uso: node leggi.mjs <porta> <cartella di ingresso>
-// Il nome del documento non si scrive da nessuna parte: può contenere il nome di un cliente.
+// Il nome e il percorso del documento non si scrivono da nessuna parte: possono contenere il nome di un cliente.
 //
 // Attenzione: in `/selezione.json` il campo `index` è la posizione nella selezione, non l'indice dell'oggetto nel documento.
 // Con un oggetto solo selezionato vale sempre 0. Per questo l'oggetto si ritrova nel documento confrontando ago, tipo e
@@ -31,5 +31,6 @@ writeFileSync(`${cartella}/oggetto.json`, JSON.stringify({ ...sel, oggetti: [{ .
 const punti = await get(`/punti-cuciti?oggetti=${i}`);
 if (punti.oggetti?.[0]?.punti?.length !== o.stitch_count) throw new Error(`i punti letti (${punti.oggetti?.[0]?.punti?.length}) non sono quelli dell'oggetto selezionato (${o.stitch_count}): riprova`);
 writeFileSync(`${cartella}/punti.json`, JSON.stringify(punti));
-writeFileSync(`${cartella}/oggetto.svg`, await get(`/selezione.svg?oggetti=${i}`, true));
+// il commento dell'SVG porta il percorso del documento, che può contenere il nome di un cliente: si toglie
+writeFileSync(`${cartella}/oggetto.svg`, (await get(`/selezione.svg?oggetti=${i}`, true)).replace(/<!--[\s\S]*?-->/g, ''));
 console.log(`letto l'oggetto ${i + 1} di ${stato.oggetti}: ${punti.oggetti[0].punti.length} punti, contorno di ${o.source_path.points.length} punti, ${o.parameters?.length ?? 0} parametri`);
