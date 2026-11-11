@@ -804,6 +804,10 @@ Misurato sulla versione nuova, aperta in Stilista: doppi 17 mm nel calcolo e 20 
   - denti 85% (prima 97%).
   - Resta 1 ritorno lungo nel corpo a destra (bordo 23, 13,7 mm), che col gambo non c'entra.
 - **I due riferimenti,** rifatti da zero, escono identici punto per punto: lì il gambo non sporge oltre il taglio.
+- **Lo stacco orizzontale c'era lo stesso.** Lorenzo, guardando in Stilista: *«il modo in cui abbiamo spezzato la prima lingua dal pezzetto sopra è un errore, rischia di vedersi lo stacco del filo non continuo»*, e ha indicato il disegno del taglio verticale.
+  - Misurato: le colonne del gambo erano divise a y 146–149, cucite sopra da un pezzo e sotto da un altro. Lo schema divide il corpo prima di una lingua all'altezza dove la lingua comincia, e la lingua ora cominciava alla spalla.
+  - Ora una lingua col gambo tiene come altezza quella dell'arco intero, dalla cima del gambo. Le colonne del gambo sono intere, dalla cima al bordo della lingua, in un pezzo solo, in cima e in fondo.
+  - Conti uguali: doppi 2 mm, coperti; salti 1; denti 89%.
 
 ### Cosa si è fatto in produzione (misurato il 2026-11-04)
 

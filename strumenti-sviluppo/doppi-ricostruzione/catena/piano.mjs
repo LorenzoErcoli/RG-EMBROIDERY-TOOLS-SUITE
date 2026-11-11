@@ -77,11 +77,13 @@ for (const [z, a] of tutti) {
   const largo = Math.max(...a.map((p) => p[0])) - Math.min(...a.map((p) => p[0]));
   if (z !== 'C' && largo >= LINGUA_MIN) {
     const x = z === 'S' ? XL : XR, xc = z === 'S' ? XL + SOVRA : XR - SOVRA;
-    const g = gambo(z, a);
+    const g = gambo(z, a), a0 = a;
     if (g) {
       const L = g.rov ? [...g.lingua].reverse() : g.lingua, xg = g.xt + (z === 'S' ? SOVRA : -SOVRA);
       const c = [[xg, L[0][1]], ...L, [xg, L[L.length - 1][1]]];
-      lingue[z].push({ c, y0: Math.min(L[0][1], L[L.length - 1][1]), y1: Math.max(L[0][1], L[L.length - 1][1]), xc: xg, taglio: g.xt, gambo: true });
+      // l'altezza della lingua resta quella dell'arco intero, dalla cima del gambo: lo schema divide il corpo prima di una lingua
+      // alla sua altezza, e alla spalla lascerebbe le colonne del gambo spezzate in orizzontale (Lorenzo: «rischia di vedersi lo stacco»)
+      lingue[z].push({ c, y0: Math.min(a0[0][1], a0[a0.length - 1][1]), y1: Math.max(a0[0][1], a0[a0.length - 1][1]), xc: xg, taglio: g.xt, gambo: true });
       corpoAnello.push(...(g.rov ? [...g.corpo].reverse() : g.corpo));
     } else {
       const c = [[xc, a[0][1]], ...a, [xc, a[a.length - 1][1]]];
