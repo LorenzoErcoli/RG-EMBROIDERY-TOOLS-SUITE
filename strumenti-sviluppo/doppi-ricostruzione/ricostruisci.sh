@@ -35,7 +35,8 @@ passo node triangoli.mjs o5.json o6.json
 passo node stacco.mjs o6.json o7.json 3.5
 passo node regole8.mjs o7.json o8.json
 passo node regole9.mjs o8.json o9.json
-# 3. la pulizia: vertici e giri inutili, passaggi verticali a zig zag, fessure, capi sul contorno, punti lunghi spezzati, punti piccoli, doppi verticali, passaggi dritti
+# 3. la pulizia: vertici e giri inutili, passaggi verticali a zig zag, fessure, capi sul contorno, punti lunghi spezzati, punti piccoli, doppi verticali, passaggi dritti,
+#    ritorni lunghi sopra le colonne
 passo node ripulisci.mjs o9.json o10.json
 passo node chiudi-fessure.mjs o10.json o11.json
 passo node allunga.mjs o11.json o12.json
@@ -44,7 +45,9 @@ passo node piccoli.mjs o13.json o14.json
 passo node verticali.mjs o14.json o15.json
 passo node tira.mjs o15.json o16.json
 passo node ripulisci.mjs o16.json o17.json
-passo node piccoli.mjs o17.json finale.json
+passo node ritorno.mjs o17.json o18.json
+passo node spezza.mjs o18.json o19.json
+passo node piccoli.mjs o19.json finale.json
 # 4. i controlli e il file da guardare
 bash "$QUI/controlli.sh" "$LAV" finale.json | tee controlli.txt
 passo node --experimental-strip-types "$QUI/scrivi-dst.mts" finale.json "$LAV" "$NOME"

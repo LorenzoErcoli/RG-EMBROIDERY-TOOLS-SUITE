@@ -745,6 +745,37 @@ Misurato sulla versione nuova, aperta in Stilista: doppi 17 mm nel calcolo e 20 
 - **I «salti» fra colonne vicine:** con passo 0,5 e foro minimo 1 mm il giro normale arriva a 5–6 mm, e il raso di Stilista ne ha 180 così. La soglia del controllo ora è il punto più due volte il foro minimo più 0,5 mm.
 - **Limiti:** la catena vale per la famiglia corpo verticale con lingue ai lati; un disegno di forma diversa ha bisogno di uno schema del corpo suo. Nelle biforcazioni la scelta di una o due colonne si fa per lingua: dove una lingua ne ha due di tipo diverso resta un salto (1 per riferimento). Il DST non ha fermature.
 
+**Le correzioni di Lorenzo sul raso largo ricostruito da zero (2026-11-11).** Lorenzo ha selezionato in Stilista il riempimento a raso largo del suo documento e ha chiesto *«l'output definitivo»*. È stato ricostruito col sistema salvato e aperto in Stilista. Lorenzo l'ha corretto a mano: *«ho corretto delle cose, leggile, interpretale e rendile regole per le prossime volte»*. Il confronto punto per punto trova 30 zone cambiate, di tre tipi.
+
+- **Colonne fino al contorno, anche quando dopo parte un passaggio.**
+  - Dove hai corretto: 14 fini di colonna. Le mie si fermavano a 1,2–4 mm dal contorno; Lorenzo le ha portate a 0,03–0,46 mm.
+  - La causa: l'allungamento le portava già fino in fondo (fino a 2,5 mm), ma la pulizia finale le toglieva come «vertici inutili». È la regola dell'arrivo in una lingua, presa dalle correzioni del 10 novembre.
+  - Ora:
+    - la fine di una colonna sul contorno resta, se il tratto non è cucito da un altro pezzo e se il passaggio dopo si stacca dalla colonna di almeno 1 mm ogni 5. Misurato: il passaggio di Lorenzo nella S 4 si stacca 0,83 mm su 2,9; uno del raso denso che si stacca 0,38 mm su 3,2 fa 1,6 mm di doppio;
+    - se dopo la fine c'è un puntino che torna lungo la colonna prima del giro, si toglie il puntino, non la fine;
+    - l'allungamento arriva fino al punto più lungo di Stilista, punto + 1,3 mm: 4,5 mm col punto da 3,2.
+- **Colonne strette.**
+  - Dove hai corretto: in 5 punti delle lingue Lorenzo ha aggiunto colonne dove il mio passaggio tagliava e lasciava un buco. Sono nelle parti strette, dove la colonna è un solo punto obliquo, e sopra la punta dei vuoti fra due rami (S 4, S 13, S 19).
+  - La causa: la regola che tira dritti i passaggi lunghi prendeva una fila di questi punti obliqui per un passaggio lungo e la tirava dritta.
+  - Ora un punto obliquo fra due colonne vicine, con i due capi sul contorno e alto almeno 1 mm, è raso e non si tocca.
+- **Ritorni lunghi sopra le colonne.**
+  - Dove hai corretto: un blocco di circa 180 punti nella lingua D 9, spostati tutti insieme di 0,47 mm. Lorenzo: *«il blocco di 180 punti è perché l'originale aveva un doppio passaggio, in teoria andrebbe ragionata diversa ma per me è la modalità più veloce»*.
+  - La causa: la lingua finiva in basso, e il pezzo di corpo dopo (4 colonne) cominciava dall'alto per finire in alto, dove parte la lingua seguente. Il filo tornava su con un punto di 12–16 mm quasi parallelo alle colonne.
+  - Lorenzo ha tolto una colonna e spostato le altre per chiudere lo spazio. Ora `ritorno.mjs` fa lo stesso, distribuito: toglie la colonna cominciata dal capo sbagliato e allarga le 8 colonne cucite prima di 0,06 mm l'una. Le loro fini tornano sul contorno.
+  - Un controllo nuovo conta i punti quasi paralleli alle colonne più lunghi di due punti: nel raso largo erano 1 e ora sono 0. Nel raso denso è 1, il salto già noto della S 8, che è un'altra cosa.
+- **Non diventano regole:**
+  - 2 giri dove Lorenzo porta il filo al contorno della colonna dopo prima di risalire. I giri che partono a 2,5–3,5 mm dal contorno, come nel raso di Stilista, sono quasi 3.000 e li ha lasciati.
+  - Qualche passaggio semplificato a mano.
+- **Rifatto da zero con le regole nuove:**
+  - **Raso largo:**
+    - doppi 12 mm, 6 in vista;
+    - buchi da 2 mm in su 0 (prima 11);
+    - zone cucite da Stilista e vuote nel mio 18 (prima 28);
+    - salti 0 (prima 1);
+    - ritorni lunghi 0;
+    - punti sotto 0,5 mm e doppi in verticale 0.
+  - **Raso denso:** uguale a prima (doppi 19 mm, 9 in vista, buchi 0). Le prime versioni delle regole lo peggioravano di 2–4 mm di doppi. Le condizioni sopra (tratto non cucito altrove, passaggio che si stacca, colonna stretta alta almeno 1 mm) sono nate da lì.
+
 ### Cosa si è fatto in produzione (misurato il 2026-11-04)
 
 Due file di Lorenzo, ognuno con una prima versione e quella messa in produzione, affiancate. I file non sono nel repo. Sono più

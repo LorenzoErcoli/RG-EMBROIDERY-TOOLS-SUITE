@@ -21,7 +21,11 @@ const v = {
   // regole di Lorenzo, uguali per tutti i disegni
   RIPASSO_STRETTO: 1, PASSO_DRITTO_MAX: 0.3, IMBASTITURA_BORDO: 0, IMBASTITURA_PUNTO: 2.2,
   UNISCI: 1.5, CAPO_OLTRE: 0.4, FESSURE_TUTTE: 1, CORREGGI: 1, LINGUE_FERME: 1, ALLUNGA_TOLLERANZA: 0.4, PUNTO_MIN: 0.5,
+  // 2026-11-11, dalle correzioni sul raso definitivo: le colonne fino al contorno anche prima di un passaggio, fino a un punto
+  // lungo quanto il più lungo di Stilista; i ritorni lunghi tolti allargando le 8 colonne prima
+  RITORNO_COLONNE: 8,
 };
+v.FINO_IN_FONDO = Math.round((v.PUNTO + 1.3) * 100) / 100;
 // le radici delle lingue: la colonna della griglia subito fuori dai tagli fra corpo e lingue, che li calcola piano.mjs
 for (const [k, x] of Object.entries(v)) process.env[k] = String(x);
 const cwd = process.cwd(); process.chdir(lav);
