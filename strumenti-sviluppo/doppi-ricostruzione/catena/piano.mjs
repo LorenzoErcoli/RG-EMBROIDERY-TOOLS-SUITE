@@ -36,16 +36,63 @@ const tutti = archi(XL, XR);
 const LINGUA_MIN = 15;
 export const lingue = { S: [], D: [] };
 const corpoAnello = [];
+// Il gambo (Lorenzo, 2026-11-11, su un disegno col gambo più largo della parte di corpo fra le rientranze): se un arco di
+// lingua comincia sul bordo in cima o in fondo al disegno, le colonne del gambo oltre il taglio sono corpo per tutta la loro
+// lunghezza, fino al bordo della lingua, come le cuce Stilista. La lingua si stacca fra due colonne, sul bordo del gambo: un
+// taglio orizzontale lascerebbe una riga di fori in fila (Lorenzo: «poi vediamo lo stacco orizzontale»). Senza, il filo
+// risaliva lungo il bordo del gambo con giri di 6-14 mm. Vale solo se fra il bordo del gambo e il taglio sta almeno una colonna.
+const yTop = Math.min(...ring.map((p) => p[1])), yBot = Math.max(...ring.map((p) => p[1]));
+const incrocio = (p, q, x) => [x, p[1] + (q[1] - p[1]) * (x - p[0]) / (q[0] - p[0])];
+// il contorno ha tratti lunghi (fino a 3 mm e oltre): si infittisce a passi di 0,5 mm per misurare il bordo del gambo
+const fitto = (a) => { const o = [a[0]]; for (let i = 1; i < a.length; i++) { const p = a[i - 1], q = a[i], n = Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 0.5); for (let t = 1; t <= n; t++) o.push([p[0] + (q[0] - p[0]) * t / n, p[1] + (q[1] - p[1]) * t / n]); } return o; };
+const gambo = (z, a0) => {
+  if (process.env.GAMBO_CORPO === '0') return null;
+  const a = fitto(a0);
+  const s = z === 'S' ? 1 : -1, taglio = z === 'S' ? XL : XR;
+  for (const rov of [false, true]) {
+    const b = rov ? [...a].reverse() : a, e = b[0];
+    if (Math.min(Math.abs(e[1] - yTop), Math.abs(e[1] - yBot)) > 3) continue; // questo capo non sta in cima o in fondo
+    const i5 = b.findIndex((p) => Math.abs(p[1] - e[1]) >= 5); if (i5 < 0) continue;
+    // il bordo del gambo: scendendo dalla cima (dopo 2 mm, lontano dall'angolo) il punto più esterno, finché il contorno non
+    // se ne allontana di oltre 1 mm: lì c'è la spalla. Il taglio sta fra la colonna più esterna del gambo e quella dopo.
+    const vicino = b.filter((p) => Math.abs(p[1] - e[1]) >= 2 && Math.abs(p[1] - e[1]) <= 30).map((p) => p[0]).sort((u, w) => (u - w) * s); if (vicino.length < 3) continue;
+    const xRif = vicino[Math.floor(vicino.length / 2)];
+    const iF = b.findIndex((p) => Math.abs(p[1] - e[1]) >= 2 && (xRif - p[0]) * s > 1.0); if (iF < 0) continue;
+    // il bordo del gambo: il 5% più esterno dei punti fra la cima e la spalla (la curva della spalla è corta e non conta)
+    const tratto = b.slice(0, iF).filter((p) => Math.abs(p[1] - e[1]) >= 2).map((p) => p[0]).sort((u, w) => (u - w) * s); if (tratto.length < 3) continue;
+    const xs = tratto[Math.floor(tratto.length * 0.05)];
+    const kIn = s > 0 ? Math.ceil((xs - 0.1 - BASE_COL) / PASSO_COL) : Math.floor((xs + 0.1 - BASE_COL) / PASSO_COL); // anche la colonna sul bordo è del gambo
+    const xt = BASE_COL + kIn * PASSO_COL - s * PASSO_COL / 2; if ((taglio - xt) * s < PASSO_COL) continue;
+    // dove il contorno passa il taglio: alla spalla (andando) e al bordo inferiore della lingua (tornando)
+    // dalla spalla indietro fino a dove il contorno passa il taglio
+    let iP = -1; for (let i = iF - 1; i >= 0; i--) if ((b[i][0] - xt) * s >= 0 && (b[i + 1][0] - xt) * s < 0) { iP = i; break; }
+    let iQ = -1; for (let i = b.length - 2; i > iP; i--) if ((b[i][0] - xt) * s < 0 && (b[i + 1][0] - xt) * s >= 0) { iQ = i; break; }
+    if (iP < 0 || iQ < 0) continue;
+    const P = incrocio(b[iP], b[iP + 1], xt), Q = incrocio(b[iQ], b[iQ + 1], xt);
+    return { rov, xt, corpo: [...b.slice(0, iP + 1), P, Q, ...b.slice(iQ + 1)], lingua: [P, ...b.slice(iP + 1, iQ + 1), Q] };
+  }
+  return null;
+};
 for (const [z, a] of tutti) {
   const largo = Math.max(...a.map((p) => p[0])) - Math.min(...a.map((p) => p[0]));
   if (z !== 'C' && largo >= LINGUA_MIN) {
     const x = z === 'S' ? XL : XR, xc = z === 'S' ? XL + SOVRA : XR - SOVRA;
-    const c = [[xc, a[0][1]], ...a, [xc, a[a.length - 1][1]]];
-    lingue[z].push({ c, y0: Math.min(a[0][1], a[a.length - 1][1]), y1: Math.max(a[0][1], a[a.length - 1][1]), xc, taglio: x });
-    corpoAnello.push(a[0], a[a.length - 1]);
+    const g = gambo(z, a);
+    if (g) {
+      const L = g.rov ? [...g.lingua].reverse() : g.lingua, xg = g.xt + (z === 'S' ? SOVRA : -SOVRA);
+      const c = [[xg, L[0][1]], ...L, [xg, L[L.length - 1][1]]];
+      lingue[z].push({ c, y0: Math.min(L[0][1], L[L.length - 1][1]), y1: Math.max(L[0][1], L[L.length - 1][1]), xc: xg, taglio: g.xt, gambo: true });
+      corpoAnello.push(...(g.rov ? [...g.corpo].reverse() : g.corpo));
+    } else {
+      const c = [[xc, a[0][1]], ...a, [xc, a[a.length - 1][1]]];
+      lingue[z].push({ c, y0: Math.min(a[0][1], a[a.length - 1][1]), y1: Math.max(a[0][1], a[a.length - 1][1]), xc, taglio: x });
+      corpoAnello.push(a[0], a[a.length - 1]);
+    }
   } else corpoAnello.push(...a);
 }
 lingue.S.sort((p, q) => p.y0 - q.y0); lingue.D.sort((p, q) => p.y0 - q.y0);
+// le colonne del gambo diventate corpo: fra il taglio del gambo e il taglio delle lingue
+export const delGambo = (x) => lingue.S.some((l) => l.gambo && x > l.taglio && x < XL) || lingue.D.some((l) => l.gambo && x < l.taglio && x > XR);
 export const corpo = corpoAnello;
 const secchi = new Map();
 for (let i = 0, j = corpo.length - 1; i < corpo.length; j = i++) { const lo = Math.floor(Math.min(corpo[i][1], corpo[j][1])), hi = Math.floor(Math.max(corpo[i][1], corpo[j][1])); for (let k = lo; k <= hi; k++) { let e = secchi.get(k); if (!e) secchi.set(k, (e = [])); e.push([corpo[i], corpo[j]]); } }

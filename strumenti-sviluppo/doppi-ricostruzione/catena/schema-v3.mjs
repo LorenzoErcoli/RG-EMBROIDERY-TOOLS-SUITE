@@ -2,14 +2,15 @@
 // Sinistra dall'alto in basso: strada dal bordo alla punta, raso di ritorno fino al bordo, l'ultima colonna porta alla lingua dopo. Corpo da sinistra a destra. Destra a seguire.
 // Ambiente: BORDO_S, BORDO_D (x dei due bordi), USCITA (file).
 import { readFileSync, writeFileSync } from 'node:fs';
-import { fori, inForo, ring, lingue, colonne, piene, XL, XR, BASE_COL, PASSO_COL, giro, ricorda, libero, segnaCucita, azzeraFatti, aVista, dentroCorpo } from './piano.mjs';
+import { fori, inForo, ring, lingue, colonne, piene, XL, XR, delGambo, BASE_COL, PASSO_COL, giro, ricorda, libero, segnaCucita, azzeraFatti, aVista, dentroCorpo } from './piano.mjs';
 import { controllo } from './controllo-contorno.mjs';
 const O = (process.cwd().split(String.fromCharCode(92)).join('/') + '/');
 const { diagnosi } = await import('file:///' + O + 'motore.mjs');
 const PUNTO = Number(process.env.PUNTO ?? 3.2), SFASA = Number(process.env.SFASA ?? 0.7), MIN = Number(process.env.MIN_FORO ?? 1.0), TAN = Math.tan(12 * Math.PI / 180), LIMITE_CONTATTO = 2.05;
 const fase = (k) => ((k * SFASA * PUNTO) % PUNTO + PUNTO) % PUNTO;
 const interseca = (pol, x) => { const ys = []; for (let i = 0, j = pol.length - 1; i < pol.length; j = i++) { const [xi, yi] = pol[i], [xj, yj] = pol[j]; if ((xi > x) !== (xj > x)) ys.push(yi + (yj - yi) * (x - xi) / (xj - xi)); } ys.sort((p, q) => p - q); const o = []; for (let i = 0; i + 1 < ys.length; i += 2) if (ys[i + 1] - ys[i] >= 0.5) o.push([ys[i], ys[i + 1]]); return o; };
-const colDi = (x) => colonne.reduce((b, c) => (Math.abs(c.x - x) < Math.abs(b.x - x) ? c : b));
+// il bordo è una colonna del corpo vero, non del gambo (che sta solo sopra la prima lingua o sotto l'ultima)
+const colDi = (x) => colonne.filter((c) => !delGambo(c.x)).reduce((b, c) => (Math.abs(c.x - x) < Math.abs(b.x - x) ? c : b));
 const cS = colDi(Number(process.env.BORDO_S ?? 211.1)), cD = colDi(Number(process.env.BORDO_D ?? 218.1));
 const REALE = process.env.REALE === '1';
 const REP = { tolte: [], tolteMm2: 0, salti: 0, saltiMm: 0, saltoMax: 0, senzaStrada: 0, saltiLunghi: [] };

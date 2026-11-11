@@ -53,6 +53,6 @@ I nomi dei file dei dati (`primo-caso-…`) sono rimasti quelli del primo caso: 
 ## Cosa vale e cosa no
 
 - **Provata su due riempimenti** della stessa famiglia, corpo verticale con lingue ai lati e vuoti: quello a raso largo (0,5 mm) e quello a raso denso (0,303 mm). I risultati sono in `sapere/tool/assistenti-stilista.md`.
-- **Lo schema del corpo** ragiona su un corpo verticale con lingue a destra e a sinistra, portato nel riferimento del primo caso. Un disegno di forma diversa ha bisogno di uno schema suo.
+- **Lo schema del corpo** ragiona su un corpo verticale con lingue a destra e a sinistra, portato nel riferimento del primo caso. Se il gambo in cima o in fondo è più largo del corpo fra le rientranze, le sue colonne vanno col corpo e la lingua si stacca sul bordo del gambo. Un disegno di forma diversa ha bisogno di uno schema suo.
 - **Le biforcazioni:** la scelta di quante colonne cucire di seguito si fa per lingua, non per biforcazione; dove una lingua ne ha due di tipo diverso può restare un salto.
 - **Il DST** non ha fermature: è il file da guardare.

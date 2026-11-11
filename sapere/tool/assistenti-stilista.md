@@ -776,6 +776,35 @@ Misurato sulla versione nuova, aperta in Stilista: doppi 17 mm nel calcolo e 20 
     - punti sotto 0,5 mm e doppi in verticale 0.
   - **Raso denso:** uguale a prima (doppi 19 mm, 9 in vista, buchi 0). Le prime versioni delle regole lo peggioravano di 2–4 mm di doppi. Le condizioni sopra (tratto non cucito altrove, passaggio che si stacca, colonna stretta alta almeno 1 mm) sono nate da lì.
 
+**Un disegno nuovo: il gambo più largo del corpo (2026-11-11).** Lorenzo ha selezionato un riempimento nuovo della stessa famiglia, in un documento senza nome:
+- corpo verticale con 10 lingue a sinistra e 11 a destra, senza vuoti;
+- 106 × 321 mm;
+- passo 0,5, punto 3,2, sfasamento 0,7.
+
+- **Il sistema salvato** l'ha preso senza modifiche:
+  - doppi 8 mm, tutti coperti (Stilista: 1.289 mm, 944 in vista);
+  - nessun buco.
+  - Restavano però 4 salti e 3 ritorni lunghi, tutti alle spalle del gambo: il filo risaliva lungo il bordo del gambo con giri di 6–14 mm.
+- **La causa:** il gambo in cima e in fondo era più largo della parte di corpo fra le rientranze (bordo a x 210 contro il taglio a 212). Lo schema metteva le 4 colonne del gambo oltre il taglio nella prima e nell'ultima lingua. Stilista le cuce col gambo.
+- **La correzione.** Approvata da Lorenzo dopo aver visto le immagini: *«ok fallo»*.
+  - Lorenzo sul taglio orizzontale alla spalla, proposto per primo: *«però si chiude in orizzontale poi vediamo lo stacco orizzontale tra lingua e parte sopra che ora è del centrale?»*. Le colonne del gambo si fermerebbero tutte alla stessa altezza.
+  - Quindi il taglio è verticale, sul bordo del gambo:
+    - le colonne del gambo sono corpo per tutta la loro lunghezza, fino al bordo della lingua;
+    - la lingua si stacca fra due colonne, come nel resto del disegno.
+  - In `piano.mjs`:
+    - il gambo si riconosce dagli archi di lingua che cominciano in cima o in fondo al disegno;
+    - il bordo del gambo è il 5% più esterno dei punti prima della spalla;
+    - la spalla è dove il contorno esce di oltre 1 mm dal bordo dei primi 30 mm. Con 10 mm le piccole sporgenze del gambo venivano prese per la spalla.
+  - In `schema-v3.mjs` il «bordo» da cui partono le strade verso le lingue non può essere una colonna del gambo. Se lo era, le lingue in mezzo restavano senza strada.
+- **Rifatto:**
+  - doppi 2 mm, tutti coperti;
+  - salti 1 (prima 4);
+  - doppi in verticale e punti sotto 0,5 mm 0;
+  - scoperto 0,9 mm²;
+  - denti 85% (prima 97%).
+  - Resta 1 ritorno lungo nel corpo a destra (bordo 23, 13,7 mm), che col gambo non c'entra.
+- **I due riferimenti,** rifatti da zero, escono identici punto per punto: lì il gambo non sporge oltre il taglio.
+
 ### Cosa si è fatto in produzione (misurato il 2026-11-04)
 
 Due file di Lorenzo, ognuno con una prima versione e quella messa in produzione, affiancate. I file non sono nel repo. Sono più
