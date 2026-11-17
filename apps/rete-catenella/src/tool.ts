@@ -39,9 +39,12 @@ export function mountReteCatenella(root: HTMLElement, opts: { backHref?: string 
   };
   const griglia = (keys: CampoNum[], dopo = ''): string => `<div class="rg-param-grid" style="--rg-input-numeric-width: 7ch">${keys.map(campo).join('\n')}${dopo}</div>`;
   const tCorsie = testiCampo('rete-catenella', 'corsie');
+  const tInterni = testiCampo('rete-catenella', 'passaggiInterni');
   const tCollega = testiCampo('rete-catenella', 'collegaModuli');
   const tPezzi = testiCampo('rete-catenella', 'pezziSulBordo');
+  const tLato = testiCampo('rete-catenella', 'allineaLato');
   const tPsil = testiCampo('rete-catenella', 'psilVero');
+  const tProva = testiCampo('rete-catenella', 'catenellaDiProva');
   const tInfittisci = testiCampo('rete-catenella', 'infittisci');
 
   root.innerHTML = scheletro({
@@ -61,10 +64,13 @@ export function mountReteCatenella(root: HTMLElement, opts: { backHref?: string 
       </div>` }),
       sezione({ indice: 3, titolo: 'Griglia', apribile: true, aperta: true, contenuto: griglia(['spostaXMm', 'spostaYMm', 'moduloMinimoPct', 'pezzoMinimoMm', 'uscitaFuoriMm'], `
         <label class="rg-choice rg-param-grid__wide" title="${tPezzi.aiuto ?? ''}"><input type="checkbox" id="pezziSulBordo" checked> ${tPezzi.etichetta}</label>
+        <label class="rg-choice rg-param-grid__wide" title="${tLato.aiuto ?? ''}"><input type="checkbox" id="allineaLato" checked> ${tLato.etichetta}</label>
         <label class="rg-choice rg-param-grid__wide" title="${tCollega.aiuto ?? ''}"><input type="checkbox" id="collegaModuli"> ${tCollega.etichetta}</label>`) }),
       sezione({ indice: 4, titolo: 'Basi e passaggi', apribile: true, aperta: true, contenuto: griglia(['passate', 'puntoBaseMm', 'puntoPassaggioMm']) }),
       sezione({ indice: 5, titolo: 'Catenella (psil)', apribile: true, aperta: true, contenuto: griglia(['psilLunghezzaMm', 'psilLarghezzaMm', 'psilPassoMm', 'psilInizioMm', 'psilGiri'], `
-        <label class="rg-choice rg-param-grid__wide" title="${tPsil.aiuto ?? ''}"><input type="checkbox" id="psilVero" checked> ${tPsil.etichetta}</label>`) }),
+        <label class="rg-choice rg-param-grid__wide" title="${tPsil.aiuto ?? ''}"><input type="checkbox" id="psilVero" checked> ${tPsil.etichetta}</label>
+        <label class="rg-choice rg-param-grid__wide"><input type="checkbox" id="catenellaDiProva"> ${tProva.etichetta}</label>
+        ${tProva.aiuto ? `<small class="rg-field__help rg-param-grid__wide">${tProva.aiuto}</small>` : ''}`) }),
       sezione({ indice: 6, titolo: 'Trama', apribile: true, aperta: true, contenuto: griglia(['magliaMassimaMm2', 'infittisciVariante'], `
         <label class="rg-choice rg-param-grid__wide" title="${tInfittisci.aiuto ?? ''}"><input type="checkbox" id="infittisci"> ${tInfittisci.etichetta}</label>
         <div class="rg-param-grid__wide" id="ruoliBox" hidden><ul class="rg-color-map" id="ruoli"></ul><small class="rg-field__help">Un laser di un altro colore, dentro il contorno, è un’area da infittire. Ogni colore ha la sua soglia: più è bassa, più la trama è fitta.</small></div>
@@ -75,7 +81,9 @@ export function mountReteCatenella(root: HTMLElement, opts: { backHref?: string 
         <button type="button" id="zonaViaBtn" class="rg-button rg-button--ghost rg-param-grid__wide" hidden>Infittisci dappertutto</button>`) }),
       sezione({ indice: 7, titolo: 'Bordo', apribile: true, aperta: true, contenuto: griglia(['margineMm', 'primaCorsiaMm', 'passoCorsiaMm'], `
         <label class="rg-choice rg-param-grid__wide"><input type="checkbox" id="corsie" checked> ${tCorsie.etichetta}</label>
-        ${tCorsie.aiuto ? `<small class="rg-field__help rg-param-grid__wide">${tCorsie.aiuto}</small>` : ''}`) }),
+        ${tCorsie.aiuto ? `<small class="rg-field__help rg-param-grid__wide">${tCorsie.aiuto}</small>` : ''}
+        <label class="rg-choice rg-param-grid__wide"><input type="checkbox" id="passaggiInterni"> ${tInterni.etichetta}</label>
+        ${tInterni.aiuto ? `<small class="rg-field__help rg-param-grid__wide">${tInterni.aiuto}</small>` : ''}`) }),
       sezione({ indice: 7, titolo: 'Si vede', apribile: true, aperta: true, contenuto: `<div class="rg-param-grid">
         <label class="rg-choice rg-param-grid__wide"><input type="checkbox" id="vBasi" checked> Basi</label>
         <label class="rg-choice rg-param-grid__wide"><input type="checkbox" id="vPassaggi" checked> Passaggi</label>
@@ -288,7 +296,7 @@ export function mountReteCatenella(root: HTMLElement, opts: { backHref?: string 
       genera();
     });
   }
-  for (const k of ['corsie', 'pezziSulBordo', 'collegaModuli', 'psilVero', 'infittisci'] as const) ($(k) as HTMLInputElement).addEventListener('change', (e) => { par[k] = (e.target as HTMLInputElement).checked; genera(); });
+  for (const k of ['corsie', 'passaggiInterni', 'allineaLato', 'pezziSulBordo', 'collegaModuli', 'psilVero', 'catenellaDiProva', 'infittisci'] as const) ($(k) as HTMLInputElement).addEventListener('change', (e) => { par[k] = (e.target as HTMLInputElement).checked; genera(); });
   for (const id of ['vBasi', 'vPassaggi', 'vCatenelle', 'vUscite', 'vMaglie']) $(id).addEventListener('change', () => { sim?.ferma(); disegna(); });
 
   // ---- il calcolo e il disegno ------------------------------------------------------
@@ -298,8 +306,8 @@ export function mountReteCatenella(root: HTMLElement, opts: { backHref?: string 
     const t0 = performance.now();
     esito = costruisciRete(modulo, anello, par, zoneAttive());
     const c = esito.conti;
-    const righe: Array<[string, string]> = [['Moduli', n0(c.moduli)], ...(par.infittisci && zoneAttive().length ? [['Aree da infittire', n0(zoneAttive().length)] as [string, string]] : []), ...(par.pezziSulBordo ? [['Pezzi attaccati ai moduli', `${n0(c.pezzi)}${c.pezziSenzaStrada ? `, ${n0(c.pezziSenzaStrada)} senza strada` : ''}`] as [string, string]] : []), ...(par.collegaModuli ? [['Fili fra i moduli', `${n0(c.collegamenti)}, ${n0(c.collegamentiMm / 1000)} m`] as [string, string], ['Rasafili fra i moduli', n0(c.saltiFraModuli)] as [string, string]] : [['Uscite fuori dal contorno', n0(c.uscite)] as [string, string], ['Uscite sotto i moduli dopo', `${n0(c.usciteSottoMm / 1000)} m`] as [string, string], ['Uscite dove non c’è un modulo dopo', `${n0(c.usciteScoperteMm / 1000)} m`] as [string, string]]), ['Basi', n0(c.basi)], ['Catenelle', n0(c.catenelle)], ['Passaggi', n0(c.passaggi)], ['Punti', n0(c.punti)], ['Filo', `${n0(c.filoMm / 1000)} m`],
-      ['Tagli delle basi sulle corsie', n0(c.tagliSulleCorsie)], ['Corsia più lontana', `${c.corsiaPiuLontanaMm} mm`], ['Passi lunghi rimasti', n0(c.passiLunghi)], ['Salti rimasti nei moduli', n0(c.movimentiLunghi)], ['Catenella per cm²', `${n0(c.catenellaPerCm2)} mm`], ...(par.infittisci ? [['Linee nuove', n0(c.lineeNuove)] as [string, string], ['Maglie rimaste intere, ogni due moduli', n0(c.maglieIntere)] as [string, string]] : [])];
+    const righe: Array<[string, string]> = [['Moduli', n0(c.moduli)], ...(c.latoAllineatoMm !== null ? [['Griglia spostata per il lato dritto', `${c.latoAllineatoMm.toLocaleString('it-IT')} mm`] as [string, string], ['Filo sopra il lato dritto', `${n0(c.filoSopraLatoMm)} mm`] as [string, string]] : []), ...(par.infittisci && zoneAttive().length ? [['Aree da infittire', n0(zoneAttive().length)] as [string, string]] : []), ...(par.pezziSulBordo ? [['Pezzi attaccati ai moduli', `${n0(c.pezzi)}${c.pezziSenzaStrada ? `, ${n0(c.pezziSenzaStrada)} senza strada` : ''}`] as [string, string]] : []), ...(par.collegaModuli ? [['Fili fra i moduli', `${n0(c.collegamenti)}, ${n0(c.collegamentiMm / 1000)} m`] as [string, string], ['Rasafili fra i moduli', n0(c.saltiFraModuli)] as [string, string]] : [['Uscite fuori dal contorno', n0(c.uscite)] as [string, string], ['Uscite sotto i moduli dopo', `${n0(c.usciteSottoMm / 1000)} m`] as [string, string], ['Uscite dove non c’è un modulo dopo', `${n0(c.usciteScoperteMm / 1000)} m`] as [string, string]]), ['Basi', n0(c.basi)], ['Catenelle', n0(c.catenelle)], ['Passaggi', n0(c.passaggi)], ['Punti', n0(c.punti)], ['Filo', `${n0(c.filoMm / 1000)} m`],
+      ...(par.passaggiInterni ? [['Passaggi interni sulle linee', `${n0(c.passaggiInterni)}, ${n0(c.passaggiInterniMm / 1000)} m`] as [string, string]] : []), ['Tagli delle basi sulle corsie', n0(c.tagliSulleCorsie)], ['Corsia più lontana', `${c.corsiaPiuLontanaMm} mm`], ['Passi lunghi rimasti', n0(c.passiLunghi)], ['Salti rimasti nei moduli', n0(c.movimentiLunghi)], ['Pezzi con uscita propria', n0(c.pezziDaSoli)], ['Filo obbligato sopra catenelle già cucite', `${n0(c.filoSuCatenellaMm)} mm`], ['Catenella per cm²', `${n0(c.catenellaPerCm2)} mm`], ...(par.infittisci ? [['Linee nuove', n0(c.lineeNuove)] as [string, string], ['Maglie rimaste intere, ogni due moduli', n0(c.maglieIntere)] as [string, string]] : [])];
     $('conti').innerHTML = righe.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
     $('misure').textContent = `${n0(c.punti)} punti · ${n0(c.filoMm / 1000)} m`;
     stato(`${n0(c.moduli)} moduli in ${Math.round(performance.now() - t0)} ms.${c.passiLunghi ? ` ${n0(c.passiLunghi)} passi lunghi: i capi sono lontani dal bordo.` : ''}`);
@@ -343,7 +351,7 @@ export function mountReteCatenella(root: HTMLElement, opts: { backHref?: string 
     if (!m || m.rgProject !== 'rete-catenella') { $('progettoStatus').textContent = `${da} non porta dentro un progetto di Rete a catenella.`; return; }
     Object.assign(par, m.params as Partial<ParametriRete>);
     for (const l of LIMITI) impostaNumero($(l.key) as HTMLInputElement, par[l.key]);
-    for (const k of ['corsie', 'pezziSulBordo', 'collegaModuli', 'psilVero', 'infittisci'] as const) ($(k) as HTMLInputElement).checked = par[k];
+    for (const k of ['corsie', 'passaggiInterni', 'allineaLato', 'pezziSulBordo', 'collegaModuli', 'psilVero', 'catenellaDiProva', 'infittisci'] as const) ($(k) as HTMLInputElement).checked = par[k];
     zona = Array.isArray(m.zona) ? m.zona as Xy[] : null;
     $('zonaStatus').textContent = zona ? 'Solo dentro la zona del progetto.' : 'Dappertutto.';
     $('zonaViaBtn').hidden = !zona;

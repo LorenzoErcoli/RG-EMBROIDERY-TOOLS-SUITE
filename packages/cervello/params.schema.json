@@ -927,6 +927,58 @@
           "$ref": "#/$defs/coverOverlapMm",
           "default": 3
         },
+        "usciteDallePunte": {
+          "$ref": "#/$defs/usciteDallePunte",
+          "default": false
+        },
+        "stopZones": {
+          "$ref": "#/$defs/stopZones",
+          "default": 3
+        },
+        "stopZonesDirection": {
+          "$ref": "#/$defs/stopZonesDirection",
+          "default": "orizzontale"
+        },
+        "secondLevel": {
+          "$ref": "#/$defs/secondLevel",
+          "default": false
+        },
+        "seed2": {
+          "$ref": "#/$defs/seed2",
+          "default": 2
+        },
+        "blobSizeMm2": {
+          "$ref": "#/$defs/blobSizeMm2",
+          "default": 14
+        },
+        "blobSpacingMm2": {
+          "$ref": "#/$defs/blobSpacingMm2",
+          "default": 5
+        },
+        "densitySpacingMm2": {
+          "$ref": "#/$defs/densitySpacingMm2",
+          "default": 0.6
+        },
+        "striaturaLengthMm2": {
+          "$ref": "#/$defs/striaturaLengthMm2",
+          "default": 18
+        },
+        "blobVariationPct2": {
+          "$ref": "#/$defs/blobVariationPct2",
+          "default": 50
+        },
+        "jaggedLengthMm2": {
+          "$ref": "#/$defs/jaggedLengthMm2",
+          "default": 8
+        },
+        "jaggedStartMm2": {
+          "$ref": "#/$defs/jaggedStartMm2",
+          "default": 4
+        },
+        "color2": {
+          "$ref": "#/$defs/color2",
+          "default": "#b5651d"
+        },
         "stitchMode": {
           "$ref": "#/$defs/stitchMode",
           "default": "retrace"
@@ -1617,6 +1669,11 @@
           "default": 22,
           "x-id": "catenellaMinModule"
         },
+        "allineaLato": {
+          "$ref": "#/$defs/catenellaAlignTopEdge",
+          "default": true,
+          "x-id": "catenellaAlignTopEdge"
+        },
         "pezziSulBordo": {
           "$ref": "#/$defs/catenellaEdgePieces",
           "default": true,
@@ -1677,6 +1734,11 @@
           "default": 2,
           "x-id": "catenellaPsilTurns"
         },
+        "catenellaDiProva": {
+          "$ref": "#/$defs/catenellaTestStitches",
+          "default": false,
+          "x-id": "catenellaTestStitches"
+        },
         "psilVero": {
           "$ref": "#/$defs/catenellaTruePsil",
           "default": true,
@@ -1701,6 +1763,11 @@
           "$ref": "#/$defs/catenellaContourMargin",
           "default": 0,
           "x-id": "catenellaContourMargin"
+        },
+        "passaggiInterni": {
+          "$ref": "#/$defs/catenellaInnerPasses",
+          "default": false,
+          "x-id": "catenellaInnerPasses"
         },
         "corsie": {
           "$ref": "#/$defs/catenellaEdgeLanes",
@@ -1852,6 +1919,23 @@
     "pattern-macchie": {
       "type": "object",
       "properties": {
+        "zone": {
+          "$ref": "#/$defs/stopZones",
+          "default": 1,
+          "title": "Dividi raso e punto sopra in zone",
+          "description": "1 = nessuna divisione. Con 2: base · raso della prima metà · punto sopra della prima metà · raso della seconda · punto sopra della seconda.",
+          "x-id": "stopZones"
+        },
+        "zoneVerso": {
+          "$ref": "#/$defs/stopZonesDirection",
+          "default": "verticale",
+          "description": "verticale = strisce da sinistra a destra; orizzontale = dall'alto in basso.",
+          "enum": [
+            "verticale",
+            "orizzontale"
+          ],
+          "x-id": "stopZonesDirection"
+        },
         "conBase": {
           "$ref": "#/$defs/withBase",
           "default": false,
@@ -1862,6 +1946,16 @@
           "default": false,
           "x-id": "withOverlay"
         },
+        "tagliaOltre": {
+          "$ref": "#/$defs/trimJumpsOver",
+          "default": 3,
+          "x-id": "trimJumpsOver"
+        },
+        "sovrapposti": {
+          "$ref": "#/$defs/levelsOverlap",
+          "default": true,
+          "x-id": "levelsOverlap"
+        },
         "secondoMargine": {
           "$ref": "#/$defs/secondLevelMargin",
           "default": 1,
@@ -1871,6 +1965,76 @@
           "$ref": "#/$defs/firstLevelVisibleMax",
           "default": 12,
           "x-id": "firstLevelVisibleMax"
+        },
+        "vistaVicini": {
+          "$ref": "#/$defs/visiblePassagesNear",
+          "default": 0,
+          "x-id": "visiblePassagesNear"
+        },
+        "riempimento3": {
+          "$ref": "#/$defs/fillType3",
+          "default": "raso",
+          "x-id": "fillType3"
+        },
+        "frangiaMin3": {
+          "$ref": "#/$defs/fringeTipMin3",
+          "default": 2,
+          "x-id": "fringeTipMin3"
+        },
+        "frangiaMax3": {
+          "$ref": "#/$defs/fringeTipMax3",
+          "default": 6,
+          "x-id": "fringeTipMax3"
+        },
+        "daSinistra3": {
+          "$ref": "#/$defs/leftToRightOrder3",
+          "default": false,
+          "x-id": "leftToRightOrder3"
+        },
+        "rasoAngolo3": {
+          "$ref": "#/$defs/satinAngle3",
+          "default": 90,
+          "x-id": "satinAngle3"
+        },
+        "rasoInterlinea3": {
+          "$ref": "#/$defs/satinRowSpacing3",
+          "default": 0.4,
+          "x-id": "satinRowSpacing3"
+        },
+        "rasoPuntoMax3": {
+          "$ref": "#/$defs/satinMaxStitch3",
+          "default": 4,
+          "x-id": "satinMaxStitch3"
+        },
+        "rasoFase3": {
+          "$ref": "#/$defs/satinPhase3",
+          "default": 30,
+          "x-id": "satinPhase3"
+        },
+        "sfrangiatura3": {
+          "$ref": "#/$defs/fringeAmount3",
+          "default": 1,
+          "x-id": "fringeAmount3"
+        },
+        "sfrangiaturaFuori3": {
+          "$ref": "#/$defs/fringeOutsidePercent3",
+          "default": 50,
+          "x-id": "fringeOutsidePercent3"
+        },
+        "riempimento2": {
+          "$ref": "#/$defs/fillType2",
+          "default": "raso",
+          "x-id": "fillType2"
+        },
+        "frangiaMin2": {
+          "$ref": "#/$defs/fringeTipMin2",
+          "default": 2,
+          "x-id": "fringeTipMin2"
+        },
+        "frangiaMax2": {
+          "$ref": "#/$defs/fringeTipMax2",
+          "default": 6,
+          "x-id": "fringeTipMax2"
         },
         "daSinistra2": {
           "$ref": "#/$defs/leftToRightOrder2",
@@ -1906,6 +2070,21 @@
           "$ref": "#/$defs/fringeOutsidePercent2",
           "default": 50,
           "x-id": "fringeOutsidePercent2"
+        },
+        "riempimento": {
+          "$ref": "#/$defs/fillType",
+          "default": "raso",
+          "x-id": "fillType"
+        },
+        "frangiaMin": {
+          "$ref": "#/$defs/fringeTipMin",
+          "default": 2,
+          "x-id": "fringeTipMin"
+        },
+        "frangiaMax": {
+          "$ref": "#/$defs/fringeTipMax",
+          "default": 6,
+          "x-id": "fringeTipMax"
         },
         "rasoAngolo": {
           "$ref": "#/$defs/satinAngle",
@@ -1982,15 +2161,10 @@
           "default": false,
           "x-id": "leftToRightOrder"
         },
-        "zone": {
-          "$ref": "#/$defs/stopZones",
-          "default": 1,
-          "x-id": "stopZones"
-        },
-        "zoneVerso": {
-          "$ref": "#/$defs/stopZonesDirection",
-          "default": "verticale",
-          "x-id": "stopZonesDirection"
+        "sopraFascia": {
+          "$ref": "#/$defs/topStitchBandBeforeDivision",
+          "default": 0,
+          "x-id": "topStitchBandBeforeDivision"
         },
         "bucaLaBase": {
           "$ref": "#/$defs/cutBaseUnderSpots",
@@ -4078,6 +4252,115 @@
       "x-passo": 0.5,
       "x-concetto": "passaggi-nascosti"
     },
+    "usciteDallePunte": {
+      "type": "boolean",
+      "title": "Uscite dalle punte",
+      "description": "Col Ricamo sopra un gruppo di striature va e torna, così il filo entra ed esce dalla punta più vicina a un punto coperto. Spento: si cuce da un capo all'altro.",
+      "x-concetto": "passaggi-nascosti"
+    },
+    "stopZones": {
+      "type": "integer",
+      "title": "Dividi in zone",
+      "description": "Col Ricamo sopra si cuce una zona dopo l'altra, con l'ordine libero dentro ogni zona, così il pezzo non ritira. 1 = nessuna divisione.",
+      "minimum": 1,
+      "maximum": 8,
+      "x-passo": 1,
+      "x-concetto": "ordine-cucitura"
+    },
+    "stopZonesDirection": {
+      "type": "string",
+      "title": "Le zone vanno",
+      "description": "orizzontale = dall'alto in basso; verticale = strisce da sinistra a destra.",
+      "enum": [
+        "orizzontale",
+        "verticale"
+      ],
+      "x-concetto": "ordine-cucitura"
+    },
+    "secondLevel": {
+      "type": "boolean",
+      "title": "Secondo livello di striature",
+      "description": "Un'altra passata di striature con un altro filo, cucita dopo la prima. Punto, passaggi e zone sono gli stessi.",
+      "x-concetto": "interruttore"
+    },
+    "seed2": {
+      "type": "integer",
+      "title": "2° livello: variante",
+      "description": "La disposizione delle macchie del secondo livello: diversa dal primo, riproducibile.",
+      "minimum": 1,
+      "x-passo": 1,
+      "x-concetto": "seme"
+    },
+    "blobSizeMm2": {
+      "type": "number",
+      "title": "2° livello: grandezza delle macchie",
+      "description": "Come «Grandezza delle macchie», per il secondo livello.",
+      "x-unita": "mm",
+      "minimum": 2,
+      "x-passo": 1,
+      "x-concetto": "altro"
+    },
+    "blobSpacingMm2": {
+      "type": "number",
+      "title": "2° livello: distanza fra le macchie",
+      "description": "Come «Distanza fra le macchie», per il secondo livello.",
+      "x-unita": "mm",
+      "minimum": 0,
+      "x-passo": 1,
+      "x-concetto": "altro"
+    },
+    "densitySpacingMm2": {
+      "type": "number",
+      "title": "2° livello: distanza fra i trattini",
+      "description": "Come «Distanza fra i trattini», per il secondo livello.",
+      "x-unita": "mm",
+      "minimum": 0.2,
+      "x-passo": 0.1,
+      "x-concetto": "densita"
+    },
+    "striaturaLengthMm2": {
+      "type": "number",
+      "title": "2° livello: trattini, lunghezza massima",
+      "description": "Come «Trattini: lunghezza massima», per il secondo livello.",
+      "x-unita": "mm",
+      "minimum": 4,
+      "x-passo": 1,
+      "x-concetto": "modulo"
+    },
+    "blobVariationPct2": {
+      "type": "number",
+      "title": "2° livello: differenza fra piccole e grandi",
+      "description": "Come «Differenza fra piccole e grandi», per il secondo livello.",
+      "x-unita": "%",
+      "minimum": 0,
+      "maximum": 100,
+      "x-passo": 5,
+      "x-concetto": "variazione"
+    },
+    "jaggedLengthMm2": {
+      "type": "number",
+      "title": "2° livello: frastaglio, lunghezze diverse",
+      "description": "Come «Frastaglio: lunghezze diverse», per il secondo livello.",
+      "x-unita": "mm",
+      "minimum": 0,
+      "x-passo": 1,
+      "x-concetto": "variazione"
+    },
+    "jaggedStartMm2": {
+      "type": "number",
+      "title": "2° livello: frastaglio, partenze sfalsate",
+      "description": "Come «Frastaglio: partenze sfalsate», per il secondo livello.",
+      "x-unita": "mm",
+      "minimum": 0,
+      "x-passo": 1,
+      "x-concetto": "variazione"
+    },
+    "color2": {
+      "type": "string",
+      "title": "2° livello: colore del filo",
+      "description": "Il filo del secondo livello.",
+      "x-concetto": "colori"
+    },
     "stitchMode": {
       "type": "string",
       "title": "Costruzione della striatura",
@@ -4882,10 +5165,16 @@
       "maximum": 100,
       "x-concetto": "griglia-moduli"
     },
+    "catenellaAlignTopEdge": {
+      "type": "boolean",
+      "title": "Allinea la griglia al lato superiore dritto",
+      "description": "Se il contorno ha un lato superiore dritto e orizzontale, la griglia si mette dove meno filo gira sopra quel lato. Vale solo lì: gli altri contorni non cambiano. Sposta la griglia, Y si somma.",
+      "x-concetto": "griglia-moduli"
+    },
     "catenellaEdgePieces": {
       "type": "boolean",
       "title": "Attacca i pezzi sotto la soglia ai moduli vicini",
-      "description": "Riempie il bianco sul bordo senza cambi ago in più: ogni pezzo si cuce subito prima del modulo che tocca di più. Spento: il bordo resta come nel file di riferimento.",
+      "description": "Riempie il bianco sul bordo, da sinistra a destra: un pezzo si cuce prima del modulo che tocca di più se sta a sinistra; se sta a destra, subito prima del modulo dopo. In fondo alla riga si cuce da solo, con la sua uscita e un cambio ago. Spento: il bordo resta come nel file di riferimento.",
       "x-concetto": "griglia-moduli"
     },
     "catenellaEdgePieceMin": {
@@ -4982,6 +5271,12 @@
       "maximum": 3,
       "x-concetto": "maglia-psil"
     },
+    "catenellaTestStitches": {
+      "type": "boolean",
+      "title": "Prova: maglie calcolate come Stilista",
+      "description": "Per il campione cucito. Vale per i punti del tool: DST, SVG e psil disegnato. Passo adattato e angoli raccordati, come misurato sul file. Non è ancora uguale a Stilista: agli angoli resta uno scarto.",
+      "x-concetto": "maglia-psil"
+    },
     "catenellaTruePsil": {
       "type": "boolean",
       "title": "Psil vero in Stilista",
@@ -5017,6 +5312,12 @@
       "x-unita": "mm",
       "minimum": 0,
       "maximum": 20,
+      "x-concetto": "corsie-bordo"
+    },
+    "catenellaInnerPasses": {
+      "type": "boolean",
+      "title": "Passaggi interni sulle linee, niente fuori dal contorno",
+      "description": "Dove il taglio lascia un passo lungo, il filo corre sulle linee che arriveranno e sulle basi, anche se i passaggi vengono più lunghi; segue una catenella già cucita solo se non c'è altra strada. Fuori dal contorno restano solo le uscite per il cambio ago.",
       "x-concetto": "corsie-bordo"
     },
     "catenellaEdgeLanes": {
@@ -5251,10 +5552,25 @@
       "description": "Lo stesso punto della base sopra il raso, dentro le macchie. Spento: solo il raso.",
       "x-concetto": "interruttore"
     },
+    "trimJumpsOver": {
+      "type": "number",
+      "title": "Nel DST, taglia i salti più lunghi di",
+      "description": "Un salto più lungo porta il taglio del filo; uno più corto resta un salto. Non cambia il ricamo: non serve rigenerare. 0 = mai.",
+      "x-unita": "mm",
+      "minimum": 0,
+      "x-passo": 0.5,
+      "x-concetto": "ordine-cucitura"
+    },
+    "levelsOverlap": {
+      "type": "boolean",
+      "title": "I livelli sotto restano interi: quelli sopra si cuciono sopra",
+      "description": "Spenta: dove una macchia sta sotto una di un livello più alto si ferma, e ci entra solo di «Un livello entra sotto quelli sopra di».",
+      "x-concetto": "interruttore"
+    },
     "secondLevelMargin": {
       "type": "number",
-      "title": "Il primo livello entra sotto il secondo di",
-      "description": "Dove una macchia del primo livello sta sotto una del secondo si ferma: ci entra solo di tanto, così non si sovrappone troppo filo.",
+      "title": "Un livello entra sotto quelli sopra di",
+      "description": "Solo coi livelli sotto non interi: dove una macchia sta sotto una di un livello più alto si ferma, e ci entra solo di tanto.",
       "x-unita": "mm",
       "minimum": 0,
       "x-passo": 0.1,
@@ -5262,12 +5578,139 @@
     },
     "firstLevelVisibleMax": {
       "type": "number",
-      "title": "Fra le macchie del primo livello, a vista al più",
-      "description": "Il filo da una macchia alla dopo corre sotto il secondo livello e sotto le macchie ancora da cucire. Dove nessuna lo copre attraversa lo spazio a vista, al più di tanto per volta. 0 = mai a vista: lì si salta.",
+      "title": "Fra le macchie dei livelli sotto, a vista al più",
+      "description": "Il filo da una macchia alla dopo corre sotto i livelli più alti e sotto le macchie ancora da cucire. Dove nessuna lo copre attraversa lo spazio a vista, al più di tanto per volta. 0 = mai a vista: lì si salta.",
       "x-unita": "mm",
       "minimum": 0,
       "x-passo": 0.5,
       "x-concetto": "passaggi-nascosti"
+    },
+    "visiblePassagesNear": {
+      "type": "number",
+      "title": "I passaggi a vista si avvicinano a quelli già fatti, entro",
+      "description": "Attraversare lo spazio entro questa distanza da un altro passaggio a vista costa meno, e il filo ci va se può arrivarci coperto. 0 = ognuno dove è più corto.",
+      "x-unita": "mm",
+      "minimum": 0,
+      "x-passo": 1,
+      "x-concetto": "passaggi-nascosti"
+    },
+    "fillType3": {
+      "type": "string",
+      "title": "3° livello: riempimento",
+      "description": "Raso, o sfrangiato: ogni riga diventa due andate e ritorno dal suo centro fino oltre il bordo, negli stessi buchi.",
+      "enum": [
+        "raso",
+        "sfrangiato"
+      ],
+      "x-concetto": "ordine-cucitura"
+    },
+    "fringeTipMin3": {
+      "type": "number",
+      "title": "3° livello: sfrangiato: le punte oltre il bordo, da",
+      "description": "Di quanto ogni punta va oltre il capo della riga, al minimo.",
+      "x-unita": "mm",
+      "minimum": 0,
+      "x-passo": 0.5,
+      "x-concetto": "variazione"
+    },
+    "fringeTipMax3": {
+      "type": "number",
+      "title": "3° livello: …fino a",
+      "description": "Ogni punta va oltre il capo della riga di una lunghezza a caso fra il minimo e questo.",
+      "x-unita": "mm",
+      "minimum": 0,
+      "x-passo": 0.5,
+      "x-concetto": "variazione"
+    },
+    "leftToRightOrder3": {
+      "type": "boolean",
+      "title": "3° livello: le macchie da sinistra a destra",
+      "description": "Come «Le macchie da sinistra a destra», per il terzo livello.",
+      "x-concetto": "ordine-cucitura"
+    },
+    "satinAngle3": {
+      "type": "number",
+      "title": "3° livello: direzione del raso",
+      "description": "Direzione delle righe del raso del terzo livello, gradi (90 = verticale).",
+      "x-unita": "deg",
+      "minimum": -180,
+      "x-passo": 1,
+      "x-concetto": "angolo"
+    },
+    "satinRowSpacing3": {
+      "type": "number",
+      "title": "3° livello: interlinea del raso",
+      "description": "Distanza fra le righe del raso del terzo livello.",
+      "x-unita": "mm",
+      "minimum": 0.1,
+      "x-passo": 0.05,
+      "x-concetto": "densita"
+    },
+    "satinMaxStitch3": {
+      "type": "number",
+      "title": "3° livello: punto massimo del raso",
+      "description": "Le macchie larghe non fanno punti da bordo a bordo.",
+      "x-unita": "mm",
+      "minimum": 1,
+      "x-passo": 0.5,
+      "x-concetto": "punto-massimo"
+    },
+    "satinPhase3": {
+      "type": "number",
+      "title": "3° livello: fase del raso",
+      "description": "Di quanto gli aghi di una riga sono spostati rispetto alla riga accanto, in % del punto.",
+      "x-unita": "%",
+      "minimum": 0,
+      "maximum": 100,
+      "x-passo": 5,
+      "x-concetto": "spostamento"
+    },
+    "fringeAmount3": {
+      "type": "number",
+      "title": "3° livello: sfrangiatura",
+      "description": "Di quanto, a caso, ogni riga finisce prima o dopo il bordo. 0 = netto.",
+      "x-unita": "mm",
+      "minimum": 0,
+      "x-passo": 0.1,
+      "x-concetto": "variazione"
+    },
+    "fringeOutsidePercent3": {
+      "type": "number",
+      "title": "3° livello: …di cui oltre il bordo",
+      "description": "0 = le righe si accorciano soltanto; 100 = si allungano soltanto.",
+      "x-unita": "%",
+      "minimum": 0,
+      "maximum": 100,
+      "x-passo": 10,
+      "x-concetto": "variazione"
+    },
+    "fillType2": {
+      "type": "string",
+      "title": "2° livello: riempimento",
+      "description": "Raso, o sfrangiato: ogni riga diventa due andate e ritorno dal suo centro fino oltre il bordo, negli stessi buchi.",
+      "enum": [
+        "raso",
+        "sfrangiato"
+      ],
+      "x-concetto": "ordine-cucitura"
+    },
+    "fringeTipMin2": {
+      "type": "number",
+      "title": "2° livello: sfrangiato: le punte oltre il bordo, da",
+      "description": "Di quanto ogni punta va oltre il capo della riga, al minimo.",
+      "x-unita": "mm",
+      "minimum": 0,
+      "x-passo": 0.5,
+      "x-concetto": "variazione"
+    },
+    "fringeTipMax2": {
+      "type": "number",
+      "title": "2° livello: …fino a",
+      "description": "Ogni punta va oltre il capo della riga di una lunghezza a caso fra il minimo e questo.",
+      "x-unita": "mm",
+      "minimum": 0,
+      "x-passo": 0.5,
+      "x-concetto": "variazione"
     },
     "leftToRightOrder2": {
       "type": "boolean",
@@ -5329,6 +5772,34 @@
       "minimum": 0,
       "maximum": 100,
       "x-passo": 10,
+      "x-concetto": "variazione"
+    },
+    "fillType": {
+      "type": "string",
+      "title": "Riempimento",
+      "description": "Raso, o sfrangiato: ogni riga diventa due andate e ritorno dal suo centro fino oltre il bordo, negli stessi buchi.",
+      "enum": [
+        "raso",
+        "sfrangiato"
+      ],
+      "x-concetto": "ordine-cucitura"
+    },
+    "fringeTipMin": {
+      "type": "number",
+      "title": "Sfrangiato: le punte oltre il bordo, da",
+      "description": "Di quanto ogni punta va oltre il capo della riga, al minimo.",
+      "x-unita": "mm",
+      "minimum": 0,
+      "x-passo": 0.5,
+      "x-concetto": "variazione"
+    },
+    "fringeTipMax": {
+      "type": "number",
+      "title": "…fino a",
+      "description": "Ogni punta va oltre il capo della riga di una lunghezza a caso fra il minimo e questo.",
+      "x-unita": "mm",
+      "minimum": 0,
+      "x-passo": 0.5,
       "x-concetto": "variazione"
     },
     "satinAngle": {
@@ -5464,23 +5935,13 @@
       "description": "L'ordine delle macchie da sinistra a destra, e il raso dentro le macchie da sinistra a destra dove può. Spento: l'ordine coi salti più corti.",
       "x-concetto": "ordine-cucitura"
     },
-    "stopZones": {
-      "type": "integer",
-      "title": "Dividi raso e punto sopra in zone",
-      "description": "1 = nessuna divisione. Con 2: base · raso della prima metà · punto sopra della prima metà · raso della seconda · punto sopra della seconda.",
-      "minimum": 1,
-      "maximum": 8,
+    "topStitchBandBeforeDivision": {
+      "type": "number",
+      "title": "Prima della divisione, punto sopra nella zona dopo: fascia di",
+      "description": "Una macchia che entra in questa fascia, misurata dal confine con la zona dopo, ha il raso nella sua zona e tutto il punto sopra nella zona dopo. 0 = nessuna.",
+      "x-unita": "mm",
+      "minimum": 0,
       "x-passo": 1,
-      "x-concetto": "ordine-cucitura"
-    },
-    "stopZonesDirection": {
-      "type": "string",
-      "title": "Le zone vanno",
-      "description": "verticale = strisce da sinistra a destra; orizzontale = dall'alto in basso.",
-      "enum": [
-        "verticale",
-        "orizzontale"
-      ],
       "x-concetto": "ordine-cucitura"
     },
     "cutBaseUnderSpots": {
@@ -6128,8 +6589,10 @@
         "densitySpacingMm",
         "targetDensityPct",
         "fillSpacingMm",
+        "densitySpacingMm2",
         "baseSpacing",
         "densitySpacing",
+        "satinRowSpacing3",
         "satinRowSpacing2",
         "satinRowSpacing",
         "rowSpacing",
@@ -6176,6 +6639,7 @@
         "cordedMaxStitch",
         "runMaxStitch",
         "maxStitchLength",
+        "satinMaxStitch3",
         "satinMaxStitch2",
         "satinMaxStitch",
         "overlapStitch",
@@ -6268,6 +6732,7 @@
         "fringeOpeningMax",
         "toothOpening",
         "axisMode",
+        "satinAngle3",
         "satinAngle2",
         "satinAngle",
         "maxDiamondAngle",
@@ -6318,6 +6783,7 @@
         "globalPatternOffsetY",
         "stripShiftMm",
         "retraceOffsetMm",
+        "satinPhase3",
         "satinPhase2",
         "satinPhase",
         "overlayShiftX",
@@ -6366,12 +6832,14 @@
       "parametri": [
         "coverMarginMm",
         "coverOverlapMm",
+        "usciteDallePunte",
         "travelMode",
         "passMaxMm",
         "hiddenPassMaxMm",
         "noPassLastColors",
         "overStitchedCost",
         "firstLevelVisibleMax",
+        "visiblePassagesNear",
         "hiddenPassMax",
         "maxInternalTravel",
         "maxVisibleTravel",
@@ -6409,7 +6877,8 @@
       "descrizione": "Seme del caso: stesso seme, stesso ricamo.",
       "parametri": [
         "variationSeed",
-        "seed"
+        "seed",
+        "seed2"
       ]
     },
     "variazione": {
@@ -6423,12 +6892,23 @@
         "blobVariationPct",
         "jaggedLengthMm",
         "jaggedStartMm",
+        "blobVariationPct2",
+        "jaggedLengthMm2",
+        "jaggedStartMm2",
         "hookIrregularity",
         "fringeLengthMin",
         "fringeLengthMax",
         "diameterIrregularity",
+        "fringeTipMin3",
+        "fringeTipMax3",
+        "fringeAmount3",
+        "fringeOutsidePercent3",
+        "fringeTipMin2",
+        "fringeTipMax2",
         "fringeAmount2",
         "fringeOutsidePercent2",
+        "fringeTipMin",
+        "fringeTipMax",
         "fringeAmount",
         "fringeOutsidePercent"
       ]
@@ -6467,6 +6947,7 @@
         "clusterStrength",
         "paletteMode",
         "colorCount",
+        "color2",
         "color",
         "minTintRunMm"
       ]
@@ -6490,15 +6971,21 @@
         "ordering",
         "scanlineBandMm",
         "serpentine",
+        "stopZones",
+        "stopZonesDirection",
         "stitchMode",
         "useConnectors",
         "rowHeight",
         "gapCrossMm",
         "buildMode",
+        "trimJumpsOver",
+        "fillType3",
+        "leftToRightOrder3",
+        "fillType2",
         "leftToRightOrder2",
+        "fillType",
         "leftToRightOrder",
-        "stopZones",
-        "stopZonesDirection",
+        "topStitchBandBeforeDivision",
         "continuousFill",
         "lineLink",
         "entryTail",
@@ -6534,6 +7021,7 @@
         "holesAnchorX",
         "holesAnchorY",
         "striaturaLengthMm",
+        "striaturaLengthMm2",
         "netShape",
         "radialCount",
         "radialSide",
@@ -6554,6 +7042,7 @@
         "autoModulesPerDiagonal",
         "enableLevel0",
         "enableLevel05",
+        "secondLevel",
         "thermoOutline",
         "teeth",
         "buildDst",
@@ -6561,6 +7050,7 @@
         "showPasses",
         "withBase",
         "withOverlay",
+        "levelsOverlap",
         "satinByStilista",
         "cutBaseUnderSpots",
         "fullBottom",
@@ -6581,6 +7071,8 @@
         "blobSpacingMm",
         "waveAmpMm",
         "waveLenMm",
+        "blobSizeMm2",
+        "blobSpacingMm2",
         "windowWidening",
         "gridMinLine",
         "lineSpacing",
@@ -6681,6 +7173,7 @@
         "catenellaGridOffsetX",
         "catenellaGridOffsetY",
         "catenellaMinModule",
+        "catenellaAlignTopEdge",
         "catenellaEdgePieces",
         "catenellaEdgePieceMin",
         "catenellaLinkModules",
@@ -6701,6 +7194,7 @@
         "catenellaPsilPitch",
         "catenellaPsilStart",
         "catenellaPsilTurns",
+        "catenellaTestStitches",
         "catenellaTruePsil"
       ]
     },
@@ -6716,6 +7210,7 @@
       "descrizione": "I passaggi lunghi lasciati dal taglio sul contorno: vanno fuori dal bordo, ognuno sulla sua corsia, per non battere negli stessi punti.",
       "parametri": [
         "catenellaContourMargin",
+        "catenellaInnerPasses",
         "catenellaEdgeLanes",
         "catenellaFirstLane",
         "catenellaLaneSpacing"

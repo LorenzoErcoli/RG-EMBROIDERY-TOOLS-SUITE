@@ -110,12 +110,12 @@ superiori ma in maiera normale. non deve appunto noatarsi il fatto che sopra poi
   tutto più dentro una zona di `coverOverlapMm` («Le striature entrano sotto il ricamo di», 3 mm di serie, numero scelto da
   me). Quelli a cavallo del bordo non si tagliano.
 - **Con le zone non c'è più la serpentina a righe** (`cuciSottoLeZone`): si cuce a *file*, trattini vicini della stessa
-  riga, nell'ordine che costa meno filo in vista; le file isolate si risistemano dopo. La serpentina resta uguale senza zone:
+  riga, nell'ordine che lascia meno filo in vista, a fasce (vedi «Sempre sotto, a zone» più avanti). La serpentina resta uguale senza zone:
   i DST senza zone non cambiano. Niente linee rade; l'interruttore `coverNoPassLines` della prima versione è tolto.
 - **Il filo esce dal capo del trattino che entra sotto la zona**, ripassando sul trattino stesso, e arriva allo stesso modo
   sul prossimo. Lo spostamento resta cucito, mai un salto (solo se un vuoto taglia in due il pezzo).
-- **La strada ha un costo:** sotto una zona un millimetro vale 0,9, in vista 1, sopra i trattini in vista 30. Conta
-  soprattutto che il passaggio sia corto. Si tira dritto dove il filo dritto non costa più della strada: niente scalini.
+- **La strada ha un costo:** sotto una zona un millimetro vale 0,05, fra i trattini 0,3, nel vuoto 1 in verticale e 21 in orizzontale. Si tira dritto
+  dove il filo dritto non costa più della strada: niente scalini.
 - **I passaggi stanno lontani dal bordo della sagoma e dai vuoti** come il ricamo (trovato dallo smoke test: cucivano sul bordo).
 - **Non è un'area vuota** e `coverMarginMm` resta: i passaggi si contano nascosti solo a questa distanza dal bordo.
 
@@ -160,6 +160,179 @@ Riga per riga: 1,46 m in vista contro 0,96, perché dentro una macchia grande i 
 - attraversano ancora dei trattini in vista (56 e 155), quando costa troppo aggirarli;
 - il punto più lungo sul pannello arriva a 3,8 mm a grandezza 8 e 6 (chiesti 3);
 - calcolo da 1,1 a 3,3 secondi a ogni modifica su quel pannello.
+
+**Sempre sotto, a zone.** Lorenzo, 2026-11-05, su una linea in vista fra due zone: *«no ma linee che passano così in mezzo sono
+inaccettabili, deve passare sempre sotto la macchia»*, e *«comunque si passa a lavorare a zone, come al solito valutando il modo
+migliore per ricamare»*. Prima, su come stava cucendo: *«a me sembra davvero poco elegatne… i passaggi ora sono linee dritte, ma
+potrebbero seguire in maniera pià elegante le macchie che ci sono sopra»*. Questa regola supera il costo 0,9 qui sopra: conta
+quello che resta fuori a lavoro finito, non quanto è lungo il filo lì sotto. Fatto:
+
+- sotto una zona un millimetro costa 0,05. **Le immagini con le zone trasparenti ora mostrano linee più lunghe e non
+  significano niente:** si giudica con le zone piene;
+- l'ordine delle file si decide sul costo vero della strada (griglia di 2,4 mm, da ogni fila fino alle 30 vicine), non sul
+  filo dritto: sotto le zone si gira quasi gratis e il filo dritto non lo sapeva;
+- la strada sceglie insieme da dove uscire e dove entrare, fra i capi e i tratti coperti delle due file;
+- **zone di ricamo** come in Pattern a macchie (`stopZones` «Dividi in zone», `stopZonesDirection` «Le zone vanno»): una fascia
+  dopo l'altra, libero dentro, la fascia dopo comincia vicino a dove è finita quella prima. Il filo esce dalla fascia al massimo
+  di 12 mm. Niente stop e niente tagli fra una zona e l'altra: è lo stesso filo. Di serie 3, dall'alto in basso (numero scelto da
+  me: su questo pannello sono 10 cm; da confermare). Solo col ricamo sopra: senza zone «Ricamo sopra» il DST non cambia.
+
+**Sul pannello laser, 3 varianti, com'era → 3 zone** (con 1 zona e 6 zone i tratti in vista restano più lunghi o uguali):
+
+| | Grandezza 22 | Grandezza 8 |
+|---|---|---|
+| tratto in vista più lungo | 20–35 → 12–13 mm | 16–22 → 12–18 mm |
+| tratti in vista oltre 15 mm | 5–11 → 0 | 2–5 → 0–2 |
+| filo in vista | 0,86–1,03 → 0,61–0,80 m | 1,88–1,89 → 1,84–2,02 m |
+| filo sotto le zone | 1,92–2,13 → 3,71–3,82 m | 3,46–3,62 → 8,23–8,86 m |
+| filo in tutto | 127–131 → 128–132 m | 80–86 → 85–91 m |
+
+0 salti. **Il minimo possibile non è zero:** le 177 forme sono 176 zone staccate, e per collegarle tutte servono 175 attraversamenti,
+0,76 m in tutto, il più largo 11 mm, 29 oltre 5 mm. Quindi «sempre sotto» è possibile solo a meno di questi ponti. A grandezza 8 il
+filo in vista non cala: cala solo il tratto più lungo.
+
+**Le uscite dalle punte.** Lorenzo, stesso giorno: *«ma se le uscite non fossero solo da sinistra a destra della machia striata, ma in
+necessità possano passsare anche per le punte? rivedendo come si disegna magari si esce su una struatura più vicina ad un punto
+coperto»*. Una fila cucita da un capo all'altro finisce per forza all'altro capo, spesso nel vuoto. `usciteDallePunte` («Uscite dalle
+punte», spento di serie: vedi «Passaggi puliti» più avanti): se i due capi non sono già coperti, la fila parte dal mezzo del suo tratto coperto
+più lungo, va e torna un trattino sì e uno no su un lato, poi sull'altro, e finisce accanto a dove è partita. Se nessuna punta è
+coperta, si allunga, nei limiti del frastaglio, quella che ci arriva con meno. Ogni trattino si cuce una volta sola, come prima; fra
+due trattini il filo salta due colonne invece di una.
+
+Sul pannello laser, 3 zone, 3 varianti, spento → acceso: grandezza 22, in vista 0,61–0,80 → 0,56–0,74 m, tratti in vista oltre 5 mm
+43–62 → 42–58; grandezza 8, in vista 1,84–2,02 → 1,43–1,49 m, oltre 5 mm 117–135 → 91–102. Il tratto più lungo non cambia (12–18 → 11–16
+mm a 22 e 8). Filo totale uguale, 0 salti. **Non provato in macchina:** il salto di due colonne a metà dei trattini, su macchie da 0,6 mm.
+
+**Due livelli, due fili.** Lorenzo, stesso giorno: *«ti chiedo la possibilità di creare non solo 1 ma un doppio livello di striato, come
+se volessi farlo con 2 fili diversi»*. `secondLevel` («Due livelli, con due fili», spento di serie): il secondo livello è una passata
+intera, cucita dopo il primo, con variante, grandezza, distanza fra le macchie, distanza fra i trattini, lunghezza dei trattini, differenza fra piccole e grandi, frastaglio e filo suoi (`seed2`,
+`blobSizeMm2`, `blobSpacingMm2`, `densitySpacingMm2`, `striaturaLengthMm2`, `blobVariationPct2`, `jaggedLengthMm2`, `jaggedStartMm2`, `color2`: Lorenzo, *«le striature possono esser gestite con parametri diversi?»*); punto, passaggi e zone sono quelli del primo. Il primo livello
+resta identico a quando è da solo. Lorenzo: *«si si cuce tutto dopo, un solo cambio filo. No va bene che si sovrapponga in alcune situazioni»*. Quindi il secondo non sa dove sono le macchie del primo: si sovrappongono a caso. Nel DST: due aghi, un
+cambio filo, che non conta come salto. **Da confermare:** di serie macchie da 14 mm.
+
+I passaggi del secondo livello evitano i trattini del primo (costo 30 come gli altri trattini in vista): un passaggio sopra si vedrebbe
+col suo colore. Solo col ricamo sopra: senza zone il secondo livello è a serpentina e i suoi denti non guardano il primo.
+
+Sul pannello laser, 3 zone, 3 varianti, primo livello a 22 mm, col secondo da 14 mm: filo nel vuoto 0,64–0,88 m, di cui storto 0,14–0,19 m (con un livello 0,28–0,34 e 0,02). Il
+filo totale circa raddoppia. Calcolo circa il doppio. **Non provato:** i due fili
+in macchina, lo spessore dove le macchie si sovrappongono.
+
+**L'apertura.** Lorenzo, stesso giorno: *«per velocizzare l'apertura quando inserisco un svg con delle macchie non impostare macchie in aree
+vuote ma il più grande ci sta che sia contorno il resto tutto su ignora»*. Alla prima apertura la forma più grande fa da contorno e gli altri
+colori restano su «ignora». Prima le forme di altro colore dentro il contorno diventavano aree vuote, e con 177 forme si aspettava un calcolo
+inutile. La sagoma demo tiene il suo foro.
+
+**Passaggi puliti, niente linee nel vuoto.** Lorenzo, stesso giorno: *«a me i passaggi mi sembrano molto sporchi e poco precisi. riesci a
+renderli più ordinati? più belli da vedere nel ricamo?»*, e sui ponti orizzontali che gli ho proposto: *«no ma quelle nel vuoto io le vorrei
+propio evitare, non c'è modo di farlo?»*. Conferma anche: il secondo livello tutto dopo il primo, con un solo cambio filo; la sovrapposizione va bene.
+Guardato da vicino, col filo del suo spessore, lo sporco veniva da due cose:
+
+- **Gli scarabocchi dentro le macchie.** I trattini distano 0,6 mm e il punto minimo è 1 mm: il salto fra due vicini veniva fuso col punto prima
+  e diventava una diagonale, una per trattino. Ora con la densità sotto il punto minimo una fila non salta mai una colonna sola (`aBlocchi`: 1, 3, 0,
+  2, poi 5, 7, 4, 6…, e va avanti senza tornare), e il salto va piatto, all'altezza che i due trattini hanno in comune: il resto del movimento sta
+  sui trattini. Solo col ricamo sopra.
+- **Le linee storte nel vuoto.** Il filo ora passa anche fra i trattini delle macchie (costo 0,3), che lo nascondono, ma non sopra il livello prima (30).
+  Nel vuoto andare in orizzontale costa 20 volte di più: quello che resta è verticale e si legge come una striatura.
+- **Le righe che tagliavano le macchie.** Lorenzo, vista la versione qui sopra: *«vedo un po' di sporcature, con delle line orizzontali che tagiano le macchie. non mi
+  fanno impazzire»*. Venivano dai salti a metà trattino e dai passaggi di traverso. Ora il trattino parte e torna dalla punta invece che dal centro (stesso filo, due
+  passate come prima): il salto sta nello sfrangiato, a quote diverse. Riga pari dalle punte in alto, dispari in basso. E fra i trattini il filo va lungo le colonne: di
+  traverso costa 20 volte di più.
+- **Altri due difetti trovati strada facendo:** più passaggi nello stesso corridoio facevano una linea nera spessa (dove è già passato un passaggio costa di più,
+  `COSTO_RIPASSO`); con le zone distanti il filo preferiva un rettilineo da 50 mm a un ponte corto (un passaggio con un tratto nel vuoto più lungo di un trattino si rifà senza
+  la preferenza per il verticale).
+- **Le uscite dalle punte non aiutano più:** ora che il filo passa fra i trattini, da un capo all'altro il filo nel vuoto è pari o un po' meno, e restano meno collegamenti
+  storti. L'interruttore resta, spento di serie.
+
+**Sul pannello laser, 3 zone, 3 varianti, com'era → ora:**
+
+| | Grandezza 22 | Grandezza 8 |
+|---|---|---|
+| filo storto nel vuoto | 0,39–0,47 → 0,02 m | 0,92–0,97 → 0,29–0,36 m |
+| filo verticale nel vuoto | 0,08–0,15 → 0,26–0,32 m | 0,16–0,18 → 0,37–0,40 m |
+| il tratto nel vuoto più lungo | 9–16 → 12–14 mm | 11–15 → 7–11 mm |
+| collegamenti storti dentro le macchie | 2.851–2.996 → 219–227 | 3.877–4.215 → 726–802 |
+| filo in tutto | 127–133 → 136–140 m | 85–91 → 92–99 m |
+| filo fra i trattini | 0,07–0,13 → 0,97–1,09 m | 0,33–0,35 → 1,37–1,54 m |
+
+0 salti. **A zero non si arriva col filo continuo:** le zone staccate chiedono dei ponti. Per lo zero vero resta il salto col taglio, non fatto: Lorenzo
+ha sempre chiesto il filo cucito. Provati e scartati il 2026-11-05: i ponti orizzontali (*«no»*), e il va-e-torna per tutte le file (restavano diagonali).
+**Cosa restava:** dei piccoli merli in cima ai trattini, dove il filo salta da una punta all'altra: tolti il 2026-11-06, vedi *Niente denti* qui sotto. **Prezzo:**
+più filo verticale nel vuoto, a un passaggio solo mentre una striatura è a due; più filo fra i trattini; il 5–8% di filo in più; il punto più lungo arriva a 3,74 mm a
+grandezza 8 (chiesti 3). Da vedere in macchina. Il salto va sotto una zona solo se è entro 3 mm (`SALTO_SOTTO_ENTRO_MM`): senza limite il filo saliva a 152 m.
+
+### Niente denti (2026-11-06)
+
+Lorenzo: *«i passaggi ancora lavorano solo con la funzione dello zig zag invece quello dovrebbe essere disattivata quando si tratta di far passare i
+passaggi sotto le altre macchie sopra»*; chiarito che intendeva il dente fra due trattini vicini: *«è la terza, prova a togliere il dente»*.
+
+Il dente era il salto da un trattino al prossimo, fatto in punta, all'altezza della punta più corta: in cima alle striature una fila di merli.
+Ora, col ricamo sopra e col ritorno al centro (`cuciSenzaDenti`):
+- **il salto sta dentro la macchia**, dove ci sono tutti e due i trattini, nella metà centrale del pezzo in comune, a un'altezza a caso ogni volta: i salti non si
+  mettono in fila. Se lì c'è una zona del ricamo sopra entro 3 mm, il salto va sotto;
+- **i trattini vanno uno dopo l'altro**, e il salto al vicino è un punto corto e ripido (il punto minimo più il 5%) nello spazio fra le due colonne. I trattini
+  distano 0,6 mm e il punto minimo è 1 mm: un salto piatto al vicino verrebbe fuso in una diagonale. L'ordine a blocchi (`aBlocchi`) resta solo per la passata singola;
+- il trattino entra all'altezza del salto prima ed esce a quella del salto dopo: due passate come prima, tre nel pezzo fra le due altezze.
+
+Provata prima e scartata: il salto dentro la macchia con l'ordine a blocchi. I denti spariscono, ma il salto scavalca una o due colonne e si vedono delle «H».
+
+**Pannello laser, 3 zone, un livello, punta → dentro:**
+
+| | Grandezza 22 | Grandezza 8 |
+|---|---|---|
+| salti in punta (variante 1) | 1.942 → 1 | 2.291 → 13 |
+| filo in vista (variante 1) | 1,37 → 1,08 m | 2,22 → 2,17 m |
+| filo in tutto (varianti 1–3) | 136–140 → 127–131 m | 92–99 → 86–93 m |
+
+Due livelli a grandezza 22: filo 260 → 245–248 m. 0 salti. Il filo nel vuoto non cambia (0,24–0,33 m a grandezza 22). Trovato e corretto strada facendo: un'uscita verso un passaggio più corta del punto
+minimo veniva fusa col passaggio in un punto da 3,4 mm. Resta, come prima, qualche punto da 3,1–3,7 mm sul pannello: un passaggio corto fra due file
+(sotto il punto minimo) fuso col pezzo dopo. Non provati: Stilista, il ricamo in macchina.
+
+### Niente passaggi sopra le striature già cucite (2026-11-06)
+
+Lorenzo, in macchina: *«Le impunture di passaggio orizzontali a volte vanno sopra il punto striato ricamato. E lasciano il segno. È grave e si vede molto»*.
+
+La causa: per scegliere la strada di un passaggio `cucita` segnava tutti i trattini, quelli già cuciti e quelli che vengono dopo, e passarci in mezzo costava
+poco (0,3, dal 2026-11-05: *«quelle nel vuoto io le vorrei proprio evitare»*). Sotto un trattino che viene dopo il filo resta nascosto; sopra uno già cucito
+resta in vista e lo schiaccia. Ora (`trattiniCuciti`) il motore sa, man mano che cuce, quali trattini sono già fatti, colonna per colonna, e quelli del livello
+prima. Passarci sopra fuori dalle zone costa come un metro di filo (`COSTO_SOPRA_GIA_CUCITI`):
+- **la strada** sulla griglia conta gli incroci col filo vero, coi punti veri di partenza e d'arrivo, e quando la si raddrizza non si taglia sopra un trattino;
+- **i punti del passaggio**: se un punto taglia una svolta e passa sopra, la svolta diventa un punto e i due pezzi si dividono ognuno a punti uguali. Prima si
+  aggiungeva solo la svolta: restavano punti corti che il punto minimo univa ai vicini in punti fino a 4 mm (provato e cambiato);
+- **il salto fra due trattini** di una fila sceglie un'altezza da cui non passa sopra la colonna in mezzo; se il trattino in mezzo copre tutto, oltre la sua
+  punta; se non c'è, gira attorno con una strada;
+- **il punto minimo** lo fa il motore (`minimoFatto`), sapendo cosa è già cucito: unendo due punti si tagliava la svolta attorno alla punta di un trattino
+  (misurato a grandezza 8: 0 punti sopra uscendo dal motore, 11 dopo). Se togliere il punto corto farebbe passare sopra, o il filo dritto supera il passo, il
+  punto si sposta e divide il tratto in due punti buoni; se non si può resta un punto corto.
+
+**Pannello laser, 3 zone, varianti 1–3. Incroci sopra una striatura già cucita, fuori dalle zone:**
+
+| | Grandezza 22 | Grandezza 8 |
+|---|---|---|
+| un livello | 23–30 → 0 | 67–101 → 0–1 |
+| secondo livello (sopra il primo o sopra sé stesso) | 91–108 → 0–1 | 66–84 → 0 |
+| punto più lungo | 3,10–3,73 → 3,00 mm | 2,99–3,73 → 3,00 mm |
+| punti sotto il minimo (1 mm) | 0 → 0–8 | 0 → 4–13 |
+
+Filo quasi uguale: un livello 127,4–130,6 → 127,5–130,7 m a grandezza 22, 86,1–93,0 → 86,3–93,2 m a grandezza 8; il secondo livello +0,5–1%. 0 salti. I punti corti
+(0,75–0,9 mm, su 30–40.000) sono all'uscita di un passaggio da un trattino: l'altro modo era passare sopra la colonna vicina o un punto da 3,25 mm.
+Trovato strada facendo: quando due trattini vicini non hanno un pezzo in comune il salto andava da punta a punta, poteva restare sotto il punto minimo e il
+punto minimo si mangiava la punta del trattino; ora si entra un punto minimo più dentro e si scende alla punta. **Calcolo più lento** (in node, stesso PC):
+grandezza 22 da 1,5 a 1,6 s, grandezza 8 da 2,6 a 3,2 s, due livelli a grandezza 22 da 6,0 a 8,6 s: il secondo livello esplora il 60% di celle in più per
+girare attorno al primo. Il test «il secondo ha i suoi trattini» ora guarda l'altezza dei trattini e non il filo: col filo che gira attorno al primo livello i
+passaggi pesano più dei trattini (prima passava per 2 cm su 17,7 m).
+Immagine: `striatura-passaggi-sopra-prima-dopo.png` nelle note della sessione (fuori dal repo). Non provati: Stilista, il ricamo in macchina.
+
+**Provato il 2026-11-04 e il 2026-11-05 e tolto:**
+- finire la macchia che si vede, poi uscire (l'idea di togliere del tutto il legame con le righe): in vista 1,04–1,28 m contro
+  0,86–1,03 a grandezza 22, 2,6–2,8 contro 1,9 a grandezza 8;
+- passaggi che seguono le zone con le curve, costo 0,3–0,8 più alto verso il bordo: 20% in meno in vista, ma linee dritte rimaste e
+  a lavoro finito quasi uguale;
+- macchiette (macchie minuscole al posto dei passaggi, sparse a caso): con il triplo di macchiette i passaggi oltre 30 mm restavano
+  una ventina; messe come tappe sui passaggi lunghi funzionano senza zone. **Non è deciso:** la divisione denti / macchiette che
+  Lorenzo ha proposto il 2026-11-04 resta da riprendere; le prove non sono nel codice.
+
+**Da guardare:** il calcolo sale a 2,5–5 secondi a ogni modifica su quel pannello (era 1,1–3,3). Il filo sotto le zone raddoppia: da
+vedere in macchina se fa spessore sotto la grafica. Non provati: Stilista, il ricamo in macchina.
 
 **Le etichette** sono in `REVISIONE-PARAMETRI.md`. Lorenzo le ha viste come proposta e non le ha corrette.
 

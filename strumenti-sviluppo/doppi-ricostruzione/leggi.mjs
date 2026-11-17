@@ -4,7 +4,8 @@
 //
 // Attenzione: in `/selezione.json` il campo `index` è la posizione nella selezione, non l'indice dell'oggetto nel documento.
 // Con un oggetto solo selezionato vale sempre 0. Per questo l'oggetto si ritrova nel documento confrontando ago, tipo e
-// contorno al micron, e solo con quell'indice si chiedono i punti e l'SVG.
+// contorno al micron, e solo con quell'indice si chiedono i punti e l'SVG. Il plugin nuovo (2026-11-17) dà l'indice vero in
+// `indici_documento`: se c'è si usa quello; il confronto resta per i documenti aperti col plugin vecchio.
 import { mkdirSync, writeFileSync } from 'node:fs';
 const [portaS, cartella] = process.argv.slice(2);
 if (!portaS || !cartella) { console.error('uso: node leggi.mjs <porta> <cartella di ingresso>'); process.exit(1); }
@@ -18,7 +19,9 @@ if (!o.source_path?.points?.length) throw new Error('l\'oggetto selezionato non 
 // l'impronta: ago, tipo, numero di punti e contorno al micron
 const impronta = (x) => [x.needle, x.function_param_index, x.stitch_count, (x.source_path?.points ?? []).map((p) => `${p.x_um},${p.y_um}`).join(';')].join('|');
 const cerco = impronta(o), stato = await get('/stato'), trovati = [];
-for (let da = 0; da < stato.oggetti; da += 20) {
+// il plugin nuovo dà l'indice vero nel documento (indici_documento); col plugin vecchio si ritrova l'oggetto confrontandolo
+if (Array.isArray(sel.indici_documento) && Number.isInteger(sel.indici_documento[0])) trovati.push(sel.indici_documento[0]);
+else for (let da = 0; da < stato.oggetti; da += 20) {
   const pezzo = Array.from({ length: Math.min(20, stato.oggetti - da) }, (_, k) => da + k);
   const r = await get(`/selezione.json?oggetti=${pezzo.join(',')}`);
   if (r.oggetti.length !== pezzo.length) throw new Error('il documento è cambiato mentre lo leggevo: riprova');

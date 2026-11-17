@@ -21,7 +21,8 @@
 //
 // RICAMO SOPRA (Lorenzo, 2026-11-03): le zone dove dopo verrà cucita un'altra grafica non sono aree vuote. Le
 // striature sono disegnate come sempre e non guardano le zone («non deve notarsi»): si tolgono solo quelle del tutto
-// nascoste, e il filo si sposta da un gruppo di trattini al prossimo passando sotto le zone (`cuciSottoLeZone`).
+// nascoste, e il filo si sposta da un gruppo di trattini al prossimo sempre sotto le zone, una fascia dopo l'altra
+// (`cuciSottoLeZone`; Lorenzo, 2026-11-05: «deve passare sempre sotto la macchia», «si passa a lavorare a zone»).
 //
 // MOTIVO DELLA STRIATURA (`stitchMode`):
 // - 'retrace' (DEFAULT): dal centro su e torna, giù e torna → trattino marcato (ciò che vuole Lorenzo);
@@ -56,6 +57,20 @@ export interface StriaturaParams {
   waveLenMm: number;         // lunghezza d'onda (ogni quanti mm si ripete l'ondulazione)
   coverMarginMm: number;     // i passaggi stanno a questa distanza dal bordo del ricamo che li coprirà
   coverOverlapMm: number;    // per la ricentratura: i trattini restano interi fin qui dentro la zona; più in fondo non si cuciono
+  usciteDallePunte: boolean; // il filo entra ed esce dalla punta della striatura più vicina a un punto coperto, non solo dai due capi della fila
+  stopZones: number;         // col ricamo sopra si cuce a fasce, una dopo l'altra, l'ordine è libero dentro la fascia; 1 = nessuna divisione
+  stopZonesDirection: 'orizzontale' | 'verticale'; // orizzontale = dall'alto in basso; verticale = da sinistra a destra
+  // --- secondo livello: un'altra passata di striature, con un altro filo (Lorenzo, 2026-11-05) ---
+  secondLevel: boolean;      // spento = un livello solo
+  seed2: number;             // la sua variante: disposizione diversa dal primo
+  blobSizeMm2: number;       // grandezza delle sue macchie
+  blobSpacingMm2: number;    // distanza fra le sue macchie
+  densitySpacingMm2: number; // distanza fra i suoi trattini
+  striaturaLengthMm2: number; // lunghezza massima dei suoi trattini
+  blobVariationPct2: number;  // quanto variano le sue macchie
+  jaggedLengthMm2: number;    // il suo frastaglio: lunghezze diverse
+  jaggedStartMm2: number;     // il suo frastaglio: partenze sfalsate
+  color2: string;            // il suo filo
   stitchMode: 'boustrophedon' | 'retrace'; // vedi sopra: default retrace (dal centro su/giù e torna)
   seed: number;              // "Variante": disposizione ricreabile (deterministica)
   // --- colore (mono ora; multicolore in futuro → l'output è già a layer) ---
@@ -81,10 +96,28 @@ export const defaultStriaturaParams: StriaturaParams = {
   waveLenMm: 80,
   coverMarginMm: 1,
   coverOverlapMm: 3,
+  usciteDallePunte: false,
+  stopZones: 3,
+  stopZonesDirection: 'orizzontale',
+  secondLevel: false,
+  seed2: 2,
+  blobSizeMm2: 14,
+  blobSpacingMm2: 5,
+  densitySpacingMm2: 0.6,
+  striaturaLengthMm2: 18,
+  blobVariationPct2: 50,
+  jaggedLengthMm2: 8,
+  jaggedStartMm2: 4,
+  color2: '#b5651d',
   stitchMode: 'retrace',
   seed: 1,
   color: '#1a1a1a',
 };
+
+/** Il secondo livello è una passata intera con le sue misure; punto, passaggi e zone sono quelli del primo. */
+export function parametriSecondoLivello(p: StriaturaParams): StriaturaParams {
+  return { ...p, seed: p.seed2, blobSizeMm: p.blobSizeMm2, blobSpacingMm: p.blobSpacingMm2, densitySpacingMm: p.densitySpacingMm2, striaturaLengthMm: p.striaturaLengthMm2, blobVariationPct: p.blobVariationPct2, jaggedLengthMm: p.jaggedLengthMm2, jaggedStartMm: p.jaggedStartMm2, color: p.color2 };
+}
 
 /** Un layer di output del motore (un filo = una passata). Mono ora; lista → multicolore futuro. */
 export interface StriaturaLayer {
@@ -92,6 +125,8 @@ export interface StriaturaLayer {
   polylines: Polyline[];
   /** I passaggi fra le macchie (già dentro `polylines`): servono solo a misurarli e a mostrarli. */
   passaggi?: Polyline[];
+  /** Il punto minimo l'ha già fatto il motore, sapendo cosa è già cucito: la pipeline non lo rifà (toglierebbe i punti corti tenuti apposta). */
+  minimoFatto?: boolean;
 }
 
 /** Contorni d'ingresso già parsati: perimetro (area) + eventuali vuoti (R5). */
@@ -100,6 +135,8 @@ export interface StriaturaInput {
   voids: Polyline[];     // aree vuote interne (R5)
   /** Dove dopo verrà cucita un'altra grafica: lì il ricamo continua e i passaggi corrono liberi. */
   coperte?: Polyline[];
+  /** Il filo dei livelli già cuciti: i passaggi col ricamo sopra non corrono sopra i suoi trattini. */
+  giaCucito?: Polyline[];
 }
 
 // ------------------------------------------------------------------ utilità pure
@@ -286,22 +323,51 @@ function pushTravel(pts: Point[], a: Point, b: Point, step: number): void {
  * Aggiunge a `pts` una strada a più tratti (`strada[0]` escluso), coi punti uguali distribuiti su tutta la lunghezza.
  * Punto per punto, ogni svolta lasciava un punto corto che il punto minimo univa al vicino: fino a 3,7 mm con 3 chiesti.
  */
-function pushStrada(pts: Point[], strada: Point[], step: number): void {
-  let lung = 0;
-  for (let i = 1; i < strada.length; i++) lung += Math.hypot(strada[i].x - strada[i - 1].x, strada[i].y - strada[i - 1].y);
-  const n = Math.max(1, Math.ceil(lung / step));
-  let i = 1, fatti = 0;
-  for (let k = 1; k <= n; k++) {
-    const dove = (lung * k) / n;
-    while (i < strada.length - 1 && fatti + Math.hypot(strada[i].x - strada[i - 1].x, strada[i].y - strada[i - 1].y) < dove) {
-      fatti += Math.hypot(strada[i].x - strada[i - 1].x, strada[i].y - strada[i - 1].y);
-      i++;
+function pushStrada(pts: Point[], strada: Point[], step: number, evita?: (a: Point, b: Point) => boolean): void {
+  /** I punti da da a a (indici di `strada`), uguali; per ognuno il tratto su cui sta. */
+  const uguali = (da: number, a: number): { q: Point; i: number }[] => {
+    let lung = 0;
+    for (let i = da + 1; i <= a; i++) lung += Math.hypot(strada[i].x - strada[i - 1].x, strada[i].y - strada[i - 1].y);
+    const n = Math.max(1, Math.ceil(lung / step));
+    const fuori: { q: Point; i: number }[] = [];
+    let i = da + 1, fatti = 0;
+    for (let k = 1; k <= n; k++) {
+      const dove = (lung * k) / n;
+      while (i < a && fatti + Math.hypot(strada[i].x - strada[i - 1].x, strada[i].y - strada[i - 1].y) < dove) {
+        fatti += Math.hypot(strada[i].x - strada[i - 1].x, strada[i].y - strada[i - 1].y);
+        i++;
+      }
+      const p = strada[i - 1], b = strada[i];
+      const d = Math.hypot(b.x - p.x, b.y - p.y);
+      const t = k === n ? 1 : d > 0 ? Math.min(1, (dove - fatti) / d) : 1;
+      fuori.push({ q: { x: p.x + (b.x - p.x) * t, y: p.y + (b.y - p.y) * t }, i });
     }
-    const a = strada[i - 1], b = strada[i];
-    const d = Math.hypot(b.x - a.x, b.y - a.y);
-    const t = d > 0 ? Math.min(1, (dove - fatti) / d) : 1;
-    pts.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+    return fuori;
+  };
+  // Il punto che taglia una svolta può passare sopra un trattino già cucito (Lorenzo, 2026-11-06: «lasciano il segno»): allora la
+  // svolta diventa un punto, e i due pezzi si dividono ognuno a punti uguali. Un punto in più messo lì e basta lasciava un punto corto,
+  // che il punto minimo univa al vicino in uno lungo fino a 4 mm.
+  const svolte = new Set<number>();
+  let fuori: { q: Point; i: number }[] = [];
+  for (let giro = 0; giro < 8; giro++) {
+    const capi = [0, ...[...svolte].sort((p, q) => p - q), strada.length - 1];
+    fuori = [];
+    for (let c = 1; c < capi.length; c++) fuori.push(...uguali(capi[c - 1], capi[c]));
+    if (!evita) break;
+    let nuove = false;
+    let prima = { q: strada[0], i: 1 };
+    for (const f of fuori) {
+      if (f.i > prima.i && evita(prima.q, f.q)) {
+        // basta una svolta, se ce n'è una da cui i due punti non passano sopra; svolte vicine lasciavano punti da 0,8 mm
+        let una = -1;
+        for (let j = prima.i; j < f.i && una < 0; j++) if (!evita(prima.q, strada[j]) && !evita(strada[j], f.q)) una = j;
+        for (let j = prima.i; j < f.i; j++) if ((una < 0 || j === una) && !svolte.has(j)) { svolte.add(j); nuove = true; }
+      }
+      prima = f;
+    }
+    if (!nuove) break;
   }
+  for (const f of fuori) pts.push(f.q);
 }
 
 /**
@@ -342,20 +408,126 @@ interface GrigliaZone {
   bb: BBox; cella: number; gcols: number; grows: number;
   gIdx: (x: number, y: number) => number;
   insideCell: Uint8Array; coperta: Uint8Array; profonda: Uint8Array;
+  giaCucito: Polyline[];
 }
 interface Trattino { pts: Point[]; x: number; col: number; riga: number; y0: number; y1: number; }
 /** Una fila di trattini vicini della stessa riga: si cuce d'un fiato, e il filo entra ed esce dai suoi due capi. */
 interface Fila { trattini: Trattino[]; }
 
-// Quanto costa un millimetro di passaggio. Sotto una zona costa poco meno che in vista: conta soprattutto che il
-// passaggio sia corto. A 1/50 un passaggio faceva 106 mm per coprirne 11 e Lorenzo l'ha bocciato («si formano delle linee
-// improbabili»); anche a 0,33 restavano linee lunghe «che passano in mezzo un po' a caso». A 0,9, sul pannello di prova a
-// grandezza 22: il più lungo da 132 a 79 mm, il filo in vista da 0,79 a 0,89 m. Sopra i trattini in vista quasi mai.
-const COSTO_SOTTO = 0.9;
-const COSTO_SOPRA_TRATTINI = 30;
+// Quanto costa un millimetro di passaggio: sotto una zona quasi niente, perché il filo deve stare lì. Lorenzo, 2026-11-05, su
+// una linea in vista fra due zone: «linee che passano così in mezzo sono inaccettabili, deve passare sempre sotto la macchia».
+// A 0,9 si contava soprattutto che il passaggio fosse corto (e sotto una zona era corto ma non nascosto). Quanto sia lungo
+// lì sotto non si vede: a lavoro finito conta solo quello che resta fuori.
+const COSTO_SOTTO = 0.05;
+// Lorenzo, 2026-11-05: «quelle nel vuoto io le vorrei proprio evitare». Allora il filo passa anche fra i trattini delle macchie, che
+// lo nascondono: lì 0,3. Quelli del livello prima no: si vedrebbe col suo colore. E nel vuoto andare in orizzontale costa 20
+// volte di più: quello che resta è verticale, e si legge come una striatura invece che come una linea. Sul pannello di prova a
+// grandezza 22: il filo storto nel vuoto da 0,39–0,47 a 0,02 m; quello verticale da 0,08–0,15 a 0,26–0,32 m.
+const COSTO_SOPRA_TRATTINI = 0.3;
+const COSTO_SOPRA_LIVELLO_PRIMA = 30;
+const COSTO_ORIZZONTALE_NEL_VUOTO = 20;
+// fra i trattini si va lungo le colonne. Di traverso tagliava la macchia con una riga (Lorenzo, 2026-11-05: «linee orizzontali che
+// tagliano le macchie»), e a 3 si vedeva ancora
+const COSTO_ORIZZONTALE_FRA_TRATTINI = 20;
+// dove è già passato un passaggio costa di più: più fili nello stesso corridoio facevano una linea nera spessa
+const COSTO_RIPASSO = 2;
+// il salto va sotto una zona solo se è a questa distanza: andarci e tornare lungo il trattino lo carica di filo (152 m contro 128 sul pannello di prova)
+const SALTO_SOTTO_ENTRO_MM = 3;
+// un passaggio sopra un trattino già cucito lascia il segno: costa come un metro di filo, così si fa solo se non c'è altra via
+const COSTO_SOPRA_GIA_CUCITI = 1000;
 const CANDIDATE_VICINE = 12;
 const PASSAGGIO_COSTOSO = 15;
 const PASSAGGIO_MOLTO_COSTOSO = 60;
+// il filo può uscire dalla sua fascia di poco: quanto basta per un trattino a cavallo del confine
+const MARGINE_FASCIA = 12;
+
+/**
+ * L'ordine dei trattini di una fila senza mai saltare una colonna sola: 1, 3, 0, 2, poi 5, 7, 4, 6… Un salto più corto del punto
+ * minimo viene fuso col punto prima e diventa una diagonale: sono gli scarabocchi che si vedevano dentro le macchie.
+ */
+function aBlocchi<T>(tr: T[]): T[] {
+  const fuori: T[] = [];
+  let i = 0;
+  for (; i + 4 <= tr.length; i += 4) fuori.push(tr[i + 1], tr[i + 3], tr[i], tr[i + 2]);
+  if (tr.length - i === 3) fuori.push(tr[i], tr[i + 2], tr[i + 1]);
+  else for (; i < tr.length; i++) fuori.push(tr[i]);
+  return fuori;
+}
+
+/** Una coda che dà sempre per prima la cella col costo più basso. */
+/**
+ * I trattini già cuciti, colonna per colonna (Lorenzo, 2026-11-06, in macchina: «le impunture di passaggio orizzontali a volte vanno
+ * sopra il punto striato ricamato. E lasciano il segno»). Un passaggio sotto un trattino che verrà dopo resta nascosto; sopra uno già
+ * cucito resta in vista e lo schiaccia.
+ */
+function trattiniCuciti() {
+  const colonne = new Map<number, number[]>();
+  let xs: number[] = [];
+  let ordinate = true;
+  const chiave = (x: number) => Math.round(x * 1000);
+  return {
+    aggiungi(x: number, y0: number, y1: number) {
+      const c = chiave(x);
+      let a = Math.min(y0, y1), b = Math.max(y0, y1);
+      const v = colonne.get(c);
+      if (!v) { colonne.set(c, [a, b]); xs.push(c); ordinate = false; return; }
+      // i tratti che si toccano si uniscono: una colonna resta di pochi pezzi, in ordine (punto per punto erano centinaia, e il calcolo raddoppiava)
+      const fuori: number[] = [];
+      let messo = false;
+      for (let i = 0; i < v.length; i += 2) {
+        if (v[i + 1] < a - 0.05) fuori.push(v[i], v[i + 1]);
+        else if (v[i] > b + 0.05) { if (!messo) { fuori.push(a, b); messo = true; } fuori.push(v[i], v[i + 1]); }
+        else { a = Math.min(a, v[i]); b = Math.max(b, v[i + 1]); }
+      }
+      if (!messo) fuori.push(a, b);
+      colonne.set(c, fuori);
+    },
+    /** Quante volte il filo dritto da a a b passa sopra un trattino già cucito, fuori da dove `nascosto` dice che non si vede. */
+    sopra(a: Point, b: Point, nascosto: (x: number, y: number) => boolean): number {
+      if (!ordinate) { xs = xs.sort((p, q) => p - q); ordinate = true; }
+      const lo = Math.min(a.x, b.x) * 1000 + 1, hi = Math.max(a.x, b.x) * 1000 - 1;
+      if (hi <= lo) return 0;
+      let s = 0, e = xs.length;
+      while (s < e) { const m = (s + e) >> 1; if (xs[m] < lo) s = m + 1; else e = m; }
+      let n = 0;
+      for (let j = s; j < xs.length && xs[j] <= hi; j++) {
+        const x = xs[j] / 1000, y = a.y + ((b.y - a.y) * (x - a.x)) / (b.x - a.x);
+        const v = colonne.get(xs[j])!;
+        for (let i = 0; i < v.length; i += 2) {
+          if (y >= v[i] - 0.1 && y <= v[i + 1] + 0.1) { if (!nascosto(x, y)) n++; break; }
+        }
+      }
+      return n;
+    },
+  };
+}
+
+function codaMinima() {
+  const v: { idx: number; f: number }[] = [];
+  const scambia = (i: number, j: number) => { const x = v[i]; v[i] = v[j]; v[j] = x; };
+  return {
+    vuota: () => v.length === 0,
+    metti(idx: number, f: number) {
+      v.push({ idx, f });
+      for (let i = v.length - 1; i > 0;) { const m = (i - 1) >> 1; if (v[m].f <= v[i].f) break; scambia(m, i); i = m; }
+    },
+    togli() {
+      const testa = v[0];
+      const ultimo = v.pop()!;
+      if (v.length) {
+        v[0] = ultimo;
+        for (let i = 0; ;) {
+          const l = 2 * i + 1, r = l + 1; let m = i;
+          if (l < v.length && v[l].f < v[m].f) m = l;
+          if (r < v.length && v[r].f < v[m].f) m = r;
+          if (m === i) break;
+          scambia(m, i); i = m;
+        }
+      }
+      return testa;
+    },
+  };
+}
 
 /**
  * L'ordine delle file. Scegliere ogni volta la più conveniente lascia indietro delle file isolate, e alla fine ci
@@ -363,6 +535,7 @@ const PASSAGGIO_MOLTO_COSTOSO = 60;
  * due, tre di seguito) si sposta dove costa meno, e un pezzo di sequenza si rovescia quando elimina due passaggi lunghi.
  */
 function ordinaFile(n: number, costo: (a: number, b: number) => number, distanza: (a: number, b: number) => number, primo: number): number[] {
+  if (n === 1) return [0];
   const vicini: number[][] = [];
   for (let a = 0; a < n; a++) {
     const tutti: { b: number; d: number }[] = [];
@@ -417,9 +590,9 @@ function ordinaFile(n: number, costo: (a: number, b: number) => number, distanza
         const j = dove[b];
         if (j <= i + 1) continue;
         const a = ordine[i], a1 = ordine[i + 1], b1 = ordine[j + 1];
-        // più lontana del passaggio da togliere di solito non migliora: non si calcola nemmeno (`distanza` è al quadrato).
-        // I passaggi molto lunghi, pochi e i più brutti, guardano tutto lo stesso.
-        if (lungo && c(a, a1) < PASSAGGIO_MOLTO_COSTOSO && COSTO_SOTTO * Math.sqrt(distanza(a, b)) >= c(a, a1)) continue;
+        // più costosa del passaggio da togliere di solito non migliora: non si calcola nemmeno (`distanza` è al quadrato).
+        // I passaggi molto costosi, pochi e i più brutti, guardano tutto lo stesso.
+        if (lungo && c(a, a1) < PASSAGGIO_MOLTO_COSTOSO && Math.sqrt(distanza(a, b)) >= c(a, a1)) continue;
         if (c(a, b) + c(a1, b1) < c(a, a1) + c(b, b1) - 0.5) {
           for (let l = i + 1, r = j; l < r; l++, r--) { const t = ordine[l]; ordine[l] = ordine[r]; ordine[r] = t; }
           aggiorna();
@@ -437,12 +610,12 @@ function ordinaFile(n: number, costo: (a: number, b: number) => number, distanza
  * IL CUCITO CON LE ZONE (Lorenzo, 2026-11-03: «riempie solo quegli spazi e poi fa i passaggi sotto le altre macchie…
  * la striatura deve comunque un po' entrare dentro la macchia e non essere disegnata rispetto alle macchie superiori…
  * non deve notarsi»). I trattini sono quelli di sempre e restano interi; cade solo chi sta tutto più in fondo di
- * `coverOverlapMm`. Poi, invece della serpentina, si cuce fila per fila scegliendo sempre la fila che costa meno
- * filo in vista: il capo di un trattino che entra sotto una zona è il posto da cui uscire senza farsi vedere.
+ * `coverOverlapMm`. Poi, invece della serpentina, si cuce fila per fila, fascia per fascia, scegliendo l'ordine che
+ * lascia meno filo in vista: il capo di un trattino che entra sotto una zona è il posto da cui uscire senza farsi vedere.
  */
 function cuciSottoLeZone(
   raccolti: TrattinoRaccolto[], g: GrigliaZone, forbidden: (a: Point, b: Point) => boolean, params: StriaturaParams, passo: number, distanzaBordo: number,
-): { polylines: Polyline[]; passaggi: Polyline[] } {
+): { polylines: Polyline[]; passaggi: Polyline[]; minimoFatto?: boolean } {
   const { gcols, grows, gIdx, insideCell, coperta, profonda, cella, bb } = g;
   const tenuti = raccolti.filter((t) => t.pts.some((q) => !profonda[gIdx(q.x, q.y)]));
 
@@ -517,13 +690,119 @@ function cuciSottoLeZone(
   };
   for (const f of file) { allunga(f.trattini[0]); if (f.trattini.length > 1) allunga(f.trattini[f.trattini.length - 1]); }
 
+  // LE USCITE DALLE PUNTE (Lorenzo, 2026-11-05: «se le uscite non fossero solo da sinistra a destra della macchia striata, ma in
+  // necessità possano passare anche per le punte? rivedendo come si disegna magari si esce su una striatura più vicina a un
+  // punto coperto»). Da un capo all'altro il filo finisce per forza all'altro capo, spesso nel vuoto. Se la fila va e torna, un
+  // trattino sì e uno no, si entra e si esce vicino alla stessa striatura: quella con la punta sotto una zona.
+  // Col ritorno al centro l'ordine a blocchi non serve più: i trattini vanno uno dopo l'altro e il salto al vicino è un punto corto e ripido.
+  if (Math.max(0.2, params.densitySpacingMm) < params.minStitchMm && params.stitchMode !== 'retrace') {
+    for (const f of file) f.trattini = aBlocchi(f.trattini);
+  }
+  // Il trattino parte e torna dalla punta invece che dal centro: stesso filo, due passate come prima. Riga pari dalle punte in alto,
+  // dispari in basso. Serve al primo trattino di una fila, se non arriva un passaggio; gli altri li rifà `cuciSenzaDenti`.
+  if (params.stitchMode === 'retrace') {
+    const passoT = Math.max(params.minStitchMm, params.maxStitchMm);
+    for (const f of file) for (const t of f.trattini) {
+      const parte = t.riga % 2 === 0 ? t.y0 : t.y1, arriva = t.riga % 2 === 0 ? t.y1 : t.y0;
+      const pts: Point[] = [{ x: t.x, y: parte }];
+      pushSeg(pts, t.x, parte, arriva, passoT);
+      pushSeg(pts, t.x, arriva, parte, passoT);
+      t.pts = pts;
+    }
+  }
+  if (params.usciteDallePunte) {
+    const andataERitorno = (tr: Trattino[], p: number): Trattino[] => {
+      const fuori = [tr[p]];
+      const lato = (l: Trattino[]) => {
+        if (!l.length) return;
+        for (let k = 1; k < l.length; k += 2) fuori.push(l[k]);
+        for (let k = l.length - 1 - ((l.length - 1) % 2); k >= 0; k -= 2) fuori.push(l[k]);
+      };
+      lato(tr.slice(0, p).reverse());
+      lato(tr.slice(p + 1));
+      return fuori;
+    };
+    const quantoManca = (t: Trattino): number => {
+      for (let d = cella / 2; d <= params.jaggedLengthMm; d += cella / 2) {
+        if (coperta[gIdx(t.x, t.y0 - d)] && percorribile[gIdx(t.x, t.y0 - d)] && t.y0 - d >= bb.minY) return d;
+        if (coperta[gIdx(t.x, t.y1 + d)] && percorribile[gIdx(t.x, t.y1 + d)] && t.y1 + d <= bb.maxY) return d;
+      }
+      return Infinity;
+    };
+    for (const f of file) {
+      const tr = f.trattini.slice();
+      if (tr.length < 3) continue;
+      tr.sort((a, b) => a.col - b.col);
+      const copre = (k: number) => quoteCoperte(tr[k]).length > 0;
+      if (copre(0) && copre(tr.length - 1)) continue;       // i due capi vanno già bene
+      if (!tr.some((_, k) => copre(k))) {
+        // nessuna punta è sotto: si allunga, nei limiti del frastaglio, quella che ci arriva con meno
+        let meglio = -1, m = Infinity;
+        tr.forEach((t, k) => { const d = quantoManca(t); if (d < m) { m = d; meglio = k; } });
+        if (meglio >= 0) allunga(tr[meglio]);
+        if (meglio < 0 || !copre(meglio)) {
+          continue;
+        }
+      }
+      // la striatura da cui entrare: il mezzo del tratto coperto più lungo
+      let inizio = -1, migliore = -1, lungh = 0;
+      for (let k = 0; k <= tr.length; k++) {
+        if (k < tr.length && copre(k)) { if (inizio < 0) inizio = k; continue; }
+        if (inizio >= 0 && k - inizio > lungh) { lungh = k - inizio; migliore = (inizio + k - 1) >> 1; }
+        inizio = -1;
+      }
+      f.trattini = andataERitorno(tr, migliore);
+    }
+  }
+
   // dove ci sono trattini in vista il filo non passa: anche quelli che verranno dopo
   const cucita = new Uint8Array(gcols * grows);
   for (const t of conSpan) for (let y = t.y0; y <= t.y1; y += cella / 2) cucita[gIdx(t.x, y)] = 1;
+  // quelli del livello prima a parte: un passaggio sopra si vedrebbe, col suo colore (solo i tratti verticali: i trattini)
+  const livelloPrima = new Uint8Array(gcols * grows);
+  for (const pl of g.giaCucito) {
+    for (let i = 1; i < pl.length; i++) {
+      const a = pl[i - 1], b = pl[i];
+      if (Math.abs(a.x - b.x) > 1e-6) continue;
+      for (let y = Math.min(a.y, b.y); y <= Math.max(a.y, b.y); y += cella / 2) livelloPrima[gIdx(a.x, y)] = 1;
+    }
+  }
+  // `cucita` dice dove ci sono trattini, prima o dopo; questi sono quelli già cuciti, man mano: sopra di loro il filo non passa
+  const giaCuciti = trattiniCuciti();
+  // le celle dove c'è qualcosa di già cucito: altrove la strada non controlla, e il calcolo resta veloce
+  const giaCella = new Uint8Array(gcols * grows);
+  const segna = (x: number, y0: number, y1: number) => {
+    giaCuciti.aggiungi(x, y0, y1);
+    for (let y = Math.min(y0, y1); y <= Math.max(y0, y1) + cella / 2; y += cella / 2) giaCella[gIdx(x, Math.min(y, Math.max(y0, y1)))] = 1;
+  };
+  for (const pl of g.giaCucito) for (let i = 1; i < pl.length; i++) if (Math.abs(pl[i].x - pl[i - 1].x) <= 1e-6) segna(pl[i].x, pl[i - 1].y, pl[i].y);
+  const nascosto = (x: number, y: number) => coperta[gIdx(x, y)] === 1;
+  const sopraCuciti = (a: Point, b: Point) => giaCuciti.sopra(a, b, nascosto);
+  const segnaCucito = (t: Trattino) => {
+    let y0 = Infinity, y1 = -Infinity;
+    for (const q of t.pts) { if (q.y < y0) y0 = q.y; if (q.y > y1) y1 = q.y; }
+    segna(t.x, y0, y1);
+  };
 
+  const passati = new Uint8Array(gcols * grows);
+  // Con le zone distanti il filo preferirebbe un rettilineo lunghissimo a un ponte corto (misurato: 50 mm sul pannello di prova), e una
+  // linea così non si legge più come una striatura: se succede, quel passaggio si rifà senza la preferenza.
+  let orizzontaleNelVuoto = COSTO_ORIZZONTALE_NEL_VUOTO;
+  const tuttoVuoto = (idx: number) => !coperta[idx] && !cucita[idx] && !livelloPrima[idx];
+  const piuLungaNelVuoto = (via: Point[]): number => {
+    let m = 0, run = 0;
+    for (let i = 1; i < via.length; i++) {
+      const a = via[i - 1], b = via[i], d = Math.hypot(b.x - a.x, b.y - a.y), n = Math.max(1, Math.ceil(d / (cella / 2)));
+      for (let k = 0; k < n; k++) {
+        if (tuttoVuoto(gIdx(a.x + ((b.x - a.x) * (k + 0.5)) / n, a.y + ((b.y - a.y) * (k + 0.5)) / n))) { run += d / n; if (run > m) m = run; } else run = 0;
+      }
+    }
+    return m;
+  };
   const costoCella = (idx: number) => {
-    if (coperta[idx]) return COSTO_SOTTO;
-    return cucita[idx] ? COSTO_SOPRA_TRATTINI : 1;
+    if (coperta[idx]) return COSTO_SOTTO * (1 + passati[idx]);
+    if (livelloPrima[idx]) return COSTO_SOPRA_LIVELLO_PRIMA;
+    return (cucita[idx] ? COSTO_SOPRA_TRATTINI : 1) * (1 + COSTO_RIPASSO * passati[idx]);
   };
   /** Quanto costa il filo dritto da a a b. I primi e gli ultimi 1,5 mm non contano i trattini: sono quelli da cui parte e a cui arriva. */
   const costoLinea = (a: Point, b: Point): number => {
@@ -537,72 +816,99 @@ function cuciSottoLeZone(
       const lontana = t * d > 1.5 && (1 - t) * d > 1.5;
       if (!percorribile[idx] && lontana) somma += 100;
       else if (coperta[idx]) somma += COSTO_SOTTO;
-      else somma += cucita[idx] && lontana ? COSTO_SOPRA_TRATTINI : 1;
+      else if (livelloPrima[idx] && lontana) somma += COSTO_SOPRA_LIVELLO_PRIMA;
+      else if (cucita[idx] && lontana) somma += COSTO_SOPRA_TRATTINI * (1 + COSTO_ORIZZONTALE_FRA_TRATTINI * Math.abs(b.x - a.x) / d);
+      else somma += 1 + orizzontaleNelVuoto * Math.abs(b.x - a.x) / d;
     }
     return somma * (d / n);
   };
 
-  // A* sulla griglia, a 8 vicini; le celle fuori dalla sagoma o nei vuoti non si attraversano
+  // LE FASCE (Lorenzo, 2026-11-05: «si passa a lavorare a zone»). Come in Pattern a macchie: una fascia dopo l'altra, libero
+  // dentro, così il pezzo non ritira fra una e l'altra. Una fila sta nella fascia del suo centro.
+  const verticale = params.stopZonesDirection === 'verticale';
+  const nFasce = Math.max(1, Math.floor(params.stopZones));
+  const inizioFasce = verticale ? bb.minX : bb.minY;
+  const largFascia = (verticale ? bb.w : bb.h) / nFasce;
+  const fasciaFila = file.map((f) => {
+    if (verticale) return Math.max(0, Math.min(nFasce - 1, Math.floor(((f.trattini[0].x + f.trattini[f.trattini.length - 1].x) / 2 - inizioFasce) / largFascia)));
+    let y0 = Infinity, y1 = -Infinity;
+    for (const t of f.trattini) { if (t.y0 < y0) y0 = t.y0; if (t.y1 > y1) y1 = t.y1; }
+    return Math.max(0, Math.min(nFasce - 1, Math.floor(((y0 + y1) / 2 - inizioFasce) / largFascia)));
+  });
+  /** Il punto sta nelle fasce da z0 a z1, col margine. */
+  const nelleFasce = (x: number, y: number, z0: number, z1: number) => {
+    const v = verticale ? x : y;
+    return v >= inizioFasce + z0 * largFascia - MARGINE_FASCIA && v <= inizioFasce + (z1 + 1) * largFascia + MARGINE_FASCIA;
+  };
+
+  // la strada sulla griglia, a 8 vicini; le celle fuori dalla sagoma o nei vuoti non si attraversano
   const gg = new Float64Array(gcols * grows);
   const prima = new Int32Array(gcols * grows);
   const visita = new Int32Array(gcols * grows);
   let giro = 0;
   const VICINI: [number, number, number][] = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, Math.SQRT2], [1, -1, Math.SQRT2], [-1, 1, Math.SQRT2], [-1, -1, Math.SQRT2]];
   const centro = (idx: number): Point => ({ x: bb.minX + ((idx % gcols) + 0.5) * cella, y: bb.minY + (Math.floor(idx / gcols) + 0.5) * cella });
-  const strada = (a: Point, b: Point): Point[] | null => {
-    const s = gIdx(a.x, a.y), t = gIdx(b.x, b.y);
-    if (s === t) return [a, b];
-    giro++;
-    const fine = centro(t);
-    const stima = (idx: number) => { const c = centro(idx); return Math.hypot(c.x - fine.x, c.y - fine.y) * COSTO_SOTTO; };
-    const coda: { idx: number; f: number }[] = [{ idx: s, f: stima(s) }];
-    const scambia = (i: number, j: number) => { const x = coda[i]; coda[i] = coda[j]; coda[j] = x; };
-    gg[s] = 0; prima[s] = -1; visita[s] = giro;
-    let trovata = false;
-    while (coda.length) {
-      const testa = coda[0];
-      const ultimo = coda.pop()!;
-      if (coda.length) {
-        coda[0] = ultimo;
-        for (let i = 0; ;) {
-          const l = 2 * i + 1, r = l + 1; let m = i;
-          if (l < coda.length && coda[l].f < coda[m].f) m = l;
-          if (r < coda.length && coda[r].f < coda[m].f) m = r;
-          if (m === i) break;
-          scambia(m, i); i = m;
-        }
-      }
-      if (testa.idx === t) { trovata = true; break; }
-      const cx = testa.idx % gcols, cy = Math.floor(testa.idx / gcols);
-      for (const [dx, dy, l] of VICINI) {
-        const nx = cx + dx, ny = cy + dy;
-        if (nx < 0 || ny < 0 || nx >= gcols || ny >= grows) continue;
-        const n = ny * gcols + nx;
-        if (!percorribile[n] && n !== t) continue;
-        const nuovo = gg[testa.idx] + l * cella * costoCella(n);
-        if (visita[n] === giro && gg[n] <= nuovo) continue;
-        gg[n] = nuovo; prima[n] = testa.idx; visita[n] = giro;
-        coda.push({ idx: n, f: nuovo + stima(n) });
-        for (let i = coda.length - 1; i > 0;) { const m = (i - 1) >> 1; if (coda[m].f <= coda[i].f) break; scambia(m, i); i = m; }
-      }
-    }
-    if (!trovata) return null;
+  /** Dalla cella d'arrivo alla strada vera: si risale, e si tira dritto dove il filo dritto non costa più della strada: niente scalini. */
+  const finisci = (a: Point, b: Point, t: number): Point[] => {
     const celle: number[] = [];
     for (let c = t; c !== -1; c = prima[c]) celle.push(c);
     celle.reverse();
-    // si tira dritto dove il filo dritto non costa più della strada: niente scalini
     const punti = [a, ...celle.slice(1, -1).map(centro), b];
     const costoFin = (i: number) => (i <= 0 ? 0 : i >= celle.length - 1 ? gg[t] : gg[celle[i]]);
     const fuori: Point[] = [a];
     for (let i = 0; i < punti.length - 1;) {
       let meglio = i + 1;
       for (let j = punti.length - 1; j > i + 1; j--) {
-        if (costoLinea(punti[i], punti[j]) <= (costoFin(j) - costoFin(i)) * 1.1 + 0.5 && !forbidden(punti[i], punti[j])) { meglio = j; break; }
+        if (costoLinea(punti[i], punti[j]) <= (costoFin(j) - costoFin(i)) * 1.02 + 0.1 && !forbidden(punti[i], punti[j]) && !sopraCuciti(punti[i], punti[j])) { meglio = j; break; }
       }
       fuori.push(punti[meglio]);
       i = meglio;
     }
     return fuori;
+  };
+  /** La strada che costa meno da uno qualsiasi dei punti di partenza a uno qualsiasi di quelli d'arrivo, dentro le fasce da z0 a z1. */
+  const strada = <T extends Point>(da: Point[], a: T[], z0: number, z1: number): { via: Point[]; uscita: Point; arrivo: T } | null => {
+    giro++;
+    const sorgenti = new Map<number, Point>();
+    const coda = codaMinima();
+    for (const p of da) {
+      const s = gIdx(p.x, p.y);
+      if (sorgenti.has(s)) continue;
+      sorgenti.set(s, p); gg[s] = 0; prima[s] = -1; visita[s] = giro; coda.metti(s, 0);
+    }
+    const mete = new Map<number, T>();
+    for (const p of a) { const t = gIdx(p.x, p.y); if (!mete.has(t)) mete.set(t, p); }
+    while (!coda.vuota()) {
+      const testa = coda.togli();
+      if (testa.f > gg[testa.idx]) continue;
+      const meta = mete.get(testa.idx);
+      if (meta) {
+        let c = testa.idx;
+        while (prima[c] !== -1) c = prima[c];
+        const uscita = sorgenti.get(c)!;
+        return { via: finisci(uscita, meta, testa.idx), uscita, arrivo: meta };
+      }
+      const cx = testa.idx % gcols, cy = Math.floor(testa.idx / gcols);
+      for (const [dx, dy, l] of VICINI) {
+        const nx = cx + dx, ny = cy + dy;
+        if (nx < 0 || ny < 0 || nx >= gcols || ny >= grows) continue;
+        const n = ny * gcols + nx;
+        if (!mete.has(n) && (!percorribile[n] || !nelleFasce(bb.minX + (nx + 0.5) * cella, bb.minY + (ny + 0.5) * cella, z0, z1))) continue;
+        // il passo da qui al vicino, coi punti veri di partenza e d'arrivo: quelli che userà la strada
+        let sopra = 0;
+        if (giaCella[testa.idx] || giaCella[n]) {
+          const daSorgente = prima[testa.idx] === -1, aMeta = mete.has(n);
+          // da centro a centro in verticale non si incrocia nessuna colonna
+          if (dx !== 0 || daSorgente || aMeta) sopra = sopraCuciti(daSorgente ? sorgenti.get(testa.idx)! : centro(testa.idx), aMeta ? mete.get(n)! : centro(n));
+        }
+        const nuovo = gg[testa.idx] + l * cella * costoCella(n) * (coperta[n] || livelloPrima[n] ? 1 : 1 + (cucita[n] ? COSTO_ORIZZONTALE_FRA_TRATTINI : orizzontaleNelVuoto) * Math.abs(dx) / l)
+          + COSTO_SOPRA_GIA_CUCITI * sopra;
+        if (visita[n] === giro && gg[n] <= nuovo) continue;
+        gg[n] = nuovo; prima[n] = testa.idx; visita[n] = giro;
+        coda.metti(n, nuovo);
+      }
+    }
+    return null;
   };
 
   const polylines: Polyline[] = [];
@@ -623,17 +929,173 @@ function cuciSottoLeZone(
     memo[k] = m;
     return m;
   };
+  // Il filo dritto non dice quanto costa davvero andare da una fila all'altra: sotto le zone si gira quasi gratis. Si misura
+  // su una griglia più larga, da ogni fila fino alle sue vicine in costo, senza uscire dalla sua fascia.
+  const noto = new Uint8Array(file.length * file.length);
+  {
+    const K = 3, cw = Math.ceil(gcols / K), ch = Math.ceil(grows / K);
+    const somma = new Float32Array(cw * ch), quanti = new Uint16Array(cw * ch);
+    for (let gy = 0; gy < grows; gy++) for (let gx = 0; gx < gcols; gx++) {
+      const i = gy * gcols + gx;
+      if (!percorribile[i]) continue;
+      const b = Math.floor(gy / K) * cw + Math.floor(gx / K);
+      somma[b] += costoCella(i); quanti[b]++;
+    }
+    const costoB = new Float32Array(cw * ch).fill(-1);
+    for (let b = 0; b < costoB.length; b++) if (quanti[b] * 2 >= K * K) costoB[b] = (somma[b] / quanti[b]) * K * cella;
+    const blocco = (p: Point) => { const i = gIdx(p.x, p.y); return Math.floor(Math.floor(i / gcols) / K) * cw + Math.floor((i % gcols) / K); };
+    const qui = new Map<number, number[]>();
+    capi.forEach((lista, i) => { for (const p of lista) { const b = blocco(p); const v = qui.get(b); if (!v) qui.set(b, [i]); else if (v[v.length - 1] !== i) v.push(i); } });
+    const dist = new Float64Array(cw * ch);
+    const visto = new Int32Array(cw * ch).fill(-1);
+    for (let a = 0; a < file.length; a++) {
+      const coda = codaMinima();
+      for (const p of capi[a]) { const b = blocco(p); visto[b] = a; dist[b] = 0; coda.metti(b, 0); }
+      let trovate = 0;
+      while (!coda.vuota() && trovate < 30) {
+        const t = coda.togli();
+        if (t.f > dist[t.idx]) continue;
+        for (const o of qui.get(t.idx) ?? []) {
+          if (o === a) continue;
+          const k = a < o ? a * file.length + o : o * file.length + a;
+          if (!noto[k]) { noto[k] = 1; memo[k] = t.f; trovate++; } else if (t.f < memo[k]) memo[k] = t.f;
+        }
+        const x = t.idx % cw, y = Math.floor(t.idx / cw);
+        for (const [dx, dy, l] of VICINI) {
+          const nx = x + dx, ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= cw || ny >= ch) continue;
+          const n = ny * cw + nx;
+          if (costoB[n] < 0 || !nelleFasce(bb.minX + (nx + 0.5) * K * cella, bb.minY + (ny + 0.5) * K * cella, fasciaFila[a], fasciaFila[a])) continue;
+          const nuovo = t.f + l * costoB[n];
+          if (visto[n] === a && dist[n] <= nuovo) continue;
+          visto[n] = a; dist[n] = nuovo; coda.metti(n, nuovo);
+        }
+      }
+    }
+  }
+  /** Per scegliere le vicine: il costo vero al quadrato, se si conosce; le altre vengono dopo, per distanza. */
   const distanzaFile = (a: number, b: number): number => {
+    const k = a < b ? a * file.length + b : b * file.length + a;
+    if (noto[k]) return memo[k] * memo[k];
     let m = Infinity;
     for (const p of capi[a]) for (const q of capi[b]) { const d = (p.x - q.x) ** 2 + (p.y - q.y) ** 2; if (d < m) m = d; }
-    return m;
+    return 1e6 + m;
   };
-  // comincia dalla fila più in alto a sinistra
-  let primo = 0;
-  file.forEach((f, i) => { const t = f.trattini[0], u = file[primo].trattini[0]; if (t.y0 + t.x < u.y0 + u.x) primo = i; });
-  const ordine = ordinaFile(file.length, costoFile, distanzaFile, primo);
+  // una fascia dopo l'altra; ognuna comincia vicino a dove è finita quella prima
+  const ordine: number[] = [];
+  for (let z = 0; z < nFasce; z++) {
+    const qui = file.map((_, i) => i).filter((i) => fasciaFila[i] === z);
+    if (!qui.length) continue;
+    let inizio = 0;
+    if (ordine.length) {
+      const fine = ordine[ordine.length - 1];
+      let m = Infinity;
+      qui.forEach((i, k) => { const d = distanzaFile(fine, i); if (d < m) { m = d; inizio = k; } });
+    } else {
+      // comincia dalla fila più in alto a sinistra
+      qui.forEach((i, k) => { const t = file[i].trattini[0], u = file[qui[inizio]].trattini[0]; if (t.y0 + t.x < u.y0 + u.x) inizio = k; });
+    }
+    ordine.push(...ordinaFile(qui.length, (a, b) => costoFile(qui[a], qui[b]), (a, b) => distanzaFile(qui[a], qui[b]), inizio).map((k) => qui[k]));
+  }
 
+  // NIENTE DENTI (Lorenzo, 2026-11-06: «prova a togliere il dente»). Il salto da un trattino al prossimo stava in punta, all'altezza
+  // della punta più corta: un dente in cima alle striature. Ora sta dentro la macchia, dove i due trattini ci sono tutti e due, a
+  // un'altezza a caso ogni volta, così i salti non si mettono in fila. Il trattino entra all'altezza del salto prima ed esce a quella
+  // del salto dopo: due passate come prima, tre solo nel pezzo fra le due altezze.
+  const saltoRng = mulberry32((params.seed ^ 0x85ebca6b) >>> 0);
+  const passoT = Math.max(params.minStitchMm, params.maxStitchMm);
+  const percorso = (t: Trattino, e: number, u: number, arrivaUnPassaggio: boolean): Point[] => {
+    const [a, b] = u <= e ? [t.y0, t.y1] : [t.y1, t.y0];
+    // un pezzo più corto del punto minimo verrebbe fuso col salto in un punto lungo: lì si entra o si esce dalla punta. Se arriva un
+    // passaggio, il punto d'arrivo resta e salta la punta
+    const tappe = [e, a, b, u];
+    if (Math.abs(a - e) < params.minStitchMm) tappe.splice(arrivaUnPassaggio ? 1 : 0, 1);
+    if (Math.abs(u - b) < params.minStitchMm) tappe.pop();
+    const pts: Point[] = [{ x: t.x, y: tappe[0] }];
+    let y = tappe[0];
+    for (const v of tappe.slice(1)) { if (Math.abs(v - y) > 1e-6) pushSeg(pts, t.x, y, v, passoT); y = v; }
+    return pts;
+  };
+  const dentro = (t: Trattino, y: number) => Math.max(t.y0, Math.min(t.y1, y));
+  /**
+   * Il salto da p al prossimo t: l'altezza d'uscita su p e quella d'entrata su t. Si sceglie quando p sta per essere cucito, perché
+   * il salto non passi sopra un trattino già cucito fra le due colonne (Lorenzo, 2026-11-06: «lasciano il segno»).
+   */
+  const scegliSalto = (p: Trattino, t: Trattino): [number, number] => {
+    const lo = Math.max(p.y0, t.y0), hi = Math.min(p.y1, t.y1);
+    if (lo > hi) {
+      // i due trattini non hanno un pezzo in comune: si esce dalla punta di p. Entrando proprio sulla punta di t il salto può restare più
+      // corto del punto minimo, che lo unisce al primo punto del trattino, e la punta si perde: si entra un punto minimo più dentro e si
+      // scende alla punta
+      const u = dentro(p, (t.y0 + t.y1) / 2);
+      const sopraP = t.y0 >= p.y1, m = params.minStitchMm * 1.05;
+      const e = t.y1 - t.y0 > 2 * m ? (sopraP ? t.y0 + m : t.y1 - m) : dentro(t, (p.y0 + p.y1) / 2);
+      return [u, e];
+    }
+    const margine = (hi - lo) / 4;
+    let quota = lo + margine + saltoRng() * (hi - lo - 2 * margine);
+    // sotto una zona, se c'è, il salto non si vede affatto
+    let dist = SALTO_SOTTO_ENTRO_MM;
+    const voluta = quota;
+    for (let y = lo; y <= hi; y += cella / 2) {
+      if (coperta[gIdx(p.x, y)] && coperta[gIdx(t.x, y)] && Math.abs(y - voluta) < dist) { dist = Math.abs(y - voluta); quota = y; }
+    }
+    // fra due colonne più vicine del punto minimo il salto si allunga in verticale fino al punto minimo: un punto corto e ripido nello
+    // spazio fra le due colonne, invece che fuso col punto prima in una diagonale
+    const dx = Math.abs(t.x - p.x), m = params.minStitchMm * 1.05;
+    const pend = dx >= m ? 0 : Math.sqrt(m * m - dx * dx) * (saltoRng() < 0.5 ? -1 : 1);
+    const entrata = (q: number, s: number) => { let e = q + s; if (e < t.y0 || e > t.y1) e = q - s; return dentro(t, e); };
+    let e = entrata(quota, pend);
+    if (sopraCuciti({ x: p.x, y: quota }, { x: t.x, y: e })) {
+      // passerebbe sopra: si cerca l'altezza libera più vicina, nel pezzo in comune
+      let meglio: [number, number] | null = null, dm = Infinity;
+      for (let y = lo; y <= hi; y += cella / 4) for (const s of [pend, -pend]) {
+        const ey = entrata(y, s);
+        if (Math.abs(y - quota) < dm && !sopraCuciti({ x: p.x, y }, { x: t.x, y: ey })) { dm = Math.abs(y - quota); meglio = [y, ey]; }
+      }
+      // se il trattino in mezzo copre tutto il pezzo in comune, si salta fuori dal pezzo in comune: oltre la sua punta
+      if (!meglio) {
+        for (let y = Math.min(p.y0, t.y0); y <= Math.max(p.y1, t.y1); y += cella / 4) for (const s of [pend, -pend]) {
+          const u = dentro(p, y), ey = dentro(t, y + s);
+          if (Math.abs(y - quota) < dm && !sopraCuciti({ x: p.x, y: u }, { x: t.x, y: ey })) { dm = Math.abs(y - quota); meglio = [u, ey]; }
+        }
+      }
+      if (meglio) [quota, e] = meglio;
+    }
+    return [quota, e];
+  };
+  const cuciSenzaDenti = (seq: Trattino[], ingresso: number | null) => {
+    let e = ingresso !== null ? dentro(seq[0], ingresso) : seq[0].pts[0].y;
+    seq.forEach((t, k) => {
+      let u = e, eDopo = e;
+      if (k + 1 < seq.length) [u, eDopo] = scegliSalto(t, seq[k + 1]);
+      t.pts = percorso(t, e, u, k === 0 && ingresso !== null);
+      e = eDopo;
+      segnaCucito(t);
+      const entrata = t.pts[0];
+      if (k === 0 && ingresso !== null) {
+        if (Math.abs(ingresso - entrata.y) > 1e-6) pushTravel(cur, { x: t.x, y: ingresso }, entrata, passo);
+      } else if (k > 0 && pen) {
+        // nessun salto dritto evita il trattino in mezzo (cucito prima, di solito dal livello prima): si gira attorno con una strada
+        let girato = false;
+        if (sopraCuciti(pen, entrata)) {
+          const r = strada([pen], [entrata], 0, nFasce - 1);
+          if (r && r.via.every((q, i) => i === 0 || !sopraCuciti(r.via[i - 1], q))) {
+            const daQui = cur.length - 1;
+            pushStrada(cur, r.via, passo, (a, b) => sopraCuciti(a, b) > 0);
+            passaggi.push(cur.slice(daQui));
+            girato = true;
+          }
+        }
+        if (!girato) pushTravel(cur, pen, entrata, passo);
+      }
+      if (cur.length === 0) cur.push(entrata);
+      for (let q = 1; q < t.pts.length; q++) cur.push(t.pts[q]);
+      pen = t.pts[t.pts.length - 1];
+    });
+  };
   const cuci = (seq: Trattino[], ingresso: number | null) => {
+    if (params.stitchMode === 'retrace') { cuciSenzaDenti(seq, ingresso); return; }
     seq.forEach((t, k) => {
       const entrata = t.pts[0];
       if (k === 0 && ingresso !== null) {
@@ -641,62 +1103,121 @@ function cuciSottoLeZone(
         pushTravel(cur, { x: t.x, y: ingresso }, entrata, passo);
       } else if (k > 0 && pen) {
         const p = seq[k - 1];
-        const yStop = Math.max(p.y0, Math.min(p.y1, entrata.y));
-        if (Math.abs(yStop - pen.y) > passo) { const svolta = { x: pen.x, y: yStop }; pushTravel(cur, pen, svolta, passo); pen = svolta; }
+        const lo = Math.max(p.y0, t.y0), hi = Math.min(p.y1, t.y1);
+        if (lo <= hi) {
+          // il salto va piatto, all'altezza che i due trattini hanno in comune; il resto del movimento sta sui trattini, sugli stessi buchi
+          // e se può sotto una zona, così non si vede
+          let quota = Math.max(lo, Math.min(hi, pen.y));
+          if (!coperta[gIdx(p.x, quota)] || !coperta[gIdx(t.x, quota)]) {
+            let dist = SALTO_SOTTO_ENTRO_MM;
+            const da = quota;
+            for (let y = lo; y <= hi; y += cella) {
+              if (coperta[gIdx(p.x, y)] && coperta[gIdx(t.x, y)] && Math.abs(y - da) < dist) { dist = Math.abs(y - da); quota = y; }
+            }
+          }
+          if (Math.abs(quota - pen.y) >= params.minStitchMm) { const svolta = { x: pen.x, y: quota }; pushTravel(cur, pen, svolta, passo); pen = svolta; }
+          if (Math.abs(quota - entrata.y) >= params.minStitchMm) { const sul = { x: t.x, y: quota }; pushTravel(cur, pen, sul, passo); pen = sul; }
+        } else {
+          const yStop = Math.max(p.y0, Math.min(p.y1, entrata.y));
+          if (Math.abs(yStop - pen.y) > passo) { const svolta = { x: pen.x, y: yStop }; pushTravel(cur, pen, svolta, passo); pen = svolta; }
+        }
         pushTravel(cur, pen, entrata, passo);
       }
       if (cur.length === 0) cur.push(entrata);
       for (let q = 1; q < t.pts.length; q++) cur.push(t.pts[q]);
       pen = t.pts[t.pts.length - 1];
+      segnaCucito(t);
     });
   };
-  /** Il verso di una fila in sequenza: entra dal capo meno costoso, guardando anche dove dovrà andare dopo. */
-  const verso = (f: Fila, da: Point[], dopo: Fila | undefined) => {
-    let meglio: { seq: Trattino[]; uscita: Point; arrivo: number; costo: number } | null = null;
-    for (const seq of [f.trattini, f.trattini.slice().reverse()]) {
-      const t = seq[0], fine = seq[seq.length - 1];
-      let poi = 0;
-      if (dopo) {
-        const y = (fine.y0 + fine.y1) / 2;
-        poi = Math.min(...[dopo.trattini[0], dopo.trattini[dopo.trattini.length - 1]].map((d) => costoLinea({ x: fine.x, y }, { x: d.x, y: (d.y0 + d.y1) / 2 })));
-      }
-      for (const a of [t.pts[0].y, t.y0, t.y1, ...quoteCoperte(t)]) {
-        for (const u of da) {
-          const c = costoLinea(u, { x: t.x, y: a }) + poi;
-          if (!meglio || c < meglio.costo) meglio = { seq, uscita: u, arrivo: a, costo: c };
-        }
-      }
-    }
-    return meglio!;
-  };
-
-  const prima0 = verso(file[ordine[0]], [{ x: file[ordine[0]].trattini[0].x, y: file[ordine[0]].trattini[0].y0 }], file[ordine[1]]);
-  cuci(prima0.seq, null);
-  let ultimo = prima0.seq[prima0.seq.length - 1];
+  cuci(file[ordine[0]].trattini, null);
+  let ultimo = file[ordine[0]].trattini[file[ordine[0]].trattini.length - 1];
   for (let o = 1; o < ordine.length; o++) {
     const f = file[ordine[o]];
     const uscite: Point[] = [pen!, ...[ultimo.y0, ultimo.y1, ...quoteCoperte(ultimo)].map((y) => ({ x: ultimo.x, y }))];
-    const v = verso(f, uscite, file[ordine[o + 1]]);
-    const arrivo: Point = { x: v.seq[0].x, y: v.arrivo };
-    // esce lungo il trattino, sugli stessi buchi; poi il passaggio; poi entra lungo il trattino nuovo
-    const via = strada(v.uscita, arrivo);
-    if (via) {
-      if (Math.abs(v.uscita.y - pen!.y) > 1e-6) pushTravel(cur, pen!, v.uscita, passo);
+    const arrivi: (Point & { seq: Trattino[] })[] = [];
+    for (const seq of [f.trattini, f.trattini.slice().reverse()]) {
+      const t = seq[0];
+      for (const y of [t.pts[0].y, t.y0, t.y1, ...quoteCoperte(t)]) arrivi.push({ x: t.x, y, seq });
+    }
+    const z0 = Math.min(fasciaFila[ordine[o]], fasciaFila[ordine[o - 1]]), z1 = Math.max(fasciaFila[ordine[o]], fasciaFila[ordine[o - 1]]);
+    let r = strada(uscite, arrivi, z0, z1) ?? strada(uscite, arrivi, 0, nFasce - 1);
+    if (r && piuLungaNelVuoto(r.via) > params.striaturaLengthMm) {
+      orizzontaleNelVuoto = 0;
+      r = strada(uscite, arrivi, z0, z1) ?? strada(uscite, arrivi, 0, nFasce - 1) ?? r;
+      orizzontaleNelVuoto = COSTO_ORIZZONTALE_NEL_VUOTO;
+    }
+    if (r) {
+      // esce lungo il trattino, sugli stessi buchi; poi il passaggio; poi entra lungo il trattino nuovo. Un'uscita più corta del punto
+      // minimo verrebbe fusa col passaggio in un punto lungo: allora il passaggio parte da dov'è l'ago.
+      const via = r.via.slice();
+      if (Math.abs(r.uscita.y - pen!.y) >= params.minStitchMm || sopraCuciti(pen!, via[1])) pushTravel(cur, pen!, r.uscita, passo);
+      else via[0] = pen!;
       const daQui = cur.length - 1;
-      pushStrada(cur, via, passo);
+      pushStrada(cur, via, passo, (a, b) => sopraCuciti(a, b) > 0);
       passaggi.push(cur.slice(daQui));
-      pen = arrivo;
-      cuci(v.seq, v.arrivo);
+      for (let i = 1; i < via.length; i++) {
+        const a = via[i - 1], b = via[i], n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / (cella / 2)));
+        let prima = -1;
+        for (let k = 0; k <= n; k++) {
+          const c = gIdx(a.x + ((b.x - a.x) * k) / n, a.y + ((b.y - a.y) * k) / n);
+          if (c !== prima && passati[c] < 200) passati[c]++;
+          prima = c;
+        }
+      }
+      pen = { x: r.arrivo.x, y: r.arrivo.y };
+      cuci(r.arrivo.seq, r.arrivo.y);
     } else {
       if (cur.length > 1) polylines.push(cur);       // niente strada: un vuoto taglia in due il pezzo. Salto onesto.
       cur = [];
       pen = null;
-      cuci(v.seq, null);
+      cuci(f.trattini, null);
     }
-    ultimo = v.seq[v.seq.length - 1];
+    const seq = r ? r.arrivo.seq : f.trattini;
+    ultimo = seq[seq.length - 1];
   }
   if (cur.length > 1) polylines.push(cur);
-  return { polylines, passaggi };
+
+  // IL PUNTO MINIMO, SENZA PASSARE SOPRA. Il punto minimo della pipeline toglie il punto troppo vicino al precedente e unisce i due
+  // punti in uno: taglia la svolta, e a volte la svolta girava attorno alla punta di un trattino già cucito. Misurato a grandezza 8:
+  // 0 punti sopra uscendo dal motore, 11 dopo il punto minimo. Lo si fa qui, sapendo cosa è già cucito: se togliere il punto farebbe
+  // passare il filo sopra, il punto si sposta verso il prossimo fin dove è lungo il minimo.
+  const colonneTrattini = new Set(conSpan.map((t) => Math.round(t.x * 1000)));
+  const fatti = trattiniCuciti();
+  for (const pl of g.giaCucito) for (let i = 1; i < pl.length; i++) if (Math.abs(pl[i].x - pl[i - 1].x) <= 1e-6) fatti.aggiungi(pl[i].x, pl[i - 1].y, pl[i].y);
+  const min = params.minStitchMm;
+  const conMinimo = (pl: Polyline): Polyline => {
+    const out: Polyline = [pl[0]];
+    const metti = (q: Point) => {
+      const k = out[out.length - 1];
+      out.push(q);
+      if (Math.abs(q.x - k.x) <= 1e-6 && colonneTrattini.has(Math.round(q.x * 1000))) fatti.aggiungi(q.x, k.y, q.y);
+    };
+    for (let i = 1; i < pl.length; i++) {
+      const k = out[out.length - 1], q = pl[i];
+      if (i === pl.length - 1 || Math.hypot(q.x - k.x, q.y - k.y) >= min) { metti(q); continue; }
+      const n = pl[i + 1];
+      const libero = !fatti.sopra(k, n, nascosto);
+      // si toglie, come fa il punto minimo; ma se il filo dritto fino al prossimo diventa più lungo del passo, il punto si sposta verso
+      // il prossimo e divide il tratto in due punti buoni: togliendolo e basta veniva fuori un punto fino a 4 mm
+      if (libero && Math.hypot(n.x - k.x, n.y - k.y) <= passo + 1e-6) continue;
+      const dx = n.x - q.x, dy = n.y - q.y;
+      let meglio: Point | null = null, peggio = Infinity;
+      for (let u = 0.05; u < 1; u += 0.05) {
+        const s = { x: q.x + dx * u, y: q.y + dy * u };
+        const d1 = Math.hypot(s.x - k.x, s.y - k.y), d2 = Math.hypot(n.x - s.x, n.y - s.y);
+        if (d1 < min || d2 < min || Math.max(d1, d2) >= peggio || fatti.sopra(k, s, nascosto)) continue;
+        meglio = s; peggio = Math.max(d1, d2);
+      }
+      if (meglio) { metti(meglio); continue; }
+      if (libero) continue;
+      // non si può né togliere né spostare: si toglie quello prima, se il filo da quello prima ancora a questo resta buono
+      const kk = out.length >= 2 ? out[out.length - 2] : null;
+      if (kk && Math.hypot(q.x - kk.x, q.y - kk.y) >= min && Math.hypot(q.x - kk.x, q.y - kk.y) <= passo + 1e-6 && !fatti.sopra(kk, q, nascosto)) out.pop();
+      metti(q);                                                       // se no resta un punto corto: meglio che un segno sopra
+    }
+    return out;
+  };
+  return { polylines: polylines.map(conMinimo), passaggi, minimoFatto: true };
 }
 
 /**
@@ -1066,7 +1587,7 @@ export function generateStriatura(input: StriaturaInput, richiesti: StriaturaPar
   if (cur.length > 1) polylines.push(cur);
 
   if (coperte.length) {
-    const griglia: GrigliaZone = { bb, cella: occCell, gcols, grows, gIdx, insideCell, coperta, profonda };
+    const griglia: GrigliaZone = { bb, cella: occCell, gcols, grows, gIdx, insideCell, coperta, profonda, giaCucito: input.giaCucito ?? [] };
     return [{ color: params.color, ...cuciSottoLeZone(raccolti, griglia, forbidden, params, travelStep, clr) }];
   }
   return [{ color: params.color, polylines, passaggi }];
