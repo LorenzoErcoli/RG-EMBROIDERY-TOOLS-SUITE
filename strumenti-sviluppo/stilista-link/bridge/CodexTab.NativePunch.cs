@@ -364,7 +364,10 @@ namespace StilistaHostSkeleton
                 }
                 else if (!boundsValid)
                 {
-                    motivo = "i punti cuciti escono di più di 4 mm dal contorno (" + recalcResult + ")";
+                    motivo = "i punti cuciti escono dal contorno (" + recalcResult + "): " +
+                             (DescriviPuntiFuori(createdObject, 4000) ?? "più di 4 mm") +
+                             (foriScritti != null ? "; l'oggetto ha " + foriScritti.Count + " fori" : "");
+                    ScriviNelLogLaForma(createdObject, logPrefix + ".Fuori");
                 }
                 else if (!isRunning && sourceFigure == null)
                 {
