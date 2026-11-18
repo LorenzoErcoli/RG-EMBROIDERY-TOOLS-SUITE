@@ -86,14 +86,15 @@ namespace StilistaHostSkeleton
 
                 // Phase 2: enter the same Fill/Running NewContourAMano flow used by the UI.
                 ProbeLog.Write(logPrefix + ".Box: " + nativeBox.GetType().FullName);
-                if (!SelectNativePunchFunction(spec.Type, logPrefix))
+                string motivoStrumento;
+                if (!SelectNativePunchFunction(spec.Type, logPrefix, out motivoStrumento))
                 {
                     ProbeLog.Write(
                         logPrefix +
                         ": native function selection failed for " +
-                        spec.Type);
-                    motivo = "Stilista non ha attivato lo strumento «" + spec.Type +
-                             "» (il pulsante nella barra non si trova)";
+                        spec.Type + ": " + motivoStrumento);
+                    motivo = "Stilista non ha attivato lo strumento «" + spec.Type + "»: " +
+                             (motivoStrumento ?? "il pulsante nella barra non si trova");
                     return false;
                 }
 

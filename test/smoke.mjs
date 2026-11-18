@@ -3117,6 +3117,16 @@ console.log('\noblique — dentro un vuoto non si cuce (R5): i raccordi ci giran
       [/if \(batch == null \|\| !batch\.ArrivatoDaJson\)/.test(lotto), lancio.includes('"/oggetti non ha creato niente: " + motivo'),
         (lancio.match(/\bnew\b/g) || []).length, /,\s*ex\s*\)/.test(lancio), /\[OnDeserializing\]\s*private void LettoDaJson/.test(json)],
       [true, true, 1, false, true]);
+    // 5. la scheda Progettazione (2026-11-18): la barra col pulsante «riempimento» Stilista la monta solo con quella scheda
+    // aperta; se manca si apre la scheda come fa il comando di Stilista, e il motivo arriva nella risposta
+    const interop = ponte('CodexTab.NativePunch.Interop.cs');
+    const scheda = ponte('CodexTab.SchedaProgettazione.cs');
+    const cerca = interop.indexOf('FindHostNewObjectRibbon()');
+    const apre = interop.indexOf('ApriSchedaProgettazione(logPrefix, out motivo)');
+    check('Stilista Link /oggetti: senza la scheda Progettazione aperta la si apre, e il motivo arriva',
+      [cerca > 0 && apre > cerca, /SelectRT\(scheda\)/.test(scheda), /"SharedTab"/.test(scheda),
+        /out string motivo\)/.test(interop), punzone.includes('SelectNativePunchFunction(spec.Type, logPrefix, out motivoStrumento)')],
+      [true, true, true, true, true]);
   }
 
   // RG STILISTA LINK (ramo stilista-link, 2026-10-21): la selezione arriva come l'SVG del plugin

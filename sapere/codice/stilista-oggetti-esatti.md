@@ -98,6 +98,14 @@ codice, continua a ricevere solo `false`.
   riempimento, non un foro pieno (nessun tratto ha la metà dentro un foro). Dopo salvataggio, riapertura e ricalcolo senza
   lucchetto i punti sono identici. Un foro che esce dal contorno dà `geometry.holes: il foro 1 esce dal contorno esterno`
   e il documento non cambia.
+- **La scheda Progettazione** (2026-11-18). La barra coi pulsanti «riempimento» e «lineare» (`ucRBPunch`) è una sola per
+  processo, in `tabPunch.SharedTab`: Stilista la monta nel pannello del documento solo quando si apre la scheda
+  Progettazione (`tabPunch.Activate`) e la stacca quando si passa a un'altra. Il plugin la cercava solo fra i controlli
+  montati: in una finestra dove era aperta un'altra scheda ogni riempimento falliva con «il pulsante nella barra non si
+  trova» (19 macchie di fila, dopo che nella stessa finestra era stato aperto un altro documento). Adesso, se la barra manca,
+  il plugin apre la scheda come fa il comando «Progettazione» di Stilista (`RibbonControl.SelectRT(tabPunch.SharedTab)`) e la
+  cerca di nuovo; se non basta, il motivo lo dice. Chi guarda la finestra vede la scheda cambiare. Ogni finestra è un processo
+  a sé: un'altra finestra davanti, o una selezione letta altrove, non c'entra. **Non ancora misurato su Stilista.**
 - Un riempimento senza `orientation_deg` non si crea (era già così): adesso lo dice.
 - Ricalcolare a mano non rovina niente: il contorno esatto è quello salvato.
 - Questi file del bridge **non sono più uguali** a quelli del repo d'origine: vedi
