@@ -105,7 +105,11 @@ codice, continua a ricevere solo `false`.
   trova» (19 macchie di fila, dopo che nella stessa finestra era stato aperto un altro documento). Adesso, se la barra manca,
   il plugin apre la scheda come fa il comando «Progettazione» di Stilista (`RibbonControl.SelectRT(tabPunch.SharedTab)`) e la
   cerca di nuovo; se non basta, il motivo lo dice. Chi guarda la finestra vede la scheda cambiare. Ogni finestra è un processo
-  a sé: un'altra finestra davanti, o una selezione letta altrove, non c'entra. **Non ancora misurato su Stilista.**
+  a sé: un'altra finestra davanti, o una selezione letta altrove, non c'entra. **Non riprodotto** (2026-11-19): in una
+  finestra di prova, dopo un clic su un'altra scheda, il pulsante si trovava ancora (`SelectFill: btPunchToolbarEx_Click`) e
+  la strada nuova non è entrata in gioco. Cosa stacchi davvero la barra resta da trovare: il guasto vero era venuto dopo
+  aver aperto un altro documento nella stessa finestra. Se torna, l'errore dice il motivo e il log (`.Progettazione`) cosa
+  si è tentato.
 - **Ingresso e uscita in `/oggetti`** (2026-11-19). Ogni `fill` può avere `inizio_mm` e `fine_mm`, `[x, y]` in mm nello stesso
   riferimento di `geometry.outer` (`CodexTab.IngressoUscitaOggetti.cs`). Si scrivono sull'oggetto appena nato, prima del
   ricalcolo, come fa `POST /ingresso-uscita` (`InizioFineStato` abilitato, `setPointFromUI` su `PuntoInizio` e `PuntoFine`),
@@ -113,7 +117,11 @@ codice, continua a ricevere solo `false`.
   macchia: un ricalcolo in più e 1,5 s di attesa fissa, circa 2 s su 4. Stilista li rispetta solo sul contorno
   ([`stilista-ingresso-uscita.md`](stilista-ingresso-uscita.md)): un punto a più di 0,5 mm dal contorno esterno, o dato a un
   running, ferma il programma prima di creare. Il primo e l'ultimo punto cucito non si confrontano qui: il log li scrive
-  (`.IngressoUscita`), e chi manda li misura. **Non ancora misurato su Stilista.**
+  (`.IngressoUscita`), e chi manda li misura. **Misurato** (2026-11-19, plugin installato, un documento di prova aperto da
+  `/dst`): 4 macchie con inizio e fine sul contorno, raso a 90° e a 45°, tutte con ingresso e uscita abilitati e tenuti
+  dopo l'ultimo ricalcolo. Primo punto cucito a 0,19 e 0,58 mm dall'inizio chiesto, ultimo a 0,19 e 0,14 mm dalla fine,
+  uguali nelle due prove di ogni forma. Una richiesta dura 0,75–0,9 s (la prima della finestra 3,1 s). Una macchia con
+  l'inizio a 5 mm dal contorno è rifiutata in 36 ms e il documento non cambia.
 - Un riempimento senza `orientation_deg` non si crea (era già così): adesso lo dice.
 - Ricalcolare a mano non rovina niente: il contorno esatto è quello salvato.
 - Questi file del bridge **non sono più uguali** a quelli del repo d'origine: vedi
