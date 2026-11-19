@@ -325,6 +325,17 @@ namespace StilistaHostSkeleton
                     }
                 }
 
+                // where the fill starts and ends, before the recalculation (CodexTab.IngressoUscitaOggetti.cs)
+                if (!isRunning)
+                {
+                    problema = ScriviIngressoUscitaChiesti(createdObject, spec, logPrefix);
+                    if (problema != null)
+                    {
+                        motivo = problema;
+                        return false;
+                    }
+                }
+
                 ApplyTranslationPlanToDesignObject(createdObject, plan, true);
                 TrySetBoolMember(createdObject, "NeedRestitching", true);
                 var recalcResult = InvokeDesignObjectRecalc(createdObject, logPrefix);
@@ -375,6 +386,10 @@ namespace StilistaHostSkeleton
                 {
                     motivo = VerificaFori(createdObject, foriScritti);
                     ProbeLog.Write(logPrefix + ".Fori: " + foriScritti.Count + " " + (motivo ?? "vuoti"));
+                }
+                if (motivo == null && !isRunning)
+                {
+                    motivo = VerificaIngressoUscita(createdObject, spec, -1, logPrefix);
                 }
 
                 var creationSucceeded = motivo == null;

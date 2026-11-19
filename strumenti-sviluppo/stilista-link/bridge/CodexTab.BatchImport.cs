@@ -261,6 +261,13 @@ namespace StilistaHostSkeleton
             var finiti = SnapshotObjects(objectsCollection);
             for (var index = 0; index < batch.Objects.Count; index++)
             {
+                var problemaIngresso = VerificaIngressoUscita(
+                    finiti[initialCount + index], batch.Objects[index], initialCount + index, logPrefix + ".Object[" + index + "]");
+                if (problemaIngresso != null)
+                {
+                    motivo = QualeOggetto(batch, index) + ": " + problemaIngresso;
+                    return false;
+                }
                 var fori = ForiInMicron(batch.Objects[index].Geometry);
                 if (fori.Count == 0)
                 {
@@ -332,6 +339,16 @@ namespace StilistaHostSkeleton
                 {
                     return "geometry.holes: " + problema;
                 }
+            }
+            var contorno = PuntiInMicron(spec.Geometry.Outer);
+            if (contorno.Count >= 2 && contorno[0] == contorno[contorno.Count - 1])
+            {
+                contorno.RemoveAt(contorno.Count - 1);
+            }
+            var problemaIngresso = ControllaIngressoUscitaChiesti(spec, isRunning, contorno);
+            if (problemaIngresso != null)
+            {
+                return problemaIngresso;
             }
             if (spec.Machine != null && spec.Machine.Needle.HasValue && spec.Machine.Needle.Value < 1)
             {

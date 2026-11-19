@@ -106,6 +106,14 @@ codice, continua a ricevere solo `false`.
   il plugin apre la scheda come fa il comando «Progettazione» di Stilista (`RibbonControl.SelectRT(tabPunch.SharedTab)`) e la
   cerca di nuovo; se non basta, il motivo lo dice. Chi guarda la finestra vede la scheda cambiare. Ogni finestra è un processo
   a sé: un'altra finestra davanti, o una selezione letta altrove, non c'entra. **Non ancora misurato su Stilista.**
+- **Ingresso e uscita in `/oggetti`** (2026-11-19). Ogni `fill` può avere `inizio_mm` e `fine_mm`, `[x, y]` in mm nello stesso
+  riferimento di `geometry.outer` (`CodexTab.IngressoUscitaOggetti.cs`). Si scrivono sull'oggetto appena nato, prima del
+  ricalcolo, come fa `POST /ingresso-uscita` (`InizioFineStato` abilitato, `setPointFromUI` su `PuntoInizio` e `PuntoFine`),
+  e dopo l'ultimo ricalcolo si guarda che siano ancora scelti. Prima la Ricetta faceva un `POST /ingresso-uscita` per
+  macchia: un ricalcolo in più e 1,5 s di attesa fissa, circa 2 s su 4. Stilista li rispetta solo sul contorno
+  ([`stilista-ingresso-uscita.md`](stilista-ingresso-uscita.md)): un punto a più di 0,5 mm dal contorno esterno, o dato a un
+  running, ferma il programma prima di creare. Il primo e l'ultimo punto cucito non si confrontano qui: il log li scrive
+  (`.IngressoUscita`), e chi manda li misura. **Non ancora misurato su Stilista.**
 - Un riempimento senza `orientation_deg` non si crea (era già così): adesso lo dice.
 - Ricalcolare a mano non rovina niente: il contorno esatto è quello salvato.
 - Questi file del bridge **non sono più uguali** a quelli del repo d'origine: vedi
