@@ -24,7 +24,10 @@ const giro = (a, b) => Math.abs(Math.abs(a[0] - b[0]) - PASSO) < 0.03; // il pun
 // La fine di una colonna portata sul contorno non è un vertice inutile e non si toglie, se il passaggio dopo si stacca di lato
 // (almeno 1 mm ogni 5 che torna indietro: così resta sopra la colonna meno di 1 mm) o è il giro verso la colonna accanto.
 // Misurato: il passaggio di Lorenzo nella S 4 si stacca 0,83 mm su 2,9; quello del raso denso che fa 1,6 mm di doppio 0,38 su 3,2.
-const fondo = (a, b) => process.env.FONDO_FERMO !== '0' && !cucitoAltrove(a, b) && Math.abs(a[0] - b[0]) < 0.03 && Math.abs(a[1] - b[1]) >= 0.2 && suGriglia(b[0]) !== null && tagli(b[0]).some((t) => Math.abs(t - b[1]) < 0.6);
+// La stessa protezione alla giunta con un altro pezzo della stessa colonna, cucito in un altro momento: se la fine si toglie,
+// fra i due pezzi resta un tratto senza linea (Lorenzo, 2026-11-24: «non finisci la linea, e uscendo prima si crea un buco»).
+const giunta = (a, b) => process.env.GIUNTE !== '0' && (tratti.get(Math.round(b[0] * 100)) ?? []).some(([s0, s1]) => { const lo = Math.min(a[1], b[1]), hi = Math.max(a[1], b[1]); if (Math.min(s1, hi) - Math.max(s0, lo) > 0.3) return false; return Math.abs(s0 - b[1]) < 0.6 || Math.abs(s1 - b[1]) < 0.6; });
+const fondo = (a, b) => process.env.FONDO_FERMO !== '0' && !cucitoAltrove(a, b) && Math.abs(a[0] - b[0]) < 0.03 && Math.abs(a[1] - b[1]) >= 0.2 && suGriglia(b[0]) !== null && (tagli(b[0]).some((t) => Math.abs(t - b[1]) < 0.6) || giunta(a, b));
 const stacca = (a, b, c) => !c || giro(b, c) || Math.abs(c[0] - b[0]) >= 0.2 * Math.abs(c[1] - b[1]) || Math.sign(c[1] - b[1]) !== -Math.sign(b[1] - a[1]);
 // Se dopo la fine c'è un punto che torna lungo la colonna e quello dopo ancora si stacca bene, si toglie quel punto, non la fine.
 const g = JSON.parse(readFileSync(ing, 'utf8')).oggetti;

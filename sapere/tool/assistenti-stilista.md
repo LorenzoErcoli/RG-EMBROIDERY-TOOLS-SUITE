@@ -943,6 +943,20 @@ Misurato sulla versione nuova, aperta in Stilista: doppi 17 mm nel calcolo e 20 
   - **Gli altri cinque disegni:** di nuovo con i conti di prima. Raso largo doppi 12 mm, 6 in vista; raso denso 21 mm, 9 in vista.
   - **Controllo nuovo** `giunzioni.mjs`: almeno 3 colonne vicine spezzate fra due pezzi entro 0,5 mm di altezza. Sulla versione vista da Lorenzo dava 0: la giunzione che vede lui non è ancora misurata.
 
+**La linea che non arriva in fondo (2026-11-24).** Lorenzo: *«errore sempre comune è che non finisci la linea, e uscendo prima si crea un buco. risolvilo su ogni lingua»*. Le sue correzioni nel file erano solo due, minime: il buco l'ha visto, non corretto.
+- **Dov'era:** accanto a ogni lingua, sulla colonna appena dopo la punta della rientranza (sul disegno col gambo x 211,2, a y 206, 289, 308, 510, 577, 596). Lì la colonna è divisa fra il pezzo di bordo sopra la rientranza e quello sotto, e fra i due restavano 6,4 mm senza linea.
+- **Perché:** due passi tagliavano ciascuno un punto intero (3,2 mm) alla giunta fra i due pezzi, dentro il disegno:
+  - `denti-fissa.mjs`, «la colonna accanto parte più dentro», pensata per le fini di colonna sul contorno: con punti da 3,2 mm il taglio arrivava 2–3 mm oltre la fine della colonna prima;
+  - `ripulisci.mjs` toglieva la fine della colonna come vertice inutile, perché la proteggeva solo se stava sul contorno.
+  - Con 6,4 mm il buco superava il limite di `chiudi-fessure.mjs` (6 mm) e restava.
+- **Ora:** il taglio di `denti-fissa` vale solo dove la colonna finisce sul contorno (entro 1,2 mm); `ripulisci` protegge la fine anche alla giunta con un altro pezzo della stessa colonna; `regole9` non sposta più la fine di una colonna quando allontana un passaggio dal bordo (nel raso largo la toglieva dal contorno e lasciava un buco da 2,3 mm). Si spengono insieme con `GIUNTE=0`.
+- **Controllo nuovo** (per ora fuori dal repo): le zone dentro il contorno che nessun filo copre, col filo largo 0,4 mm. Sul disegno col gambo da 61 zone (35 mm²) a 41 (22 mm²); l'originale di Stilista ne ha 53 (22 mm²). Vale solo per i rasi fitti: dove le colonne sono più larghe del filo conta migliaia di zone e non dice niente.
+- **Sul disegno col gambo,** gli altri conti uguali: doppi 37 mm, 4 in vista; buchi, salti, doppi in verticale 0; denti 90%.
+- **Sugli altri cinque:** nessun buco, doppio in vista o giunzione dritta in più; denti un po' meglio dappertutto (raso denso da 93 a 94%, grafiche da 87 a 90% e da 86 a 92%, disegno piccolo da 92 a 94%); doppi uguali, tranne la prima grafica da 9 a 7 mm e il raso denso da 21 a 22 mm.
+- **Peggiora un po':** il filo sopra il raso già cucito, in tutti: col gambo da 21,2 a 23,5 mm, raso largo da 10,6 a 15,3, raso denso da 7,8 a 11,3, prima grafica da 12,5 a 17,5; disegno piccolo da 8,1 a 7,1, seconda grafica uguale. Da guardare.
+- **Provato e scartato:** far partire dal bordo ogni colonna il cui primo foro sta a più di 1,5 mm (come fa Stilista col raso). Copriva di più (27 zone, 14,5 mm²), ma rifaceva una giunzione dritta su 3 colonne, un buco da 2 mm, 20 mm di filo oltre 0,5 mm fuori dal contorno nelle lingue (prima 3) e denti dal 90 all'85%.
+- **Gli agganci verticali vicino alle lingue** (*«ci sono sempre degli agganci verticali in prossimità delle lingue puoi toglierli?»*): sono le V alla punta di ogni rientranza, dove si incontrano il pezzo di bordo sopra e quello sotto. Tutti e due fanno il dente all'indietro alla giunta, ad altezze sfalsate dalla fase dei fori. Farli finire tutti alla stessa altezza toglierebbe le V ma farebbe la giunzione dritta che Lorenzo ha vietato. Chiesto a lui come preferisce.
+
 ### Cosa si è fatto in produzione (misurato il 2026-11-04)
 
 Due file di Lorenzo, ognuno con una prima versione e quella messa in produzione, affiancate. I file non sono nel repo. Sono più
