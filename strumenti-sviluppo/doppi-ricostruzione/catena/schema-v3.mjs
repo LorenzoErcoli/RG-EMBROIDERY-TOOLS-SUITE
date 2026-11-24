@@ -151,7 +151,8 @@ function lato(tongues, nome, bordo, seg, inGiu) {
       // se scegliere il verso di ogni colonna dal capo più vicino ne fa molto meno (oltre 10 mm), si cuce così.
       // un giro lungo fra due colonne vicine sta sopra il raso e si vede: pesa 4 volte un passaggio, che sta sotto
       const viaggio = (X) => { let t = 0; for (let h = 1; h < X.r.length; h++) { const vic = Math.abs(Math.abs(X.r[h].x - X.r[h - 1].x) - PASSO_COL) < 0.03; t += (vic ? 4 : 1) * Math.max(0, Math.hypot(X.r[h].x - X.r[h - 1].x, X.r[h].s - X.r[h - 1].e) - (PUNTO + 2 * MIN + 0.5)); } return t; };
-      if (process.env.GRUPPO_LIBERO === '1') { // spento di base: sui riferimenti aggiungeva salti (raso denso da 1 a 2-9) const avido = (primo) => { const r = []; let u = null; cols.forEach((c, ic) => { const su = ic === 0 ? primo : Math.abs(c.int[0].a - u) <= Math.abs(c.int[c.int.length - 1].b - u); for (const n of su ? c.int : [...c.int].reverse()) { const a = su ? n.a : n.b, e = su ? n.b : n.a; r.push({ k: c.k, x: c.x, s: a, e, poligono: n.poligono }); u = e; } }); return { r, u }; };
+      // spento di base: sui riferimenti aggiungeva salti (raso denso da 1 a 2-9)
+      if (process.env.GRUPPO_LIBERO === '1') { const avido = (primo) => { const r = []; let u = null; cols.forEach((c, ic) => { const su = ic === 0 ? primo : Math.abs(c.int[0].a - u) <= Math.abs(c.int[c.int.length - 1].b - u); for (const n of su ? c.int : [...c.int].reverse()) { const a = su ? n.a : n.b, e = su ? n.b : n.a; r.push({ k: c.k, x: c.x, s: a, e, poligono: n.poligono }); u = e; } }); return { r, u }; };
         // il percorso a serpentina: da un tratto al tratto della colonna accanto che lo tocca; un passaggio solo quando non ce n'è
         const tutti = cols.flatMap((c) => c.int.map((n) => ({ k: c.k, x: c.x, a: n.a, b: n.b, poligono: n.poligono })));
         const serpe = (primo, c0) => { const it = tutti, fatto = new Set(), rr = []; if (!it.length || !c0) return { r: rr, u: null };
