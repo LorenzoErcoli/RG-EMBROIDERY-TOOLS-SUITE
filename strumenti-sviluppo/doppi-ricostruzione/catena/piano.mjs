@@ -123,6 +123,7 @@ const tuttoDentro = (a, b, marg = 0.35) => { const l = Math.hypot(b[0] - a[0], b
 // le colonne del corpo
 const xMin = Math.min(...corpo.map((p) => p[0])), xMax = Math.max(...corpo.map((p) => p[0]));
 export const colonne = [];
+export const SCALINI = { uniti: 0, tolti: 0 };
 {
   const base = BASE_COL; let k0 = Math.ceil((xMin + 0.05 - base) / PASSO_COL);
   for (let k = k0; base + k * PASSO_COL < xMax - 0.05; k++) {
@@ -131,6 +132,19 @@ export const colonne = [];
     ys.sort((a, b) => a - b);
     let int = []; for (let i = 0; i + 1 < ys.length; i += 2) if (ys[i + 1] - ys[i] >= 1.0) int.push([ys[i], ys[i + 1]]);
     for (const f of fori) { if (x <= f.box[0] || x >= f.box[1]) continue; const yf = []; for (let i = 0, j = f.punti.length - 1; i < f.punti.length; j = i++) { const [xi, yi] = f.punti[i], [xj, yj] = f.punti[j]; if ((xi > x) !== (xj > x)) yf.push(yi + (yj - yi) * (x - xi) / (xj - xi)); } yf.sort((a, b) => a - b); for (let i = 0; i + 1 < yf.length; i += 2) { const [lo, hi] = [yf[i], yf[i + 1]], nuovo = []; for (const [a, b] of int) { if (hi <= a || lo >= b) { nuovo.push([a, b]); continue; } if (lo - a >= 1.0) nuovo.push([a, lo]); if (b - hi >= 1.0) nuovo.push([hi, b]); } int = nuovo; } }
+    // Gli scalini del bordo nei gambi (Lorenzo, 2026-11-24: «troppi passaggi sotto il gambo centrale, troviamo un modo per ridurne un
+    // po' anche a costo di togliere qualche scalino»). Dove su quel lato non c'è una lingua, il bordo che ondeggia spezzava le colonne
+    // in 2-5 pezzi e il filo passava sotto il raso da un pezzo all'altro (fino a 17 passaggi in una riga): due pezzi staccati da meno
+    // di SCALINO_BUCO mm si cuciono di seguito, e così attraverso una rientranza bassa (fino a SCALINO_FONDO mm, lunga fino a
+    // SCALINO_LUNGO mm: la si riempie); un pezzetto sotto SCALINO_PEZZO mm staccato dal resto della colonna non si cuce.
+    if (process.env.SCALINI !== '0' && int.length > 1) {
+      const lato = x < (XL + XR) / 2 ? lingue.S : lingue.D, libero = (y0, y1) => !lato.some((l) => y1 > l.y0 - 2 && y0 < l.y1 + 2);
+      const BUCO = Number(process.env.SCALINO_BUCO ?? 2), PEZZO = Number(process.env.SCALINO_PEZZO ?? 6), FONDO = Number(process.env.SCALINO_FONDO ?? 1.8), LUNGO = Number(process.env.SCALINO_LUNGO ?? 20), U = [];
+      // una rientranza bassa (al massimo FONDO mm verso l'interno, lunga al massimo LUNGO mm) si riempie: la colonna la attraversa cucendo
+      const dentroVerso = x < (XL + XR) / 2 ? 1 : -1, bassa = (y0, y1) => { if (y1 - y0 > LUNGO) return false; for (let y = y0 + 0.25; y < y1; y += 0.5) if (!dentroSenzaFori(x + dentroVerso * FONDO, y)) return false; return true; };
+      for (const q of int) { const u = U[U.length - 1]; if (u && (q[0] - u[1] < BUCO || bassa(u[1], q[0])) && libero(u[1], q[0]) && !fori.some((f) => inPol(f.punti, x, (u[1] + q[0]) / 2))) { u[1] = q[1]; SCALINI.uniti++; } else U.push([q[0], q[1]]); }
+      int = U; if (int.some((q) => q[1] - q[0] >= PEZZO)) int = int.filter((q) => { const via = q[1] - q[0] < PEZZO && libero(q[0], q[1]); if (via) SCALINI.tolti++; return !via; });
+    }
     if (int.length) colonne.push({ k, x, int, lung: int.reduce((s, q) => s + q[1] - q[0], 0) });
   }
 }

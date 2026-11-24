@@ -901,6 +901,36 @@ Misurato sulla versione nuova, aperta in Stilista: doppi 17 mm nel calcolo e 20 
     - Risultato: grafica salti da 2 a 0 e ritorni da 2 a 0. Raso denso: sparisce il salto della S 8 che c'era dall'inizio, doppi da 23 a 21 mm. Disegno col gambo: salti da 1 a 0. Raso largo e l'altra grafica: uguali.
   - **Resta da fare:** lì accanto Lorenzo ha portato dritta fino in fondo una colonna, dove la lingua faceva un giro storto e lasciava un groviglio di punti piccoli. Viene da come si costruisce la radice della lingua S 8.
 
+**Un disegno col gambo lungo in mezzo (2026-11-24).** Lorenzo: *«possiamo riattivare per usarlo di nuovo?»*. Il sistema c'era ancora; il plugin installato ora dà `indici_documento`, e il lettore lo usa.
+- **Il disegno:**
+  - 334 × 683 mm, raso fitto (passo 0,303, punto 3,2, sfasamento 0,7), 2 vuoti;
+  - 19 + 22 lingue in due gruppi, con un gambo lungo circa 160 mm in mezzo.
+- **Rifatto senza modifiche:**
+  - doppi 54 mm, 4 in vista (Stilista 6.563, 2.289 in vista);
+  - salti 0.
+  - Ma nel gambo in mezzo fino a 17 passaggi nella stessa riga.
+  - Il bordo del gambo ondeggia: le colonne vicine al bordo erano spezzate in 2–5 pezzi, e una strozzatura (da 12 a 10 mm, a y 430–440) le divideva tutte in un pezzo sopra e uno sotto. Cucite colonna per colonna, ognuna attraversava la strozzatura con un passaggio suo.
+- **Lorenzo:** *«ci sono troppi passaggi sotto il gambo centrale. troviamo un modo per ridurne un po' anche a costo di togliere qualche scalino»*.
+- **Gli scalini** (`piano.mjs`), solo dove su quel lato non c'è una lingua (nei gambi):
+  - due pezzi di colonna staccati da meno di 2 mm si cuciono di seguito;
+  - una rientranza bassa, fino a 1,8 mm verso l'interno e lunga fino a 20 mm, si riempie: la colonna la attraversa cucendo;
+  - un pezzetto sotto 6 mm staccato dal resto della colonna non si cuce.
+  - E `verticali.mjs` può spostare di lato un passaggio che sta già in una rientranza riempita, se resta a meno di 2 mm dal contorno: senza, i passaggi lì non si spostavano e restavano 2 doppi in verticale.
+- **Provato e scartato:**
+  - le colonne interrotte del corpo a serpentina: lì non c'entravano, i pezzi stanno nei gruppi delle lingue;
+  - il percorso libero nei gruppi: 10 passaggi invece di 15, ma 213 mm di filo sopra il raso già cucito.
+- **Rifatto:**
+  - doppi 34 mm, 4 in vista;
+  - doppi in verticale, salti e buchi 0;
+  - nel gambo in mezzo al massimo 4 passaggi per riga (prima 17);
+  - righe del corpo con più di 3 passaggi da 104 a 35, al massimo 9 nel gruppo di lingue in basso;
+  - filo oltre 0,5 mm fuori dal contorno 179 mm, al massimo 1,7 mm, nelle rientranze riempite: è lo scalino tolto.
+- **Sugli altri disegni:**
+  - raso denso: doppi in vista da 9 a 6 mm, righe con più di 3 passaggi da 35 a 21;
+  - le due grafiche: un po' meglio;
+  - disegno col gambo: uguale;
+  - raso largo: doppi in vista da 6 a 8 mm (un doppio nuovo di 2,2 mm nel gambo in basso, dove la colonna a x 211,2 è divisa fra due pezzi del corpo che si sovrappongono; il riempimento cambia solo l'ordine), righe con più di 3 passaggi da 20 a 17.
+
 ### Cosa si è fatto in produzione (misurato il 2026-11-04)
 
 Due file di Lorenzo, ognuno con una prima versione e quella messa in produzione, affiancate. I file non sono nel repo. Sono più
