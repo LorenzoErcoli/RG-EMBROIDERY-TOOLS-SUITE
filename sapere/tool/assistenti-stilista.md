@@ -930,6 +930,18 @@ Misurato sulla versione nuova, aperta in Stilista: doppi 17 mm nel calcolo e 20 
   - le due grafiche: un po' meglio;
   - disegno col gambo: uguale;
   - raso largo: doppi in vista da 6 a 8 mm (un doppio nuovo di 2,2 mm nel gambo in basso, dove la colonna a x 211,2 è divisa fra due pezzi del corpo che si sovrappongono; il riempimento cambia solo l'ordine), righe con più di 3 passaggi da 20 a 17.
+- **Errori gravi, visti da Lorenzo in Stilista:** *«ci sono dei buchi. secondo fai unire dei blocchi di raso verticale, il raso non deve mai unirsi in orizzontale su due blocchi di colonne verticali, si vedrebbe la giunzione»*. Poi: *«nel gambo lungo in mezzo»*, *«guarda appunto anche i vecchi generati, non avevano questi errori»* e *«occhio a non esagerare con la riduzione dei dettagli del gambo centrale»*.
+  - **Misurato:** la regola era troppo larga.
+    - Il controllo «niente lingua vicina» (2 mm) lasciava passare anche le punte delle rientranze fra due lingue: 45 pezzi di colonna uniti. Uno, a x 210,9, era diventato un pezzo solo da y 95 a 663, attraverso tutte le rientranze di un lato.
+    - I pezzetti tolti erano 6.
+  - **Provato e scartato:** dare ogni pezzo di colonna intero a un gruppo solo, nel tratto lungo di gambo fra due lingue. Doppi a 265 mm, 14 doppi in verticale.
+  - **Ora la regola è prudente:**
+    - vale solo a più di 8 mm da ogni lingua;
+    - non toglie nessun pezzo (`SCALINO_PEZZO` di serie 0);
+    - riempie solo rientranze fino a 1,5 mm di profondità e 15 mm di lunghezza.
+    - Sul disegno: 26 punti uniti, tutti nei gambi; nel gambo in mezzo al massimo 11 passaggi per riga (17 senza regola, 4 con quella larga); doppi 37 mm, 4 in vista; buchi, salti e doppi in verticale 0; filo oltre 0,5 mm fuori dal contorno 37 mm (179 con quella larga).
+  - **Gli altri cinque disegni:** di nuovo con i conti di prima. Raso largo doppi 12 mm, 6 in vista; raso denso 21 mm, 9 in vista.
+  - **Controllo nuovo** `giunzioni.mjs`: almeno 3 colonne vicine spezzate fra due pezzi entro 0,5 mm di altezza. Sulla versione vista da Lorenzo dava 0: la giunzione che vede lui non è ancora misurata.
 
 ### Cosa si è fatto in produzione (misurato il 2026-11-04)
 

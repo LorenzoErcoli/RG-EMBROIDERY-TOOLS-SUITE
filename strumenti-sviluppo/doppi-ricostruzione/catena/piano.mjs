@@ -136,10 +136,11 @@ export const SCALINI = { uniti: 0, tolti: 0 };
     // po' anche a costo di togliere qualche scalino»). Dove su quel lato non c'è una lingua, il bordo che ondeggia spezzava le colonne
     // in 2-5 pezzi e il filo passava sotto il raso da un pezzo all'altro (fino a 17 passaggi in una riga): due pezzi staccati da meno
     // di SCALINO_BUCO mm si cuciono di seguito, e così attraverso una rientranza bassa (fino a SCALINO_FONDO mm, lunga fino a
-    // SCALINO_LUNGO mm: la si riempie); un pezzetto sotto SCALINO_PEZZO mm staccato dal resto della colonna non si cuce.
+    // SCALINO_LUNGO mm: la si riempie); con SCALINO_PEZZO (di serie 0) un pezzetto più corto staccato dal resto della colonna non si cuce:
+    // spento, perché lasciava buchi (Lorenzo, 2026-11-24).
     if (process.env.SCALINI !== '0' && int.length > 1) {
-      const lato = x < (XL + XR) / 2 ? lingue.S : lingue.D, libero = (y0, y1) => !lato.some((l) => y1 > l.y0 - 2 && y0 < l.y1 + 2);
-      const BUCO = Number(process.env.SCALINO_BUCO ?? 2), PEZZO = Number(process.env.SCALINO_PEZZO ?? 6), FONDO = Number(process.env.SCALINO_FONDO ?? 1.8), LUNGO = Number(process.env.SCALINO_LUNGO ?? 20), U = [];
+      const lato = x < (XL + XR) / 2 ? lingue.S : lingue.D, libero = (y0, y1) => !lato.some((l) => y1 > l.y0 - 8 && y0 < l.y1 + 8); // lontano almeno 8 mm da ogni lingua: vicino alle punte delle rientranze univa colonne che lo schema poi rispezzava
+      const BUCO = Number(process.env.SCALINO_BUCO ?? 2), PEZZO = Number(process.env.SCALINO_PEZZO ?? 0), FONDO = Number(process.env.SCALINO_FONDO ?? 1.5), LUNGO = Number(process.env.SCALINO_LUNGO ?? 15), U = [];
       // una rientranza bassa (al massimo FONDO mm verso l'interno, lunga al massimo LUNGO mm) si riempie: la colonna la attraversa cucendo
       const dentroVerso = x < (XL + XR) / 2 ? 1 : -1, bassa = (y0, y1) => { if (y1 - y0 > LUNGO) return false; for (let y = y0 + 0.25; y < y1; y += 0.5) if (!dentroSenzaFori(x + dentroVerso * FONDO, y)) return false; return true; };
       for (const q of int) { const u = U[U.length - 1]; if (u && (q[0] - u[1] < BUCO || bassa(u[1], q[0])) && libero(u[1], q[0]) && !fori.some((f) => inPol(f.punti, x, (u[1] + q[0]) / 2))) { u[1] = q[1]; SCALINI.uniti++; } else U.push([q[0], q[1]]); }

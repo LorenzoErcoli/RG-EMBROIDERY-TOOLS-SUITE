@@ -28,3 +28,4 @@ for (const o of g) for (let i = 1; i < o.punti.length; i++) { const a = o.punti[
 console.log('ritorni lunghi sopra le colonne (quasi paralleli, oltre', (2 * P).toFixed(1), 'mm):', n);"
 node "$(dirname "$0")/passaggi.mjs" "$F" .
 node "$(dirname "$0")/sopra.mjs" "$F" "$PASSO_COL" | head -4
+node "$(dirname "$0")/giunzioni.mjs" "$F" .
