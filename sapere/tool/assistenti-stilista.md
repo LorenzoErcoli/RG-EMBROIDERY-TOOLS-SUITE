@@ -956,6 +956,14 @@ Misurato sulla versione nuova, aperta in Stilista: doppi 17 mm nel calcolo e 20 
 - **Peggiora un po':** il filo sopra il raso già cucito, in tutti: col gambo da 21,2 a 23,5 mm, raso largo da 10,6 a 15,3, raso denso da 7,8 a 11,3, prima grafica da 12,5 a 17,5; disegno piccolo da 8,1 a 7,1, seconda grafica uguale. Da guardare.
 - **Provato e scartato:** far partire dal bordo ogni colonna il cui primo foro sta a più di 1,5 mm (come fa Stilista col raso). Copriva di più (27 zone, 14,5 mm²), ma rifaceva una giunzione dritta su 3 colonne, un buco da 2 mm, 20 mm di filo oltre 0,5 mm fuori dal contorno nelle lingue (prima 3) e denti dal 90 all'85%.
 - **Gli agganci verticali vicino alle lingue** (*«ci sono sempre degli agganci verticali in prossimità delle lingue puoi toglierli?»*): sono le V alla punta di ogni rientranza, dove si incontrano il pezzo di bordo sopra e quello sotto. Tutti e due fanno il dente all'indietro alla giunta, ad altezze sfalsate dalla fase dei fori. Farli finire tutti alla stessa altezza toglierebbe le V ma farebbe la giunzione dritta che Lorenzo ha vietato. Chiesto a lui come preferisce.
+- **Spostare la linea fra lingue e centrale, lingua per lingua (2026-11-25).** Lorenzo: *«ma non si può spostare un po' di più la linea che divide le lingue dal centrale? per ogni lingua una valutazione con la successiva? almeno per ridurre un po'»*.
+  - **Misurato:** la colonna di bordo (la linea fra le lingue e il centrale) è fissa a x 211,1 e 218,1 per tutti i disegni, i valori del primo caso. Sul disegno col gambo le punte delle rientranze stanno da 0,1 a 4 mm prima: 107 colonne spezzate alle rientranze, fino a 10 in una. Sugli altri cinque il bordo sta già quasi sulle punte: da 1 a 22 colonne spezzate in tutto.
+  - **Provato sul disegno col gambo, tre modi, tutti peggio** (prima: doppi 37 mm, filo sopra il raso già cucito 23,5 mm, zone scoperte 41, giunzioni dritte 0):
+    - il bordo di ogni lingua subito oltre la più profonda delle sue due rientranze (`BORDO_LINGUA=1`): colonne spezzate da 107 a 74, ma doppi 61 mm, filo sopra il raso già cucito 107 mm, 4 giunzioni dritte;
+    - il bordo oltre la meno profonda (`BORDO_LINGUA=min`): colonne spezzate da 107 a 8, ma doppi 54 mm, filo sopra il raso già cucito 76 mm, righe con più di 3 passaggi da 73 a 257;
+    - le colonne oltre la punta intere a una delle due lingue, se si fermano alla rientranza accanto (`UNISCI_RIENTRANZE=1`): 51 colonne non più spezzate, ma doppi 70 mm, filo sopra il raso già cucito 193 mm, zone scoperte 70, una giunzione dritta.
+  - **Perché:** i pezzi tolti alle lingue vanno cuciti dopo, dal centrale o da un'altra lingua, e per arrivarci il filo passa sopra il raso già cucito. Per ridurre gli agganci così bisogna rifare anche l'ordine in cui si cuciono quei pezzi.
+  - Le tre prove restano nel programma, spente di base: senza le variabili lo schema è identico a prima.
 
 ### Cosa si è fatto in produzione (misurato il 2026-11-04)
 
