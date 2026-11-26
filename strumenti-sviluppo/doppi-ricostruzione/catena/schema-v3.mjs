@@ -209,7 +209,12 @@ function lato(tongues, nome, bordoLato, seg, inGiu) {
     // il tratto di bordo senza lingue prima di arrivare a questa lingua si cuce scendendo, prima della lingua; le colonne si dividono all'altezza della base
     const ySplit = inGiu ? l.y0 : l.y1; let yPartenza = null;
     { const fascia = principale.filter((n) => !n.poligono), prima = (n) => (inGiu ? n.a < ySplit - 0.5 : n.b > ySplit + 0.5), altezza = fascia.filter(prima).reduce((m, n) => Math.max(m, inGiu ? ySplit - n.a : n.b - ySplit), 0);
-      if (altezza > SPALLA) { const spalla = [], resto = principale.filter((n) => n.poligono); for (const n of fascia) { if (!prima(n)) { resto.push(n); continue; } const yF = Math.min(n.b, Math.max(n.a, foro(n.k, ySplit))); const A = inGiu ? { ...n, b: yF } : { ...n, a: yF }; if (A.b - A.a >= 0.5) spalla.push(A); const B = inGiu ? { ...n, a: yF } : { ...n, b: yF }; if (B.b - B.a >= 0.5) { resto.push(B); REP.giunte = (REP.giunte ?? 0) + 1; } }
+      // Lorenzo (2026-11-26, disegno piccolo): «in cima c'è questo incastro strano, non c'è modo di rendere il raso unico e non spezzato in
+      // questa parte?». La spalla tagliava le colonne del gambo dritte all'altezza della prima lingua: il gambo sopra cucito prima, il resto
+      // dopo la lingua. Con GAMBO_INTERO=1 la prima lingua del ricamo, se ha il gambo, non stacca la spalla: le colonne del gambo restano
+      // intere e si cuciono subito, prima della lingua (il cammino del gambo qui sotto).
+      const gamboIntero = process.env.GAMBO_INTERO === '1' && REALE && i === sequenzaI[0] && !seq.length && l.gambo;
+      if (altezza > SPALLA && !gamboIntero) { const spalla = [], resto = principale.filter((n) => n.poligono); for (const n of fascia) { if (!prima(n)) { resto.push(n); continue; } const yF = Math.min(n.b, Math.max(n.a, foro(n.k, ySplit))); const A = inGiu ? { ...n, b: yF } : { ...n, a: yF }; if (A.b - A.a >= 0.5) spalla.push(A); const B = inGiu ? { ...n, a: yF } : { ...n, b: yF }; if (B.b - B.a >= 0.5) { resto.push(B); REP.giunte = (REP.giunte ?? 0) + 1; } }
         if (spalla.length) { isole.push({ nodi: spalla, ya: Math.min(...spalla.map((n) => n.a)), yb: Math.max(...spalla.map((n) => n.b)), spalla: true }); REP.spalle = (REP.spalle ?? 0) + 1; principale = resto; yPartenza = ySplit; } } }
     { const fascia = principale.filter((n) => !n.poligono); const lim = fascia.length ? (inGiu ? Math.min(l.y0, ...fascia.map((n) => n.a)) : Math.max(l.y1, ...fascia.map((n) => n.b))) : (inGiu ? l.y0 : l.y1); if (yPartenza === null) yPartenza = inGiu ? Math.max(y00, lim) : Math.min(y00, lim); }
     const voci = [...isole.map((g) => ({ g, y: (g.ya + g.yb) / 2 })), { lingua: true, y: baseY }].sort((p, q) => (inGiu ? p.y - q.y : q.y - p.y));
