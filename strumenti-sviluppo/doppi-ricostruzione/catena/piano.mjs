@@ -125,13 +125,18 @@ const tuttoDentro = (a, b, marg = 0.35) => { const l = Math.hypot(b[0] - a[0], b
 // le colonne vicine al bordo hanno più pezzi, e il filo passava sotto il raso da un pezzo all'altro, colonna per colonna. Il bordo
 // di ogni lato, lontano almeno 8 mm da ogni lingua, diventa la sua media mobile lungo l'altezza: le sporgenze si abbassano e le
 // rientranze si riempiono, la forma resta il più possibile quella.
-export const LEVIGATO_ = 0; const LEVIGA = Number(process.env.LEVIGA ?? 0), lisci = { S: null, D: null }; export const LEVIGATO = { mm2: 0, tratti: 0 };
+export const LEVIGATO_ = 0; const LEVIGA = Number(process.env.LEVIGA ?? 0), RIEMPI = process.env.RIEMPI === '1', DIST = Number(process.env.LEVIGA_DIST ?? 8), lisci = { S: null, D: null }; export const LEVIGATO = { mm2: 0, tratti: 0 };
 if (LEVIGA > 0) for (const z of ['S', 'D']) {
-  const s = z === 'S' ? 1 : -1, cx = (XL + XR) / 2, lato = lingue[z], yA = Math.min(...lato.map((l) => l.y1)), yB = Math.max(...lato.map((l) => l.y0)), libero = (y) => y > yA && y < yB && !lato.some((l) => y > l.y0 - 8 && y < l.y1 + 8); // solo fra la prima e l'ultima lingua: sopra e sotto c'è il gambo
+  const s = z === 'S' ? 1 : -1, cx = (XL + XR) / 2, lato = lingue[z], yA = Math.min(...lato.map((l) => l.y1)), yB = Math.max(...lato.map((l) => l.y0)), libero = (y) => y > yA && y < yB && !lato.some((l) => y > l.y0 - DIST && y < l.y1 + DIST); // solo fra la prima e l'ultima lingua: sopra e sotto c'è il gambo
   const y0 = Math.ceil(yTop) + 2, ys = []; for (let y = y0; y <= yBot - 2; y += 0.5) ys.push(y);
-  const tg = z === 'S' ? XL : XR, bordo = ys.map((y) => { if (!libero(y) || !dentroSenzaFori(tg + s * 2.5, y)) return null; // solo dove il corpo è largo fino al taglio, non in cima e in fondo
+  const tg = z === 'S' ? XL : XR, bordo = ys.map((y) => { if (!libero(y) || (!RIEMPI && !dentroSenzaFori(tg + s * 2.5, y))) return null; // solo dove il corpo è largo fino al taglio, non in cima e in fondo
     let x = cx; while (dentroSenzaFori(x - s * 0.05, y) && Math.abs(x - cx) < 40) x -= s * 0.05; return x; });
-  const h = Math.round(LEVIGA / 2 / 0.5), es = bordo.map((b, i) => { if (b === null) return null; let t = 0, n = 0; for (let j = i - h; j <= i + h; j++) { let k = j; while (k !== i && bordo[k] == null) k += k < i ? 1 : -1; if (bordo[k] != null) { t += bordo[k]; n++; } } return t / n; });
+  // RIEMPI=1 (Lorenzo, 2026-11-26: «chiudi i vuoti senza accorciare le colonne»): la media lasciava buchi dove accorciava le colonne
+  // sulle sporgenze. Qui il bordo è il più esterno nella finestra, poi la media dei più esterni: solo rientranze riempite, nessuna colonna
+  // accorciata (i pezzi di prima restano tutti).
+  const h = Math.round(LEVIGA / 2 / 0.5), media = (v, i) => { if (v[i] === null) return null; let t = 0, n = 0; for (let j = i - h; j <= i + h; j++) { let k = j; while (k !== i && v[k] == null) k += k < i ? 1 : -1; if (v[k] != null) { t += v[k]; n++; } } return t / n; };
+  const fuori = (i) => { if (bordo[i] === null) return null; let e = bordo[i]; for (let j = i - h; j <= i + h; j++) if (bordo[j] != null && s * (bordo[j] - e) < 0) e = bordo[j]; return e; };
+  const est = RIEMPI ? bordo.map((_, i) => fuori(i)) : bordo, es0 = est.map((_, i) => media(est, i)), es = RIEMPI ? es0.map((e, i) => (e === null ? null : s * (e - bordo[i]) > 0 ? bordo[i] : e)) : es0;
   lisci[z] = { y0, es, s }; LEVIGATO.tratti += es.filter((e, i) => e !== null && es[i - 1] == null).length;
 }
 const levigata = (x, int) => {
@@ -139,11 +144,11 @@ const levigata = (x, int) => {
   const { y0, es, s } = L, at = (y) => es[Math.round((y - y0) / 0.5)] ?? null; let out = [];
   // fuori dai tratti levigati i pezzi restano; dentro, la colonna c'è dove sta oltre il bordo levigato
   for (const [a, b] of int) { let c = null; for (let y = a; ; y = Math.min(y + 0.25, b)) { const fuori = at(y) === null; if (fuori && c === null) c = y; if ((!fuori || y === b) && c !== null) { const e = fuori ? y : y - 0.25; if (e - c > 0.05) out.push([c, e]); c = null; } if (y === b) break; } }
-  out = out.filter(([a, b]) => b - a > 0.05);
+  out = RIEMPI ? int.map((q) => [...q]) : out.filter(([a, b]) => b - a > 0.05);
   let run = null; for (let i = 0; i < es.length; i++) { const y = y0 + i * 0.5, ok = es[i] !== null && s * (x - es[i]) >= 0; if (ok && !run) run = [y, y]; else if (ok) run[1] = y; if ((!ok || i === es.length - 1) && run) { out.push([run[0] - 0.25, run[1] + 0.25]); run = null; } }
   out.sort((p, q) => p[0] - q[0]); const m = []; for (const q of out) { const u = m[m.length - 1]; if (u && q[0] <= u[1] + 0.3) u[1] = Math.max(u[1], q[1]); else m.push([...q]); }
   const prima = int.reduce((t, [a, b]) => t + b - a, 0), dopo = m.reduce((t, [a, b]) => t + b - a, 0); LEVIGATO.mm2 += Math.abs(dopo - prima) * PASSO_COL;
-  return m.filter(([a, b]) => b - a >= 1.0);
+  return RIEMPI ? m : m.filter(([a, b]) => b - a >= 1.0);
 };
 // le colonne del corpo
 const xMin = Math.min(...corpo.map((p) => p[0])), xMax = Math.max(...corpo.map((p) => p[0]));
