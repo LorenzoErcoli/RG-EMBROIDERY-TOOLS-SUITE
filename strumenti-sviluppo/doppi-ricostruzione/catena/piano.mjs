@@ -120,6 +120,31 @@ const dentroSenzaFori = (x, y) => { let c = false; const e = secchi.get(Math.flo
 export const dentroCorpo = (x, y) => dentroSenzaFori(x, y) && !inForo(x, y);
 const tuttoDentro = (a, b, marg = 0.35) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); const n = Math.max(2, Math.ceil(l / 0.25)); for (let i = 1; i < n; i++) { const t = i / n; if (t * l < marg || (1 - t) * l < marg) continue; if (!dentroCorpo(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)) return false; } return true; };
 
+// Il bordo del centrale levigato dove non ci sono lingue (LEVIGA = finestra in mm, in prova; spento di base). Lorenzo, 2026-11-26:
+// «prova a levigare i bordi del centrale dove non ci sono le lingue e vediamo se viene più facile». Dove il contorno fa gli smerli
+// le colonne vicine al bordo hanno più pezzi, e il filo passava sotto il raso da un pezzo all'altro, colonna per colonna. Il bordo
+// di ogni lato, lontano almeno 8 mm da ogni lingua, diventa la sua media mobile lungo l'altezza: le sporgenze si abbassano e le
+// rientranze si riempiono, la forma resta il più possibile quella.
+export const LEVIGATO_ = 0; const LEVIGA = Number(process.env.LEVIGA ?? 0), lisci = { S: null, D: null }; export const LEVIGATO = { mm2: 0, tratti: 0 };
+if (LEVIGA > 0) for (const z of ['S', 'D']) {
+  const s = z === 'S' ? 1 : -1, cx = (XL + XR) / 2, lato = lingue[z], yA = Math.min(...lato.map((l) => l.y1)), yB = Math.max(...lato.map((l) => l.y0)), libero = (y) => y > yA && y < yB && !lato.some((l) => y > l.y0 - 8 && y < l.y1 + 8); // solo fra la prima e l'ultima lingua: sopra e sotto c'è il gambo
+  const y0 = Math.ceil(yTop) + 2, ys = []; for (let y = y0; y <= yBot - 2; y += 0.5) ys.push(y);
+  const tg = z === 'S' ? XL : XR, bordo = ys.map((y) => { if (!libero(y) || !dentroSenzaFori(tg + s * 2.5, y)) return null; // solo dove il corpo è largo fino al taglio, non in cima e in fondo
+    let x = cx; while (dentroSenzaFori(x - s * 0.05, y) && Math.abs(x - cx) < 40) x -= s * 0.05; return x; });
+  const h = Math.round(LEVIGA / 2 / 0.5), es = bordo.map((b, i) => { if (b === null) return null; let t = 0, n = 0; for (let j = i - h; j <= i + h; j++) { let k = j; while (k !== i && bordo[k] == null) k += k < i ? 1 : -1; if (bordo[k] != null) { t += bordo[k]; n++; } } return t / n; });
+  lisci[z] = { y0, es, s }; LEVIGATO.tratti += es.filter((e, i) => e !== null && es[i - 1] == null).length;
+}
+const levigata = (x, int) => {
+  const z = x < (XL + XR) / 2 ? 'S' : 'D', L = lisci[z]; if (!L) return int;
+  const { y0, es, s } = L, at = (y) => es[Math.round((y - y0) / 0.5)] ?? null; let out = [];
+  // fuori dai tratti levigati i pezzi restano; dentro, la colonna c'è dove sta oltre il bordo levigato
+  for (const [a, b] of int) { let c = null; for (let y = a; ; y = Math.min(y + 0.25, b)) { const fuori = at(y) === null; if (fuori && c === null) c = y; if ((!fuori || y === b) && c !== null) { const e = fuori ? y : y - 0.25; if (e - c > 0.05) out.push([c, e]); c = null; } if (y === b) break; } }
+  out = out.filter(([a, b]) => b - a > 0.05);
+  let run = null; for (let i = 0; i < es.length; i++) { const y = y0 + i * 0.5, ok = es[i] !== null && s * (x - es[i]) >= 0; if (ok && !run) run = [y, y]; else if (ok) run[1] = y; if ((!ok || i === es.length - 1) && run) { out.push([run[0] - 0.25, run[1] + 0.25]); run = null; } }
+  out.sort((p, q) => p[0] - q[0]); const m = []; for (const q of out) { const u = m[m.length - 1]; if (u && q[0] <= u[1] + 0.3) u[1] = Math.max(u[1], q[1]); else m.push([...q]); }
+  const prima = int.reduce((t, [a, b]) => t + b - a, 0), dopo = m.reduce((t, [a, b]) => t + b - a, 0); LEVIGATO.mm2 += Math.abs(dopo - prima) * PASSO_COL;
+  return m.filter(([a, b]) => b - a >= 1.0);
+};
 // le colonne del corpo
 const xMin = Math.min(...corpo.map((p) => p[0])), xMax = Math.max(...corpo.map((p) => p[0]));
 export const colonne = [];
@@ -131,6 +156,7 @@ export const SCALINI = { uniti: 0, tolti: 0 };
     for (let i = 0, j = corpo.length - 1; i < corpo.length; j = i++) { const [xi, yi] = corpo[i], [xj, yj] = corpo[j]; if ((xi > x) !== (xj > x)) ys.push(yi + (yj - yi) * (x - xi) / (xj - xi)); }
     ys.sort((a, b) => a - b);
     let int = []; for (let i = 0; i + 1 < ys.length; i += 2) if (ys[i + 1] - ys[i] >= 1.0) int.push([ys[i], ys[i + 1]]);
+    if (LEVIGA > 0) int = levigata(x, int);
     for (const f of fori) { if (x <= f.box[0] || x >= f.box[1]) continue; const yf = []; for (let i = 0, j = f.punti.length - 1; i < f.punti.length; j = i++) { const [xi, yi] = f.punti[i], [xj, yj] = f.punti[j]; if ((xi > x) !== (xj > x)) yf.push(yi + (yj - yi) * (x - xi) / (xj - xi)); } yf.sort((a, b) => a - b); for (let i = 0; i + 1 < yf.length; i += 2) { const [lo, hi] = [yf[i], yf[i + 1]], nuovo = []; for (const [a, b] of int) { if (hi <= a || lo >= b) { nuovo.push([a, b]); continue; } if (lo - a >= 1.0) nuovo.push([a, lo]); if (b - hi >= 1.0) nuovo.push([hi, b]); } int = nuovo; } }
     // Gli scalini del bordo nei gambi (Lorenzo, 2026-11-24: «troppi passaggi sotto il gambo centrale, troviamo un modo per ridurne un
     // po' anche a costo di togliere qualche scalino»). Dove su quel lato non c'è una lingua, il bordo che ondeggia spezzava le colonne
