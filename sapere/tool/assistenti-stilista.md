@@ -964,6 +964,9 @@ Misurato sulla versione nuova, aperta in Stilista: doppi 17 mm nel calcolo e 20 
     - le colonne oltre la punta intere a una delle due lingue, se si fermano alla rientranza accanto (`UNISCI_RIENTRANZE=1`): 51 colonne non più spezzate, ma doppi 70 mm, filo sopra il raso già cucito 193 mm, zone scoperte 70, una giunzione dritta.
   - **Perché:** i pezzi tolti alle lingue vanno cuciti dopo, dal centrale o da un'altra lingua, e per arrivarci il filo passa sopra il raso già cucito. Per ridurre gli agganci così bisogna rifare anche l'ordine in cui si cuciono quei pezzi.
   - Le tre prove restano nel programma, spente di base: senza le variabili lo schema è identico a prima.
+  - **Rifatto l'ordine (2026-11-26).** Lorenzo: *«prova a rifare l'ordine di cucitura di quei pezzi»*. Con `BORDO_LINGUA=min RIORDINA=1` i pezzi tolti alle lingue fino a 40 mm (`LIBERI_MAX`) si cuciono subito, accanto alla lingua dove cominciano: dalla colonna più interna verso il bordo, a serpentina, e l'ultima colonna è il bordo stesso, che va avanti. Se il gruppo comincia prima della lingua si cuce prima di lei. Le colonne più lunghe restano alla fine del lato.
+    - **Misurato sul disegno col gambo** (prima / bordo spostato senza riordino / con riordino): colonne spezzate 107 / 8 / 8; doppi 37 / 54 / 30 mm; filo sopra il raso già cucito 23,5 / 76 / 47 mm; righe con più di 3 passaggi 73 / 257 / 181; zone scoperte 41 / 40 / 59; giunzioni dritte 0 / 0 / 1; buchi di almeno 2 mm 0 / 0 / 1.
+    - Il riordino toglie metà del danno ma non tutto: resta peggio di prima per filo sopra il raso, passaggi sotto il raso e zone scoperte. Il filo sopra il raso che resta è soprattutto dentro le lingue vicine al bordo spostato, e c'era già senza il riordino. Spento di base.
 
 ### Cosa si è fatto in produzione (misurato il 2026-11-04)
 
