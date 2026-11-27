@@ -250,7 +250,36 @@ function lato(tongues, nome, bordoLato, seg, inGiu) {
         const perm = (L) => (L.length <= 1 ? [L] : L.flatMap((c, i_) => perm([...L.slice(0, i_), ...L.slice(i_ + 1)]).map((q) => [c, ...q])));
         const base_ = testa.flatMap((c) => c.p); let best = raso.r, bc = costoR(raso.r);
         for (const P_ of perm(coda)) for (let m_ = 0; m_ < 1 << P_.length; m_++) { const r = [...base_, ...P_.flatMap((c, i_) => pezzi(c, !!(m_ >> i_ & 1)))]; const c_ = costoR(r); if (c_ < bc - 5) { bc = c_; best = r; } }
-        if (best !== raso.r) { raso = { r: best, u: best[best.length - 1].e }; REP.gamboCoda = (REP.gamboCoda ?? 0) + 1; } }
+        if (best !== raso.r) { raso = { r: best, u: best[best.length - 1].e }; REP.gamboCoda = (REP.gamboCoda ?? 0) + 1; }
+        // GAMBO_INTERO=1: dove una colonna ha più pezzi (una rientranza del contorno), si cuce a catene: una catena è una fila di pezzi
+        // di colonne vicine che si toccano senza bivi; le catene si mettono nell'ordine e nel verso che fanno meno strada e meno filo
+        // sopra il raso già cucito (misurato sul gambo di destra del contorno nuovo: il filo saltava 95 e 65 mm fra i pezzi di una colonna)
+        if (process.env.GAMBO_CATENE !== '0' && cols.some((c) => c.int.length > 1)) {
+          const P_ = cols.flatMap((c) => c.int.map((n) => ({ k: c.k, x: c.x, a: n.a, b: n.b, poligono: n.poligono })));
+          const tocca = (p, q) => Math.abs(p.k - q.k) === 1 && Math.min(p.b, q.b) - Math.max(p.a, q.a) > 0.2, lato = (p, d) => P_.filter((q) => q.k === p.k + d && tocca(p, q));
+          const segue = new Map(); for (const p of P_) { const R = lato(p, 1); if (R.length === 1 && lato(R[0], -1).length === 1) segue.set(p, R[0]); }
+          const seguito = new Set(segue.values()), catene = []; for (const p of P_) if (!seguito.has(p)) { const ch = [p]; let q = p; while (segue.has(q)) { q = segue.get(q); ch.push(q); } catene.push(ch); }
+          const NC = catene.length, LIM = PUNTO + 2 * MIN + 0.5;
+          if (NC > 1 && NC <= 9) {
+            const sopraDi = (A_, B_, pezzi) => { const xa = Math.min(A_.x, B_.x) - 0.05, xb = Math.max(A_.x, B_.x) + 0.05, ya = Math.min(A_.e, B_.s), yb = Math.max(A_.e, B_.s); let s_ = 0; for (const Z_ of pezzi) { if (Z_.x < xa || Z_.x > xb) continue; s_ = Math.max(s_, Math.min(yb, Math.max(Z_.s, Z_.e)) - Math.max(ya, Math.min(Z_.s, Z_.e))); } return s_; };
+            const passo_ = (A_, B_, pezzi) => { const l_ = Math.hypot(B_.x - A_.x, B_.s - A_.e); return l_ <= LIM ? 0 : l_ + 4 * Math.max(0, sopraDi(A_, B_, pezzi)); };
+            const V = catene.map((ch) => [false, true].flatMap((rev) => [true, false].map((giu) => { const L = rev ? [...ch].reverse() : ch; let su = giu; const r = L.map((p) => { const g = { k: p.k, x: p.x, s: su ? p.a : p.b, e: su ? p.b : p.a, poligono: p.poligono }; su = !su; return g; }); let t = 0; for (let h = 1; h < r.length; h++) t += passo_(r[h - 1], r[h], r.slice(0, h)); return { r, t }; })));
+            const u0 = pt.length ? pt[pt.length - 1] : null, entrata = (g) => (u0 ? Math.hypot(g.x - u0[0], g.s - u0[1]) : Math.abs(g.s - yInizio));
+            // dopo la zona il filo torna alla colonna di bordo (vai a bordo.x): la fine conta con la sua x, non solo con l'altezza
+            // e il ritorno passa sopra la zona appena cucita: la parte sopra i pezzi pesa 4 volte (misurato: dalla punta della sporgenza in fondo
+            // al gambo il filo tornava in cima con 94 mm sopra il raso)
+            const tuttiP = P_.map((p) => ({ x: p.x, s: p.a, e: p.b })), uscita = (g, pz = tuttiP) => { const F_ = { x: bordo.x, s: y }; return Math.hypot(g.x - bordo.x, g.e - y) + 4 * Math.max(0, sopraDi(g, F_, pz)); };
+            const tot = (r) => costoR(r) - Math.abs(r[r.length - 1].e - y) + uscita(r[r.length - 1]) + entrata(r[0]);
+            const D_ = new Map(), chiave = (m, j, v) => (m * 16 + j) * 4 + v;
+            for (let j = 0; j < NC; j++) for (let v = 0; v < 4; v++) D_.set(chiave(1 << j, j, v), { c: entrata(V[j][v].r[0]) + V[j][v].t, da: null });
+            const pezziDi = (m) => { const o = []; for (let j = 0; j < NC; j++) if (m >> j & 1) o.push(...catene[j].map((p) => ({ x: p.x, s: p.a, e: p.b }))); return o; };
+            for (let m = 1; m < 1 << NC; m++) { const pz = pezziDi(m); for (let j = 0; j < NC; j++) { if (!(m >> j & 1)) continue; for (let v = 0; v < 4; v++) { const S_ = D_.get(chiave(m, j, v)); if (!S_) continue; const fine = V[j][v].r[V[j][v].r.length - 1];
+              for (let j2 = 0; j2 < NC; j2++) { if (m >> j2 & 1) continue; for (let v2 = 0; v2 < 4; v2++) { const c_ = S_.c + passo_(fine, V[j2][v2].r[0], pz) + V[j2][v2].t, K_ = chiave(m | 1 << j2, j2, v2), O_ = D_.get(K_); if (!O_ || c_ < O_.c) D_.set(K_, { c: c_, da: [m, j, v] }); } } } } }
+            const tutte = (1 << NC) - 1; let mj = null, mc = 1e18; for (let j = 0; j < NC; j++) for (let v = 0; v < 4; v++) { const S_ = D_.get(chiave(tutte, j, v)); if (!S_) continue; const c_ = S_.c + uscita(V[j][v].r[V[j][v].r.length - 1]); if (c_ < mc) { mc = c_; mj = [tutte, j, v]; } }
+            const seq = []; for (let q = mj; q; q = D_.get(chiave(...q)).da) seq.unshift(q); const r = seq.flatMap(([, j, v]) => V[j][v].r);
+            if (r.length && tot(r) < tot(raso.r) - 5) { raso = { r, u: r[r.length - 1].e }; REP.gamboCatene = (REP.gamboCatene ?? 0) + 1; }
+          }
+        } }
       // Lorenzo (2026-11-11): meno passaggi sotto il raso. Il viaggio fra una colonna e l'altra oltre un giro normale si conta;
       // se scegliere il verso di ogni colonna dal capo più vicino ne fa molto meno (oltre 10 mm), si cuce così.
       // un giro lungo fra due colonne vicine sta sopra il raso e si vede: pesa 4 volte un passaggio, che sta sotto
@@ -343,14 +372,25 @@ function lato(tongues, nome, bordoLato, seg, inGiu) {
             return rr; };
           const cand = [fa(true), fa(false), ...tr.flatMap((t) => [serpeG(t, true), serpeG(t, false), serpeG(t, true, false), serpeG(t, false, false), serpeG(t, true, false, true), serpeG(t, false, false, true)])].filter((q) => q.length);
           const costo = (rr) => verso(rr) + 3 * viaggioG(rr), rr = cand.reduce((p, q) => (costo(q) < costo(p) - 0.01 ? q : p));
-          pt = [[rr[0].x, rr[0].s]]; tipo = 'bordo';
-          rr.forEach((g, ig) => { if (ig === 0) { riga(g.k, g.x, g.s, g.e); return; } cucitura(g, Math.abs(rr[ig - 1].x - g.x) < 0.7, seg); });
-          const u = pt[pt.length - 1], yin = Math.abs(u[1] - (yA + m)) <= Math.abs(u[1] - (yB - m)) ? yA + m : yB - m, yout = inGiu ? yB - m : yA + m; // si esce sempre verso il resto del lato: da lì si va alla lingua dopo senza passare sopra il gambo
-          // se il gambo finisce accanto al taglio, la lingua comincia proprio da lì: un punto d'ingresso a meno di 0,5 mm verrebbe
-          // unito alla fine della colonna e la pulizia la accorcerebbe (misurato: 3 mm scoperti)
-          const vicino = Math.abs(u[0] - tx) < 1 && u[1] > yA - 0.5 && u[1] < yB + 0.5, pin = vicino ? [u[0], u[1]] : [tx, yin], pout = vicino && Math.abs(yout - u[1]) < 0.5 ? pin : [tx, yout];
-          if (!vicino) vai(pin, seg); chiudi(); seq.push({ tipo: 'lingua', vera: true, nome: `lingua ${nome} ${i + 1}`, contorno: arco, chiuso, in: pin, out: pout, punti: [] }); pt = [pout]; tipo = 'bordo';
-          yRit = yG; REP.inizioGambo = (REP.inizioGambo ?? 0) + 1;
+          // GAMBO_INTERO=1: prima la lingua, poi il gambo intero, così il giro d'ingresso e d'uscita della lingua (che va un po' oltre il
+          // taglio) resta sotto il gambo; cucendo prima il gambo intero stava sopra (misurato sul contorno nuovo: 25 mm in vista a zig zag
+          // sopra il gambo di sinistra, dove la lingua si attacca)
+          if (process.env.GAMBO_INTERO === '1' && process.env.GAMBO_DOPO !== '0') {
+            let mig = null; for (const yo of [yA + m, yB - m]) for (const q_ of cand) { const c_ = Math.hypot(q_[0].x - tx, q_[0].s - yo) + 3 * viaggioG(q_) + Math.hypot(q_[q_.length - 1].x - bordo.x, q_[q_.length - 1].e - yG); if (!mig || c_ < mig.c - 0.01) mig = { c: c_, yo, rr: q_ }; }
+            const yo = mig.yo, yi = Math.abs(yo - (yA + m)) < 0.01 ? yB - m : yA + m;
+            pt = [[tx, yi]]; seq.push({ tipo: 'lingua', vera: true, nome: `lingua ${nome} ${i + 1}`, contorno: arco, chiuso, in: [tx, yi], out: [tx, yo], punti: [] }); pt = [[tx, yo]]; tipo = 'bordo';
+            mig.rr.forEach((g, ig) => cucitura(g, ig > 0 && Math.abs(mig.rr[ig - 1].x - g.x) < 0.7, seg));
+            yRit = yG; REP.inizioGambo = (REP.inizioGambo ?? 0) + 1; REP.gamboDopo = (REP.gamboDopo ?? 0) + 1;
+          } else {
+            pt = [[rr[0].x, rr[0].s]]; tipo = 'bordo';
+            rr.forEach((g, ig) => { if (ig === 0) { riga(g.k, g.x, g.s, g.e); return; } cucitura(g, Math.abs(rr[ig - 1].x - g.x) < 0.7, seg); });
+            const u = pt[pt.length - 1], yin = Math.abs(u[1] - (yA + m)) <= Math.abs(u[1] - (yB - m)) ? yA + m : yB - m, yout = inGiu ? yB - m : yA + m; // si esce sempre verso il resto del lato: da lì si va alla lingua dopo senza passare sopra il gambo
+            // se il gambo finisce accanto al taglio, la lingua comincia proprio da lì: un punto d'ingresso a meno di 0,5 mm verrebbe
+            // unito alla fine della colonna e la pulizia la accorcerebbe (misurato: 3 mm scoperti)
+            const vicino = Math.abs(u[0] - tx) < 1 && u[1] > yA - 0.5 && u[1] < yB + 0.5, pin = vicino ? [u[0], u[1]] : [tx, yin], pout = vicino && Math.abs(yout - u[1]) < 0.5 ? pin : [tx, yout];
+            if (!vicino) vai(pin, seg); chiudi(); seq.push({ tipo: 'lingua', vera: true, nome: `lingua ${nome} ${i + 1}`, contorno: arco, chiuso, in: pin, out: pout, punti: [] }); pt = [pout]; tipo = 'bordo';
+            yRit = yG; REP.inizioGambo = (REP.inizioGambo ?? 0) + 1;
+          }
         } else if (fine_) {
           const yEnd = inGiu ? bordo.int[bordo.int.length - 1][1] : bordo.int[0][0];
           const resto = bordo.int.map(([p, q]) => (inGiu ? { k: bordo.k, x: bordo.x, a: Math.max(p, y0), b: q, poligono: false } : { k: bordo.k, x: bordo.x, a: p, b: Math.min(q, y0), poligono: false })).filter((nn) => nn.b - nn.a >= 0.5);
@@ -387,7 +427,7 @@ if (REALE) {
   const piano = []; for (const q of seq) { if (q.vera) { piano.push({ tipo: 'lingua', nome: q.nome, contorno: q.contorno, in: q.in, out: q.out, conVuoto: q.chiuso?.tipo ?? null }); continue; } const u = piano[piano.length - 1], gr = q.tipo === 'centro' ? 'corpo' : 'punti'; const P = q.punti.map((p) => [Math.round(p[0] * 1000) / 1000, Math.round(p[1] * 1000) / 1000, 0]); if (u && u.tipo === gr) u.punti.push(...P.slice(1)); else piano.push({ tipo: gr, nome: gr === 'corpo' ? 'corpo, colonne intere' : `bordo ${piano.length + 1}`, punti: P }); }
   const conta = {}; piano.forEach((q) => { conta[q.tipo] = (conta[q.tipo] ?? 0) + 1; });
   console.log('piano', JSON.stringify(conta), 'punti a punti', piano.filter((q) => q.punti).reduce((a, q) => a + q.punti.length, 0), 'salti', REP.salti, (REP.saltiMm / 1000).toFixed(2), 'm, il più lungo', REP.saltoMax.toFixed(0), 'senza strada', REP.senzaStrada, 'dritti', REP.dritti, 'a zig zag', REP.vertice, 'sopra il cucito', REP.verticeSopra ?? 0, 'rientri', REP.rientri ?? 0, 'ponti', REP.ponti ?? 0, (REP.pontiMm ?? 0).toFixed(1), 'mm', 'tratti di bordo', REP.spalle ?? 0, 'giunte', REP.giunte ?? 0, 'agganci', REP.agganciS, REP.agganciD, 'bordi spostati', REP.bordiS, REP.bordiD, 'uniti', REP.uniti ?? 0, 'liberi', REP.liberi ?? 0, 'strati', REP.strati ?? 0); console.log('salti oltre 15 mm:', REP.saltiLunghi.join(' ')); console.log('vuoti: dal taglio', REP.foriTaglio ?? 0, 'dentro', REP.foriDentro ?? 0, 'sul bordo del tratto', REP.foriSulBordo ?? 0, '; lingue con vuoto:', piano.filter((q) => q.conVuoto).map((q) => `${q.nome}(${q.conVuoto}, ${q.contorno.length} punti)`).join(' ')); console.log('due vertici', REP.dueVertici ?? 0, 'senza strada', REP.senzaStradaDove ?? '-'); console.log('colonne tolte', REP.tolte.length, REP.tolteMm2.toFixed(1), 'mm2:', REP.tolte.join(' '));
-  console.log('meno passaggi:', JSON.stringify({ inizioGambo: REP.inizioGambo ?? 0, fineCucita: REP.fineCucita ?? 0, zoneInPiu: REP.zone ?? 0, gruppiLiberi: REP.gruppiLiberi ?? 0, gamboDentro: REP.gamboDentro ?? 0, gamboCoda: REP.gamboCoda ?? 0 }));
+  console.log('meno passaggi:', JSON.stringify({ inizioGambo: REP.inizioGambo ?? 0, fineCucita: REP.fineCucita ?? 0, zoneInPiu: REP.zone ?? 0, gruppiLiberi: REP.gruppiLiberi ?? 0, gamboDentro: REP.gamboDentro ?? 0, gamboCoda: REP.gamboCoda ?? 0, gamboCatene: REP.gamboCatene ?? 0, gamboDopo: REP.gamboDopo ?? 0 }));
   writeFileSync(process.env.USCITA, JSON.stringify({ piano })); process.exit(0);
 }
 // le lingue simulate: dove saltano fuori da un ramo all'altro si spezzano
