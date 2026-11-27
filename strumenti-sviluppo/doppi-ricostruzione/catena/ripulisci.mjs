@@ -50,12 +50,14 @@ for (const o of g) {
       const A = P[a], B = P[b]; let giroL = 0; for (let h = a + 1; h <= b; h++) giroL += Math.hypot(P[h][0] - P[h - 1][0], P[h][1] - P[h - 1][1]); const dritta = Math.hypot(B[0] - A[0], B[1] - A[1]);
       let sostituto = null; if (giroL > 3 * dritta + 4 && tuttoDentro(A, B)) { if (dritta < 1.5 || Math.abs(B[0] - A[0]) >= 0.27 * Math.abs(B[1] - A[1])) sostituto = []; else { const n = Math.max(2, Math.round(Math.abs(B[1] - A[1]) / 2.3)); for (const amp of [0.9, -0.9, 0.6, -0.6]) { const v = []; for (let m = 1; m < n; m++) v.push([A[0] + (B[0] - A[0]) * m / n + amp * (m % 2 ? 1 : -1), A[1] + (B[1] - A[1]) * m / n]); const tutto = [A, ...v, B]; let ok = true; for (let m = 1; m < tutto.length && ok; m++) ok = tuttoDentro(tutto[m - 1], tutto[m]); if (ok) { sostituto = v; break; } } } }
       if (sostituto) { P.splice(a + 1, b - a - 1, ...sostituto); REP.pezzetti = (REP.pezzetti ?? 0) + 1; REP.pezzettiMm = (REP.pezzettiMm ?? 0) + lung; REP.giriTolti = (REP.giriTolti ?? 0) + giroL - dritta; cambiatoP = true; break; } i = j; } } }
-  // 2. i passaggi in verticale, a zig zag
+  // 2. i passaggi in verticale, a zig zag. Con GAMBO_INTERO=1 lo zig zag va prima dal lato dove si va: dall'altro ci sono le colonne
+  // appena cucite (Lorenzo, 2026-11-27: «togli anche i passaggi in cima al gambo»; misurato: fra due colonne del gambo di destra lo
+  // zig zag tornava sulla colonna già cucita, 3,7 mm in vista). Non nelle lingue: lì faceva 12 mm di doppi in più
   const Q = [P[0]];
   for (let i = 1; i < P.length; i++) {
     const a = P[i - 1], b = P[i];
     if (passaggio(i)) { let j = i; let L = 0; while (j < P.length && passaggio(j) && Math.abs(P[j][0] - P[j - 1][0]) < 0.27 * Math.abs(P[j][1] - P[j - 1][1])) { L += Math.hypot(P[j][0] - P[j - 1][0], P[j][1] - P[j - 1][1]); j++; }
-      if (j > i && L > 3) { const A = P[i - 1], Z = P[j - 1], n = Math.max(2, Math.round(Math.abs(Z[1] - A[1]) / 2.5)); let fatto = null; for (const amp of [0.9, 0.7, 0.5, 1.1]) for (const s of [1, -1]) { if (fatto) break; const v = []; for (let m = 1; m < n; m++) v.push([A[0] + (Z[0] - A[0]) * m / n + s * amp * (m % 2 ? 1 : -1), A[1] + (Z[1] - A[1]) * m / n]); const tutto = [A, ...v, Z]; let ok = true; for (let m = 1; m < tutto.length && ok; m++) ok = tuttoDentro(tutto[m - 1], tutto[m]); if (ok) fatto = v; }
+      if (j > i && L > 3) { const A = P[i - 1], Z = P[j - 1], n = Math.max(2, Math.round(Math.abs(Z[1] - A[1]) / 2.5)); let fatto = null; const versi = process.env.GAMBO_INTERO === '1' && o.tipo !== 'lingua' && Math.abs(Z[0] - A[0]) > 0.1 ? [Math.sign(Z[0] - A[0]), -Math.sign(Z[0] - A[0])] : [1, -1]; for (const amp of [0.9, 0.7, 0.5, 1.1]) for (const s of versi) { if (fatto) break; const v = []; for (let m = 1; m < n; m++) v.push([A[0] + (Z[0] - A[0]) * m / n + s * amp * (m % 2 ? 1 : -1), A[1] + (Z[1] - A[1]) * m / n]); const tutto = [A, ...v, Z]; let ok = true; for (let m = 1; m < tutto.length && ok; m++) ok = tuttoDentro(tutto[m - 1], tutto[m]); if (ok) fatto = v; }
         if (fatto) { Q.push(...fatto, Z); REP.verticali++; REP.verticaliMm += L; i = j - 1; continue; } }
     }
     Q.push(b);

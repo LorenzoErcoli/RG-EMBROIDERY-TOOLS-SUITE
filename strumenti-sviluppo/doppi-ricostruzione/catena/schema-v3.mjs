@@ -376,10 +376,22 @@ function lato(tongues, nome, bordoLato, seg, inGiu) {
           // taglio) resta sotto il gambo; cucendo prima il gambo intero stava sopra (misurato sul contorno nuovo: 25 mm in vista a zig zag
           // sopra il gambo di sinistra, dove la lingua si attacca)
           if (process.env.GAMBO_INTERO === '1' && process.env.GAMBO_DOPO !== '0') {
-            let mig = null; for (const yo of [yA + m, yB - m]) for (const q_ of cand) { const c_ = Math.hypot(q_[0].x - tx, q_[0].s - yo) + 3 * viaggioG(q_) + Math.hypot(q_[q_.length - 1].x - bordo.x, q_[q_.length - 1].e - yG); if (!mig || c_ < mig.c - 0.01) mig = { c: c_, yo, rr: q_ }; }
+            // un passaggio fra due colonne che torna sopra un tratto del gambo già cucito pesa 4 volte la sua altezza lì (Lorenzo,
+            // 2026-11-27: «togli anche i passaggi in cima al gambo»; misurato: le tre colonne corte sopra la lingua cucite dall'interno
+            // facevano tornare il filo in diagonale sopra le loro cime, 2,7 mm in vista)
+            const sopraG = (rr) => { let t = 0; for (let h = 1; h < rr.length; h++) { const A_ = rr[h - 1], B_ = rr[h], L_ = Math.hypot(B_.x - A_.x, B_.s - A_.e), n_ = Math.ceil(L_ / 0.1); for (let q = 1; q < n_; q++) { const f_ = q / n_; if (f_ * L_ < 0.3 || (1 - f_) * L_ < 0.3) continue; const x_ = A_.x + (B_.x - A_.x) * f_, y_ = A_.e + (B_.s - A_.e) * f_; for (let z = 0; z < h; z++) { const Z_ = rr[z]; if (Math.abs(Z_.x - x_) < 0.15 && y_ > Math.min(Z_.s, Z_.e) && y_ < Math.max(Z_.s, Z_.e)) { t += L_ / n_; break; } } } } return t; };
+            let mig = null; for (const yo of [yA + m, yB - m]) for (const q_ of cand) { const c_ = Math.hypot(q_[0].x - tx, q_[0].s - yo) + 3 * viaggioG(q_) + 12 * sopraG(q_) + Math.hypot(q_[q_.length - 1].x - bordo.x, q_[q_.length - 1].e - yG); if (!mig || c_ < mig.c - 0.01) mig = { c: c_, yo, rr: q_ }; }
+            // i primi pezzi (fino a 4) anche in tutti gli ordini e i versi: le colonne corte sopra la lingua cucite in serpentina dall'esterno
+            // facevano salire il filo 15 mm sotto il raso per arrivare alla prima (misurato: righe con più di 3 passaggi da 12 a 16)
+            { const K_ = Math.min(4, mig.rr.length - 1), resto_ = mig.rr.slice(K_), perm_ = (L) => (L.length <= 1 ? [L] : L.flatMap((c, i_) => perm_([...L.slice(0, i_), ...L.slice(i_ + 1)]).map((q) => [c, ...q])));
+              const cc = (q_) => Math.hypot(q_[0].x - tx, q_[0].s - mig.yo) + 3 * viaggioG(q_) + 12 * sopraG(q_) + Math.hypot(q_[q_.length - 1].x - bordo.x, q_[q_.length - 1].e - yG); let bc_ = cc(mig.rr), nuovo_ = null;
+              if (K_ >= 2) for (const P_ of perm_(mig.rr.slice(0, K_))) for (let m_ = 0; m_ < 1 << K_; m_++) { const q_ = [...P_.map((g, i_) => (m_ >> i_ & 1 ? { ...g, s: g.e, e: g.s } : g)), ...resto_], c_ = cc(q_); if (c_ < bc_ - 1) { bc_ = c_; nuovo_ = q_; } }
+              if (nuovo_) { mig.rr = nuovo_; REP.gamboTesta = (REP.gamboTesta ?? 0) + 1; } }
             const yo = mig.yo, yi = Math.abs(yo - (yA + m)) < 0.01 ? yB - m : yA + m;
             pt = [[tx, yi]]; seq.push({ tipo: 'lingua', vera: true, nome: `lingua ${nome} ${i + 1}`, contorno: arco, chiuso, in: [tx, yi], out: [tx, yo], punti: [] }); pt = [[tx, yo]]; tipo = 'bordo';
-            mig.rr.forEach((g, ig) => cucitura(g, ig > 0 && Math.abs(mig.rr[ig - 1].x - g.x) < 0.7, seg));
+            // si parte dentro la colonna (un punto solo dalla fine di quella accanto) solo se quella finisce alla stessa altezza: altrimenti il
+            // pezzo fra l'inizio e il punto dentro resta senza filo (misurato: 6 mm scoperti in fondo a una colonna corta sopra la lingua)
+            mig.rr.forEach((g, ig) => cucitura(g, ig > 0 && Math.abs(mig.rr[ig - 1].x - g.x) < 0.7 && Math.abs(mig.rr[ig - 1].e - g.s) < 1.5, seg));
             yRit = yG; REP.inizioGambo = (REP.inizioGambo ?? 0) + 1; REP.gamboDopo = (REP.gamboDopo ?? 0) + 1;
           } else {
             pt = [[rr[0].x, rr[0].s]]; tipo = 'bordo';
@@ -427,7 +439,7 @@ if (REALE) {
   const piano = []; for (const q of seq) { if (q.vera) { piano.push({ tipo: 'lingua', nome: q.nome, contorno: q.contorno, in: q.in, out: q.out, conVuoto: q.chiuso?.tipo ?? null }); continue; } const u = piano[piano.length - 1], gr = q.tipo === 'centro' ? 'corpo' : 'punti'; const P = q.punti.map((p) => [Math.round(p[0] * 1000) / 1000, Math.round(p[1] * 1000) / 1000, 0]); if (u && u.tipo === gr) u.punti.push(...P.slice(1)); else piano.push({ tipo: gr, nome: gr === 'corpo' ? 'corpo, colonne intere' : `bordo ${piano.length + 1}`, punti: P }); }
   const conta = {}; piano.forEach((q) => { conta[q.tipo] = (conta[q.tipo] ?? 0) + 1; });
   console.log('piano', JSON.stringify(conta), 'punti a punti', piano.filter((q) => q.punti).reduce((a, q) => a + q.punti.length, 0), 'salti', REP.salti, (REP.saltiMm / 1000).toFixed(2), 'm, il più lungo', REP.saltoMax.toFixed(0), 'senza strada', REP.senzaStrada, 'dritti', REP.dritti, 'a zig zag', REP.vertice, 'sopra il cucito', REP.verticeSopra ?? 0, 'rientri', REP.rientri ?? 0, 'ponti', REP.ponti ?? 0, (REP.pontiMm ?? 0).toFixed(1), 'mm', 'tratti di bordo', REP.spalle ?? 0, 'giunte', REP.giunte ?? 0, 'agganci', REP.agganciS, REP.agganciD, 'bordi spostati', REP.bordiS, REP.bordiD, 'uniti', REP.uniti ?? 0, 'liberi', REP.liberi ?? 0, 'strati', REP.strati ?? 0); console.log('salti oltre 15 mm:', REP.saltiLunghi.join(' ')); console.log('vuoti: dal taglio', REP.foriTaglio ?? 0, 'dentro', REP.foriDentro ?? 0, 'sul bordo del tratto', REP.foriSulBordo ?? 0, '; lingue con vuoto:', piano.filter((q) => q.conVuoto).map((q) => `${q.nome}(${q.conVuoto}, ${q.contorno.length} punti)`).join(' ')); console.log('due vertici', REP.dueVertici ?? 0, 'senza strada', REP.senzaStradaDove ?? '-'); console.log('colonne tolte', REP.tolte.length, REP.tolteMm2.toFixed(1), 'mm2:', REP.tolte.join(' '));
-  console.log('meno passaggi:', JSON.stringify({ inizioGambo: REP.inizioGambo ?? 0, fineCucita: REP.fineCucita ?? 0, zoneInPiu: REP.zone ?? 0, gruppiLiberi: REP.gruppiLiberi ?? 0, gamboDentro: REP.gamboDentro ?? 0, gamboCoda: REP.gamboCoda ?? 0, gamboCatene: REP.gamboCatene ?? 0, gamboDopo: REP.gamboDopo ?? 0 }));
+  console.log('meno passaggi:', JSON.stringify({ inizioGambo: REP.inizioGambo ?? 0, fineCucita: REP.fineCucita ?? 0, zoneInPiu: REP.zone ?? 0, gruppiLiberi: REP.gruppiLiberi ?? 0, gamboDentro: REP.gamboDentro ?? 0, gamboCoda: REP.gamboCoda ?? 0, gamboCatene: REP.gamboCatene ?? 0, gamboDopo: REP.gamboDopo ?? 0, gamboTesta: REP.gamboTesta ?? 0 }));
   writeFileSync(process.env.USCITA, JSON.stringify({ piano })); process.exit(0);
 }
 // le lingue simulate: dove saltano fuori da un ramo all'altro si spezzano
