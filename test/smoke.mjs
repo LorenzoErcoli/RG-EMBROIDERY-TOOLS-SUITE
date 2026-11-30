@@ -60,7 +60,7 @@ export { subGrid as csSubGrid, areaFromMm as csAreaFromMm, clampArea as csClampA
 export { segmentPoints as csSegmentPoints } from ${JSON.stringify(posix('apps/cross-stitch/src/model.ts'))};
 export { routeAll as csRouteAll, stripRanges as csStripRanges, routeModule as csRouteModule, entryRows as csEntryRows, routeBands as csRouteBands } from ${JSON.stringify(posix('apps/cross-stitch/src/strips.ts'))};
 export { extractStamp as csExtractStamp, fitStamp as csFitStamp, flipStamp as csFlipStamp, proposeColorMap as csProposeColorMap, stampEdits as csStampEdits } from ${JSON.stringify(posix('apps/cross-stitch/src/stamp.ts'))};
-export { findModule as csFindModule, tileModule as csTileModule, editsOnAllCopies as csEditsOnAllCopies, shiftModule as csShiftModule, seamShift as csSeamShift, resizeModule as csResizeModule, movePiece as csMovePiece, piecesOf as csPiecesOf, cellStep as csCellStep, bandsOf as csBandsOf, toggleBandBreak as csToggleBandBreak, moveBandBreak as csMoveBandBreak, bandCells as csBandCells, moveShapeBand as csMoveShapeBand } from ${JSON.stringify(posix('apps/cross-stitch/src/module.ts'))};
+export { findModule as csFindModule, tileModule as csTileModule, editsOnAllCopies as csEditsOnAllCopies, shiftModule as csShiftModule, seamShift as csSeamShift, resizeModule as csResizeModule, movePiece as csMovePiece, piecesOf as csPiecesOf, cellStep as csCellStep, bandsOf as csBandsOf, toggleBandBreak as csToggleBandBreak, moveBandBreak as csMoveBandBreak, bandCells as csBandCells, moveShapeBand as csMoveShapeBand, keepBandWhole as csKeepBandWhole, parseKnitModule as csParseKnitModuleW } from ${JSON.stringify(posix('apps/cross-stitch/src/module.ts'))};
 export { zonesOf as csZonesOf, groupOfCell as csGroupOfCell } from ${JSON.stringify(posix('apps/cross-stitch/src/zones.ts'))};
 export { cellMask as csCellMask, autoRoles as csAutoRoles, normalizeContours as csNormalizeContours } from ${JSON.stringify(posix('apps/cross-stitch/src/shape.ts'))};
 export { overSewnMm as csOverSewnMm } from ${JSON.stringify(posix('apps/cross-stitch/src/routing.ts'))};
@@ -6691,6 +6691,18 @@ console.log('\ncross-stitch — passaggi: V, chevron, croci, più fili');
     check('una fascia: riga all\'andata (entra a sinistra, unita fra le copie), il blocco sotto al ritorno; la riga sola resta una passata',
       [una.length, una[0].joined, una[0].dir, una[1].dir, una.map((b) => b.rows.join('-')).join(' '), unaSola.length],
       [2, true, 1, -1, '1-1 5-5', 1]);
+    // LE FASCE TENUTE INTERE (Lorenzo, 2026-11-30: «il 2 e il 3 dovrebbero essere uno solo»): le due passate dicono
+    // dove il tool ha diviso la fascia (la linea a puntini dell'editor); un clic lì e la fascia resta una passata
+    // sola, anche dopo il salvataggio e la riapertura del modulo
+    {
+      const modW = { cols: Cm, rows: Rm, marks: marksB.map((m) => ({ ...m })), bands: { 1: [] } };
+      const tenuta = rg.csKeepBandWhole(modW, 1, 1), ancora = rg.csKeepBandWhole(modW, 1, 1);
+      const riletto = rg.csParseKnitModuleW(JSON.parse(JSON.stringify(modW)));
+      const intera = rg.csRouteBands(gB, { cols: Cm, rows: Rm, marks: marksB, entryRow: {}, bands: { 1: [] }, whole: riletto.whole }, 1, par);
+      check('fascia tenuta intera: la divisione si vede (fascia 1, fra la riga 2 e la 5); un clic la toglie, salvata nel modulo',
+        [una.every((b) => b.split && b.split.band === 1 && b.split.row > 1 && b.split.row <= 5), tenuta, ancora, JSON.stringify(riletto.whole), intera.length, intera[0].rows.join('-'), !!intera[0].split],
+        [true, true, false, '{"1":[1]}', 1, '1-5', false]);
+    }
     // GLI ELEMENTI ISOLATI (Lorenzo, 2026-10-13: «non partono e finiscono nei lati esterni o più vicini agli
     // oggetti precedenti e successivi»): una barretta staccata (riga 3, colonne 3-7) entra dal suo capo a
     // sinistra ed esce dal capo a destra, alla stessa riga: il salto alla copia accanto è dritto

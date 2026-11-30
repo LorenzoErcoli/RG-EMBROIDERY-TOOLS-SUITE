@@ -200,6 +200,16 @@ riga), con la stessa strada scelta per quella fascia (`bandRedo` con le celle de
 ha si cuce a fasce sue nella copia. Prove in `test/cross-stitch-ritocchi.mjs`: le V cucite sono proprio quelle ritoccate,
 le altre copie hanno gli stessi tratti di prima.
 
+**Le fasce tenute intere** (2026-11-30). *«Come faccio a spostare un pezzo in una fascia diversa…? Il 2 e il 3
+dovrebbero essere uno solo»*, sul modulo del fondo (8 × 22 V, il filo marrone: righe 15–20). Non erano due fasce sue. Era
+una fascia sola che `routeBands` divideva da sé in andata e ritorno (righe 18–20 ←, 15–17 →), perché costava meno
+ripassi. Nella barra dello strumento Fasce erano due fasce, ma senza un confine fra loro: un clic su una V spostava la
+forma alla fascia dopo, e un clic sulla riga creava un confine nuovo. Nessun clic toglieva la divisione. Ora le due
+passate portano `split` (la riga della divisione e la prima riga della fascia). L'editor la disegna come una linea a
+puntini, e un clic lì mette la fascia in `KnitModule.whole` (per filo, la prima riga delle fasce da non dividere): da lì
+`routeBands` non la divide più. Il campo si salva col modulo, segue i fili riordinati e il Ridimensiona; `shiftModule`
+(Inizio) lo lascia cadere come le fasce a mano.
+
 **Salti corti**, acceso di base (`RouteParams.shortJumps`). *«Non so che sta succedendo ma qui ora ci sono 100 salti a
 caso»* (sul DST del ricamo intero, 96 salti, il più lungo 181 mm): coi passaggi mai in vista il numero è quello (prima
 60 salti ma 761 mm in vista); a caso sembravano per due motivi del ricamo a modulo ripetuto: (1) `routeBands` girava una

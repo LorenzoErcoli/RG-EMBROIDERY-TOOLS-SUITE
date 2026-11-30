@@ -976,7 +976,7 @@ disegno condividono righe e un confine orizzontale non le separa. La forma spost
 fascia anche se poi aggiungi, togli o sposti dei confini, e resta intera anche se un confine nuovo la
 attraversa. **Clic su un punto della riga senza
 V del filo**: lì comincia una fascia nuova. **Clic su un confine**: lo togli e le due fasce si uniscono. **Trascina un confine**
-per spostarlo. **Fasce automatiche** rimette quelle del tool per il filo scelto (anche le forme spostate tornano al
+per spostarlo. Quando cucirla in due passate costa meno, il tool divide da solo una fascia in **andata e ritorno**: le righe sopra all'andata, quelle sotto al ritorno. Nella barra sono due fasce, ma fra loro non c'è un confine: c'è una **linea a puntini**. **Clic sulla linea a puntini**: la fascia resta una passata sola (si salva nel modulo; Annulla la ridivide). **Fasce automatiche** rimette quelle del tool per il filo scelto (anche le forme spostate tornano al
 loro posto). Nella barra di stato:
 quante fasce ha il filo scelto e quante con salti. Una fascia sola per filo è il vecchio percorso del
 modulo intero. Tutto questo vale finché il ricamo è proprio il modulo ripetuto (senza ritocchi su una

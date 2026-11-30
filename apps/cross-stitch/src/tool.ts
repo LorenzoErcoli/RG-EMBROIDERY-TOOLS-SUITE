@@ -23,7 +23,7 @@ import {
 import { autoRoles, cellMask, normalizeContours, subMask, type PieceShape, type ShapeRole } from './shape';
 import { applyForced, entryRows, routeAll, routeModuleBands, stripRanges, type BandRoute, type ModulePath } from './strips';
 import type { OrderInput, OrderResult } from './ordine';
-import { bandsOf, cellStep, editsOnAllCopies, findModule, moduleMarkAt, tileDiff, isBand, parseKnitModule, moduleFile, readModuleFile, type ModuleFile, moveBandBreak, moveShapeBand, toggleBandBreak, movePiece, piecesOf, resizeModule, seamShift, shiftModule, tileModule, type KnitModule } from './module';
+import { bandsOf, cellStep, editsOnAllCopies, findModule, keepBandWhole, moduleMarkAt, tileDiff, isBand, parseKnitModule, moduleFile, readModuleFile, type ModuleFile, moveBandBreak, moveShapeBand, toggleBandBreak, movePiece, piecesOf, resizeModule, seamShift, shiftModule, tileModule, type KnitModule } from './module';
 import { DEFAULT_ZONES, inGroup, shiftGroup, type ZoneGroup } from './zones';
 import { extractStamp, fitStamp, flipStamp, proposeColorMap, stampColors, stampEdits, type Stamp } from './stamp';
 import { areaFromMm, clampArea, subGrid, type TestArea } from './area';
@@ -52,7 +52,7 @@ const MODE_HELP: Record<Mode, string> = {
   select: 'Modifica: trascina un riquadro intorno alle V; poi trascinalo dentro per spostare le V disegnate (la base resta dov’è), Alt + trascina per spostarne una copia, frecce per una V alla volta, Canc per cancellarle. Ctrl+C copia, Ctrl+X taglia, Ctrl+V incolla accanto: il pezzo incollato resta sospeso, lo trascini o lo sposti con le frecce, Invio (o un clic fuori) lo posa, Esc lo toglie. Con un modulo vale su tutte le copie come il pennello.',
   cut: 'Salti: clicca un passaggio e diventa un salto (la macchina taglia il filo); clicca un salto fatto a mano e torna passaggio. Si tolgono tutti in 04 Passaggi.',
   reroute: 'Ridisegna passaggio: clicca un passaggio per sceglierlo. Poi trascina i pallini pieni: il passaggio li segue mentre li sposti. Clic sulla linea del passaggio = un pallino nuovo lì (e lo trascini), doppio clic o clic destro su un pallino = lo togli. Invio o Spazio = fatto, Esc = com’era prima, Canc = di nuovo automatico.',
-  bands: 'Fasce: il filo scelto si cuce a fasce orizzontali, dall’alto, a serpentina lungo tutte le copie. Clic su una V del filo: la sua forma passa alla fascia sotto (Maiusc+clic: sopra). Clic su una riga vuota del filo: lì comincia una fascia nuova. Clic su un confine: lo togli. Trascina un confine per spostarlo.',
+  bands: 'Fasce: il filo scelto si cuce a fasce orizzontali, dall’alto, a serpentina lungo tutte le copie. Clic su una V del filo: la sua forma passa alla fascia sotto (Maiusc+clic: sopra). Clic su una riga vuota del filo: lì comincia una fascia nuova. Clic su un confine: lo togli. Trascina un confine per spostarlo. La linea a puntini è dove il tool divide da solo una fascia in andata e ritorno: un clic lì e la fascia resta una passata sola.',
   order: 'Ordine pezzi: clicca i pezzi del filo scelto nell’ordine in cui vuoi cucirli (il primo clic è il primo pezzo). Da quel momento, per quel filo, dentro ogni fascia vale il tuo ordine invece di quello del tool.',
   pick: 'Scegli modulo: sull’immagine intera trascina un riquadro intorno a un modulo (per una fascia: dalla prima all’ultima riga del disegno, largo una ripetizione). Il riquadro si aggancia alle V che trova; colonne e righe si correggono in «Griglia». Esc torna al pennello.',
   image: 'Sposta immagine: trascina l’immagine sotto la griglia finché il motivo cade giusto sulle V del modulo.',
@@ -2132,7 +2132,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
     if (mod) {
       for (const mk of mod.marks) if (mk) mk.color = to(mk.color);
       const keys = <V,>(o: Record<number, V> | undefined) => (o ? Object.fromEntries(Object.entries(o).map(([k, v]) => [to(Number(k)), v])) as Record<number, V> : o);
-      mod.bands = keys(mod.bands); mod.bandAt = keys(mod.bandAt);
+      mod.bands = keys(mod.bands); mod.bandAt = keys(mod.bandAt); mod.whole = keys(mod.whole);
       if (mod.ordered) mod.ordered = mod.ordered.map(to);
     }
     activeThread = to(activeThread);
@@ -2251,7 +2251,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
     ? { grid: { ...realDesign.grid }, cells: tileReal(realDesign.grid, st.module), module: cloneModule(st.module), forced: cloneForced(), retouch: new Map(st.retouch) }
     : { grid: { ...st.grid }, cells: cloneCells(st.cells), module: cloneModule(st.module), forced: cloneForced(), retouch: new Map(st.retouch) });
   const cloneForced = () => st.forced.map((q) => ({ from: [...q.from] as [number, number], to: [...q.to] as [number, number], via: q.via.map((v) => [...v] as [number, number]) }));
-  const cloneModule = (m: KnitModule | null): KnitModule | null => (m ? { cols: m.cols, rows: m.rows, marks: m.marks.map((x) => (x ? { ...x } : null)), guide: m.guide ? { ...m.guide } : m.guide, drawn: m.drawn, seq: m.seq ? [...m.seq] : m.seq, starts: m.starts ? { ...m.starts } : m.starts, cuts: m.cuts ? m.cuts.map((q) => [q[0], q[1]] as [number, number]) : m.cuts, forced: m.forced ? m.forced.map((q) => ({ from: q.from, to: q.to, via: [...q.via] })) : m.forced, bands: m.bands ? Object.fromEntries(Object.entries(m.bands).map(([k, v]) => [k, [...v]])) : m.bands, bandAt: m.bandAt ? Object.fromEntries(Object.entries(m.bandAt).map(([k, v]) => [k, { ...v }])) : m.bandAt, ordered: m.ordered ? [...m.ordered] : m.ordered, offset: m.offset ? { ...m.offset } : m.offset, repeat: m.repeat } : null);
+  const cloneModule = (m: KnitModule | null): KnitModule | null => (m ? { cols: m.cols, rows: m.rows, marks: m.marks.map((x) => (x ? { ...x } : null)), guide: m.guide ? { ...m.guide } : m.guide, drawn: m.drawn, seq: m.seq ? [...m.seq] : m.seq, starts: m.starts ? { ...m.starts } : m.starts, cuts: m.cuts ? m.cuts.map((q) => [q[0], q[1]] as [number, number]) : m.cuts, forced: m.forced ? m.forced.map((q) => ({ from: q.from, to: q.to, via: [...q.via] })) : m.forced, bands: m.bands ? Object.fromEntries(Object.entries(m.bands).map(([k, v]) => [k, [...v]])) : m.bands, bandAt: m.bandAt ? Object.fromEntries(Object.entries(m.bandAt).map(([k, v]) => [k, { ...v }])) : m.bandAt, whole: m.whole ? Object.fromEntries(Object.entries(m.whole).map(([k, v]) => [k, [...v]])) : m.whole, ordered: m.ordered ? [...m.ordered] : m.ordered, offset: m.offset ? { ...m.offset } : m.offset, repeat: m.repeat } : null);
   function pushUndo(): void {
     undo.push(snapshot());
     if (undo.length > 100) undo.shift();
@@ -2757,6 +2757,13 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
       const rowOf = (v: number) => ((Math.floor(v) % m.rows) + m.rows) % m.rows;
       const near = (bandsOf(m, activeThread).slice(1).map(([a]) => a)).find((a) => Math.abs(((rf - a) % m.rows + m.rows + m.rows / 2) % m.rows - m.rows / 2) < 0.4);
       if (near !== undefined) { bandDrag = { from: near, to: near }; try { canvas.setPointerCapture(e.pointerId); } catch { /* ignore */ } return; }
+      // sulla linea a puntini di una fascia divisa dal tool in andata e ritorno: la fascia resta una passata sola
+      const cut = (editorBands.get(activeThread) ?? []).find((b) => b.split && Math.abs(((rf - b.split.row) % m.rows + m.rows + m.rows / 2) % m.rows - m.rows / 2) < 0.4);
+      if (cut) {
+        pushUndo();
+        if (keepBandWhole(m, activeThread, cut.split!.band)) { if (editorSnap) editorSnap.changed = true; $('status').textContent = 'La fascia resta intera: una passata sola, non più andata e ritorno.'; update(); } else undo.pop();
+        return;
+      }
       // su una V del filo: la sua forma cambia fascia (sotto; con Maiusc sopra)
       const at = cellAt(e);
       if (at) {
@@ -4535,6 +4542,11 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
         const y = (R + a) * pa;
         layer.insertAdjacentHTML('beforeend', `<line x1="${C * g.cellW}" y1="${y}" x2="${2 * C * g.cellW}" y2="${y}" style="stroke:var(--rg-color-focus)" stroke-width="2" stroke-dasharray="6 4" vector-effect="non-scaling-stroke"/>`);
       });
+      // dove il tool divide una fascia in andata e ritorno: una linea a puntini, sottile (un clic la tiene intera)
+      for (const row of new Set(bands.filter((b) => b.split).map((b) => b.split!.row))) {
+        const y = (R + row) * pa;
+        layer.insertAdjacentHTML('beforeend', `<line x1="${C * g.cellW}" y1="${y}" x2="${2 * C * g.cellW}" y2="${y}" style="stroke:var(--rg-color-neutral-800)" stroke-width="1.5" stroke-dasharray="2 3" vector-effect="non-scaling-stroke"/>`);
+      }
       if (bandDrag && bandDrag.to !== bandDrag.from) {
         const y = (R + bandDrag.to) * pa;
         layer.insertAdjacentHTML('beforeend', `<line x1="${C * g.cellW}" y1="${y}" x2="${2 * C * g.cellW}" y2="${y}" style="stroke:var(--rg-color-focus)" stroke-width="3" vector-effect="non-scaling-stroke"/>`);

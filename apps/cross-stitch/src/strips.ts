@@ -486,6 +486,8 @@ export interface ModulePath {
   bands?: Record<number, number[]>;
   /** Le forme spostate di fascia: per filo, V del modulo → la riga della fascia con cui si cuce. */
   bandAt?: Record<number, Record<number, number>>;
+  /** Le fasce tenute intere: per filo, la prima riga delle fasce che il tool non divide in andata e ritorno. */
+  whole?: Record<number, number[]>;
   /** I fili coi pezzi messi in ordine a mano (Ordine pezzi): solo lì l'ordine dei pezzi vale nelle fasce. */
   ordered?: number[];
   /** Dove sta il modulo sul pezzo: la sua V (0, 0) è la V (dr, dc) del ricamo (Sposta pattern). */
@@ -574,6 +576,8 @@ export interface BandRoute {
   /** Dove comincia la copia accanto (nel verso della fascia). */
   next: ModVertex;
   metrics: RouteMetrics;
+  /** Una passata di una fascia divisa dal tool in andata e ritorno: la riga dove comincia la passata sotto, e la prima riga della fascia. */
+  split?: { row: number; band: number };
 }
 
 /** Il vuoto fra due vertici, in V: in larghezza (due colonne del reticolo per V) o in righe, il maggiore. */
@@ -630,7 +634,8 @@ export function routeBands(g: GridSpec, mp0: ModulePath, color: number, params: 
     const flip = out.length ? 30 + 0.5 * g.cols * g.cellW : 15 + 0.05 * g.cols * g.cellW;
     if (score(alt) + flip < score(best[0])) { best = [alt]; dir = alt.dir; }
     const single = score(best[0]);
-    if (best[0].joined && best[0].metrics.retraceMm > 2 * g.cellW && !mp.ordered?.includes(color)) {
+    let splitRow = -1;
+    if (best[0].joined && best[0].metrics.retraceMm > 2 * g.cellW && !mp.ordered?.includes(color) && !mp.whole?.[color]?.includes(band.rows[0])) {
       for (let split = band.rows[0] + 1; split <= band.rows[1]; split++) {
         const top = band.cells.filter((i) => Math.floor(i / C) < split), bottom = band.cells.filter((i) => Math.floor(i / C) >= split);
         if (!top.length || !bottom.length) continue;
@@ -640,13 +645,16 @@ export function routeBands(g: GridSpec, mp0: ModulePath, color: number, params: 
           const p2 = routeBand(g, mp, color, params, { rows: rowsOf(b), cells: b }, dir > 0 ? -1 : 1);
           if (!p1.joined && !p2.joined) continue;
           const s = score(p1) + score(p2);
-          if (s < 0.7 * single && s < (best.length > 1 ? score(best[0]) + score(best[1]) : Infinity)) best = [p1, p2];
+          if (s < 0.7 * single && s < (best.length > 1 ? score(best[0]) + score(best[1]) : Infinity)) { best = [p1, p2]; splitRow = split; }
         }
       }
     }
     // le strade scelte si rifanno coi passaggi a mano e, se chiesto, coi salti accorciati (solo loro: farlo su ogni
     // strada provata costava tre volte il tempo)
-    out.push(...(mp === mp0 && !params.shortJumps ? best : best.map((b) => { const again = bandRedo.get(b)!, r = again(mp0, !!params.shortJumps); bandRedo.set(r, again); return r; })));
+    const chosen = mp === mp0 && !params.shortJumps ? best : best.map((b) => { const again = bandRedo.get(b)!, r = again(mp0, !!params.shortJumps); bandRedo.set(r, again); return r; });
+    // la divisione si vede nell'editor (strumento Fasce): lì un clic la toglie
+    if (chosen.length > 1) for (const b of chosen) b.split = { row: splitRow, band: band.rows[0] };
+    out.push(...chosen);
     dir = best[best.length - 1].dir > 0 ? -1 : 1;
   }
   return out;
