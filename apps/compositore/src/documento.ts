@@ -37,6 +37,8 @@ export interface Blocco {
   punti: Array<[number, number]>;
   /** Il file tagliava il filo prima di questo blocco. */
   taglio?: boolean;
+  /** Il file non bucava all'arrivo del salto (un DST di Stilista): si riscrive uguale, senza il foro (vedi `buildDst`). */
+  foro?: false;
 }
 
 /**
@@ -126,7 +128,7 @@ export function aggiungiDst(doc: Documento, bytes: Uint8Array, file?: string): O
   const nome = (file ?? letto.label ?? 'ricamo').replace(/\.dst$/i, '') || 'ricamo';
   const o: Oggetto = {
     id: nuovoId(doc), nome, ...(file ? { file } : {}), ...(progetto?.tool ? { tool: progetto.tool } : {}),
-    blocchi: letto.blocks.map((b) => ({ ago: b.needle, punti: b.points_mm, ...(b.trim ? { taglio: true } : {}) })),
+    blocchi: letto.blocks.map((b) => ({ ago: b.needle, punti: b.points_mm, ...(b.trim ? { taglio: true } : {}), ...(b.foro === false ? { foro: false as const } : {}) })),
     fili, dx: 0, dy: 0, arrivo: 'auto',
   };
   doc.oggetti.push(o);
@@ -173,6 +175,7 @@ export function documentoDaDst(bytes: Uint8Array): Documento | null {
             punti: b.points_mm.map(([x, y]) => [al10(x - od.dx), al10(y - od.dy)] as [number, number]),
             // il taglio del primo blocco è il collegamento fra oggetti: lo decide di nuovo la regola
             ...(b.trim && blocchi.length > 0 ? { taglio: true } : {}),
+            ...(b.foro === false ? { foro: false as const } : {}),
           });
         }
       }
@@ -279,7 +282,7 @@ export function componi(doc: Documento): Composizione {
         trim = !!b.taglio || (b.ago !== agoPrima && filo === filoPrima);
       }
       if (filo !== filoPrima) sequenzaFili.push(filo);
-      paths.push({ needle: filo, points_mm: punti, ...(trim ? { trim: true } : {}) });
+      paths.push({ needle: filo, points_mm: punti, ...(trim ? { trim: true } : {}), ...(b.foro === false ? { foro: false as const } : {}) });
       oggettoDi.push(o.id);
       ultimo = punti[punti.length - 1];
       filoPrima = filo;
@@ -473,9 +476,16 @@ export function sposta(o: Oggetto, dx: number, dy: number): void {
   o.dy = al10(dy);
 }
 
-/** Quanti punti ha un oggetto (i record-punto che scriverà nel DST, senza contare i punti di partenza). */
+/**
+ * Quanti punti ha un oggetto: i record-punto che scriverà nel DST. Il punto di partenza di un blocco conta solo se lì
+ * l'ago buca (il foro all'arrivo del salto, vedi `buildDst`; non c'è nei blocchi di un DST di Stilista, `foro: false`).
+ */
 export function puntiDi(o: Oggetto): number {
-  return o.blocchi.reduce((s, b) => s + Math.max(0, b.punti.length - 1), 0);
+  return o.blocchi.reduce((s, b) => {
+    if (b.punti.length < 2) return s;
+    const [p0, p1] = b.punti, giaForato = Math.round(p0[0] * 10) === Math.round(p1[0] * 10) && Math.round(p0[1] * 10) === Math.round(p1[1] * 10);
+    return s + b.punti.length - 1 + (b.foro === false || giaForato ? 0 : 1);
+  }, 0);
 }
 
 // ---------------------------------------------------------------------------------------------------------

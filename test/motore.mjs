@@ -34,6 +34,18 @@ export { dstFromExportLayers, readDst, misuraDst } from ${JSON.stringify(posix('
   return import(u(outfile).href + `?t=${Date.now()}`);
 }
 
+/** Quanti blocchi del DST cominciano senza un punto lungo 0 dopo il salto (o il cambio d'ago, o all'inizio). */
+export function senzaForo(bytes) {
+  let dopoSalto = true, n = 0;
+  for (let o = 512; o + 2 < bytes.length; o += 3) {
+    const b2 = bytes[o + 2];
+    if ((b2 & 0xf3) === 0xf3) break;
+    if (b2 & 0x80) { dopoSalto = true; continue; }
+    if (dopoSalto && (bytes[o] !== 0 || bytes[o + 1] !== 0 || (b2 & 0x3c) !== 0)) n++;
+    dopoSalto = false;
+  }
+  return n;
+}
 const puntiCuciti = (strati) => strati.filter((l) => !l.shapeOnly).reduce((n, l) => n + l.polylines.reduce((m, pl) => m + pl.length, 0), 0);
 const stessiStrati = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -57,12 +69,23 @@ export async function controllaMotore(tool) {
   if (r.busta !== undefined) guai.push('la busta deve restare vuota fino alla K2');
   const n = puntiCuciti(r.strati);
   if (n === 0) return [...guai, 'gli strati sono vuoti: nessun punto cucito'];
-  // Il DST che esce si rilegge con lo stesso numero di punti.
+  // Il DST che esce si rilegge con lo stesso numero di punti. Un blocco che comincia con un punto ripetuto (lungo 0 dopo
+  // l'arrotondamento al decimo del DST) ha già il foro all'arrivo del salto: riletto, il doppione è un punto solo.
   try {
     const dst = m.dstFromExportLayers(r.strati, { label: tool.toUpperCase().slice(0, 16) });
     const letto = m.readDst(dst);
     const rilet = letto.blocks.reduce((k, b) => k + b.points_mm.length, 0);
-    if (rilet !== n) guai.push(`il DST rilegge ${rilet} punti, gli strati ne hanno ${n}`);
+    // (al decimo dopo aver centrato il disegno, come fa `dstFromExportLayers`)
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (const l of r.strati) if (!l.shapeOnly) for (const pl of l.polylines) for (const p of pl) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    const d10 = (a, b) => Math.round((a.x - cx) * 10) === Math.round((b.x - cx) * 10) && Math.round((a.y - cy) * 10) === Math.round((b.y - cy) * 10);
+    const doppi = r.strati.filter((l) => !l.shapeOnly).reduce((k, l) => k + l.polylines.filter((pl) => pl.length >= 2 && d10(pl[0], pl[1])).length, 0);
+    if (rilet !== n - doppi) guai.push(`il DST rilegge ${rilet} punti, gli strati ne hanno ${n} (${doppi} col punto di partenza ripetuto)`);
+    // IL FORO ALL'ARRIVO DEL SALTO (2026-11-30, «il primo tratto dopo ogni salto non si cuciva»): dopo ogni salto (e
+    // all'inizio) il primo record-punto è lungo 0, così l'ago buca dove il salto l'ha portato
+    const senza = senzaForo(dst);
+    if (senza) guai.push(`${senza} blocchi senza il foro all'arrivo del salto: il loro primo tratto non si cuce`);
   } catch (e) { guai.push(`il DST non si fa: ${String(e.message ?? e).split('\n')[0]}`); }
   // Il referto (K3): c'è, ed è quello dei byte del DST che il tool esporta davvero (non di una ricostruzione).
   try {
