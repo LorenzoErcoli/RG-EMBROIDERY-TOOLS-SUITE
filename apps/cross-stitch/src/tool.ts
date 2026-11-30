@@ -809,7 +809,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
     const Wf = 2 * st.grid.cols + 1, Wr = 2 * routeGeom.grid.cols + 1;
     const toRoute = (v: number) => (editorOpen ? modToView(v) : (Math.floor(v / Wf) - routeGeom.i0) * Wr + (v % Wf) - routeGeom.j0);
     routePoints = { res: null, map: new Map() };
-    return applyForced(res, sp.list.map((q) => ({ from: toRoute(q.from), to: toRoute(q.to), via: q.via.map(toRoute) })));
+    return applyForced(res, sp.list.map((q) => ({ from: toRoute(q.from), to: toRoute(q.to), via: q.via.map(toRoute) })), !editorOpen && !!st.module);
   }
   function patchPassage(): boolean {
     const sp = rerouteSpace();
@@ -827,8 +827,8 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
         const from = segs[q].from, to = segs[e - 1].to;
         const order = from === A && to === B ? pts : from === B && to === A ? [...pts].reverse() : null;
         if (!order) { q = e - 1; continue; }
-        const kind = segs[q].kind;
-        segs.splice(q, e - q, ...order.slice(1).map((v, n) => ({ kind, from: order[n], to: v })));
+        const kind = segs[q].kind, free = segs.slice(q, e).some((sg) => sg.free);
+        segs.splice(q, e - q, ...order.slice(1).map((v, n) => ({ kind, from: order[n], to: v, ...(free ? { free: true } : {}) })));
         routePoints = { res: null, map: new Map() };
         return true;
       }
@@ -836,8 +836,6 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
     return false;
   }
   function rerouteClick(p: { x: number; y: number }): void {
-    // col modulo ripetuto il percorso è quello del modulo: si ridisegna lì
-    if (!editorOpen && routeInput().params.modulePath) { $('status').textContent = 'Il ricamo è il modulo ripetuto: i suoi passaggi si ridisegnano nel modulo (Modifica modulo), e valgono in ogni copia.'; return; }
     const sp = rerouteSpace();
     if (!sp) return;
     const list = sp.list;
@@ -883,6 +881,9 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
       return;
     }
     if (tA < 0 || tB < 0) { $('status').textContent = sp.outside; return; }
+    // col modulo ripetuto il percorso è quello del modulo: si ridisegna lì; sul ricamo solo i passaggi che il modulo non
+    // ha, fra una fascia e la dopo ai lati (Lorenzo, 2026-11-30: «quelli ai lati del ricamo, rendili modificabili»)
+    if (!editorOpen && !t.free && routeInput().params.modulePath) { $('status').textContent = 'Il ricamo è il modulo ripetuto: i suoi passaggi si ridisegnano nel modulo (Modifica modulo), e valgono in ogni copia. Qui si ridisegnano solo i passaggi fra una fascia e l’altra, ai lati.'; return; }
     const f = list.find((q) => (q.from === tA && q.to === tB) || (q.from === tB && q.to === tA));
     reroute = { from: f ? f.from : tA, to: f ? f.to : tB, before: f ? [...f.via] : [] };
     if (editorOpen) drawEditorMarks(); else drawGroups();
@@ -3730,7 +3731,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
    */
   /** Il passaggio (o salto a mano) più vicino al clic, entro 8 px: i vertici che collega (reticolo di routeGeom). */
   /** Il passaggio sotto il mouse; `jumps`: anche i salti del tool (Ridisegna passaggio li trasforma in passaggi). */
-  function travelAt(p: { x: number; y: number }, jumps = false): { from: number; to: number; key: string } | null {
+  function travelAt(p: { x: number; y: number }, jumps = false): { from: number; to: number; key: string; free?: boolean } | null {
     if (!result) return null;
     const { w } = sizeMm();
     const pxPerMm = ($('layer').querySelector('svg')!.getBoundingClientRect().width || 1) / (w + 2 * margin());
@@ -3741,20 +3742,26 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
       const t = L ? Math.max(0, Math.min(1, ((p.x - a.x) * vx + (p.y - a.y) * vy) / L)) : 0;
       return Math.hypot(a.x + t * vx - p.x, a.y + t * vy - p.y);
     };
-    let best: { from: number; to: number; key: string; d: number } | null = null;
+    let best: { from: number; to: number; key: string; d: number; free?: boolean } | null = null;
     for (const cr of result.colors) {
       if (st.threads[cr.color]?.hidden) continue;
       const segs = cr.segs;
+      // IL CLIC SULLA LINEA CHE SI VEDE (Lorenzo, 2026-11-30: «è lo stop con il bianco che non posso modificare»): coi
+      // passaggi nascosti dritti la linea disegnata corre a metà altezza delle V, mentre i tratti veri vanno a zig-zag
+      // sulle gambe; ingrandito, il clic sulla linea dritta cadeva a più di 8 px dai tratti e il passaggio non si prendeva
+      const straight = st.stitch.straightHidden ? straightHiddenRuns(routeGeom.grid, segs) : null;
       for (let i = 0; i < segs.length; i++) {
         if (segs[i].kind === 'stitch') continue;
         let j = i, d = Infinity;
         if (segs[i].kind === 'jump') { j = i + 1; if (cuts.has(cutKeyOf(segs[i].from, segs[i].to)) === jumps || (jumps && i === 0)) continue; }
         else while (j < segs.length && segs[j].kind !== 'stitch' && segs[j].kind !== 'jump') j++;
         for (let q = i; q < j; q++) {
+          const run = straight?.get(q);
+          if (run) for (let k = 1; k < run.pts.length; k++) d = Math.min(d, dSeg({ x: run.pts[k - 1].x + routeGeom.dx, y: run.pts[k - 1].y + routeGeom.dy }, { x: run.pts[k].x + routeGeom.dx, y: run.pts[k].y + routeGeom.dy }));
           const [a, b] = segmentPoints(routeGeom.grid, segs[q].from, segs[q].to);
           d = Math.min(d, dSeg({ x: a.x + routeGeom.dx, y: a.y + routeGeom.dy }, { x: b.x + routeGeom.dx, y: b.y + routeGeom.dy }));
         }
-        if (d <= tol && (!best || d < best.d)) best = { from: segs[i].from, to: segs[j - 1].to, key: cutKeyOf(segs[i].from, segs[j - 1].to), d };
+        if (d <= tol && (!best || d < best.d)) best = { from: segs[i].from, to: segs[j - 1].to, key: cutKeyOf(segs[i].from, segs[j - 1].to), d, free: segs.slice(i, j).some((sg) => sg.free) };
         i = j - 1;
       }
     }

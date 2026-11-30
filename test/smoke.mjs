@@ -6591,7 +6591,8 @@ console.log('\ncross-stitch — passaggi: V, chevron, croci, più fili');
     const seqB = []; for (const sg of f1) if (sg.kind === 'stitch') { const i = Math.floor(sg.from / Wb), k = Math.min(2, Math.floor((sg.from % Wb) / (2 * Cm))); const key = (i <= 2 ? 'alta' : 'motivo') + k; if (seqB[seqB.length - 1] !== key) seqB.push(key); }
     let rotture = 0; for (let i = 1; i < f1.length; i++) if (f1[i].from !== f1[i - 1].to) rotture++;
     check('fasce: prima la fascia alta da sinistra (copie 0, 1, 2), poi il motivo da destra (2, 1, 0)', seqB.join(' '), 'alta0 alta1 alta2 motivo2 motivo1 motivo0');
-    check('fasce: salti solo fra i motivi e fra le due fasce (3), senza taglio; il filo non si rompe', [f1.filter((sg) => sg.kind === 'jump').length, rotture], [3, 0]);
+    // fra le due fasce non si salta più (2026-11-30, «tutto unito»): qui il filo in vista è permesso, e si passa
+    check('fasce: salti solo fra i motivi (2), senza taglio; fra le due fasce un passaggio; il filo non si rompe', [f1.filter((sg) => sg.kind === 'jump').length, rotture], [2, 0]);
     const puntiDi = (rs) => rs.colors.flatMap((cr) => cr.segs.filter((sg) => sg.kind === 'stitch').map((sg) => cr.color + ':' + Math.min(sg.from, sg.to) + ':' + Math.max(sg.from, sg.to))).sort().join('|');
     check('fasce: gli stessi punti del ricamo calcolato senza modulo', puntiDi(res) === puntiDi(rg.csRouteAll(gB, cB, par)), true);
     // LE COPIE TAGLIATE DAL BORDO (Lorenzo, 2026-10-02: «se cambio le misure… i passaggi si rovinano nel
@@ -6702,6 +6703,41 @@ console.log('\ncross-stitch — passaggi: V, chevron, croci, più fili');
       check('fascia tenuta intera: la divisione si vede (fascia 1, fra la riga 2 e la 5); un clic la toglie, salvata nel modulo',
         [una.every((b) => b.split && b.split.band === 1 && b.split.row > 1 && b.split.row <= 5), tenuta, ancora, JSON.stringify(riletto.whole), intera.length, intera[0].rows.join('-'), !!intera[0].split],
         [true, true, false, '{"1":[1]}', 1, '1-5', false]);
+    }
+    // AI LATI, UNITO (Lorenzo, 2026-11-30: «fai in modo che non ci siano i salti ma che si muova in automatico per essere
+    // tutto unito»): il filo 1 ha due fasce (riga 0 e riga 4) che vanno a serpentina; finita la prima a destra, si scende
+    // alla seconda con un passaggio, nascosto sotto le V del filo 2 (righe 1-3, cucite dopo). Senza il filo 2 il passaggio
+    // sarebbe sopra la base: coi passaggi mai in vista si salta, altrimenti si passa
+    {
+      const Cu = 6, Ru = 6, gU = { rows: Ru, cols: Cu * 3, cellW: 3, cellH: 3.8, overlapPct: 30 };
+      const fili = (conDue) => Array.from({ length: Cu * Ru }, (_, i) => { const rr = Math.floor(i / Cu); return { stitch: 'v', color: rr === 0 || rr === 4 ? 1 : conDue && rr >= 1 && rr <= 3 ? 2 : 0 }; });
+      const prova = (conDue, noVisible) => {
+        const mk = fili(conDue), mod = { cols: Cu, rows: Ru, marks: mk, bands: { 1: [2] } };
+        const res = rg.csRouteAll(gU, rg.csTileModule(gU, mod), { ...rg.CS_DEFAULT_ROUTE, base: { color: 0, stitch: 'v' }, noVisible, strips: { rows: Ru }, modulePath: { cols: Cu, rows: Ru, marks: mk, entryRow: {}, bands: { 1: [2] } } });
+        const c1 = res.colors.filter((c) => c.color === 1).flatMap((c) => c.segs);
+        let rotture = 0; for (let i = 1; i < c1.length; i++) if (c1[i].from !== c1[i - 1].to) rotture++;
+        return [c1.filter((s) => s.kind === 'jump').length, c1.filter((s) => s.kind === 'visible').length > 0, rotture];
+      };
+      check('ai lati: fra due fasce un passaggio nascosto, non un salto; sopra la base solo se il filo in vista è permesso',
+        [prova(true, true), prova(false, true)[0] > 0, prova(false, false)].map((x) => JSON.stringify(x)),
+        ['[0,false,0]', 'true', '[0,true,0]']);
+      // e si ridisegnano sul ricamo (Lorenzo: «quelli ai lati del ricamo, rendili modificabili»): un passaggio a mano sul
+      // passaggio fra le due fasce (segnato `free`) vale; uno su un passaggio del modulo, dato sul ricamo, no
+      const mk = fili(true), Wu = 2 * gU.cols + 1;
+      const parU = { ...rg.CS_DEFAULT_ROUTE, base: { color: 0, stitch: 'v' }, noVisible: true, strips: { rows: Ru }, modulePath: { cols: Cu, rows: Ru, marks: mk, entryRow: {}, bands: { 1: [2] } } };
+      const cU = rg.csTileModule(gU, { cols: Cu, rows: Ru, marks: mk, bands: { 1: [2] } });
+      const corse = (segs) => { const out = []; for (let i = 0; i < segs.length; i++) { if (segs[i].kind === 'stitch' || segs[i].kind === 'jump') continue; let j = i; while (j < segs.length && segs[j].kind !== 'stitch' && segs[j].kind !== 'jump') j++; out.push({ from: segs[i].from, to: segs[j - 1].to, free: segs.slice(i, j).some((s) => s.free) }); i = j - 1; } return out; };
+      const res0 = rg.csRouteAll(gU, cU, parU), filo = (rs, c) => rs.colors.filter((q) => q.color === c).flatMap((q) => q.segs);
+      const c1 = filo(res0, 1), c2 = filo(res0, 2);
+      const libero = corse(c1).find((q) => q.free), delModulo = corse(c2).find((q) => !q.free && q.from !== q.to);
+      const via = 2 * Wu + 2 * gU.cols - 1;
+      const resD = rg.csRouteAll(gU, cU, { ...parU, forced: [{ from: libero.from, to: libero.to, via: [via] }, { from: delModulo.from, to: delModulo.to, via: [via] }] });
+      const dopo = filo(resD, 1);
+      // il passaggio che parte da `a`, fino al punto dopo: passa dal pallino?
+      const passa = (segs, a) => { let i = segs.findIndex((s) => s.kind !== 'stitch' && s.kind !== 'jump' && s.from === a); if (i < 0) return false; for (; i < segs.length && segs[i].kind !== 'stitch'; i++) if (segs[i].to === via) return true; return false; };
+      check('ai lati: il passaggio fra due fasce si ridisegna sul ricamo (resta segnato); quelli del modulo no',
+        [passa(dopo, libero.from), corse(dopo).some((q) => q.free && q.from === libero.from), JSON.stringify(filo(resD, 2)) === JSON.stringify(c2)],
+        [true, true, true]);
     }
     // GLI ELEMENTI ISOLATI (Lorenzo, 2026-10-13: «non partono e finiscono nei lati esterni o più vicini agli
     // oggetti precedenti e successivi»): una barretta staccata (riga 3, colonne 3-7) entra dal suo capo a

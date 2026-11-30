@@ -264,7 +264,8 @@ export const DEFAULT_ROUTE: RouteParams = { repetitions: 1, fixedDirection: fals
 /** Un tratto del percorso fra due vertici del reticolo. */
 export type SegKind = 'stitch' | 'hidden' | 'retrace' | 'vertical' | 'visible' | 'jump';
 /** `trim`: un salto messo a mano (strumento Salti): nel DST col taglio, senza collegamento. */
-export interface RouteSeg { kind: SegKind; from: number; to: number; trim?: boolean; }
+/** `free`: un passaggio del ricamo che il modulo ripetuto non ha (fra due fasce, ai lati): si ridisegna sul ricamo. */
+export interface RouteSeg { kind: SegKind; from: number; to: number; trim?: boolean; free?: boolean; }
 
 /** I passaggi di un filo; con le strisce (strips.ts), quale striscia. */
 export interface ColorRoute { color: number; segs: RouteSeg[]; strip?: number; }

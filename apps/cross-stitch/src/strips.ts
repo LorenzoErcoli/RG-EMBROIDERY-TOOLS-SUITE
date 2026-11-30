@@ -333,7 +333,7 @@ function partCorner(g: GridSpec, part: BasePart, bottom: boolean, right: boolean
  * bordo; sopra la base già cucita si può, ma costa sei volte ('visible'). Mai sopra il vuoto. null = i due
  * vertici non sono uniti dentro la forma (due pezzi staccati): lì si salta.
  */
-function baseTravel(g: GridSpec, mask: Uint8Array | null, done: Uint8Array, from: number, to: number): RouteSeg[] | null {
+function baseTravel(g: GridSpec, mask: Uint8Array | null, done: Uint8Array, from: number, to: number, legs?: Set<number>): RouteSeg[] | null {
   const C = g.cols, W = 2 * C + 1, N = (g.rows + 1) * W;
   const half = g.cellW / 2, pitch = rowPitch(g);
   const isIn = (r: number, c: number) => r >= 0 && r < g.rows && c >= 0 && c < C && (!mask || mask[r * C + c] === 1);
@@ -345,6 +345,8 @@ function baseTravel(g: GridSpec, mask: Uint8Array | null, done: Uint8Array, from
     return any ? { w: len * (future ? (all ? 1 : 1.5) : 6), hidden: future } : null;
   };
   const dist = new Float64Array(N).fill(Infinity), prev = new Int32Array(N).fill(-1), hid = new Uint8Array(N);
+  // `legs`: le gambe già cucite di questo filo (chiave min·N + max): ci si può ripassare sopra ('retrace')
+  const legLen = Math.hypot(half, pitch);
   const heap: Array<[number, number]> = [];
   const push = (d: number, v: number) => {
     heap.push([d, v]);
@@ -381,14 +383,18 @@ function baseTravel(g: GridSpec, mask: Uint8Array | null, done: Uint8Array, from
     const vert = (r: number): Array<[number, number]> => (j % 2 ? [[r, (j - 1) / 2]] : [[r, j / 2 - 1], [r, j / 2]]);
     if (i < g.rows) steps.push([v + W, cost(vert(i), pitch)]);
     if (i > 0) steps.push([v - W, cost(vert(i - 1), pitch)]);
+    if (legs) for (const u of [v + W + 1, v + W - 1, v - W + 1, v - W - 1]) {
+      const ui = Math.floor(u / W), uj = u - ui * W;
+      if (u >= 0 && u < N && Math.abs(ui - i) === 1 && Math.abs(uj - j) === 1 && legs.has(Math.min(u, v) * N + Math.max(u, v))) steps.push([u, { w: legLen * 1.2, hidden: true }]);
+    }
     for (const [u, e] of steps) {
       if (!e || d + e.w >= dist[u]) continue;
-      dist[u] = d + e.w; prev[u] = v; hid[u] = e.hidden ? 1 : 0; push(dist[u], u);
+      dist[u] = d + e.w; prev[u] = v; hid[u] = e.hidden ? (Math.abs(u - v) === 1 || Math.abs(u - v) === W ? 1 : 2) : 0; push(dist[u], u);
     }
   }
   if (!Number.isFinite(dist[to])) return null;
   const out: RouteSeg[] = [];
-  for (let v = to; v !== from; v = prev[v]) out.push({ kind: hid[v] ? 'hidden' : 'visible', from: prev[v], to: v });
+  for (let v = to; v !== from; v = prev[v]) out.push({ kind: hid[v] === 2 ? 'retrace' : hid[v] ? 'hidden' : 'visible', from: prev[v], to: v });
   return out.reverse();
 }
 
@@ -434,7 +440,7 @@ export function routeAll(g: GridSpec, cells: Cells, params: RouteParams): RouteR
  * da `from` a `to` (o al contrario) diventa dritto da un punto all'altro; uno già così resta com'è (coi suoi tipi). I
  * tratti nuovi prendono il tipo del primo tratto di prima; i conti del filo non cambiano.
  */
-export function applyForced(res: RouteResult, forced: RouteParams['forced']): RouteResult {
+export function applyForced(res: RouteResult, forced: RouteParams['forced'], onlyFree = false): RouteResult {
   if (!forced || !forced.length) return res;
   for (const cr of res.colors) {
     const segs = cr.segs, out: RouteSeg[] = [];
@@ -444,11 +450,15 @@ export function applyForced(res: RouteResult, forced: RouteParams['forced']): Ro
       let j = i;
       while (j < segs.length && segs[j].kind !== 'stitch' && segs[j].kind !== 'jump') j++;
       const from = segs[i].from, to = segs[j - 1].to;
-      const f = forced.find((q) => (q.from === from && q.to === to) || (q.from === to && q.to === from));
+      const f = onlyFree && !segs.slice(i, j).some((sg) => sg.free) ? undefined : forced.find((q) => (q.from === from && q.to === to) || (q.from === to && q.to === from));
       const pts = f ? [from, ...(f.from === from ? f.via : [...f.via].reverse()), to] : null;
       const same = !pts || (j - i === pts.length - 1 && pts.slice(1).every((v, n) => segs[i + n].from === pts[n] && segs[i + n].to === v));
       if (same) for (let q = i; q < j; q++) out.push(segs[q]);
-      else { const kind = segs[i].kind; for (let n = 1; n < pts!.length; n++) out.push({ kind, from: pts![n - 1], to: pts![n] }); changed = true; }
+      else {
+        const kind = segs[i].kind, free = segs.slice(i, j).some((sg) => sg.free);
+        for (let n = 1; n < pts!.length; n++) out.push({ kind, from: pts![n - 1], to: pts![n], ...(free ? { free: true } : {}) });
+        changed = true;
+      }
       i = j;
     }
     if (changed) cr.segs = out;
@@ -990,6 +1000,42 @@ export function routeModuleTiled(g: GridSpec, cells: Cells, params: RouteParams,
     for (const color of order) {
       if (color === baseC) continue;
       const segs: RouteSeg[] = [];
+      // AI LATI DEL RICAMO, UNITO (Lorenzo, 2026-11-30: «fai in modo che non ci siano i salti ma che si muova in automatico
+      // per essere tutto unito»): fra una fascia e la dopo (finita l'ultima copia) e dove il percorso del modulo esce e
+      // rientra in una copia tagliata, il filo ci va con un passaggio invece di saltare (baseTravel: dentro la forma,
+      // sotto le V che si cuciono dopo). Sopra quello già cucito (la base, i fili prima di questo, le V di questo filo
+      // già passate) il passaggio è in vista: si fa solo fra due fasce e solo se i passaggi in vista sono permessi.
+      // I salti a mano (col taglio) restano.
+      const sewn = new Uint8Array(g.rows * g.cols);
+      for (let i = 0; i < sewn.length; i++) { const mk = cells.get(i); sewn[i] = !mk || mk.color === baseC || mk.color < color ? 1 : 0; }
+      const NV = (g.rows + 1) * W, legs = new Set<number>();
+      const markSewn = (run: RouteSeg[]) => {
+        for (const sg of run) {
+          if (sg.kind !== 'stitch' && sg.kind !== 'retrace') continue;
+          const ia = Math.floor(sg.from / W), ib = Math.floor(sg.to / W);
+          if (ia === ib) continue;
+          legs.add(Math.min(sg.from, sg.to) * NV + Math.max(sg.from, sg.to));
+          const r = Math.min(ia, ib), c = Math.floor(Math.min(sg.from - ia * W, sg.to - ib * W) / 2);
+          if (r < g.rows && c < g.cols) sewn[r * g.cols + c] = 1;
+        }
+      };
+      let bandStart = false;
+      const add = (run0: RouteSeg[]) => {
+        const last = segs[segs.length - 1];
+        let run = run0;
+        while (run.length && run[0].kind === 'jump' && !run[0].trim && last) run = run.slice(1);
+        if (last && run.length && run[0].kind !== 'jump' && last.to !== run[0].from) {
+          const tr = baseTravel(g, mask, sewn, last.to, run[0].from, legs);
+          if (tr && (tr.every((sg) => sg.kind !== 'visible') || (bandStart && !params.noVisible))) for (const sg of tr) {
+            segs.push({ ...sg, free: true });
+            const [p, q] = segmentPoints(g, sg.from, sg.to), mm = Math.hypot(q.x - p.x, q.y - p.y);
+            if (sg.kind === 'hidden') metrics.hiddenMm += mm; else if (sg.kind === 'retrace') metrics.retraceMm += mm; else metrics.visibleMm += mm;
+          }
+        }
+        bandStart = false;
+        join(g, segs, run, metrics);
+        markSewn(run);
+      };
       (bandsBy.get(color) ?? []).forEach((band0, bi) => {
         const copy = (k: number, withTail: boolean) => {
           const band = dirty.has(k) ? redoneBand(k, color, bi) : band0;
@@ -997,7 +1043,8 @@ export function routeModuleTiled(g: GridSpec, cells: Cells, params: RouteParams,
         };
         const ks = colOrigins.map((_, k) => k);
         if (band0.dir < 0) ks.reverse();
-        ks.forEach((k, n) => { for (const run of copy(k, n < ks.length - 1)) join(g, segs, run, metrics); });
+        bandStart = bi > 0;
+        ks.forEach((k, n) => { for (const run of copy(k, n < ks.length - 1)) add(run); });
       });
       // un filo che il modulo non ha, messo solo nelle copie ritoccate: le sue fasce, copia per copia
       if (!(bandsBy.get(color) ?? []).length) {
@@ -1019,7 +1066,8 @@ export function routeModuleTiled(g: GridSpec, cells: Cells, params: RouteParams,
   // i salti contati sul percorso finito (le copie tagliate ne hanno una parte)
   metrics.jumps = 0; metrics.jumpMm = 0;
   for (const cr of colors) for (const sg of cr.segs) if (sg.kind === 'jump') { const [p0, q0] = segmentPoints(g, sg.from, sg.to); metrics.jumps++; metrics.jumpMm += Math.hypot(q0.x - p0.x, q0.y - p0.y); }
-  return applyCuts(g, { colors, metrics }, params.cuts ?? []);
+  // i passaggi fra due fasce ridisegnati sul ricamo (quelli del modulo si ridisegnano nel modulo)
+  return applyForced(applyCuts(g, { colors, metrics }, params.cuts ?? []), params.forced, true);
 }
 
 /** I salti a mano sul percorso finito: il passaggio fra quei due vertici diventa un salto. */

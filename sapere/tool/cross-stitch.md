@@ -210,6 +210,27 @@ puntini, e un clic lì mette la fascia in `KnitModule.whole` (per filo, la prima
 `routeBands` non la divide più. Il campo si salva col modulo, segue i fili riordinati e il Ridimensiona; `shiftModule`
 (Inizio) lo lascia cadere come le fasce a mano.
 
+**Ai lati, unito** (2026-11-30). *«Fai in modo che non ci siano i salti ma che si muova in automatico per essere tutto
+unito»*. In `routeModuleTiled` le fasce di un filo si mettevano in fila con `join`: fra l'ultima copia di una fascia e la
+prima della dopo, sempre un salto (la coda della fascia si toglie all'ultima copia), e così dove il percorso esce da una
+copia tagliata e ci rientra. Ora prima di saltare si cerca un passaggio con `baseTravel`, dentro la forma: nascosto
+sotto le V che si cuciono dopo (i fili dopo questo, le V di questo filo non ancora passate), oppure ripassando una gamba
+di questo filo già cucita (`legs`, mosse in diagonale, 'retrace'). Si tiene se non va mai in vista. Fra due fasce, coi
+passaggi in vista permessi (`noVisible` spento), si tiene anche in vista. I salti a mano (col taglio) restano. Sul fondo
+(8 × 22 V, 52 × 29): salti da 23 a 11, da 389 a 189 mm, nessun mm in più in vista. Restano i salti lunghi fra due fasce
+lontane, dove l'unica strada è sopra la base (16–19 righe sul lato), e i salti corti dentro le copie che sceglie il motore.
+*«Sì, quelli ai lati del ricamo, rendili modificabili»*: questi passaggi non sono nel modulo, quindi l'editor non li
+mostra, e sul ricamo Ridisegna passaggio rimandava all'editor. Ora i loro tratti portano `RouteSeg.free`. Sul ricamo un
+passaggio con un tratto `free` si sceglie e si ridisegna; si salva in `st.forced`, coi vertici del ricamo, come nei
+ricami senza modulo. `ingressoPassaggi` passa `params.forced` anche col modulo, e `routeModuleTiled` li mette alla fine
+con `applyForced(…, onlyFree)`: solo sui passaggi `free`, così un passaggio a mano rimasto da prima non tocca quelli
+del modulo. `applyForced` e `patchPassage` tengono il segno `free` sui tratti nuovi.
+*«È lo stop con il bianco che non posso modificare»* (nell'editor, un passaggio nascosto che entra dal bordo del
+modulo). Con `straightHidden` acceso, la tela disegna le corse nascoste lungo una riga come una linea dritta a metà
+altezza delle V (`straightHiddenRuns`). `travelAt`, invece, misurava la distanza dal clic ai tratti veri, che vanno a
+zig-zag sulle gambe: a disegno ingrandito la linea che si vede stava a più degli 8 px di tolleranza e il clic prendeva
+un altro passaggio, o nessuno. Ora `travelAt` misura anche dalla linea dritta.
+
 **Salti corti**, acceso di base (`RouteParams.shortJumps`). *«Non so che sta succedendo ma qui ora ci sono 100 salti a
 caso»* (sul DST del ricamo intero, 96 salti, il più lungo 181 mm): coi passaggi mai in vista il numero è quello (prima
 60 salti ma 761 mm in vista); a caso sembravano per due motivi del ricamo a modulo ripetuto: (1) `routeBands` girava una

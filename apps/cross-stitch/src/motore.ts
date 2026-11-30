@@ -92,7 +92,8 @@ export function ingressoPassaggi(s: StatoCross, cells: Cells = s.cells, maskFor:
   const withCuts = (grid: GridSpec, i0: number, j0: number) => {
     const ix = toIndex(grid, i0, j0);
     params.cuts = s.cuts.map(([i1, j1, i2, j2]) => [ix(i1, j1), ix(i2, j2)] as [number, number]).filter(([x, y]) => x >= 0 && y >= 0);
-    if (!params.modulePath) params.forced = s.forced.map((q) => ({ from: ix(...q.from), to: ix(...q.to), via: q.via.map((v) => ix(...v)) })).filter((q) => q.from >= 0 && q.to >= 0 && q.via.every((v) => v >= 0));
+    // col modulo ripetuto valgono sui passaggi che il modulo non ha (fra due fasce, ai lati: strips.ts, `free`)
+    params.forced =s.forced.map((q) => ({ from: ix(...q.from), to: ix(...q.to), via: q.via.map((v) => ix(...v)) })).filter((q) => q.from >= 0 && q.to >= 0 && q.via.every((v) => v >= 0));
   };
   const mask = maskFor(s.grid);
   if (!a) { withCuts(s.grid, 0, 0); params.mask = mask; return { grid: s.grid, cells, params, dx: 0, dy: 0 }; }
