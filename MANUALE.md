@@ -914,6 +914,11 @@ prima tutta una spalla, poi va all'altra con un'**impuntura** che resta dentro l
 cucita (così poi la copre), cuce l'altra spalla e poi le righe intere sotto. Sempre in un solo stop, senza salti. Vale
 per ogni base intera dentro una forma, con o senza fascia.
 
+**La base riga per riga.** Ogni riga di V della base si cuce tante volte quante sono le passate del suo filo, mai una di
+più: con 3 passate va avanti, indietro e avanti, poi scende dall'angolo alla riga sotto. Se la riga sotto comincia più in
+là, il filo ci arriva con un passaggio nascosto sotto le V di quella riga (si disegna dritto, a metà delle V); se in
+mezzo c'è il vuoto della forma, salta.
+
 **Il modulo in un file a sé** (in *01 Immagine*). **Salva modulo…** scrive un file `.json` col modulo (anche la fascia),
 i suoi fili, la base e la misura della cella; non la posizione sul pezzo, che si sceglie in ogni pezzo. **Carica
 modulo…** mette sul pezzo aperto un modulo salvato, o quello di un DST o SVG fatto qui: le misure del ricamo e la forma

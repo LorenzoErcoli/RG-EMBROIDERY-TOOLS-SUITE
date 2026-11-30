@@ -1024,6 +1024,36 @@ function routeCellsOnce(g: GridSpec, cells: Cells, params: RouteParams, colorOrd
       out.push(x);
     }
     if (out.length !== segs.length) { segs.length = 0; for (const x of out) segs.push(x); }
+    // tolti i va-e-torna, su una gamba poteva restare solo il ripasso (il punto era fra quelli tolti): si rinomina
+    relabelPasses(segs, k);
+  };
+
+  /**
+   * I NOMI DEI TRATTI DOPO IL ROVESCIO (Lorenzo, 2026-11-30: «in alcune parti mancano parti delle V come se non sono
+   * state riportate su Stilista, ma sul tool ci sono»). Togliendo un va-e-torna in più (`trimExtraPasses`) poteva andar
+   * via proprio il passaggio nominato «stitch», e sulla gamba restava solo «retrace» (anche all'indietro, dove i nomi si
+   * danno nel tempo rovescio). Chi taglia il percorso dopo l'ultimo punto o prima del primo (la fascia del modulo finisce
+   * all'ultimo «stitch», `trimLongTravel` toglie i passaggi ai capi) prendeva quel ripasso per un passaggio, e i salti
+   * corti rifanno il blocco con le sole V che hanno un punto: la gamba spariva dal DST (sul dietro: 3 gambe del filo 6, una per
+   * copia del modulo; su 80 disegni a caso 77 gambe). Qui si rinominano nel tempo vero: su ogni gamba le prime
+   * `passate` volte sono punti, le altre ripassi.
+   */
+  const relabelPasses = (segs: RouteSeg[], k: number): void => {
+    const target = repsOf(k);
+    const onLeg = (x: RouteSeg) => (x.kind === 'stitch' || x.kind === 'retrace') && Math.abs((x.from % W) - (x.to % W)) === 1 && Math.floor(x.from / W) !== Math.floor(x.to / W);
+    const key = (x: RouteSeg) => (x.from < x.to ? x.from * 4194304 + x.to : x.to * 4194304 + x.from);
+    const seen = new Map<number, number>();
+    for (let i = 0; i < segs.length; i++) {
+      const x = segs[i];
+      if (!onLeg(x)) continue;
+      const n = (seen.get(key(x)) ?? 0) + 1;
+      seen.set(key(x), n);
+      const kind = n <= target ? 'stitch' : 'retrace';
+      if (kind === x.kind) continue;
+      const [p, q] = segmentPoints(g, x.from, x.to), mm = Math.hypot(q.x - p.x, q.y - p.y);
+      metrics.retraceMm += kind === 'retrace' ? mm : -mm;
+      segs[i] = { ...x, kind };
+    }
   };
 
   let at = -1; // vertice dove si trova l'ago (-1 = non ancora partito)
@@ -1461,6 +1491,7 @@ function routeCellsOnce(g: GridSpec, cells: Cells, params: RouteParams, colorOrd
       segs.reverse();
       for (let q = 0; q < segs.length; q++) segs[q] = { ...segs[q], from: segs[q].to, to: segs[q].from };
       if (params.exactPasses !== false) trimExtraPasses(segs, k);
+      relabelPasses(segs, k);
       reversed.add(k);
     }
 
