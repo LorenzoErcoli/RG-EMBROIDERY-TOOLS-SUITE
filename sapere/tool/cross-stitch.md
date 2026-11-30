@@ -153,6 +153,53 @@ stesso filo fra le V che coprono: ora sono `sewn`, cucite prima. Sul suo ricamo:
 lato) 4,0 → 1,9 m, del tutto sopra 2,0 → 0,63 m; salti 92 → 83; ripassi 5,9 → 2,0 m; passaggi nascosti 7,4 → 19,4 m
 (il filo sotto le V cresce di 8 m); il calcolo 16 → 19 s.
 
+**La base riga per riga, mai una V in più** (2026-11-30, sul DST del dietro di una borsa: *«la base ha intere linee di
+passaggi aggiuntivi sulle V. Sulla base questo non può mai accadere: il numero di volte in cui la V si ripete deve essere
+quella indicata, mai una di più… se c'è scritto 3 volte dovrebbe muoversi riga per riga… se proprio deve fare un
+passaggio lo fa in orizzontale al centro delle V, non fa delle V in più altrimenti si vedrebbe»*). Misurato (73 × 159 V,
+base 1 passata): 13.146 gambe una volta, 772 due volte, 1.168 tre; 3.108 ripassi. Due casi del motore generale
+(`routeCells` su una riga sola): una riga più larga dal lato d'ingresso (cuciva la riga, tornava indietro ripassandola a
+prendere la V in più, poi la ripassava ancora) e le righe che finiscono sul bordo sinistro del ricamo (passaggio nascosto
+lungo tutta la riga, poi la cuciva e la ripassava). Ora in `baseWholeRoute`, con la base a V e fasce di una riga, ogni
+riga la fa `baseRow`: dal lato più vicino a dove si è, avanti e indietro tante volte quante le passate, giù col
+verticale dall'angolo dove finisce; per arrivare all'angolo, sotto le V della riga (diagonali `hidden`, che si disegnano
+dritte a metà delle V) o, sopra il vuoto della forma, un salto (come faceva già). Con passate pari la riga finisce dal lato
+da cui è partita (anche nel conto del verso dei pezzi). Sul dietro: tutte le 15.086 gambe una volta (con 3 passate tutte
+tre volte), 0 ripassi, passaggi nascosti 781 → 129 tratti, salti 2 come prima (dove la forma si stringe in fondo).
+L'impuntura fra i due pezzi in cima (`baseTravel`) resta com'era. Prove in `test/cross-stitch-base.mjs` (1, 2 e 3
+passate su una forma che si allarga, tocca i due bordi e si stringe), che col codice di prima falliscono tutte e tre.
+
+**Le gambe di V che sparivano nel DST** (2026-11-30: *«in alcune parti mancano parti delle V come se non sono state
+riportate su Stilista, ma sul tool ci sono»*). Sul DST del dietro mancavano 3 gambe del filo 6, alla riga 145, una per
+copia del modulo; su 80 disegni a caso (liberi e a modulo) 77. Il motore le cuciva, ma col nome sbagliato: `trimExtraPasses`
+(*il numero giusto di passate*, 2026-10-15) toglie un va-e-torna su una gamba con due passate in più, e a volte fra i
+due tratti tolti c'era proprio quello nominato `stitch`; sulla gamba restava solo `retrace`. Poi chi taglia il percorso
+ai capi lo prendeva per un passaggio (la fascia del modulo finisce all'ultimo `stitch` in `routeBandAtOnce`,
+`trimLongTravel` toglie i passaggi prima del primo punto e dopo l'ultimo), e i salti corti rifanno un blocco con le sole
+V che hanno un punto: la gamba spariva. All'indietro (`backward`) succedeva più spesso, perché i nomi si danno nel tempo
+rovescio. Ora `relabelPasses`, dopo ogni `trimExtraPasses` e dopo il rovescio: su ogni gamba le prime `passate` volte
+sono `stitch`, le altre `retrace`, nell'ordine vero. Il DST ricalcolato ha le 3 gambe; i disegni a caso 0. Prova in
+`test/cross-stitch-base.mjs` (col codice di prima: 47 gambe senza punto libere, 30 a modulo). Come trovarlo: il DST del
+tool porta il progetto (R27); rifatto l'export coi fili spenti tolti come fa `stratiCross`, è identico al DST, e allora
+si cercano le gambe di ogni V fra i tratti cuciti del suo ago.
+
+**I ritocchi fuori dal modulo** (2026-11-27; *«fuori dal modulo, una volta gestito e modificato, dovrei poter fare delle
+modifiche precise per ottimizzare magari alcuni punti, ma che non vadano a influire sul modulo stesso… se poi premo
+ripristina mi ripristina all'originale»*). Le sue scelte: se il modulo cambia dove c'è un ritocco **vince il ritocco**;
+Ripristina **tutto e anche a pezzi** (con la selezione di Modifica); **solo le V** (salti e passaggi restano del modulo).
+Nel tool `st.retouch` (riga × 4096 + colonna del ricamo → la V, o null): con *Su tutte le copie* spento ogni cella
+toccata sul ricamo diventa un ritocco, e smette di esserlo se torna come il modulo; il ricamo vero è sempre
+`tileReal` = modulo ripetuto + ritocchi (uscendo dalla vista Modulo, con Ripeti nel ricamo, cambiando misure o inizio);
+con *Su tutte le copie* acceso il cambio va nel modulo e i ritocchi si rimettono sopra. Si salvano nel progetto
+(`retouch`); un progetto di prima li ricava dalle celle diverse dal modulo (`tileDiff`). Un modulo nuovo (Trova, Carica
+modulo, Rifai la griglia, maglia dall'immagine) li toglie. **Nel motore**, prima bastava una V diversa dal modulo
+(`designIsTiled`) e tutto il ricamo lasciava il percorso del modulo: si cuciva copia per copia, senza fasce né passaggi
+a mano del modulo. Ora (`designIsModule`, fino a una V ritoccata su dieci) il percorso resta quello del modulo e in
+`routeModuleTiled` solo le copie ritoccate si rifanno: ogni V nella sua fascia (una V nuova nella fascia più vicina per
+riga), con la stessa strada scelta per quella fascia (`bandRedo` con le celle della copia); un filo che il modulo non
+ha si cuce a fasce sue nella copia. Prove in `test/cross-stitch-ritocchi.mjs`: le V cucite sono proprio quelle ritoccate,
+le altre copie hanno gli stessi tratti di prima.
+
 **Salti corti**, acceso di base (`RouteParams.shortJumps`). *«Non so che sta succedendo ma qui ora ci sono 100 salti a
 caso»* (sul DST del ricamo intero, 96 salti, il più lungo 181 mm): coi passaggi mai in vista il numero è quello (prima
 60 salti ma 761 mm in vista); a caso sembravano per due motivi del ricamo a modulo ripetuto: (1) `routeBands` girava una

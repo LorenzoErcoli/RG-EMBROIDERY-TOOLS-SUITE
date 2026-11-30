@@ -9,7 +9,7 @@ import { gridHeight, type Cells, type GridSpec, type Thread } from './model';
 import { colorPolylinesTrim, type RouteParams, type RouteResult, type StitchParams } from './routing';
 import { cellMask, subMask, type PieceShape } from './shape';
 import { entryRows, routeAll, type ModulePath } from './strips';
-import { tileModule, type KnitModule } from './module';
+import { tileDiff, tileModule, type KnitModule } from './module';
 import { clampArea, subGrid, type TestArea } from './area';
 import { shiftGroup } from './zones';
 
@@ -54,6 +54,16 @@ export const designIsTiled = (s: Pick<StatoCross, 'grid' | 'cells' | 'module'>):
 };
 
 /**
+ * Il ricamo è il modulo ripetuto, al più con qualche ritocco (una V su dieci al massimo)? Allora i passaggi sono quelli
+ * del modulo, e le copie ritoccate si rifanno da sole (strips.ts, routeModuleTiled); con più ritocchi il ricamo non è
+ * più il modulo e si cuce copia per copia.
+ */
+export const designIsModule = (s: Pick<StatoCross, 'grid' | 'cells' | 'module'>): boolean => {
+  const m = s.module; if (!m) return false;
+  return tileDiff(s.grid, s.cells, m).length <= 0.1 * s.grid.rows * s.grid.cols;
+};
+
+/**
  * Cosa si passa a `routeAll`: tutto il disegno, o solo l'area di prova (una griglia a sé che parte da 0; i gruppi,
  * in mm, si spostano con lei). `maskFor` è la maschera delle celle della forma (il tool ne tiene una in memoria;
  * senza, si calcola qui).
@@ -62,8 +72,8 @@ export function ingressoPassaggi(s: StatoCross, cells: Cells = s.cells, maskFor:
   const params = paramsRoute(s);
   // IL PERCORSO DEL MODULO RIPETUTO (strips.ts): con un modulo, senza gruppi a mano e senza area di
   // prova, ogni filo si calcola una volta sul modulo (ingresso a sinistra, uscita a destra alla stessa
-  // altezza) e si ripete identico in ogni copia.
-  if (s.module && !(params.groups && params.groups.length) && !(params.areas && params.areas.length) && !clampArea(s.grid, s.area) && designIsTiled(s)) {
+  // altezza) e si ripete identico in ogni copia; le copie ritoccate si rifanno da sole.
+  if (s.module && !(params.groups && params.groups.length) && !(params.areas && params.areas.length) && !clampArea(s.grid, s.area) && designIsModule(s)) {
     params.modulePath = modulePathOf(s.module);
   }
   // COPIA PER COPIA (Lorenzo, 2026-10-01: i passaggi del modulo). Con un modulo, ogni striscia si

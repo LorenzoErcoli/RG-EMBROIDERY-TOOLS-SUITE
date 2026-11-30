@@ -66,7 +66,8 @@ export { cellMask as csCellMask, autoRoles as csAutoRoles, normalizeContours as 
 export { overSewnMm as csOverSewnMm } from ${JSON.stringify(posix('apps/cross-stitch/src/routing.ts'))};
 export { DEFAULT_STITCH as CS_DEFAULT_STITCH } from ${JSON.stringify(posix('apps/cross-stitch/src/routing.ts'))};
 export { moduleFile as csModuleFile, readModuleFile as csReadModuleFile } from ${JSON.stringify(posix('apps/cross-stitch/src/module.ts'))};
-export { stratiCross as csStratiCross } from ${JSON.stringify(posix('apps/cross-stitch/src/motore.ts'))};
+export { stratiCross as csStratiCross, modulePathOf as csModulePathOf, designIsModule as csDesignIsModule } from ${JSON.stringify(posix('apps/cross-stitch/src/motore.ts'))};
+export { tileDiff as csTileDiff, moduleMarkAt as csModuleMarkAt } from ${JSON.stringify(posix('apps/cross-stitch/src/module.ts'))};
 export { halfEdits as csHalfEdits, stitchLegs as csStitchLegs, freePoint as csFreePoint } from ${JSON.stringify(posix('apps/cross-stitch/src/model.ts'))};
 export { lumaOf as csLumaOf, evalOrder as csEvalOrder, suggestOrders as csSuggestOrders } from ${JSON.stringify(posix('apps/cross-stitch/src/ordine.ts'))};
 export { costruisciPettine, parametriPettineDefault } from ${JSON.stringify(posix('apps/pettine/src/motore.ts'))};
@@ -6201,7 +6202,9 @@ console.log('\ncross-stitch — passaggi: V, chevron, croci, più fili');
   const pT = 3.8 * 0.7;
   const titoloG = { x: 0, y: 12 * pT - 0.2, w: 120, h: 3 * pT + 0.4 };
   const ingressi = (res) => { let n = 0, prima = false; const W2 = LW(gT); for (const sg of res.colors[0].segs) { if (sg.kind !== 'stitch') continue; const i = Math.min(Math.floor(sg.from / W2), Math.floor(sg.to / W2)); const t = i >= 12 && i < 15; if (t && !prima) n++; prima = t; } return n; };
-  check('gruppi: il titolo diviso dalla zona massima si cuce in due volte, col gruppo in una', [ingressi(run(gT, cT, { zones: { maxMm: 30 } })), ingressi(run(gT, cT, { zones: { maxMm: 30 }, groups: [titoloG] }))], [2, 1]);
+  // (2026-11-30: senza gruppo 3 ingressi, prima se ne contavano 2: 8 gambe del titolo erano cucite ma chiamate «ripasso»,
+  // e non contavano — lo stesso errore che toglieva le gambe dal DST, vedi relabelPasses in routing.ts)
+  check('gruppi: il titolo diviso dalla zona massima si cuce in più volte, col gruppo in una', [ingressi(run(gT, cT, { zones: { maxMm: 30 } })), ingressi(run(gT, cT, { zones: { maxMm: 30 }, groups: [titoloG] }))], [3, 1]);
   check('gruppi: valgono anche senza zone automatiche', ingressi(run(gT, cT, { zones: null, groups: [titoloG] })), 1);
   // L'ORDINE DEI GRUPPI (Lorenzo: «l'ordine dei gruppi»): prima i gruppi, nell'ordine della
   // lista, poi il resto. Il corpo in basso a destra come gruppo 1 e il titolo come 2.
@@ -6291,7 +6294,8 @@ console.log('\ncross-stitch — passaggi: V, chevron, croci, più fili');
     }
     return n;
   };
-  check('gruppi: finito il gruppo, nessun passaggio ci torna sopra (senza la regola 20 tratti)', [sopraAv({}), sopraAv({ avoidDone: false })], [0, 20]);
+  // (senza la regola erano 20 tratti: uno era una gamba cucita chiamata «ripasso», vedi relabelPasses in routing.ts)
+  check('gruppi: finito il gruppo, nessun passaggio ci torna sopra (senza la regola 19 tratti)', [sopraAv({}), sopraAv({ avoidDone: false })], [0, 19]);
 
   // IL RICAMO A STRISCE (Lorenzo, 2026-10-01, Fair Isle: «muovendosi a strisce, in cui faccio
   // lavorare prima tutti i colori e poi scendo e ricomincio»). Ogni striscia: la sua base, poi i suoi
@@ -8917,10 +8921,14 @@ console.log('\nrete-testa-speciale — travetta della testa speciale: compensazi
   const { proveMetaGriglia } = await import('./cross-stitch-meta-griglia.mjs');
   const { provePassaggiAMano } = await import('./cross-stitch-passaggi-a-mano.mjs');
   const { proveOrdine } = await import('./cross-stitch-ordine.mjs');
+  const { proveRitocchi } = await import('./cross-stitch-ritocchi.mjs');
+  const { proveBase } = await import('./cross-stitch-base.mjs');
   proveFascia(rg, check);
   proveMetaGriglia(rg, check);
   provePassaggiAMano(rg, check);
   proveOrdine(rg, check);
+  proveRitocchi(rg, check);
+  proveBase(rg, check);
 }
 
 // La chiusura sta SEMPRE in fondo: un blocco scritto dopo process.exit non gira (è successo col cartamodello curvo del cannage, 2026-10-14).

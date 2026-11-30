@@ -23,7 +23,7 @@ import {
 import { autoRoles, cellMask, normalizeContours, subMask, type PieceShape, type ShapeRole } from './shape';
 import { applyForced, entryRows, routeAll, routeModuleBands, stripRanges, type BandRoute, type ModulePath } from './strips';
 import type { OrderInput, OrderResult } from './ordine';
-import { bandsOf, cellStep, editsOnAllCopies, findModule, isBand, parseKnitModule, moduleFile, readModuleFile, type ModuleFile, moveBandBreak, moveShapeBand, toggleBandBreak, movePiece, piecesOf, resizeModule, seamShift, shiftModule, tileModule, type KnitModule } from './module';
+import { bandsOf, cellStep, editsOnAllCopies, findModule, moduleMarkAt, tileDiff, isBand, parseKnitModule, moduleFile, readModuleFile, type ModuleFile, moveBandBreak, moveShapeBand, toggleBandBreak, movePiece, piecesOf, resizeModule, seamShift, shiftModule, tileModule, type KnitModule } from './module';
 import { DEFAULT_ZONES, inGroup, shiftGroup, type ZoneGroup } from './zones';
 import { extractStamp, fitStamp, flipStamp, proposeColorMap, stampColors, stampEdits, type Stamp } from './stamp';
 import { areaFromMm, clampArea, subGrid, type TestArea } from './area';
@@ -89,6 +89,11 @@ interface State {
   forced: Array<{ from: [number, number]; to: [number, number]; via: Array<[number, number]> }>;
   /** L'area di prova (area.ts): passaggi ed export solo lì, il disegno resta tutto. */
   area: TestArea | null;
+  /**
+   * I RITOCCHI (Lorenzo, 2026-11-27): le V cambiate fuori dal modulo, su una copia sola. Chiave riga × RK + colonna del
+   * ricamo; null = lì niente V. Stanno sopra il modulo ripetuto (vince il ritocco anche se poi lì cambia il modulo).
+   */
+  retouch: Map<number, { stitch: Stitch; color: number } | null>;
 }
 
 /** Monta il tool "Cross-Stitch" dentro `root`. `backHref` = link di ritorno alla home suite. */
@@ -484,7 +489,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
         </div>
         <div class="rg-cluster" id="editorActions" hidden>
           <button type="button" id="editorCancelBtn" class="rg-button rg-button--ghost"><svg class="rg-icon" aria-hidden="true" focusable="false"><use href="${ICONS}#rg-icon-indietro"></use></svg>Torna al ricamo</button>
-          <span class="rg-tooltip rg-tooltip--below rg-tooltip--end"><button type="button" id="editorApplyBtn" class="rg-button rg-button--primary" aria-describedby="tip-apply">Ripeti nel ricamo</button><span class="rg-tooltip__text" role="tooltip" id="tip-apply">Il ricamo diventa il modulo ripetuto: i ritocchi fatti fuori dal modulo si perdono</span></span>
+          <span class="rg-tooltip rg-tooltip--below rg-tooltip--end"><button type="button" id="editorApplyBtn" class="rg-button rg-button--primary" aria-describedby="tip-apply">Ripeti nel ricamo</button><span class="rg-tooltip__text" role="tooltip" id="tip-apply">Il ricamo diventa il modulo ripetuto; i ritocchi fatti fuori dal modulo restano sopra («Ripristina» li toglie)</span></span>
         </div>
       </header>
       <div class="rg-toolbar cs-editbar" role="group" aria-label="Modifica del disegno">
@@ -513,6 +518,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
             <label class="rg-toggle">
               <input type="checkbox" id="editAllCopies" checked><span class="rg-toggle__track"></span><span>Su tutte le copie</span>
             </label>
+            <span class="rg-tooltip rg-tooltip--below"><button type="button" id="retouchResetBtn" class="rg-button rg-button--outline rg-button--small" aria-describedby="tip-retouch" disabled>Ripristina</button><span class="rg-tooltip__text" role="tooltip" id="tip-retouch">Con «Su tutte le copie» spento, quello che cambi sul ricamo è un ritocco: il modulo non cambia e il ritocco resta segnato. Col mouse qui sopra vedi dove sono; Ripristina li toglie (con Modifica e una selezione, solo lì).</span></span>
           </div>
           <div class="cs-editbar__group" id="moduleStartGroup" role="group" aria-labelledby="eb-start" hidden><span class="rg-label" id="eb-start">Inizio</span>
             <div class="rg-action-group" role="group" aria-label="Sposta l'inizio del modulo di una V">
@@ -562,6 +568,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
           <label class="rg-toggle"><input type="checkbox" id="showGuide" checked><span class="rg-toggle__track"></span><span>Immagine</span></label>
           <label class="rg-toggle" id="showNumsWrap" hidden><input type="checkbox" id="showNums"><span class="rg-toggle__track"></span><span>Numeri pezzi</span></label>
           <label class="rg-toggle"><input type="checkbox" id="showOrder"><span class="rg-toggle__track"></span><span>Ordine</span></label>
+          <label class="rg-toggle" id="showRetouchWrap" hidden><input type="checkbox" id="showRetouch"><span class="rg-toggle__track"></span><span>Ritocchi</span></label>
           <span class="cs-scrub" id="orderScrub" hidden>
             <input type="range" class="cs-scrub__range" id="orderUpTo" min="0" max="1" step="1" value="1" aria-label="Mostra fino al punto" aria-describedby="orderNow">
             <output class="rg-mono cs-scrub__value" id="orderNow" for="orderUpTo">0 / 0</output>
@@ -606,6 +613,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
     cuts: [],
     forced: [],
     module: null,
+    retouch: new Map(),
   };
   let mode: Mode = 'paint';
   let brushSize = 1;
@@ -616,6 +624,12 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
   let showOrder = false;
   let orderUpTo = Infinity;
   let showGrid = true;
+  /**
+   * Il contorno delle zone ritoccate fuori dal modulo: fisso con Vista → Ritocchi (spento di partenza: Lorenzo, «non vedo
+   * niente lo stesso»), o per un momento col mouse sopra «Ripristina».
+   */
+  let showRetouch = false;
+  let peekRetouch = false;
   let image: { url: string; w: number; h: number; px: Pixels } | null = null;
   let imageOpacity = 0;
   /** Le misure del ricamo chieste (mm): la griglia se ne ricava. */
@@ -1355,6 +1369,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
       }
     }
     if (!moduleView) { drawGroups(); drawStamp(); }
+    drawRetouch();
     drawSelection();
     drawAreaDrag();
     $('orderScrub').hidden = !showOrder;
@@ -1472,7 +1487,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
     if (worker && routeInFlight) { routePending = true; routing = true; return; }
     // in vista modulo si calcola il ricamo vero (il modulo ripetuto), non la vista
     const saved = moduleView && realDesign && st.module ? { grid: st.grid, cells: st.cells } : null;
-    if (saved) { st.grid = realDesign!.grid; st.cells = tileModule(realDesign!.grid, st.module!); }
+    if (saved) { st.grid = realDesign!.grid; st.cells = tileReal(realDesign!.grid, st.module!); }
     const inp = routeInput();
     if (saved) { st.grid = saved.grid; st.cells = saved.cells; }
     const ar = clampArea(st.grid, st.area);
@@ -1602,7 +1617,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
     const next = gridForSize(w, h, readNum('cellW') || st.grid.cellW, readNum('cellH') || st.grid.cellH, readNum('overlap') || 0);
     pushUndo();
     if (st.module && centerBandOnNextResize) { centerBandOnNextResize = false; centerBand(next); }
-    if (st.module) st.cells = tileModule(next, st.module);
+    if (st.module) st.cells = tileReal(next, st.module);
     else if (image && fromImage) st.cells = knitFromImage(next, image.px, threadRgb(), knitOpts());
     else st.cells = resizeCells(st.grid, next, st.cells);
     st.grid = next;
@@ -1736,7 +1751,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
     // la fascia non gira: la sua riga è quella, e può uscire dal pezzo solo finché ne resta una riga dentro
     const rr = isBand(m) ? Math.max(1 - m.rows, Math.min(st.grid.rows - 1, Math.round(dr))) : ((Math.round(dr) % m.rows) + m.rows) % m.rows;
     m.offset = { dr: rr, dc: ((Math.round(dc) % m.cols) + m.cols) % m.cols };
-    st.cells = tileModule(st.grid, m);
+    st.cells = tileReal(st.grid, m);
     update();
     patternPosNote();
   };
@@ -1819,6 +1834,14 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
     update();
   });
   $<HTMLInputElement>('showGrid').addEventListener('change', (e) => { showGrid = (e.target as HTMLInputElement).checked; draw(); });
+  $<HTMLInputElement>('showRetouch').addEventListener('change', (e) => { showRetouch = (e.target as HTMLInputElement).checked; drawRetouch(); });
+  {
+    // sul contenitore: un bottone spento non riceve il mouse
+    const tip = $('retouchResetBtn').closest('.rg-tooltip') as HTMLElement;
+    const peek = (on: boolean) => () => { if (peekRetouch !== on) { peekRetouch = on; drawRetouch(); } };
+    tip.addEventListener('mouseenter', peek(true)); tip.addEventListener('mouseleave', peek(false));
+    $('retouchResetBtn').addEventListener('focus', peek(true)); $('retouchResetBtn').addEventListener('blur', peek(false));
+  }
 
   const setMode = (m: Mode) => {
     const was = mode;
@@ -1835,7 +1858,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
     if (m === 'bands' || was === 'bands') drawEditorMarks();
     // senza passaggi visibili non c'è niente da cliccare
     if (m === 'cut' && !showPaths) { showPaths = true; $<HTMLInputElement>('showPaths').checked = true; draw(); }
-    syncSegmented(); hideBrush(); drawGroups(); drawStamp(); drawSelection(); showStatus();
+    syncSegmented(); hideBrush(); drawGroups(); drawStamp(); drawSelection(); syncRetouchBtn(); showStatus();
   };
   root.querySelectorAll<HTMLButtonElement>('#modeSel .rg-segmented__item').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode as Mode)));
   root.querySelectorAll<HTMLButtonElement>('#sizeSel .rg-segmented__item').forEach((b) => b.addEventListener('click', () => { brushSize = Number(b.dataset.size) || 1; syncSegmented(); }));
@@ -2204,6 +2227,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
       if (m.color === i) st.cells.delete(k);
       else if (m.color > i) m.color--;
     }
+    for (const [k, m] of [...st.retouch]) if (m && m.color >= i) st.retouch.set(k, m.color === i ? null : { ...m, color: m.color - 1 });
     activeThread = Math.min(activeThread, st.threads.length - 1);
     if (st.route.base) {
       if (st.route.base.color === i) st.route.base = null;
@@ -2224,8 +2248,8 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
   function cloneCells(c: Cells): Cells { return new Map([...c].map(([k, m]) => [k, { ...m }])); }
   /** Cosa salva l'Annulla: il ricamo vero (in vista modulo è da parte), e il modulo. */
   const snapshot = () => (moduleView && realDesign && st.module
-    ? { grid: { ...realDesign.grid }, cells: tileModule(realDesign.grid, st.module), module: cloneModule(st.module), forced: cloneForced() }
-    : { grid: { ...st.grid }, cells: cloneCells(st.cells), module: cloneModule(st.module), forced: cloneForced() });
+    ? { grid: { ...realDesign.grid }, cells: tileReal(realDesign.grid, st.module), module: cloneModule(st.module), forced: cloneForced(), retouch: new Map(st.retouch) }
+    : { grid: { ...st.grid }, cells: cloneCells(st.cells), module: cloneModule(st.module), forced: cloneForced(), retouch: new Map(st.retouch) });
   const cloneForced = () => st.forced.map((q) => ({ from: [...q.from] as [number, number], to: [...q.to] as [number, number], via: q.via.map((v) => [...v] as [number, number]) }));
   const cloneModule = (m: KnitModule | null): KnitModule | null => (m ? { cols: m.cols, rows: m.rows, marks: m.marks.map((x) => (x ? { ...x } : null)), guide: m.guide ? { ...m.guide } : m.guide, drawn: m.drawn, seq: m.seq ? [...m.seq] : m.seq, starts: m.starts ? { ...m.starts } : m.starts, cuts: m.cuts ? m.cuts.map((q) => [q[0], q[1]] as [number, number]) : m.cuts, forced: m.forced ? m.forced.map((q) => ({ from: q.from, to: q.to, via: [...q.via] })) : m.forced, bands: m.bands ? Object.fromEntries(Object.entries(m.bands).map(([k, v]) => [k, [...v]])) : m.bands, bandAt: m.bandAt ? Object.fromEntries(Object.entries(m.bandAt).map(([k, v]) => [k, { ...v }])) : m.bandAt, ordered: m.ordered ? [...m.ordered] : m.ordered, offset: m.offset ? { ...m.offset } : m.offset, repeat: m.repeat } : null);
   function pushUndo(): void {
@@ -2233,9 +2257,10 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
     if (undo.length > 100) undo.shift();
     redo.length = 0;
   }
-  function restore(snap: { grid: GridSpec; cells: Cells; module?: KnitModule | null; forced?: State['forced'] }): void {
+  function restore(snap: { grid: GridSpec; cells: Cells; module?: KnitModule | null; forced?: State['forced']; retouch?: State['retouch'] }): void {
     st.grid = snap.grid;
     st.cells = snap.cells;
+    if (snap.retouch) st.retouch = new Map(snap.retouch);
     if (snap.forced) st.forced = snap.forced;
     if (snap.module !== undefined) { st.module = snap.module; syncModuleUI(); }
     if (moduleView) {
@@ -2377,6 +2402,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
   }
   /** Il riquadro della selezione (e, trascinando, dove arriva con le V in anteprima). */
   function drawSelection(): void {
+    syncRetouchBtn();
     const svg = $('layer').querySelector('svg');
     if (!svg) return;
     svg.querySelector('#cs-sel')?.remove();
@@ -2476,11 +2502,115 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
     update();
   }
 
-  /** Le modifiche a mano: con un modulo e «Su tutte le copie», in ogni copia (e nel modulo). */
+  /**
+   * Le modifiche a mano: con un modulo e «Su tutte le copie», in ogni copia (e nel modulo), ma dove c'è un ritocco vince
+   * il ritocco; con «Su tutte le copie» spento, sul ricamo, sono ritocchi (il modulo non cambia).
+   */
   function applyUserEdits(edits: CellEdit[]): boolean {
     if (editorSnap) editorSnap.changed = true;
     const all = st.module && (moduleView || $<HTMLInputElement>('editAllCopies').checked);
-    return applyEdits(st.grid, st.cells, all ? editsOnAllCopies(st.grid, st.module!, edits, editorOpen ? currentPiece : 0, moduleView ? null : st.module!.offset ?? null) : edits);
+    const changed = applyEdits(st.grid, st.cells, all ? editsOnAllCopies(st.grid, st.module!, edits, editorOpen ? currentPiece : 0, moduleView ? null : st.module!.offset ?? null) : edits);
+    if (st.module && !moduleView) { if (all) overlayRetouch(st.grid, st.cells); else recordRetouch(edits); }
+    return changed;
+  }
+
+  // ---- I RITOCCHI FUORI DAL MODULO (Lorenzo, 2026-11-27: «fuori dal modulo, una volta gestito e modificato, dovrei poter
+  // fare delle modifiche precise per ottimizzare magari alcuni punti, ma che non vadano a influire sul modulo stesso…
+  // se poi premo ripristina mi ripristina all'originale»). Sul ricamo, con «Su tutte le copie» spento, le V cambiate
+  // sono ritocchi: stanno sopra il modulo ripetuto, restano se il modulo cambia (lì vince il ritocco) o con «Ripeti nel
+  // ricamo», si vedono segnate, e «Ripristina» le toglie (tutte, o con Modifica solo quelle della selezione). I passaggi
+  // restano quelli del modulo, e le copie ritoccate si rifanno da sole (strips.ts, routeModuleTiled). ----
+  const RK = 4096;
+  /** I ritocchi sopra il ricamo (le celle che cadono fuori dalla griglia restano da parte). */
+  function overlayRetouch(g: GridSpec, cells: Cells): Cells {
+    for (const [k, mk] of st.retouch) {
+      const r = Math.floor(k / RK), c = k % RK;
+      if (r >= g.rows || c >= g.cols) continue;
+      if (mk) cells.set(r * g.cols + c, { ...mk }); else cells.delete(r * g.cols + c);
+    }
+    return cells;
+  }
+  /** Il ricamo vero: il modulo ripetuto, coi ritocchi sopra. */
+  function tileReal(g: GridSpec, m: KnitModule): Cells { return overlayRetouch(g, tileModule(g, m)); }
+  /** Le celle toccate sul ricamo diventano ritocchi; una che torna come il modulo non lo è più. */
+  function recordRetouch(edits: CellEdit[]): void {
+    const m = st.module, g = st.grid;
+    if (!m || moduleView) return;
+    for (const e of edits) {
+      if (e.r < 0 || e.c < 0 || e.r >= g.rows || e.c >= g.cols) continue;
+      const now = st.cells.get(e.r * g.cols + e.c) ?? null, was = moduleMarkAt(m, e.r, e.c);
+      if ((now?.color ?? -1) === (was?.color ?? -1) && (!now || !was || now.stitch === was.stitch)) st.retouch.delete(e.r * RK + e.c);
+      else st.retouch.set(e.r * RK + e.c, now ? { stitch: now.stitch, color: now.color } : null);
+    }
+  }
+  /** I ritocchi dentro la griglia (e, con Modifica e una selezione, solo quelli della selezione). */
+  function retouchKeys(onlySel: boolean): number[] {
+    const g = moduleView && realDesign ? realDesign.grid : st.grid;
+    return [...st.retouch.keys()].filter((k) => {
+      const r = Math.floor(k / RK), c = k % RK;
+      return r < g.rows && c < g.cols && (!onlySel || (!!sel && r >= sel.r0 && r <= sel.r1 && c >= sel.c0 && c <= sel.c1));
+    });
+  }
+  function syncRetouchBtn(): void {
+    const b = $<HTMLButtonElement>('retouchResetBtn');
+    const n = st.module ? retouchKeys(false).length : 0;
+    const onSel = mode === 'select' && !!sel;
+    b.disabled = !n || moduleView || (onSel && !retouchKeys(true).length);
+    b.textContent = onSel ? 'Ripristina la selezione' : n ? `Ripristina (${n})` : 'Ripristina';
+  }
+  /** Toglie i ritocchi: lì il ricamo torna il modulo ripetuto. */
+  function resetRetouch(): void {
+    const m = st.module, g = st.grid;
+    if (!m || moduleView) return;
+    const keys = retouchKeys(mode === 'select' && !!sel);
+    if (!keys.length) return;
+    pushUndo();
+    for (const k of keys) {
+      st.retouch.delete(k);
+      const r = Math.floor(k / RK), c = k % RK, mk = moduleMarkAt(m, r, c);
+      if (mk) st.cells.set(r * g.cols + c, { ...mk }); else st.cells.delete(r * g.cols + c);
+    }
+    fromImage = false;
+    result = null;
+    buildThreads();
+    update();
+    $('status').textContent = `Ripristinat${keys.length === 1 ? 'a 1 V' : `e ${keys.length} V`}: lì il ricamo è di nuovo il modulo ripetuto. Ctrl+Z annulla.`;
+  }
+  /**
+   * Le zone ritoccate, segnate sul ricamo: una linea sola intorno (Lorenzo, 2026-11-27, sui quadratini tratteggiati su
+   * ogni V: «fa troppa confusione, si vede davvero poco»). Vista → Ritocchi la nasconde.
+   */
+  function drawRetouch(): void {
+    syncRetouchBtn();
+    $('showRetouchWrap').hidden = !st.module || moduleView || !st.retouch.size;
+    const svg = $('layer').querySelector('svg');
+    if (!svg) return;
+    svg.querySelector('#cs-retouch')?.remove();
+    if (!(showRetouch || peekRetouch) || !st.module || moduleView || !st.retouch.size) return;
+    const g = st.grid, pa = rowPitch(g), w = g.cellW, ns = 'http://www.w3.org/2000/svg';
+    const on = new Set(retouchKeys(false));
+    const has = (r: number, c: number) => r >= 0 && c >= 0 && on.has(r * RK + c);
+    // i lati delle celle ritoccate che non toccano un'altra cella ritoccata: il contorno della zona
+    let d = '';
+    for (const k of on) {
+      const r = Math.floor(k / RK), c = k % RK, x0 = c * w, x1 = x0 + w, y0 = r * pa, y1 = y0 + pa;
+      if (!has(r - 1, c)) d += `M${x0} ${y0}H${x1}`;
+      if (!has(r + 1, c)) d += `M${x0} ${y1}H${x1}`;
+      if (!has(r, c - 1)) d += `M${x0} ${y0}V${y1}`;
+      if (!has(r, c + 1)) d += `M${x1} ${y0}V${y1}`;
+    }
+    // blu con un alone bianco: si stacca dai fili (marroni, rossi) e dal contorno nero della forma
+    const layer = document.createElementNS(ns, 'g');
+    layer.id = 'cs-retouch';
+    layer.setAttribute('pointer-events', 'none');
+    for (const style of ['stroke:var(--rg-color-white);stroke-width:3', 'stroke:var(--rg-color-info);stroke-width:1.25']) {
+      const path = document.createElementNS(ns, 'path');
+      path.setAttribute('d', d);
+      path.setAttribute('vector-effect', 'non-scaling-stroke');
+      path.setAttribute('style', `fill:none;${style};stroke-linecap:square;stroke-linejoin:miter`);
+      layer.appendChild(path);
+    }
+    svg.appendChild(layer);
   }
 
   /** Il pennello (o la gomma) su una cella; vero se ha cambiato qualcosa. */
@@ -3575,6 +3705,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
     const edits = stampEdits(st.grid, stampSel.s, o.r, o.c, {});
     if (!edits.length) { undo.pop(); $('status').textContent = 'Il pezzo cade tutto fuori dal disegno: clicca più all’interno.'; return; }
     if (!applyEdits(st.grid, st.cells, edits)) { undo.pop(); $('status').textContent = 'Qui il pezzo c’è già uguale: niente da posare.'; return; }
+    recordRetouch(edits);
     stampSel.placed++;
     const baseC = st.route.base?.color;
     if (baseC !== undefined && edits.every((e) => e.mark?.color === baseC)) $('stampStatus').textContent = 'Attenzione: il pezzo è tutto sul filo del fondo, sul disegno non si vede. Riprendilo e scegli un altro filo.';
@@ -3787,7 +3918,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
   function reknit(): void {
     if (!image) return;
     pushUndo();
-    if (st.module) { st.module = null; syncModuleUI(); } // la maglia copre tutto il ricamo: il modulo si toglie
+    if (st.module) { st.module = null; st.retouch.clear(); syncModuleUI(); } // la maglia copre tutto il ricamo: il modulo si toglie
     st.cells = knitFromImage(st.grid, image.px, threadRgb(), knitOpts());
     fromImage = true;
     imageAsReference = false;
@@ -3839,7 +3970,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
     // LA MAGLIA DALL'IMMAGINE, SENZA MODULO (Lorenzo, 2026-10-07: «se non voglio usare un modulo come posso
     // fare il ricalco immagine»): la maglia copre tutto il ricamo, quindi un modulo rimasto si toglie (prima
     // restava, e teneva nascosta l'immagine e la maglia stessa sotto il percorso del modulo)
-    if (st.module) { st.module = null; syncModuleUI(); }
+    if (st.module) { st.module = null; st.retouch.clear(); syncModuleUI(); }
     // i colori nuovi, le passate di prima (per posizione)
     st.threads = sorted.map((c, i) => ({ hex: rgbToHex(c), passes: passesOf(i) }));
     st.cells = knitFromImage(st.grid, image.px, sorted, knitOpts());
@@ -3922,7 +4053,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
     if (!moduleView) return;
     moduleView = false;
     st.grid = realDesign!.grid;
-    st.cells = st.module ? tileModule(st.grid, st.module) : realDesign!.cells;
+    st.cells = st.module ? tileReal(st.grid, st.module) : realDesign!.cells;
     realDesign = null;
     syncModuleUI();
     update();
@@ -3932,7 +4063,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
   function moduleChanged(): void {
     if (!st.module) return;
     if (moduleView) { st.cells = tileModule(st.grid, st.module, null); update(); } // update in vista: ricalcola il ricamo vero
-    else { st.cells = tileModule(st.grid, st.module); update(); }
+    else { st.cells = tileReal(st.grid, st.module); update(); }
   }
   root.querySelectorAll<HTMLButtonElement>('#moduleViewSel .rg-segmented__item').forEach((b) => b.addEventListener('click', () => {
     if (b.dataset.view === 'modulo') enterModuleView(); else exitModuleView();
@@ -3985,7 +4116,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
       m.offset = { dr: (((m.offset?.dr ?? 0) % m.rows) + m.rows) % m.rows, dc };
     }
     if (moduleView) { st.grid = viewGridOf(realDesign!.grid, m); st.cells = tileModule(st.grid, m, null); }
-    else st.cells = tileModule(st.grid, m);
+    else st.cells = tileReal(st.grid, m);
     if (editorSnap) editorSnap.changed = true;
     syncModuleUI();
     update();
@@ -4086,6 +4217,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
       const keep = !fill && !!m0 && moduleHasDrawing(m0);
       if (fill || !m0) {
         st.module = { cols: found.cols, rows: found.rows, marks: found.map.map((k) => ({ stitch, color: k })), guide, drawn: false, repeat: m0?.repeat, offset: m0?.offset };
+        st.retouch.clear();
       } else {
         // solo la misura e la guida: il disegno resta com'è (un modulo vuoto resta tutto base)
         st.module = resizeModule(m0, found.cols, found.rows, { stitch: 'v', color: st.route.base?.color ?? 0 });
@@ -4111,7 +4243,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
       syncFields();
       syncModuleUI();
       if (editorOpen) { refreshEditorView(); syncSteps(true); }
-      else { st.cells = tileModule(st.grid, st.module); update(); }
+      else { st.cells = tileReal(st.grid, st.module); update(); }
     }, 30);
   }
   $('edFindBtn').addEventListener('click', () => runModule());
@@ -4161,6 +4293,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
       }
     }
     st.module = { cols, rows, marks: Array.from({ length: cols * rows }, () => ({ stitch: 'v' as const, color: 0 })), guide: cr ? { ...cr } : null, drawn: true };
+    st.retouch.clear();
     guideSnapped = false;
     st.route.base = { color: 0, stitch: 'v' };
     st.route.strips = { rows, shiftMm: st.route.strips?.shiftMm ?? 0 };
@@ -4422,7 +4555,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
     }
     svg.appendChild(layer);
   }
-  let editorSnap: { grid: GridSpec; cells: Cells; module: KnitModule | null; threads: Thread[]; route: RouteParams; changed: boolean } | null = null;
+  let editorSnap: { grid: GridSpec; cells: Cells; module: KnitModule | null; threads: Thread[]; route: RouteParams; retouch: State['retouch']; changed: boolean } | null = null;
   const realGrid = (): GridSpec => (moduleView && realDesign ? realDesign.grid : st.grid);
   /** La tela dell'editor rifatta dal modulo (dopo un cambio di misure, di griglia, di modulo). */
   function refreshEditorView(): void {
@@ -4486,7 +4619,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
   }
   function openEditor(): void {
     if (editorOpen) return;
-    editorSnap = { grid: { ...st.grid }, cells: cloneCells(st.cells), module: cloneModule(st.module), threads: st.threads.map((t) => ({ ...t })), route: JSON.parse(JSON.stringify(st.route)), changed: false };
+    editorSnap = { grid: { ...st.grid }, cells: cloneCells(st.cells), module: cloneModule(st.module), threads: st.threads.map((t) => ({ ...t })), route: JSON.parse(JSON.stringify(st.route)), retouch: new Map(st.retouch), changed: false };
     editorOpen = true;
     $('edScaleInfo').textContent = '';
     if (st.module) num('edModW').placeholder = fmtNum(Math.round(st.module.cols * realGrid().cellW * 10) / 10);
@@ -4550,7 +4683,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
     else if (editorSnap) {
       // si torna com'era all'apertura
       moduleView = false; realDesign = null;
-      st.grid = editorSnap.grid; st.cells = editorSnap.cells; st.module = editorSnap.module; st.threads = editorSnap.threads; st.route = editorSnap.route;
+      st.grid = editorSnap.grid; st.cells = editorSnap.cells; st.module = editorSnap.module; st.threads = editorSnap.threads; st.route = editorSnap.route; st.retouch = editorSnap.retouch;
       target = { w: st.grid.cols * st.grid.cellW, h: gridHeight(st.grid) }; // anche le misure (Ingrandisci)
       syncFields(); buildThreads(); syncModuleUI(); update();
       requestAnimationFrame(() => pz.fit());
@@ -4561,6 +4694,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
   }
   $('editorBtn').addEventListener('click', openEditor);
   $('editorApplyBtn').addEventListener('click', () => closeEditor(true));
+  $('retouchResetBtn').addEventListener('click', resetRetouch);
   $('editorCancelBtn').addEventListener('click', () => closeEditor(false));
   $('bandsAutoBtn').addEventListener('click', () => {
     const m = st.module;
@@ -4636,6 +4770,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
     pushUndo();
     const base = st.route.base?.color ?? 0;
     st.module = { cols, rows, marks: Array.from({ length: cols * rows }, () => ({ stitch: 'v' as const, color: base })), guide: gd, drawn: m.drawn, offset: m.offset, repeat: m.repeat };
+    st.retouch.clear();
     st.route.strips = { rows, shiftMm: st.route.strips?.shiftMm ?? 0 };
     num('edModW').value = '';
     refreshEditorView();
@@ -4669,7 +4804,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
     refreshEditorView();
   };
   for (const id of ['edVpx', 'edRowPx', 'edX', 'edY']) num(id).addEventListener('change', edAnchor);
-  $('moduleOffBtn').addEventListener('click', () => { if (moduleView) exitModuleView(); pushUndo(); st.module = null; syncModuleUI(); knitNow(); });
+  $('moduleOffBtn').addEventListener('click', () => { if (moduleView) exitModuleView(); pushUndo(); st.module = null; st.retouch.clear(); syncModuleUI(); knitNow(); });
   $('removeImageBtn').addEventListener('click', () => { image = null; source = null; crop = null; setCropping(false); fromImage = false; $('imageStatus').textContent = 'Nessuna immagine.'; draw(); });
 
   // ---- progetto: riapertura (R27) ---------------------------------------------
@@ -4687,7 +4822,8 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
       module: st.module,
       shape: pieceShape ? { contours: pieceShape.contours, roles: pieceShape.roles, name: pieceShape.name } : null,
       knit,
-      cells: moduleView && realDesign && st.module ? cellsToJson(realDesign.grid, tileModule(realDesign.grid, st.module)) : cellsToJson(st.grid, st.cells),
+      retouch: st.module ? [...st.retouch].map(([k, m]) => [Math.floor(k / RK), k % RK, m ? m.color : -1, m ? m.stitch : null]) : [],
+      cells: moduleView && realDesign && st.module ? cellsToJson(realDesign.grid, tileReal(realDesign.grid, st.module)) : cellsToJson(st.grid, st.cells),
     };
   }
 
@@ -4742,6 +4878,18 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
       st.cells = conv.cells;
     }
     for (const m of st.cells.values()) if (m.color >= st.threads.length) m.color = 0;
+    // i ritocchi: quelli salvati; nei file di prima, le celle dove il ricamo non è il modulo
+    st.retouch = new Map();
+    if (st.module) {
+      if (Array.isArray(meta.retouch)) {
+        for (const q of meta.retouch as unknown[]) {
+          if (!Array.isArray(q) || q.length < 4 || !Number.isInteger(q[0]) || !Number.isInteger(q[1])) continue;
+          const [r, c, color, stitch] = q as [number, number, number, Stitch | null];
+          if (r < 0 || c < 0 || c >= RK) continue;
+          st.retouch.set(r * RK + c, Number.isInteger(color) && color >= 0 && color < st.threads.length && stitch ? { stitch, color } : null);
+        }
+      } else for (const e of tileDiff(st.grid, st.cells, st.module)) st.retouch.set(e.r * RK + e.c, e.mark ? { stitch: e.mark.stitch, color: e.mark.color } : null);
+    }
     activeThread = 0;
     return true;
   }
@@ -4780,6 +4928,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
     if (moduleView) exitModuleView();
     pushUndo();
     st.module = mf.module;
+    st.retouch.clear();
     st.threads = mf.threads.map((t) => ({ hex: t.hex, passes: t.passes }));
     st.route.base = mf.base;
     guideSnapped = false;
@@ -4788,7 +4937,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
     const next = gridForSize(target.w, target.h, mf.cell.cellW, mf.cell.cellH, mf.cell.overlapPct);
     if (isBand(st.module)) centerBand(next);
     st.grid = next;
-    st.cells = tileModule(next, st.module);
+    st.cells = tileReal(next, st.module);
     st.area = clampArea(st.grid, st.area);
     syncFields();
     update();
