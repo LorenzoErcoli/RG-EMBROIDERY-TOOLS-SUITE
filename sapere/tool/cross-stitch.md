@@ -229,7 +229,14 @@ del modulo. `applyForced` e `patchPassage` tengono il segno `free` sui tratti nu
 modulo). Con `straightHidden` acceso, la tela disegna le corse nascoste lungo una riga come una linea dritta a metà
 altezza delle V (`straightHiddenRuns`). `travelAt`, invece, misurava la distanza dal clic ai tratti veri, che vanno a
 zig-zag sulle gambe: a disegno ingrandito la linea che si vede stava a più degli 8 px di tolleranza e il clic prendeva
-un altro passaggio, o nessuno. Ora `travelAt` misura anche dalla linea dritta.
+un altro passaggio, o nessuno. Ora `travelAt` misura anche dalla linea dritta. Ma non era quello: rifatto il clic
+sulla sua tela (zoom 800%), la risposta era «Clicca sopra una linea di passaggio». La linea dal pallino d'ingresso
+(sul bordo del modulo) alla prima V era un **salto**: coi passaggi mai in vista il motore salta dove non c'è strada
+nascosta. Un salto ridisegnato a mano diventa un passaggio (routing.ts), ma il primo salto di un filo restava escluso,
+in `travelAt` e nel motore, perché è il posizionamento. Nella fascia del modulo invece il filo parte da `startAt`,
+quindi il primo salto va dall'ingresso alla prima V. Ora, se c'è `startAt`, si ridisegna, e nell'editor si sceglie.
+Anche «prendi la linea e tirala»: se dopo il clic che sceglie il passaggio il mouse si sposta ancora premuto, nasce
+un pallino lì (`rerouteGrab`).
 
 **Salti corti**, acceso di base (`RouteParams.shortJumps`). *«Non so che sta succedendo ma qui ora ci sono 100 salti a
 caso»* (sul DST del ricamo intero, 96 salti, il più lungo 181 mm): coi passaggi mai in vista il numero è quello (prima

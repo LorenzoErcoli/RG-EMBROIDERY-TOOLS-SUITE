@@ -6738,6 +6738,17 @@ console.log('\ncross-stitch — passaggi: V, chevron, croci, più fili');
       check('ai lati: il passaggio fra due fasce si ridisegna sul ricamo (resta segnato); quelli del modulo no',
         [passa(dopo, libero.from), corse(dopo).some((q) => q.free && q.from === libero.from), JSON.stringify(filo(resD, 2)) === JSON.stringify(c2)],
         [true, true, true]);
+      // IL SALTO D'INGRESSO (Lorenzo: «è lo stop con il bianco che non posso modificare»): il filo parte da un punto dato
+      // (`startAt`, come la fascia del modulo dal bordo) e salta alla prima V; ridisegnato a mano, diventa il passaggio
+      const gS = { rows: 3, cols: 10, cellW: 3, cellH: 3.8, overlapPct: 30 }, WS = 2 * gS.cols + 1;
+      const cS = new Map([[1 * gS.cols + 7, { stitch: 'v', color: 1 }]]);
+      const parS = { ...rg.CS_DEFAULT_ROUTE, noVisible: true, startAt: { 1: 1 * WS + 0 } };
+      const s0 = rg.csRouteCells(gS, cS, parS).colors.find((c) => c.color === 1).segs;
+      const sal = s0[0], viaS = 2 * WS + 6;
+      const s1 = sal.kind === 'jump' ? rg.csRouteCells(gS, cS, { ...parS, forced: [{ from: sal.from, to: sal.to, via: [viaS] }] }).colors.find((c) => c.color === 1).segs : [];
+      check('il salto dall\'ingresso alla prima V si ridisegna: diventa il passaggio per il pallino',
+        [sal.kind, s1.length > 1 && s1[0].kind !== 'jump' && s1[0].to === viaS, s1.filter((q) => q.kind === 'jump').length],
+        ['jump', true, 0]);
     }
     // GLI ELEMENTI ISOLATI (Lorenzo, 2026-10-13: «non partono e finiscono nei lati esterni o più vicini agli
     // oggetti precedenti e successivi»): una barretta staccata (riga 3, colonne 3-7) entra dal suo capo a

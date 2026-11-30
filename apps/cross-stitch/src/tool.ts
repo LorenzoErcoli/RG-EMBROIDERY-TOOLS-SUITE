@@ -768,6 +768,12 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
   }
   /** Il pallino che si trascina: il suo posto fra i punti da cui passa il passaggio. */
   let rerouteDrag: { k: number } | null = null;
+  /**
+   * PRENDI LA LINEA E TIRALA (Lorenzo, 2026-11-30: «ancora non riesco a modificarlo»): il clic che sceglie un passaggio
+   * lo sceglie soltanto, e un passaggio automatico non ha pallini da trascinare; se il mouse, ancora premuto, si sposta
+   * di qualche pixel, lì nasce un pallino e lo si trascina. Un clic fermo resta solo la scelta.
+   */
+  let rerouteGrab: { p: { x: number; y: number }; cx: number; cy: number } | null = null;
   /** Sposta (o mette) un punto del passaggio: si ricalcola subito, così il passaggio segue il pallino. */
   function setVia(edit: (via: number[]) => void): void {
     const sp = rerouteSpace();
@@ -2795,8 +2801,10 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
       if (p && e.button === 2) { if (rerouteRemoveAt(p)) { e.stopPropagation(); e.preventDefault(); } return; }
       if (!p || e.button !== 0) return;
       e.stopPropagation(); e.preventDefault();
+      const before = reroute;
       rerouteClick(p);
-      if (rerouteDrag) { canvas.style.cursor = 'grabbing'; try { canvas.setPointerCapture(e.pointerId); } catch { /* ignore */ } }
+      rerouteGrab = !rerouteDrag && reroute && reroute !== before ? { p, cx: e.clientX, cy: e.clientY } : null;
+      if (rerouteDrag || rerouteGrab) { if (rerouteDrag) canvas.style.cursor = 'grabbing'; try { canvas.setPointerCapture(e.pointerId); } catch { /* ignore */ } }
       return;
     }
     if (mode === 'cut') {
@@ -2885,6 +2893,17 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
     paintAt(e);
   }, true);
   canvas.addEventListener('pointermove', (e) => {
+    if (rerouteGrab && !rerouteDrag) {
+      e.stopPropagation();
+      if (!(e.buttons & 1)) { rerouteGrab = null; return; }
+      if (Math.hypot(e.clientX - rerouteGrab.cx, e.clientY - rerouteGrab.cy) < 4) return;
+      // sulla linea del passaggio appena scelto: un pallino nuovo dove si è premuto, e lo si trascina
+      const at = rerouteGrab.p;
+      rerouteGrab = null;
+      rerouteClick(at);
+      if (rerouteDrag) { canvas.style.cursor = 'grabbing'; const p = mmAt(e); if (p) rerouteMove(p); }
+      return;
+    }
     if (rerouteDrag) {
       e.stopPropagation();
       const p = mmAt(e);
@@ -2981,6 +3000,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
   }, true);
   canvas.addEventListener('pointerleave', () => { if (!painting) hideBrush(); });
   const endPaint = (e: PointerEvent) => {
+    if (rerouteGrab) { rerouteGrab = null; try { canvas.releasePointerCapture(e.pointerId); } catch { /* ignore */ } }
     if (rerouteDrag) {
       e.stopPropagation();
       rerouteDrag = null;
@@ -3753,7 +3773,9 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
       for (let i = 0; i < segs.length; i++) {
         if (segs[i].kind === 'stitch') continue;
         let j = i, d = Infinity;
-        if (segs[i].kind === 'jump') { j = i + 1; if (cuts.has(cutKeyOf(segs[i].from, segs[i].to)) === jumps || (jumps && i === 0)) continue; }
+        // il primo salto di un filo è il posizionamento e non si ridisegna; nell'editor ogni fascia comincia dal suo
+        // ingresso sul bordo, e il salto da lì alla prima V sì (routing.ts, `startAt`)
+        if (segs[i].kind === 'jump') { j = i + 1; if (cuts.has(cutKeyOf(segs[i].from, segs[i].to)) === jumps || (jumps && i === 0 && !editorOpen)) continue; }
         else while (j < segs.length && segs[j].kind !== 'stitch' && segs[j].kind !== 'jump') j++;
         for (let q = i; q < j; q++) {
           const run = straight?.get(q);
