@@ -858,7 +858,7 @@ riconosce subito (due colori lontani nella stessa zona).
 **L'editor del modulo** (in *01 Immagine*, **Editor modulo**): una schermata a sé per fare il modulo
 che si ripete, per esempio un Fair Isle o una fascia di motivi. Il titolo diventa *Modulo*; a destra **Torna al
 ricamo** (lascia le modifiche fatte nell'editor; chiede conferma se hai cambiato qualcosa) e **Ripeti nel ricamo** (il
-ricamo diventa il modulo ripetuto). Nell'editor **i passaggi del ricamo non si calcolano**, così ogni tocco è
+ricamo diventa il modulo ripetuto; i ritocchi fatti fuori dal modulo restano sopra). Nell'editor **i passaggi del ricamo non si calcolano**, così ogni tocco è
 immediato: si vedono tornando al ricamo. Il pannello è fatto di **tre passi numerati**: si apre da solo il primo da
 fare, e quelli fatti hanno il segno *Fatto* (si riaprono con un clic sul titolo).
 - **1 L'immagine sotto**: *Carica immagine…* (la foto o il disegno da ricopiare: sta sotto le V come guida; si può
@@ -1002,6 +1002,13 @@ passaggi sono quelli del modulo: la barra di stato ti manda all'editor.
 
 Senza editor, nel ricamo con un modulo, **Su tutte le copie** (nella barra) fa valere pennello, riempi e
 gomma in ogni copia e nel modulo. Il modulo, con il suo aggancio all'immagine, si salva nel progetto.
+
+**I ritocchi fuori dal modulo.** Con *Su tutte le copie* spento, quello che cambi sul ricamo (pennello, riempi,
+gomma, Modifica, Timbro) vale solo lì: è un **ritocco**, e il modulo non cambia. Le zone ritoccate si vedono
+(una linea blu sottile intorno) col mouse sopra *Ripristina*, o sempre con *Vista → Ritocchi* (spento di partenza). I ritocchi restano anche se poi cambi il modulo (lì vince il ritocco), passi alla vista Modulo o premi
+*Ripeti nel ricamo*, e si salvano nel progetto. **Ripristina** (accanto a *Su tutte le copie*, col numero dei
+ritocchi) li toglie tutti; con **Modifica** e una selezione diventa *Ripristina la selezione* e toglie solo quelli
+dentro. I passaggi restano quelli del modulo: solo le copie ritoccate si ricalcolano, con le stesse fasce.
 L'immagine sotto la griglia (*Altro → Opacità*) si disegna dall'originale (prima era la copia ridotta a
 600 px usata per leggere i colori, e si vedeva sgranata).
 

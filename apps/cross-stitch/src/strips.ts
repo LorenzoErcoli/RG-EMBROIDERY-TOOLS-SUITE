@@ -569,14 +569,14 @@ export function routeBands(g: GridSpec, mp0: ModulePath, color: number, params: 
     }
     // le strade scelte si rifanno coi passaggi a mano e, se chiesto, coi salti accorciati (solo loro: farlo su ogni
     // strada provata costava tre volte il tempo)
-    out.push(...(mp === mp0 && !params.shortJumps ? best : best.map((b) => bandRedo.get(b)!(mp0, !!params.shortJumps))));
+    out.push(...(mp === mp0 && !params.shortJumps ? best : best.map((b) => { const again = bandRedo.get(b)!, r = again(mp0, !!params.shortJumps); bandRedo.set(r, again); return r; })));
     dir = best[best.length - 1].dir > 0 ? -1 : 1;
   }
   return out;
 }
 
 /** Come rifare una strada di fascia già scelta con un altro modulo (lo stesso, coi passaggi a mano). */
-const bandRedo = new WeakMap<BandRoute, (mp: ModulePath, shorten: boolean) => BandRoute>();
+const bandRedo = new WeakMap<BandRoute, (mp: ModulePath, shorten: boolean, cells?: { rows: [number, number]; cells: number[] }) => BandRoute>();
 
 /** Il percorso di una fascia (o di una sua passata) nel verso `dir`. */
 function routeBand(g: GridSpec, mp: ModulePath, color: number, params: RouteParams, band: { rows: [number, number]; cells: number[] }, dir: 1 | -1): BandRoute {
@@ -616,7 +616,7 @@ function routeBandIsolated(g: GridSpec, mp: ModulePath, color: number, params: R
 
 function routeBandAt(g: GridSpec, mp: ModulePath, color: number, params: RouteParams, band: { rows: [number, number]; cells: number[] }, dir: 1 | -1, sideExit: boolean, exitAt?: ModVertex, entryAt?: ModVertex, joinAnyway = false): BandRoute {
   const r = routeBandAtOnce(g, mp, color, params, band, dir, sideExit, exitAt, entryAt, joinAnyway);
-  bandRedo.set(r, (mp2, shorten) => routeBandAtOnce(g, mp2, color, params, band, dir, sideExit, exitAt, entryAt, joinAnyway, shorten));
+  bandRedo.set(r, (mp2, shorten, cells) => routeBandAtOnce(g, mp2, color, params, cells ?? band, dir, sideExit, exitAt, entryAt, joinAnyway, shorten));
   return r;
 }
 function routeBandAtOnce(g: GridSpec, mp: ModulePath, color: number, params: RouteParams, band: { rows: [number, number]; cells: number[] }, dir: 1 | -1, sideExit: boolean, exitAt?: ModVertex, entryAt?: ModVertex, joinAnyway = false, shorten = false): BandRoute {
@@ -837,28 +837,86 @@ export function routeModuleTiled(g: GridSpec, cells: Cells, params: RouteParams,
       if (p[0] === q[0]) return cellIn(gi(p) - 1, c) || cellIn(gi(p), c);
       return cellIn(i, c);
     };
+    // una fascia del modulo nella copia k: intera, o (copia tagliata) i tratti che restano dentro, ognuno con almeno un punto
+    const place = (band: BandRoute, k: number, withTail: boolean): RouteSeg[][] => {
+      const total = band.body.filter((sg) => sg.kind === 'stitch').length;
+      const src = [...band.body, ...(withTail ? band.tail : [])];
+      if (!cut(k)) { addMetrics(metrics, band.metrics); return [src.map((sg) => ({ ...sg, from: at(sg.from, k), to: at(sg.to, k) }))]; }
+      const runs: RouteSeg[][] = [];
+      let cur: RouteSeg[] = [], kept = 0;
+      for (const sg of src) {
+        if (inside(sg.from, k) && inside(sg.to, k) && segIn(sg.from, sg.to, k)) { cur.push({ ...sg, from: at(sg.from, k), to: at(sg.to, k) }); if (sg.kind === 'stitch') kept++; }
+        else if (cur.length) { runs.push(cur); cur = []; }
+      }
+      if (cur.length) runs.push(cur);
+      if (total) addMetrics(metrics, band.metrics, kept / total);
+      return runs.filter((run) => run.some((sg) => sg.kind === 'stitch'));
+    };
+    // I RITOCCHI (Lorenzo, 2026-11-27: «fuori dal modulo… delle modifiche precise per ottimizzare alcuni punti, ma che
+    // non vadano a influire sul modulo stesso»): una copia dove il ricamo non è il modulo (V ritoccate su quella copia
+    // sola) si rifà da sola, con le sue V, nelle stesse fasce, nello stesso verso e con le stesse scelte d'ingresso e
+    // d'uscita; le altre copie restano il modulo ripetuto. Prima bastava una V ritoccata e tutto il ricamo lasciava il
+    // percorso del modulo (si cuciva copia per copia, senza fasce né passaggi a mano del modulo).
+    const dirty = new Map<number, ModulePath>();
+    colOrigins.forEach((oc, k) => {
+      let marks: ModulePath['marks'] | null = null;
+      for (let mr = 0; mr < Rm; mr++) {
+        const r = o + mr;
+        if (r < 0 || r >= g.rows) continue;
+        for (let mc = 0; mc < C; mc++) {
+          const c = oc + mc;
+          if (c < 0 || c >= g.cols) continue;
+          const a = cells.get(r * g.cols + c), b = mp.marks[mr * C + mc];
+          if ((a?.color ?? -1) === (b?.color ?? -1) && (!a || !b || a.stitch === b.stitch)) continue;
+          if (!marks) marks = mp.marks.map((q) => (q ? { ...q } : null));
+          marks[mr * C + mc] = a ? { stitch: a.stitch, color: a.color } : null;
+        }
+      }
+      if (marks) dirty.set(k, { ...mp, marks });
+    });
+    // le fasce di un filo in una copia ritoccata: ogni V nella sua fascia del modulo; una V nuova nella fascia più vicina
+    const redone = new Map<string, BandRoute | null>();
+    const redoneBand = (k: number, color: number, bi: number): BandRoute | null => {
+      const key = k + ':' + color + ':' + bi;
+      if (redone.has(key)) return redone.get(key)!;
+      const mk = dirty.get(k)!, bands = bandsBy.get(color) ?? [];
+      const own = bands.map((b) => new Set(b.cells));
+      const mine: number[] = [];
+      mk.marks.forEach((q, i) => {
+        if (!q || q.color !== color) return;
+        let at = own.findIndex((s) => s.has(i));
+        if (at < 0) {
+          const row = Math.floor(i / C);
+          let bd = Infinity;
+          bands.forEach((b, j) => { const d = row < b.rows[0] ? b.rows[0] - row : row > b.rows[1] ? row - b.rows[1] : 0; if (d < bd) { bd = d; at = j; } });
+        }
+        if (at === bi) mine.push(i);
+      });
+      let r: BandRoute | null = null;
+      if (mine.length) {
+        const rs = mine.map((i) => Math.floor(i / C)), b = bands[bi];
+        const again = bandRedo.get(b);
+        const cs = { rows: [Math.min(...rs), Math.max(...rs)] as [number, number], cells: mine };
+        r = again ? again(mk, !!params.shortJumps, cs) : routeBand(g, mk, color, params, cs, b.dir);
+      }
+      redone.set(key, r);
+      return r;
+    };
     for (const color of order) {
       if (color === baseC) continue;
       const segs: RouteSeg[] = [];
-      for (const band of bandsBy.get(color) ?? []) {
-        const total = band.body.filter((sg) => sg.kind === 'stitch').length;
+      (bandsBy.get(color) ?? []).forEach((band0, bi) => {
         const copy = (k: number, withTail: boolean) => {
-          const src = [...band.body, ...(withTail ? band.tail : [])];
-          if (!cut(k)) { addMetrics(metrics, band.metrics); return [src.map((sg) => ({ ...sg, from: at(sg.from, k), to: at(sg.to, k) }))]; }
-          // tagliata: i tratti che restano dentro, ognuno con almeno un punto
-          const runs: RouteSeg[][] = [];
-          let cur: RouteSeg[] = [], kept = 0;
-          for (const sg of src) {
-            if (inside(sg.from, k) && inside(sg.to, k) && segIn(sg.from, sg.to, k)) { cur.push({ ...sg, from: at(sg.from, k), to: at(sg.to, k) }); if (sg.kind === 'stitch') kept++; }
-            else if (cur.length) { runs.push(cur); cur = []; }
-          }
-          if (cur.length) runs.push(cur);
-          if (total) addMetrics(metrics, band.metrics, kept / total);
-          return runs.filter((run) => run.some((sg) => sg.kind === 'stitch'));
+          const band = dirty.has(k) ? redoneBand(k, color, bi) : band0;
+          return band ? place(band, k, withTail) : []; // nella copia ritoccata questa fascia può non avere più V
         };
         const ks = colOrigins.map((_, k) => k);
-        if (band.dir < 0) ks.reverse();
+        if (band0.dir < 0) ks.reverse();
         ks.forEach((k, n) => { for (const run of copy(k, n < ks.length - 1)) join(g, segs, run, metrics); });
+      });
+      // un filo che il modulo non ha, messo solo nelle copie ritoccate: le sue fasce, copia per copia
+      if (!(bandsBy.get(color) ?? []).length) {
+        for (const [k, mk] of dirty) for (const b of bandCells(mk, color)) for (const run of place(routeBand(g, mk, color, params, b, 1), k, false)) join(g, segs, run, metrics);
       }
       if (segs.length) colors.push({ color, strip, segs });
     }

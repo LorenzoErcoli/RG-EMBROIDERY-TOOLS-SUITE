@@ -66,7 +66,8 @@ export { cellMask as csCellMask, autoRoles as csAutoRoles, normalizeContours as 
 export { overSewnMm as csOverSewnMm } from ${JSON.stringify(posix('apps/cross-stitch/src/routing.ts'))};
 export { DEFAULT_STITCH as CS_DEFAULT_STITCH } from ${JSON.stringify(posix('apps/cross-stitch/src/routing.ts'))};
 export { moduleFile as csModuleFile, readModuleFile as csReadModuleFile } from ${JSON.stringify(posix('apps/cross-stitch/src/module.ts'))};
-export { stratiCross as csStratiCross } from ${JSON.stringify(posix('apps/cross-stitch/src/motore.ts'))};
+export { stratiCross as csStratiCross, modulePathOf as csModulePathOf, designIsModule as csDesignIsModule } from ${JSON.stringify(posix('apps/cross-stitch/src/motore.ts'))};
+export { tileDiff as csTileDiff, moduleMarkAt as csModuleMarkAt } from ${JSON.stringify(posix('apps/cross-stitch/src/module.ts'))};
 export { halfEdits as csHalfEdits, stitchLegs as csStitchLegs, freePoint as csFreePoint } from ${JSON.stringify(posix('apps/cross-stitch/src/model.ts'))};
 export { lumaOf as csLumaOf, evalOrder as csEvalOrder, suggestOrders as csSuggestOrders } from ${JSON.stringify(posix('apps/cross-stitch/src/ordine.ts'))};
 export { costruisciPettine, parametriPettineDefault } from ${JSON.stringify(posix('apps/pettine/src/motore.ts'))};
@@ -8886,10 +8887,12 @@ console.log('\nrete-testa-speciale — travetta della testa speciale: compensazi
   const { proveMetaGriglia } = await import('./cross-stitch-meta-griglia.mjs');
   const { provePassaggiAMano } = await import('./cross-stitch-passaggi-a-mano.mjs');
   const { proveOrdine } = await import('./cross-stitch-ordine.mjs');
+  const { proveRitocchi } = await import('./cross-stitch-ritocchi.mjs');
   proveFascia(rg, check);
   proveMetaGriglia(rg, check);
   provePassaggiAMano(rg, check);
   proveOrdine(rg, check);
+  proveRitocchi(rg, check);
 }
 
 // La chiusura sta SEMPRE in fondo: un blocco scritto dopo process.exit non gira (è successo col cartamodello curvo del cannage, 2026-10-14).

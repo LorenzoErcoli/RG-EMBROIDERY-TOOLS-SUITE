@@ -153,6 +153,23 @@ stesso filo fra le V che coprono: ora sono `sewn`, cucite prima. Sul suo ricamo:
 lato) 4,0 → 1,9 m, del tutto sopra 2,0 → 0,63 m; salti 92 → 83; ripassi 5,9 → 2,0 m; passaggi nascosti 7,4 → 19,4 m
 (il filo sotto le V cresce di 8 m); il calcolo 16 → 19 s.
 
+**I ritocchi fuori dal modulo** (2026-11-27; *«fuori dal modulo, una volta gestito e modificato, dovrei poter fare delle
+modifiche precise per ottimizzare magari alcuni punti, ma che non vadano a influire sul modulo stesso… se poi premo
+ripristina mi ripristina all'originale»*). Le sue scelte: se il modulo cambia dove c'è un ritocco **vince il ritocco**;
+Ripristina **tutto e anche a pezzi** (con la selezione di Modifica); **solo le V** (salti e passaggi restano del modulo).
+Nel tool `st.retouch` (riga × 4096 + colonna del ricamo → la V, o null): con *Su tutte le copie* spento ogni cella
+toccata sul ricamo diventa un ritocco, e smette di esserlo se torna come il modulo; il ricamo vero è sempre
+`tileReal` = modulo ripetuto + ritocchi (uscendo dalla vista Modulo, con Ripeti nel ricamo, cambiando misure o inizio);
+con *Su tutte le copie* acceso il cambio va nel modulo e i ritocchi si rimettono sopra. Si salvano nel progetto
+(`retouch`); un progetto di prima li ricava dalle celle diverse dal modulo (`tileDiff`). Un modulo nuovo (Trova, Carica
+modulo, Rifai la griglia, maglia dall'immagine) li toglie. **Nel motore**, prima bastava una V diversa dal modulo
+(`designIsTiled`) e tutto il ricamo lasciava il percorso del modulo: si cuciva copia per copia, senza fasce né passaggi
+a mano del modulo. Ora (`designIsModule`, fino a una V ritoccata su dieci) il percorso resta quello del modulo e in
+`routeModuleTiled` solo le copie ritoccate si rifanno: ogni V nella sua fascia (una V nuova nella fascia più vicina per
+riga), con la stessa strada scelta per quella fascia (`bandRedo` con le celle della copia); un filo che il modulo non
+ha si cuce a fasce sue nella copia. Prove in `test/cross-stitch-ritocchi.mjs`: le V cucite sono proprio quelle ritoccate,
+le altre copie hanno gli stessi tratti di prima.
+
 **Salti corti**, acceso di base (`RouteParams.shortJumps`). *«Non so che sta succedendo ma qui ora ci sono 100 salti a
 caso»* (sul DST del ricamo intero, 96 salti, il più lungo 181 mm): coi passaggi mai in vista il numero è quello (prima
 60 salti ma 761 mm in vista); a caso sembravano per due motivi del ricamo a modulo ripetuto: (1) `routeBands` girava una

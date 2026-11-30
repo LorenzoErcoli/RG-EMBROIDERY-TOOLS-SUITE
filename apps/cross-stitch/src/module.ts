@@ -669,6 +669,23 @@ export function tileModule(g: GridSpec, mod: KnitModule, offset: { dr: number; d
   return out;
 }
 
+/** La V del modulo ripetuto nella cella (r, c) del ricamo (null = base, o fuori dalla fascia). */
+export function moduleMarkAt(mod: KnitModule, r: number, c: number, offset: { dr: number; dc: number } | null = mod.offset ?? null): CellMark | null {
+  const mr = moduleRowOf(mod, r, offset?.dr ?? 0);
+  if (mr < 0) return null;
+  return mod.marks[mr * mod.cols + ((((c - (offset?.dc ?? 0)) % mod.cols) + mod.cols) % mod.cols)] ?? null;
+}
+
+/** Le celle dove il ricamo non è il modulo ripetuto (i ritocchi): riga, colonna e la V che c'è (null = vuota). */
+export function tileDiff(g: GridSpec, cells: Cells, mod: KnitModule): CellEdit[] {
+  const out: CellEdit[] = [];
+  for (let r = 0; r < g.rows; r++) for (let c = 0; c < g.cols; c++) {
+    const a = cells.get(r * g.cols + c) ?? null, b = moduleMarkAt(mod, r, c);
+    if ((a?.color ?? -1) !== (b?.color ?? -1) || (a && b && a.stitch !== b.stitch)) out.push({ r, c, mark: a ? { ...a } : null });
+  }
+  return out;
+}
+
 /**
  * Una modifica a mano su tutte le copie del modulo (Lorenzo: si disegna e si modifica una volta
  * sola): ogni cella toccata si ripete in ogni copia, e il modulo stesso cambia, così resta vero anche
