@@ -1000,8 +1000,8 @@ check('metadata riletto (parametri identici)', JSON.stringify(rtBack?.params), J
 check('metadata riletto (ruoli)', rtBack?.roles?.['#123456'], 'MASTER_OUTLINE');
 check('SVG senza metadata → null', rg.readProjectMetadata('<svg></svg>'), null);
 
-// core — export ricamo Tajima .dst. Output BLOCCATO al valore identico al writer standalone di riferimento
-// (verificato byte-per-byte): stesso programma → 569 byte, header "LA:", record finale END (00 00 F3).
+// core — export ricamo Tajima .dst. Output BLOCCATO: era identico al writer standalone di riferimento (569 byte);
+// dal 2026-11-30 ogni blocco comincia col foro all'arrivo del salto (un record-punto lungo 0, 3 byte): 3 blocchi → 578.
 console.log('\ncore — export DST (Tajima)');
 const dstProg = { label: 'RGTEST', coordinate_system: 'svg', paths: [
   { needle: 1, points_mm: [[0, 0], [20, 0], [20, 20], [0, 20], [0, 0]] },
@@ -1009,7 +1009,7 @@ const dstProg = { label: 'RGTEST', coordinate_system: 'svg', paths: [
   { needle: 2, points_mm: [[30, 0], [31.3, 4.7], [28, 9]] },
 ] };
 const dstBytes = rg.buildDst(dstProg);
-check('DST byte totali (identico al writer di riferimento)', dstBytes.length, 569);
+check('DST byte totali (il writer di riferimento + il foro all\'arrivo del salto in ognuno dei 3 blocchi)', dstBytes.length, 578);
 check('DST inizia con "LA:"', String.fromCharCode(dstBytes[0], dstBytes[1], dstBytes[2]), 'LA:');
 check('DST termina col record END (00 00 F3)', dstBytes[dstBytes.length - 3] === 0 && dstBytes[dstBytes.length - 2] === 0 && dstBytes[dstBytes.length - 1] === 0xF3, true);
 // Programma LUNGO: niente "Maximum call stack size exceeded" (era lo spread di Math.max su 100k+ punti).
@@ -1110,6 +1110,35 @@ const rt = rg.readDst(rtBytes);
 check('readDst: il blocco dopo il taglio è marcato, quello dopo un salto semplice no', rt.blocks.map((b) => !!b.trim), [false, true, false]);
 check('readDst: coi tagli, andata e ritorno BYTE per BYTE', Array.from(rg.buildDst(rg.dstProgramFromBlocks(rt.blocks, { label: rt.label }))).join(','), Array.from(rtBytes).join(','));
 check('readDst: nel DST vero di Stilista i tagli letti sono quelli che conta il referto', rv.blocks.filter((b) => b.trim).length, rg.misuraDst(dstVero).trim);
+
+// IL FORO ALL'ARRIVO DEL SALTO (Lorenzo, 2026-11-30, sul DST del Punto croce: «mancano parti delle V… su Stilista, ma
+// sul tool ci sono»): un salto non buca, e il primo tratto di ogni blocco non si cuciva (Stilista leggeva 2 punti per
+// blocco invece di 3). Ora ogni blocco comincia con un punto lungo 0 dove arriva il salto; un DST che non lo ha (Stilista)
+// si riscrive uguale.
+{
+  const { senzaForo } = await import('./motore.mjs');
+  const fProg = { label: 'FORI', coordinate_system: 'svg', paths: [
+    { needle: 1, points_mm: [[0, 0], [1.9, 5], [3.8, 0]] },
+    { needle: 1, points_mm: [[30, 0], [31.9, 5], [33.8, 0]], trim: true },
+    { needle: 1, points_mm: [[40, 0], [40, 0], [42, 4]] }, // comincia già con un punto lungo 0: è lui il foro
+    { needle: 2, points_mm: [[50, 0], [52, 4], [54, 0]] },
+  ] };
+  const fBytes = rg.buildDst(fProg);
+  const zeriDiFila = (() => { let n = 0, prima = false; for (let o = 512; o + 2 < fBytes.length; o += 3) { const z = !(fBytes[o + 2] & 0x80) && fBytes[o] === 0 && fBytes[o + 1] === 0 && !(fBytes[o + 2] & 0x3c) && fBytes[o + 2] !== 0xf3; if (z && prima) n++; prima = z; } return n; })();
+  check('foro all\'arrivo del salto: ogni blocco (il primo, dopo un taglio, dopo un salto, dopo un cambio d\'ago) comincia bucando; mai due fori di fila',
+    [senzaForo(fBytes), zeriDiFila, rg.readDst(fBytes).stitchCount], [0, 0, 3 + 3 + 2 + 3]);
+  const fLetto = rg.readDst(fBytes);
+  check('...riletto: gli stessi punti (il foro non è un punto in più; il punto ripetuto in testa è il foro), nessun blocco «senza foro»',
+    [fLetto.blocks.map((b) => b.points_mm.length), fLetto.blocks.filter((b) => b.foro === false).length], [[3, 3, 2, 3], 0]);
+  check('...andata e ritorno BYTE per BYTE, con tagli, salti e cambio d\'ago',
+    Array.from(rg.buildDst(rg.dstProgramFromBlocks(fLetto.blocks, { label: fLetto.label }))).join(','), Array.from(fBytes).join(','));
+  // il DST vero di Stilista non buca all'arrivo dei salti: letto, i blocchi lo dicono, e riscritto non prende fori in più
+  // (gli stessi punti cuciti, gli stessi blocchi «senza foro»; byte per byte non è mai tornato: Stilista apre con due
+  // salti nulli, noi con uno)
+  const rvRiscritto = rg.buildDst(rg.dstProgramFromBlocks(rv.blocks, { label: rv.label }));
+  check('...un DST di Stilista (senza foro dopo i salti): 61 blocchi su 62 «senza foro»; riscritto, gli stessi punti cuciti e gli stessi blocchi senza foro',
+    [rv.blocks.filter((b) => b.foro === false).length, rg.readDst(rvRiscritto).stitchCount === rv.stitchCount, rg.readDst(rvRiscritto).blocks.filter((b) => b.foro === false).length], [61, true, 61]);
+}
 
 // IL COMPOSITORE (apps/compositore): più ricami in fila in un documento solo. Le prove: un oggetto non cambia
 // passando di qui; i fili si uniscono per colore; i giunti fra oggetti seguono la regola (e la scelta a mano); il DST
@@ -6859,7 +6888,7 @@ console.log('\nrazza — il ricamo rispetta le sue regole');
   for (const b of letto.blocks) for (let i = 1; i < b.points_mm.length; i++) minDst = Math.min(minDst, Math.hypot(b.points_mm[i][0] - b.points_mm[i - 1][0], b.points_mm[i][1] - b.points_mm[i - 1][1]));
   check('R3 dopo il DST: riletto, il punto minimo è ancora 0,8 (non 0,72)', Math.round(minDst * 100) / 100 >= 0.8, true);
   check('DST: un blocco solo, un solo salto iniziale (nessun taglio fra i pallini)', [letto.blocks.length, letto.jumps.length], [1, 1]);
-  check('DST: tutti i punti ci sono', letto.stitchCount, r1.punti.length - 1);
+  check('DST: tutti i punti ci sono (anche il primo: il foro all\'arrivo del salto)', letto.stitchCount, r1.punti.length);
 
   // R5 / sagoma — niente fuori dal pezzo, niente dentro il vuoto, nessun passaggio che li attraversa
   const fuori = (r, pz) => r.punti.filter((q) => !rg.pointInPolygon(q.p, pz.contorno) && rg.distanceToBoundary(q.p, pz.contorno) > 0.2).length;
@@ -7609,21 +7638,23 @@ console.log('\ncannage-rafia — il cartamodello curvo: linee, cornice e griglia
   // tre punti da 3 mm di fila
   const tre = dst([{ needle: 1, points_mm: [[0, 0], [3, 0], [6, 0], [9, 0]] }]);
   const m3 = rg.misuraDst(tre);
-  check('tre punti da 3 mm: 3 punti, 9 mm = 0,009 m, niente salti né tagli, un ago',
-    [m3.punti, r6(m3.lunghezzaCucitaM), m3.salti, m3.trim, m3.aghi, m3.cambiAgo], [3, 0.009, 0, 0, 1, 0]);
+  // (dal 2026-11-30 i punti contano anche il foro all'arrivo del salto, uno per blocco: un record-punto lungo 0 che non è
+  // un punto corto e non conta fra il più corto e la soglia)
+  check('tre punti da 3 mm: 3 punti più il foro di partenza, 9 mm = 0,009 m, niente salti né tagli, un ago',
+    [m3.punti, r6(m3.lunghezzaCucitaM), m3.salti, m3.trim, m3.aghi, m3.cambiAgo], [4, 0.009, 0, 0, 1, 0]);
   check('...il più corto e il più lungo sono 3 mm; l’ingombro è 9 × 0 mm',
     [m3.puntoPiuCortoMm, m3.puntoPiuLungoMm, m3.ingombro.larghezzaMm, m3.ingombro.altezzaMm], [3, 3, 9, 0]);
-  check('...il posizionamento iniziale (un record-salto prima del primo punto) non è un salto', rg.readDst(tre).stitchCount, 3);
+  check('...il posizionamento iniziale (un record-salto prima del primo punto) non è un salto; i record-punto sono 3 più il foro', rg.readDst(tre).stitchCount, 4);
   // il disegno che parte lontano dall'origine: l'ago si porta lì con un salto da 7,07 mm, che non è un salto del ricamo
   const lontano = rg.misuraDst(dst([{ needle: 1, points_mm: [[5, 5], [8, 5]] }]));
-  check('un ricamo che parte a (5, 5): il posizionamento iniziale non è un salto (0 salti, 0 mm), il punto è 1 da 3 mm',
-    [lontano.salti, lontano.saltiMm, lontano.punti, lontano.puntoPiuLungoMm], [0, 0, 1, 3]);
+  check('un ricamo che parte a (5, 5): il posizionamento iniziale non è un salto (0 salti, 0 mm), un punto da 3 mm più il foro',
+    [lontano.salti, lontano.saltiMm, lontano.punti, lontano.puntoPiuLungoMm], [0, 0, 2, 3]);
 
   // un salto da 30 mm: il formato lo spezza in tre record (max 12,1 mm), ma è UN salto da 30 mm
   const salto = dst([{ needle: 1, points_mm: [[0, 0], [3, 0]] }, { needle: 1, points_mm: [[33, 0], [36, 0]] }]);
   const ms = rg.misuraDst(salto);
-  check('un salto da 30 mm scritto come tre record: i record sono 6 (1 posizionamento + 1 punto + 3 del salto + 1 punto)', nRecord(salto), 6);
-  check('...nel referto è UN salto, lungo 30 mm veri; i punti sono 2', [ms.salti, ms.saltiStessoAgo, r6(ms.saltiMm), r6(ms.saltoPiuLungoMm), ms.punti], [1, 1, 30, 30, 2]);
+  check('un salto da 30 mm scritto come tre record: i record sono 8 (1 posizionamento + foro + 1 punto + 3 del salto + foro + 1 punto)', nRecord(salto), 8);
+  check('...nel referto è UN salto, lungo 30 mm veri; i punti sono 2 più i 2 fori', [ms.salti, ms.saltiStessoAgo, r6(ms.saltiMm), r6(ms.saltoPiuLungoMm), ms.punti], [1, 1, 30, 30, 4]);
 
   // un salto in diagonale: 30 mm in x e 40 in y = 50 mm veri, non la somma dei pezzi in cui il formato lo spezza
   const diag = dst([{ needle: 1, points_mm: [[0, 0], [3, 0]] }, { needle: 1, points_mm: [[33, 40], [36, 40]] }]);
@@ -7640,8 +7671,8 @@ console.log('\ncannage-rafia — il cartamodello curvo: linee, cornice e griglia
   // un cambio d'ago: 2 aghi, 1 cambio; lo spostamento dopo il cambio è un salto, ma non "sullo stesso ago"
   const cambio = dst([{ needle: 1, points_mm: [[0, 0], [3, 0], [6, 0]] }, { needle: 2, points_mm: [[20, 0], [24, 0]] }]);
   const mc = rg.misuraDst(cambio);
-  check('un cambio d’ago: 2 aghi, 1 cambio, 3 punti, 10 mm; per ago 2 punti da 6 mm e 1 punto da 4 mm',
-    [mc.aghi, mc.cambiAgo, mc.punti, r6(mc.lunghezzaCucitaM), mc.perAgo.map((a) => [a.ago, a.punti, r6(a.lunghezzaCucitaM)])], [2, 1, 3, 0.010, [[1, 2, 0.006], [2, 1, 0.004]]]);
+  check('un cambio d’ago: 2 aghi, 1 cambio, 3 punti più 2 fori, 10 mm; per ago 2 punti da 6 mm e 1 da 4 mm (più il foro)',
+    [mc.aghi, mc.cambiAgo, mc.punti, r6(mc.lunghezzaCucitaM), mc.perAgo.map((a) => [a.ago, a.punti, r6(a.lunghezzaCucitaM)])], [2, 1, 5, 0.010, [[1, 3, 0.006], [2, 2, 0.004]]]);
   check('...lo spostamento dopo il cambio è un salto da 14 mm ma non "sullo stesso ago"; è dell’ago 2',
     [mc.salti, mc.saltiStessoAgo, r6(mc.saltiMm), mc.perAgo.map((a) => a.salti)], [1, 0, 14, [0, 1]]);
 
@@ -7654,8 +7685,8 @@ console.log('\ncannage-rafia — il cartamodello curvo: linee, cornice e griglia
 
   // un punto lungo: oltre 12,1 mm il formato lo spezza in più record, e la macchina ne cuce davvero più d'uno
   const lungo = rg.misuraDst(dst([{ needle: 1, points_mm: [[0, 0], [30, 0]] }]));
-  check('un punto da 30 mm: il formato lo spezza in 3 record, che sono 3 punti (12,1 + 12,1 + 5,8) per 30 mm cuciti',
-    [lungo.punti, r6(lungo.lunghezzaCucitaM), lungo.puntoPiuLungoMm], [3, 0.03, 12.1]);
+  check('un punto da 30 mm: il formato lo spezza in 3 record, che sono 3 punti (12,1 + 12,1 + 5,8) per 30 mm cuciti, più il foro',
+    [lungo.punti, r6(lungo.lunghezzaCucitaM), lungo.puntoPiuLungoMm], [4, 0.03, 12.1]);
 
   // niente da cucire
   const vuoto = rg.refertoDaStrati([{ id: 'forme', color: '#000', polylines: [[{ x: 0, y: 0 }, { x: 5, y: 0 }]], shapeOnly: true }]);
@@ -7664,7 +7695,7 @@ console.log('\ncannage-rafia — il cartamodello curvo: linee, cornice e griglia
     [m3.filoInVista, rg.misuraDst(tre, { filoInVista: { mm: 1200, origine: 'cross-stitch: passaggi sopra altri colori' } }).filoInVista],
     [undefined, { mm: 1200, origine: 'cross-stitch: passaggi sopra altri colori' }]);
   check('refertoDaStrati misura il DST di dstFromExportLayers',
-    (() => { const L = [{ id: 'a', color: '#f00', polylines: [[{ x: 0, y: 0 }, { x: 3, y: 0 }, { x: 6, y: 0 }]] }, { id: 'b', color: '#00f', polylines: [[{ x: 10, y: 0 }, { x: 14, y: 0 }]] }]; const a = rg.refertoDaStrati(L), b = rg.misuraDst(rg.dstFromExportLayers(L, { label: 'X' })); return [a.punti, a.aghi, JSON.stringify(a) === JSON.stringify(b)]; })(), [3, 2, true]);
+    (() => { const L = [{ id: 'a', color: '#f00', polylines: [[{ x: 0, y: 0 }, { x: 3, y: 0 }, { x: 6, y: 0 }]] }, { id: 'b', color: '#00f', polylines: [[{ x: 10, y: 0 }, { x: 14, y: 0 }]] }]; const a = rg.refertoDaStrati(L), b = rg.misuraDst(rg.dstFromExportLayers(L, { label: 'X' })); return [a.punti, a.aghi, JSON.stringify(a) === JSON.stringify(b)]; })(), [5, 2, true]);
 
   // le fixture vere: M1404 (davanti, 4 aghi) e M1424 (orlatura, 5 aghi), controllate contro quello che dicono da sole
   for (const [nome, aghi] of [['m1404-dav-stop.dst', 4], ['m1424-orlatura.dst', 5]]) {
@@ -8668,7 +8699,7 @@ console.log('\npunto-maglia — il cordoncino del campione, mai spezzato, con gl
     Object.keys(vecchio).map((k) => JSON.stringify(b[k]) === JSON.stringify(vecchio[k])), [true, true, true, true, true]);
   check('...e ci sono quelle nuove: rg 1, tool, toolVersion, ruoli (dal vecchio roles), sorgente', [b.rg, b.tool, b.toolVersion, b.ruoli, b.sorgente.nome], [1, 'net-45', '0.1.0', { '#e73433': 'MASTER_OUTLINE' }, 'demo.svg']);
   check('...i fili sono quelli che si cuciono, in ordine d\'ago: le forme e gli strati vuoti non contano', b.fili, [{ colore: '#ff0000' }, { colore: '#0000ff' }]);
-  check('...le misure sono il referto di quel DST (K3): 3 punti in 2 aghi', [b.misure.fonte, b.misure.punti, b.misure.aghi], ['dst', 3, 2]);
+  check('...le misure sono il referto di quel DST (K3): 3 punti più i 2 fori all\'arrivo dei salti, in 2 aghi', [b.misure.fonte, b.misure.punti, b.misure.aghi], ['dst', 5, 2]);
   check('...non modifica l\'oggetto che riceve', Object.keys(vecchio).sort(), ['generatedAt', 'params', 'rgProject', 'roles', 'version']);
   check('...un referto già calcolato dai byte veri (pettine, sfrangiatura) vince su quello degli strati', rg.conBusta(vecchio, { strati, misure: { ...b.misure, punti: 999 } }).misure.punti, 999);
   check('...senza rgProject né tool lancia (un file senza padrone non esiste)', (() => { try { rg.conBusta({ params: {} }, {}); return 'nessun errore'; } catch (e) { return /manca l.id del tool/.test(e.message); } })(), true);
@@ -8679,14 +8710,14 @@ console.log('\npunto-maglia — il cordoncino del campione, mai spezzato, con gl
   const svg = rg.buildSvg(strati, { bounds: { minX: 0, minY: 0, maxX: 20, maxY: 10 }, marginMm: 1, metadata: b });
   const dalSvg = rg.leggiProgetto(svg);
   check('da un SVG: origine busta, tool, versione, params, ruoli, sorgente, fili, misure', [dalSvg.origine, dalSvg.tool, dalSvg.versione, dalSvg.params, dalSvg.ruoli, dalSvg.sorgente.larghezzaMm, dalSvg.fili.length, dalSvg.misure.punti],
-    ['busta', 'net-45', '0.1.0', { squareSizeMm: 11 }, { '#e73433': 'MASTER_OUTLINE' }, 170, 2, 3]);
+    ['busta', 'net-45', '0.1.0', { squareSizeMm: 11 }, { '#e73433': 'MASTER_OUTLINE' }, 170, 2, 5]);
   check('...le chiavi che sono solo del tool restano in `propri` (qui generatedAt) e non finiscono tra le comuni', [dalSvg.propri, 'rgProject' in dalSvg.propri, 'roles' in dalSvg.propri], [{ generatedAt: 123 }, false, false]);
   const dst = rg.dstFromExportLayers(strati, { label: 'PROVA', metadata: b });
   const dalDst = rg.leggiProgetto(dst);
   check('da un DST: lo stesso progetto, e le misure sono quelle dei BYTE (la verità), non quelle scritte nel file',
     [dalDst.tool, dalDst.fili.length, JSON.stringify(dalDst.misure) === JSON.stringify(rg.misuraDst(dst))], ['net-45', 2, true]);
   const dstBugiardo = rg.dstFromExportLayers(strati, { label: 'PROVA', metadata: { ...b, misure: { ...b.misure, punti: 7777 } } });
-  check('...se il file dice 7777 punti ma i byte ne hanno 3, vale 3', rg.leggiProgetto(dstBugiardo).misure.punti, 3);
+  check('...se il file dice 7777 punti ma i byte ne hanno 5 (3 più i 2 fori), vale 5', rg.leggiProgetto(dstBugiardo).misure.punti, 5);
   check('...il filo in vista scritto dal tool (non si ricava dai byte) viene conservato', rg.leggiProgetto(rg.dstFromExportLayers(strati, { metadata: { ...b, misure: { ...b.misure, filoInVista: { mm: 12, origine: 'prova' } } } })).misure.filoInVista, { mm: 12, origine: 'prova' });
   check('...un SVG passato come byte si legge uguale', rg.leggiProgetto(new TextEncoder().encode(svg)).tool, 'net-45');
   check('un file che non viene dalla suite non ha progetto: SVG senza metadati · DST senza metadati · testo qualunque · metadati senza tool',
