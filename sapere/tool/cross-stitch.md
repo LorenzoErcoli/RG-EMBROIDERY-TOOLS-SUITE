@@ -200,6 +200,56 @@ riga), con la stessa strada scelta per quella fascia (`bandRedo` con le celle de
 ha si cuce a fasce sue nella copia. Prove in `test/cross-stitch-ritocchi.mjs`: le V cucite sono proprio quelle ritoccate,
 le altre copie hanno gli stessi tratti di prima.
 
+**Le fasce tenute intere** (2026-11-30). *«Come faccio a spostare un pezzo in una fascia diversa…? Il 2 e il 3
+dovrebbero essere uno solo»*, sul modulo del fondo (8 × 22 V, il filo marrone: righe 15–20). Non erano due fasce sue. Era
+una fascia sola che `routeBands` divideva da sé in andata e ritorno (righe 18–20 ←, 15–17 →), perché costava meno
+ripassi. Nella barra dello strumento Fasce erano due fasce, ma senza un confine fra loro: un clic su una V spostava la
+forma alla fascia dopo, e un clic sulla riga creava un confine nuovo. Nessun clic toglieva la divisione. Ora le due
+passate portano `split` (la riga della divisione e la prima riga della fascia). L'editor la disegna come una linea a
+puntini, e un clic lì mette la fascia in `KnitModule.whole` (per filo, la prima riga delle fasce da non dividere): da lì
+`routeBands` non la divide più. Il campo si salva col modulo, segue i fili riordinati e il Ridimensiona; `shiftModule`
+(Inizio) lo lascia cadere come le fasce a mano.
+
+**Ai lati, unito** (2026-11-30). *«Fai in modo che non ci siano i salti ma che si muova in automatico per essere tutto
+unito»*. In `routeModuleTiled` le fasce di un filo si mettevano in fila con `join`: fra l'ultima copia di una fascia e la
+prima della dopo, sempre un salto (la coda della fascia si toglie all'ultima copia), e così dove il percorso esce da una
+copia tagliata e ci rientra. Ora prima di saltare si cerca un passaggio con `baseTravel`, dentro la forma: nascosto
+sotto le V che si cuciono dopo (i fili dopo questo, le V di questo filo non ancora passate), oppure ripassando una gamba
+di questo filo già cucita (`legs`, mosse in diagonale, 'retrace'). Si tiene se non va mai in vista. Fra due fasce, coi
+passaggi in vista permessi (`noVisible` spento), si tiene anche in vista. I salti a mano (col taglio) restano. Sul fondo
+(8 × 22 V, 52 × 29): salti da 23 a 11, da 389 a 189 mm, nessun mm in più in vista. Restano i salti lunghi fra due fasce
+lontane, dove l'unica strada è sopra la base (16–19 righe sul lato), e i salti corti dentro le copie che sceglie il motore.
+*«Sì, quelli ai lati del ricamo, rendili modificabili»*: questi passaggi non sono nel modulo, quindi l'editor non li
+mostra, e sul ricamo Ridisegna passaggio rimandava all'editor. Ora i loro tratti portano `RouteSeg.free`. Sul ricamo un
+passaggio con un tratto `free` si sceglie e si ridisegna; si salva in `st.forced`, coi vertici del ricamo, come nei
+ricami senza modulo. `ingressoPassaggi` passa `params.forced` anche col modulo, e `routeModuleTiled` li mette alla fine
+con `applyForced(…, onlyFree)`: solo sui passaggi `free`, così un passaggio a mano rimasto da prima non tocca quelli
+del modulo. `applyForced` e `patchPassage` tengono il segno `free` sui tratti nuovi.
+*«È lo stop con il bianco che non posso modificare»* (nell'editor, un passaggio nascosto che entra dal bordo del
+modulo). Con `straightHidden` acceso, la tela disegna le corse nascoste lungo una riga come una linea dritta a metà
+altezza delle V (`straightHiddenRuns`). `travelAt`, invece, misurava la distanza dal clic ai tratti veri, che vanno a
+zig-zag sulle gambe: a disegno ingrandito la linea che si vede stava a più degli 8 px di tolleranza e il clic prendeva
+un altro passaggio, o nessuno. Ora `travelAt` misura anche dalla linea dritta. Ma non era quello: rifatto il clic
+sulla sua tela (zoom 800%), la risposta era «Clicca sopra una linea di passaggio». La linea dal pallino d'ingresso
+(sul bordo del modulo) alla prima V era un **salto**: coi passaggi mai in vista il motore salta dove non c'è strada
+nascosta. Un salto ridisegnato a mano diventa un passaggio (routing.ts), ma il primo salto di un filo restava escluso,
+in `travelAt` e nel motore, perché è il posizionamento. Nella fascia del modulo invece il filo parte da `startAt`,
+quindi il primo salto va dall'ingresso alla prima V. Ora, se c'è `startAt`, si ridisegna, e nell'editor si sceglie.
+Anche «prendi la linea e tirala»: se dopo il clic che sceglie il passaggio il mouse si sposta ancora premuto, nasce
+un pallino lì (`rerouteGrab`).
+
+**Il punto di unione si trascina (2026-12-01).** *«Ora riesco a modificarlo, ma non riesco a modificare l'inizio e di
+conseguenza la fine… devo poter disegnare tutto il passaggio che si muove tra due moduli, e quindi anche il punto di
+unione»*. In una fascia unita il filo entra da un bordo del modulo ed esce dall'altro alla stessa riga. Quel punto è
+l'uscita di una copia e l'ingresso della copia accanto. Il tool lo mette alla riga più in alto del motivo sul bordo
+(`routeBandAtOnce`). Ora si può scegliere a mano: `KnitModule.joins`, per filo, prima riga della fascia (o della
+passata) → riga del reticolo, che vale anche quando il tool sceglie verso e divisione. Nell'editor il capo del
+passaggio scelto che sta sul bordo è pieno e si trascina su e giù (`joinAtEnd`, `moveJoin`). I passaggi a mano che
+finivano nel punto di prima ora finiscono nel nuovo. Se con la riga nuova l'ingresso arriva a un'altra V, i pallini
+passano al passaggio nuovo (`followJoin`). Il capo resta sul bordo: è per forza lo stesso punto per le due copie. Sul
+suo modulo 24 × 130 il calcolo del modulo intero dura circa 11 s, nel worker, quindi il percorso si rifà solo lasciando
+il mouse. Non è stato provato nella pagina: lì il browser è quello di Lorenzo.
+
 **Salti corti**, acceso di base (`RouteParams.shortJumps`). *«Non so che sta succedendo ma qui ora ci sono 100 salti a
 caso»* (sul DST del ricamo intero, 96 salti, il più lungo 181 mm): coi passaggi mai in vista il numero è quello (prima
 60 salti ma 761 mm in vista); a caso sembravano per due motivi del ricamo a modulo ripetuto: (1) `routeBands` girava una

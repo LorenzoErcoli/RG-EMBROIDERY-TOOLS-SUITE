@@ -60,7 +60,7 @@ export { subGrid as csSubGrid, areaFromMm as csAreaFromMm, clampArea as csClampA
 export { segmentPoints as csSegmentPoints } from ${JSON.stringify(posix('apps/cross-stitch/src/model.ts'))};
 export { routeAll as csRouteAll, stripRanges as csStripRanges, routeModule as csRouteModule, entryRows as csEntryRows, routeBands as csRouteBands } from ${JSON.stringify(posix('apps/cross-stitch/src/strips.ts'))};
 export { extractStamp as csExtractStamp, fitStamp as csFitStamp, flipStamp as csFlipStamp, proposeColorMap as csProposeColorMap, stampEdits as csStampEdits } from ${JSON.stringify(posix('apps/cross-stitch/src/stamp.ts'))};
-export { findModule as csFindModule, tileModule as csTileModule, editsOnAllCopies as csEditsOnAllCopies, shiftModule as csShiftModule, seamShift as csSeamShift, resizeModule as csResizeModule, movePiece as csMovePiece, piecesOf as csPiecesOf, cellStep as csCellStep, bandsOf as csBandsOf, toggleBandBreak as csToggleBandBreak, moveBandBreak as csMoveBandBreak, bandCells as csBandCells, moveShapeBand as csMoveShapeBand } from ${JSON.stringify(posix('apps/cross-stitch/src/module.ts'))};
+export { findModule as csFindModule, tileModule as csTileModule, editsOnAllCopies as csEditsOnAllCopies, shiftModule as csShiftModule, seamShift as csSeamShift, resizeModule as csResizeModule, movePiece as csMovePiece, piecesOf as csPiecesOf, cellStep as csCellStep, bandsOf as csBandsOf, toggleBandBreak as csToggleBandBreak, moveBandBreak as csMoveBandBreak, bandCells as csBandCells, moveShapeBand as csMoveShapeBand, keepBandWhole as csKeepBandWhole, setBandJoin as csSetBandJoin, parseKnitModule as csParseKnitModuleW } from ${JSON.stringify(posix('apps/cross-stitch/src/module.ts'))};
 export { zonesOf as csZonesOf, groupOfCell as csGroupOfCell } from ${JSON.stringify(posix('apps/cross-stitch/src/zones.ts'))};
 export { cellMask as csCellMask, autoRoles as csAutoRoles, normalizeContours as csNormalizeContours } from ${JSON.stringify(posix('apps/cross-stitch/src/shape.ts'))};
 export { overSewnMm as csOverSewnMm } from ${JSON.stringify(posix('apps/cross-stitch/src/routing.ts'))};
@@ -6591,7 +6591,8 @@ console.log('\ncross-stitch — passaggi: V, chevron, croci, più fili');
     const seqB = []; for (const sg of f1) if (sg.kind === 'stitch') { const i = Math.floor(sg.from / Wb), k = Math.min(2, Math.floor((sg.from % Wb) / (2 * Cm))); const key = (i <= 2 ? 'alta' : 'motivo') + k; if (seqB[seqB.length - 1] !== key) seqB.push(key); }
     let rotture = 0; for (let i = 1; i < f1.length; i++) if (f1[i].from !== f1[i - 1].to) rotture++;
     check('fasce: prima la fascia alta da sinistra (copie 0, 1, 2), poi il motivo da destra (2, 1, 0)', seqB.join(' '), 'alta0 alta1 alta2 motivo2 motivo1 motivo0');
-    check('fasce: salti solo fra i motivi e fra le due fasce (3), senza taglio; il filo non si rompe', [f1.filter((sg) => sg.kind === 'jump').length, rotture], [3, 0]);
+    // fra le due fasce non si salta più (2026-11-30, «tutto unito»): qui il filo in vista è permesso, e si passa
+    check('fasce: salti solo fra i motivi (2), senza taglio; fra le due fasce un passaggio; il filo non si rompe', [f1.filter((sg) => sg.kind === 'jump').length, rotture], [2, 0]);
     const puntiDi = (rs) => rs.colors.flatMap((cr) => cr.segs.filter((sg) => sg.kind === 'stitch').map((sg) => cr.color + ':' + Math.min(sg.from, sg.to) + ':' + Math.max(sg.from, sg.to))).sort().join('|');
     check('fasce: gli stessi punti del ricamo calcolato senza modulo', puntiDi(res) === puntiDi(rg.csRouteAll(gB, cB, par)), true);
     // LE COPIE TAGLIATE DAL BORDO (Lorenzo, 2026-10-02: «se cambio le misure… i passaggi si rovinano nel
@@ -6691,6 +6692,77 @@ console.log('\ncross-stitch — passaggi: V, chevron, croci, più fili');
     check('una fascia: riga all\'andata (entra a sinistra, unita fra le copie), il blocco sotto al ritorno; la riga sola resta una passata',
       [una.length, una[0].joined, una[0].dir, una[1].dir, una.map((b) => b.rows.join('-')).join(' '), unaSola.length],
       [2, true, 1, -1, '1-1 5-5', 1]);
+    // LE FASCE TENUTE INTERE (Lorenzo, 2026-11-30: «il 2 e il 3 dovrebbero essere uno solo»): le due passate dicono
+    // dove il tool ha diviso la fascia (la linea a puntini dell'editor); un clic lì e la fascia resta una passata
+    // sola, anche dopo il salvataggio e la riapertura del modulo
+    {
+      const modW = { cols: Cm, rows: Rm, marks: marksB.map((m) => ({ ...m })), bands: { 1: [] } };
+      const tenuta = rg.csKeepBandWhole(modW, 1, 1), ancora = rg.csKeepBandWhole(modW, 1, 1);
+      const riletto = rg.csParseKnitModuleW(JSON.parse(JSON.stringify(modW)));
+      const intera = rg.csRouteBands(gB, { cols: Cm, rows: Rm, marks: marksB, entryRow: {}, bands: { 1: [] }, whole: riletto.whole }, 1, par);
+      check('fascia tenuta intera: la divisione si vede (fascia 1, fra la riga 2 e la 5); un clic la toglie, salvata nel modulo',
+        [una.every((b) => b.split && b.split.band === 1 && b.split.row > 1 && b.split.row <= 5), tenuta, ancora, JSON.stringify(riletto.whole), intera.length, intera[0].rows.join('-'), !!intera[0].split],
+        [true, true, false, '{"1":[1]}', 1, '1-5', false]);
+    }
+    // IL PUNTO DI UNIONE A MANO (Lorenzo, 2026-12-01: «devo poter disegnare tutto il passaggio che si muove tra due moduli,
+    // e quindi anche il punto di unione»): la fascia unita entra ed esce alla riga scelta (l'ingresso di una copia è
+    // l'uscita della copia prima), anche dopo il salvataggio; le altre fasce non cambiano
+    {
+      const modJ = { cols: Cm, rows: Rm, marks: marksB.map((m, i) => (Math.floor(i / Cm) === 5 ? { ...m, color: 0 } : { ...m })), bands: { 1: [] } };
+      const prima = rg.csRouteBands(gB, { cols: Cm, rows: Rm, marks: modJ.marks, entryRow: {}, bands: { 1: [] } }, 1, par)[0];
+      const messo = rg.csSetBandJoin(modJ, 1, prima.rows[0], 0), uguale = rg.csSetBandJoin(modJ, 1, prima.rows[0], 0);
+      const riletto = rg.csParseKnitModuleW(JSON.parse(JSON.stringify(modJ)));
+      const dopo = rg.csRouteBands(gB, { cols: Cm, rows: Rm, marks: modJ.marks, entryRow: {}, bands: { 1: [] }, joins: riletto.joins }, 1, par)[0];
+      check('punto di unione a mano: la fascia entra ed esce alla riga scelta, salvata nel modulo',
+        [prima.joined, JSON.stringify(prima.start), messo, uguale, JSON.stringify(dopo.start), JSON.stringify(dopo.next), dopo.joined, dopo.body.length > 0 && JSON.stringify(dopo.body[0].from)],
+        [true, '[1,0]', true, false, '[0,0]', `[0,${2 * Cm}]`, true, '[0,0]']);
+    }
+    // AI LATI, UNITO (Lorenzo, 2026-11-30: «fai in modo che non ci siano i salti ma che si muova in automatico per essere
+    // tutto unito»): il filo 1 ha due fasce (riga 0 e riga 4) che vanno a serpentina; finita la prima a destra, si scende
+    // alla seconda con un passaggio, nascosto sotto le V del filo 2 (righe 1-3, cucite dopo). Senza il filo 2 il passaggio
+    // sarebbe sopra la base: coi passaggi mai in vista si salta, altrimenti si passa
+    {
+      const Cu = 6, Ru = 6, gU = { rows: Ru, cols: Cu * 3, cellW: 3, cellH: 3.8, overlapPct: 30 };
+      const fili = (conDue) => Array.from({ length: Cu * Ru }, (_, i) => { const rr = Math.floor(i / Cu); return { stitch: 'v', color: rr === 0 || rr === 4 ? 1 : conDue && rr >= 1 && rr <= 3 ? 2 : 0 }; });
+      const prova = (conDue, noVisible) => {
+        const mk = fili(conDue), mod = { cols: Cu, rows: Ru, marks: mk, bands: { 1: [2] } };
+        const res = rg.csRouteAll(gU, rg.csTileModule(gU, mod), { ...rg.CS_DEFAULT_ROUTE, base: { color: 0, stitch: 'v' }, noVisible, strips: { rows: Ru }, modulePath: { cols: Cu, rows: Ru, marks: mk, entryRow: {}, bands: { 1: [2] } } });
+        const c1 = res.colors.filter((c) => c.color === 1).flatMap((c) => c.segs);
+        let rotture = 0; for (let i = 1; i < c1.length; i++) if (c1[i].from !== c1[i - 1].to) rotture++;
+        return [c1.filter((s) => s.kind === 'jump').length, c1.filter((s) => s.kind === 'visible').length > 0, rotture];
+      };
+      check('ai lati: fra due fasce un passaggio nascosto, non un salto; sopra la base solo se il filo in vista è permesso',
+        [prova(true, true), prova(false, true)[0] > 0, prova(false, false)].map((x) => JSON.stringify(x)),
+        ['[0,false,0]', 'true', '[0,true,0]']);
+      // e si ridisegnano sul ricamo (Lorenzo: «quelli ai lati del ricamo, rendili modificabili»): un passaggio a mano sul
+      // passaggio fra le due fasce (segnato `free`) vale; uno su un passaggio del modulo, dato sul ricamo, no
+      const mk = fili(true), Wu = 2 * gU.cols + 1;
+      const parU = { ...rg.CS_DEFAULT_ROUTE, base: { color: 0, stitch: 'v' }, noVisible: true, strips: { rows: Ru }, modulePath: { cols: Cu, rows: Ru, marks: mk, entryRow: {}, bands: { 1: [2] } } };
+      const cU = rg.csTileModule(gU, { cols: Cu, rows: Ru, marks: mk, bands: { 1: [2] } });
+      const corse = (segs) => { const out = []; for (let i = 0; i < segs.length; i++) { if (segs[i].kind === 'stitch' || segs[i].kind === 'jump') continue; let j = i; while (j < segs.length && segs[j].kind !== 'stitch' && segs[j].kind !== 'jump') j++; out.push({ from: segs[i].from, to: segs[j - 1].to, free: segs.slice(i, j).some((s) => s.free) }); i = j - 1; } return out; };
+      const res0 = rg.csRouteAll(gU, cU, parU), filo = (rs, c) => rs.colors.filter((q) => q.color === c).flatMap((q) => q.segs);
+      const c1 = filo(res0, 1), c2 = filo(res0, 2);
+      const libero = corse(c1).find((q) => q.free), delModulo = corse(c2).find((q) => !q.free && q.from !== q.to);
+      const via = 2 * Wu + 2 * gU.cols - 1;
+      const resD = rg.csRouteAll(gU, cU, { ...parU, forced: [{ from: libero.from, to: libero.to, via: [via] }, { from: delModulo.from, to: delModulo.to, via: [via] }] });
+      const dopo = filo(resD, 1);
+      // il passaggio che parte da `a`, fino al punto dopo: passa dal pallino?
+      const passa = (segs, a) => { let i = segs.findIndex((s) => s.kind !== 'stitch' && s.kind !== 'jump' && s.from === a); if (i < 0) return false; for (; i < segs.length && segs[i].kind !== 'stitch'; i++) if (segs[i].to === via) return true; return false; };
+      check('ai lati: il passaggio fra due fasce si ridisegna sul ricamo (resta segnato); quelli del modulo no',
+        [passa(dopo, libero.from), corse(dopo).some((q) => q.free && q.from === libero.from), JSON.stringify(filo(resD, 2)) === JSON.stringify(c2)],
+        [true, true, true]);
+      // IL SALTO D'INGRESSO (Lorenzo: «è lo stop con il bianco che non posso modificare»): il filo parte da un punto dato
+      // (`startAt`, come la fascia del modulo dal bordo) e salta alla prima V; ridisegnato a mano, diventa il passaggio
+      const gS = { rows: 3, cols: 10, cellW: 3, cellH: 3.8, overlapPct: 30 }, WS = 2 * gS.cols + 1;
+      const cS = new Map([[1 * gS.cols + 7, { stitch: 'v', color: 1 }]]);
+      const parS = { ...rg.CS_DEFAULT_ROUTE, noVisible: true, startAt: { 1: 1 * WS + 0 } };
+      const s0 = rg.csRouteCells(gS, cS, parS).colors.find((c) => c.color === 1).segs;
+      const sal = s0[0], viaS = 2 * WS + 6;
+      const s1 = sal.kind === 'jump' ? rg.csRouteCells(gS, cS, { ...parS, forced: [{ from: sal.from, to: sal.to, via: [viaS] }] }).colors.find((c) => c.color === 1).segs : [];
+      check('il salto dall\'ingresso alla prima V si ridisegna: diventa il passaggio per il pallino',
+        [sal.kind, s1.length > 1 && s1[0].kind !== 'jump' && s1[0].to === viaS, s1.filter((q) => q.kind === 'jump').length],
+        ['jump', true, 0]);
+    }
     // GLI ELEMENTI ISOLATI (Lorenzo, 2026-10-13: «non partono e finiscono nei lati esterni o più vicini agli
     // oggetti precedenti e successivi»): una barretta staccata (riga 3, colonne 3-7) entra dal suo capo a
     // sinistra ed esce dal capo a destra, alla stessa riga: il salto alla copia accanto è dritto

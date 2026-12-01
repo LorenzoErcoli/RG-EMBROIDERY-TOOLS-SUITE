@@ -264,7 +264,8 @@ export const DEFAULT_ROUTE: RouteParams = { repetitions: 1, fixedDirection: fals
 /** Un tratto del percorso fra due vertici del reticolo. */
 export type SegKind = 'stitch' | 'hidden' | 'retrace' | 'vertical' | 'visible' | 'jump';
 /** `trim`: un salto messo a mano (strumento Salti): nel DST col taglio, senza collegamento. */
-export interface RouteSeg { kind: SegKind; from: number; to: number; trim?: boolean; }
+/** `free`: un passaggio del ricamo che il modulo ripetuto non ha (fra due fasce, ai lati): si ridisegna sul ricamo. */
+export interface RouteSeg { kind: SegKind; from: number; to: number; trim?: boolean; free?: boolean; }
 
 /** I passaggi di un filo; con le strisce (strips.ts), quale striscia. */
 export interface ColorRoute { color: number; segs: RouteSeg[]; strip?: number; }
@@ -1504,7 +1505,10 @@ function routeCellsOnce(g: GridSpec, cells: Cells, params: RouteParams, colorOrd
         // UN SALTO RIDISEGNATO A MANO (Lorenzo, 2026-11-26: «come posso rimuovere un salto? vorrei provare a toglierne
         // alcuni»): coi passaggi mai in vista il filo salta dove non c'è strada nascosta; un salto del tool che ha un
         // passaggio a mano diventa quel passaggio, dritto da un pallino all'altro (anche se va in vista: l'ha voluto lui)
-        if (i > 0 && segs[i].kind === 'jump' && !segs[i].trim && forcedOf(segs[i].from, segs[i].to)) {
+        // il primo salto no, è il posizionamento; ma se il filo parte da un punto dato (la fascia del modulo entra dal bordo:
+        // `startAt`) il primo salto va da lì alla prima V, e si ridisegna come gli altri (Lorenzo, 2026-11-30: «è lo stop
+        // con il bianco che non posso modificare»)
+        if ((i > 0 || params.startAt?.[k] !== undefined) && segs[i].kind === 'jump' && !segs[i].trim && forcedOf(segs[i].from, segs[i].to)) {
           const sg = segs[i], f = forcedOf(sg.from, sg.to)!;
           const pts = [sg.from, ...(f.from === sg.from ? f.via : [...f.via].reverse()), sg.to];
           const a = pt(sg.from), b = pt(sg.to);

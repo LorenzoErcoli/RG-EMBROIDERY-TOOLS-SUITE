@@ -42,7 +42,7 @@ export const paramsRoute = (s: Pick<StatoCross, 'threads' | 'route'>): RoutePara
   ({ ...s.route, passesByColor: Object.fromEntries(s.threads.map((_, i) => [i, passesDi(s, i)])) });
 
 /** Il modulo come percorso: pezzi e riga d'ingresso di ogni filo (il primo pezzo dice dove). */
-export const modulePathOf = (m: KnitModule): ModulePath => ({ cols: m.cols, rows: m.rows, marks: m.marks, pieceOf: m.seq, entryRow: entryRows({ cols: m.cols, marks: m.marks, pieceOf: m.seq, starts: m.starts }), cuts: m.cuts, forced: m.forced, bands: m.bands, bandAt: m.bandAt, ordered: m.ordered, offset: m.offset, repeat: m.repeat });
+export const modulePathOf = (m: KnitModule): ModulePath => ({ cols: m.cols, rows: m.rows, marks: m.marks, pieceOf: m.seq, entryRow: entryRows({ cols: m.cols, marks: m.marks, pieceOf: m.seq, starts: m.starts }), cuts: m.cuts, forced: m.forced, bands: m.bands, bandAt: m.bandAt, whole: m.whole, joins: m.joins, ordered: m.ordered, offset: m.offset, repeat: m.repeat });
 
 /** Il ricamo è proprio il modulo ripetuto (nessuna V ritoccata su una copia sola)? */
 export const designIsTiled = (s: Pick<StatoCross, 'grid' | 'cells' | 'module'>): boolean => {
@@ -92,7 +92,8 @@ export function ingressoPassaggi(s: StatoCross, cells: Cells = s.cells, maskFor:
   const withCuts = (grid: GridSpec, i0: number, j0: number) => {
     const ix = toIndex(grid, i0, j0);
     params.cuts = s.cuts.map(([i1, j1, i2, j2]) => [ix(i1, j1), ix(i2, j2)] as [number, number]).filter(([x, y]) => x >= 0 && y >= 0);
-    if (!params.modulePath) params.forced = s.forced.map((q) => ({ from: ix(...q.from), to: ix(...q.to), via: q.via.map((v) => ix(...v)) })).filter((q) => q.from >= 0 && q.to >= 0 && q.via.every((v) => v >= 0));
+    // col modulo ripetuto valgono sui passaggi che il modulo non ha (fra due fasce, ai lati: strips.ts, `free`)
+    params.forced =s.forced.map((q) => ({ from: ix(...q.from), to: ix(...q.to), via: q.via.map((v) => ix(...v)) })).filter((q) => q.from >= 0 && q.to >= 0 && q.via.every((v) => v >= 0));
   };
   const mask = maskFor(s.grid);
   if (!a) { withCuts(s.grid, 0, 0); params.mask = mask; return { grid: s.grid, cells, params, dx: 0, dy: 0 }; }

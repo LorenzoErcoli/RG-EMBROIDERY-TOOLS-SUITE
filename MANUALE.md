@@ -976,7 +976,7 @@ disegno condividono righe e un confine orizzontale non le separa. La forma spost
 fascia anche se poi aggiungi, togli o sposti dei confini, e resta intera anche se un confine nuovo la
 attraversa. **Clic su un punto della riga senza
 V del filo**: lì comincia una fascia nuova. **Clic su un confine**: lo togli e le due fasce si uniscono. **Trascina un confine**
-per spostarlo. **Fasce automatiche** rimette quelle del tool per il filo scelto (anche le forme spostate tornano al
+per spostarlo. Quando cucirla in due passate costa meno, il tool divide da solo una fascia in **andata e ritorno**: le righe sopra all'andata, quelle sotto al ritorno. Nella barra sono due fasce, ma fra loro non c'è un confine: c'è una **linea a puntini**. **Clic sulla linea a puntini**: la fascia resta una passata sola (si salva nel modulo; Annulla la ridivide). Ai lati del ricamo, finita una fascia, il filo va all'inizio della fascia dopo **con un passaggio, non con un salto**. Lo stesso vale dove il percorso esce da una copia tagliata dal bordo e ci rientra. Il passaggio va sotto le V che si cuciono dopo e può ripassare le gambe del filo appena cucite. Se l'unica strada passa sopra la base già cucita, coi passaggi **Mai in vista** resta il salto; senza, il filo passa in vista. Questi passaggi ai lati il modulo non li ha: si ridisegnano **sul ricamo**, con **Ridisegna passaggio**, come in un ricamo senza modulo. Gli altri passaggi, sul ricamo, rimandano all'editor del modulo. **Fasce automatiche** rimette quelle del tool per il filo scelto (anche le forme spostate tornano al
 loro posto). Nella barra di stato:
 quante fasce ha il filo scelto e quante con salti. Una fascia sola per filo è il vecchio percorso del
 modulo intero. Tutto questo vale finché il ricamo è proprio il modulo ripetuto (senza ritocchi su una
@@ -988,7 +988,11 @@ taglia il filo); un altro clic lo rimette. **Ridisegna passaggio**: un clic sceg
 sono due anelli, i punti da cui passa sono **pallini pieni**. **Trascina un pallino** (sopra un pallino il
 mouse diventa la mano): sta **esattamente dove lo lasci** (non si aggancia alla griglia) e il passaggio lo segue
 mentre lo sposti. **Clic sulla
-linea del passaggio** = un pallino nuovo lì, che trascini subito; **doppio clic** o **clic destro su un pallino** = lo togli. Fra un
+linea del passaggio** = un pallino nuovo lì, che trascini subito; **doppio clic** o **clic destro su un pallino** = lo togli.
+**Il punto di unione**: in una fascia unita fra le copie, il capo del passaggio sul bordo del modulo è pieno: lì il filo
+passa da una copia all'altra (l'uscita di una copia è l'ingresso della copia accanto). **Trascinalo su o giù**: la
+fascia entra a quell'altezza da un lato ed esce alla stessa altezza dall'altro, e i pallini del passaggio vanno con
+lui. Il percorso si rifà quando lasci il mouse. Un capo su una V resta dov'è. Fra un
 pallino e l'altro il filo va **dritto**, a punti di impuntura: dove lo vuoi nascosto, metti i pallini sotto le V (il
 tratto è «nascosto» se tutte le celle che attraversa hanno punti ancora da cucire, altrimenti «in vista»). I punti
 cuciti e il resto del percorso non cambiano. Mentre trascini si muovono il pallino e una linea tratteggiata; il

@@ -496,6 +496,20 @@ export interface KnitModule {
    */
   bandAt?: Record<number, Record<number, number>>;
   /**
+   * LE FASCE TENUTE INTERE (Lorenzo, 2026-11-30: «il 2 e il 3 dovrebbero essere uno solo»): il tool divide da solo
+   * una fascia in andata e ritorno (strips.ts, routeBands) quando costa meno; per filo, la prima riga delle fasce
+   * che invece restano una passata sola.
+   */
+  whole?: Record<number, number[]>;
+  /**
+   * IL PUNTO DI UNIONE SCELTO A MANO (Lorenzo, 2026-12-01: «io devo poter disegnare tutto il passaggio che si muove tra
+   * due moduli, e quindi anche il punto di unione»): una fascia unita fra le copie entra da un bordo del modulo ed esce
+   * dall'altro alla stessa riga, e quel punto è l'uscita di una copia e l'ingresso della copia accanto; il tool lo mette
+   * alla riga più in alto del motivo sul bordo (strips.ts). Per filo, la prima riga della fascia → la riga del reticolo
+   * (0…righe) dove il filo passa il bordo.
+   */
+  joins?: Record<number, Record<number, number>>;
+  /**
    * I fili coi pezzi messi in ordine a mano (Ordine pezzi). Solo per loro l'ordine dei pezzi vale nelle
    * fasce; per gli altri decide il tool (Lorenzo, 2026-10-02: «decide il tool dentro le fasce»).
    */
@@ -579,6 +593,22 @@ export function moveBandBreak(mod: KnitModule, color: number, from: number, to: 
   if (!starts.delete(from)) return false;
   starts.add(to);
   mod.bands = { ...(mod.bands ?? {}), [color]: [...starts].sort((x, y) => x - y) };
+  return true;
+}
+
+/** La fascia che comincia alla riga `row` resta una passata sola (il tool non la divide in andata e ritorno). */
+export function keepBandWhole(mod: KnitModule, color: number, row: number): boolean {
+  const now = mod.whole?.[color] ?? [];
+  if (now.includes(row)) return false;
+  mod.whole = { ...(mod.whole ?? {}), [color]: [...now, row].sort((x, y) => x - y) };
+  return true;
+}
+
+/** La fascia che comincia alla riga `band` passa da una copia all'altra alla riga `row` del reticolo (0…righe). */
+export function setBandJoin(mod: KnitModule, color: number, band: number, row: number): boolean {
+  const r = Math.max(0, Math.min(mod.rows, Math.round(row)));
+  if (mod.joins?.[color]?.[band] === r) return false;
+  mod.joins = { ...(mod.joins ?? {}), [color]: { ...(mod.joins?.[color] ?? {}), [band]: r } };
   return true;
 }
 
@@ -749,7 +779,9 @@ export function resizeModule(mod: KnitModule, cols: number, rows: number, fill: 
   const starts = mod.starts ? Object.fromEntries(Object.entries(mod.starts).filter(([, v]) => Math.floor(v / mod.cols) < rows && v % mod.cols < cols).map(([k, v]) => [k, Math.floor(v / mod.cols) * cols + (v % mod.cols)])) : mod.starts;
   const bands = mod.bands ? Object.fromEntries(Object.entries(mod.bands).map(([k, v]) => [k, v.filter((r) => r < rows)])) : mod.bands;
   const bandAt = mod.bandAt ? Object.fromEntries(Object.entries(mod.bandAt).map(([k, v]) => [k, Object.fromEntries(Object.entries(v).filter(([i, rr]) => Math.floor(Number(i) / mod.cols) < rows && Number(i) % mod.cols < cols && rr < rows).map(([i, rr]) => [Math.floor(Number(i) / mod.cols) * cols + (Number(i) % mod.cols), rr]))])) : mod.bandAt;
-  return { cols, rows, marks, guide: mod.guide, drawn: mod.drawn, seq: mod.seq ? seq : undefined, starts, bands, bandAt, ordered: mod.ordered, offset: mod.offset, repeat: mod.repeat };
+  const whole = mod.whole ? Object.fromEntries(Object.entries(mod.whole).map(([k, v]) => [k, v.filter((r) => r < rows)])) : mod.whole;
+  const joins = mod.joins ? Object.fromEntries(Object.entries(mod.joins).map(([k, v]) => [k, Object.fromEntries(Object.entries(v).filter(([b, r]) => Number(b) < rows && r <= rows))])) : mod.joins;
+  return { cols, rows, marks, guide: mod.guide, drawn: mod.drawn, seq: mod.seq ? seq : undefined, starts, bands, bandAt, whole, joins, ordered: mod.ordered, offset: mod.offset, repeat: mod.repeat };
 }
 
 /**
@@ -826,6 +858,8 @@ export function parseKnitModule(raw: unknown): KnitModule | null {
     cuts: Array.isArray(m.cuts) ? m.cuts.filter((q) => Array.isArray(q) && q.length === 2).map((q) => [Number(q[0]), Number(q[1])] as [number, number]) : undefined,
     forced: Array.isArray(m.forced) ? m.forced.filter((q) => q && Array.isArray(q.via)).map((q) => ({ from: Number(q.from), to: Number(q.to), via: q.via.map(Number) })) : undefined,
     bands: m.bands && typeof m.bands === 'object' ? Object.fromEntries(Object.entries(m.bands).filter(([, v]) => Array.isArray(v)).map(([k, v]) => [Number(k), (v as unknown[]).map(Number)])) : undefined,
+    whole: m.whole && typeof m.whole === 'object' ? Object.fromEntries(Object.entries(m.whole).filter(([, v]) => Array.isArray(v)).map(([k, v]) => [Number(k), (v as unknown[]).map(Number)])) : undefined,
+    joins: m.joins && typeof m.joins === 'object' ? Object.fromEntries(Object.entries(m.joins).filter(([, v]) => v && typeof v === 'object').map(([k, v]) => [Number(k), Object.fromEntries(Object.entries(v as Record<string, unknown>).map(([b, r]) => [Number(b), Number(r)]).filter(([, r]) => Number.isFinite(r)))])) : undefined,
     ordered: Array.isArray(m.ordered) ? m.ordered.map(Number) : undefined,
     offset: m.offset && typeof m.offset === 'object' ? { dr: Math.round(Number(m.offset.dr) || 0), dc: Math.round(Number(m.offset.dc) || 0) } : undefined,
     repeat: m.repeat === 'x' ? 'x' : undefined,

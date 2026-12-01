@@ -23,7 +23,7 @@ import {
 import { autoRoles, cellMask, normalizeContours, subMask, type PieceShape, type ShapeRole } from './shape';
 import { applyForced, entryRows, routeAll, routeModuleBands, stripRanges, type BandRoute, type ModulePath } from './strips';
 import type { OrderInput, OrderResult } from './ordine';
-import { bandsOf, cellStep, editsOnAllCopies, findModule, moduleMarkAt, tileDiff, isBand, parseKnitModule, moduleFile, readModuleFile, type ModuleFile, moveBandBreak, moveShapeBand, toggleBandBreak, movePiece, piecesOf, resizeModule, seamShift, shiftModule, tileModule, type KnitModule } from './module';
+import { bandsOf, cellStep, editsOnAllCopies, findModule, keepBandWhole, setBandJoin, moduleMarkAt, tileDiff, isBand, parseKnitModule, moduleFile, readModuleFile, type ModuleFile, moveBandBreak, moveShapeBand, toggleBandBreak, movePiece, piecesOf, resizeModule, seamShift, shiftModule, tileModule, type KnitModule } from './module';
 import { DEFAULT_ZONES, inGroup, shiftGroup, type ZoneGroup } from './zones';
 import { extractStamp, fitStamp, flipStamp, proposeColorMap, stampColors, stampEdits, type Stamp } from './stamp';
 import { areaFromMm, clampArea, subGrid, type TestArea } from './area';
@@ -51,8 +51,8 @@ const MODE_HELP: Record<Mode, string> = {
   erase: 'Gomma: trascina per cancellare; lì non si cuce niente.',
   select: 'Modifica: trascina un riquadro intorno alle V; poi trascinalo dentro per spostare le V disegnate (la base resta dov’è), Alt + trascina per spostarne una copia, frecce per una V alla volta, Canc per cancellarle. Ctrl+C copia, Ctrl+X taglia, Ctrl+V incolla accanto: il pezzo incollato resta sospeso, lo trascini o lo sposti con le frecce, Invio (o un clic fuori) lo posa, Esc lo toglie. Con un modulo vale su tutte le copie come il pennello.',
   cut: 'Salti: clicca un passaggio e diventa un salto (la macchina taglia il filo); clicca un salto fatto a mano e torna passaggio. Si tolgono tutti in 04 Passaggi.',
-  reroute: 'Ridisegna passaggio: clicca un passaggio per sceglierlo. Poi trascina i pallini pieni: il passaggio li segue mentre li sposti. Clic sulla linea del passaggio = un pallino nuovo lì (e lo trascini), doppio clic o clic destro su un pallino = lo togli. Invio o Spazio = fatto, Esc = com’era prima, Canc = di nuovo automatico.',
-  bands: 'Fasce: il filo scelto si cuce a fasce orizzontali, dall’alto, a serpentina lungo tutte le copie. Clic su una V del filo: la sua forma passa alla fascia sotto (Maiusc+clic: sopra). Clic su una riga vuota del filo: lì comincia una fascia nuova. Clic su un confine: lo togli. Trascina un confine per spostarlo.',
+  reroute: 'Ridisegna passaggio: clicca un passaggio per sceglierlo. Poi trascina i pallini pieni: il passaggio li segue mentre li sposti. Clic sulla linea del passaggio = un pallino nuovo lì (e lo trascini), doppio clic o clic destro su un pallino = lo togli. Nel modulo, il capo pieno sul bordo è il punto dove il filo passa da una copia all’altra: trascinalo su o giù e l’uscita dall’altro lato lo segue. Invio o Spazio = fatto, Esc = com’era prima, Canc = di nuovo automatico.',
+  bands: 'Fasce: il filo scelto si cuce a fasce orizzontali, dall’alto, a serpentina lungo tutte le copie. Clic su una V del filo: la sua forma passa alla fascia sotto (Maiusc+clic: sopra). Clic su una riga vuota del filo: lì comincia una fascia nuova. Clic su un confine: lo togli. Trascina un confine per spostarlo. La linea a puntini è dove il tool divide da solo una fascia in andata e ritorno: un clic lì e la fascia resta una passata sola.',
   order: 'Ordine pezzi: clicca i pezzi del filo scelto nell’ordine in cui vuoi cucirli (il primo clic è il primo pezzo). Da quel momento, per quel filo, dentro ogni fascia vale il tuo ordine invece di quello del tool.',
   pick: 'Scegli modulo: sull’immagine intera trascina un riquadro intorno a un modulo (per una fascia: dalla prima all’ultima riga del disegno, largo una ripetizione). Il riquadro si aggancia alle V che trova; colonne e righe si correggono in «Griglia». Esc torna al pennello.',
   image: 'Sposta immagine: trascina l’immagine sotto la griglia finché il motivo cade giusto sulle V del modulo.',
@@ -675,7 +675,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
   /** Dove stanno i passaggi calcolati: la griglia su cui sono fatti e lo spostamento per l'anteprima. */
   let routeGeom: { grid: GridSpec; dx: number; dy: number; i0: number; j0: number } = { grid: DEFAULT_GRID, dx: 0, dy: 0, i0: 0, j0: 0 };
   /** Il passaggio che si sta ridisegnando (vertici del modulo), e i suoi punti all'inizio (per Esc). */
-  let reroute: { from: number; to: number; before: number[] } | null = null;
+  let reroute: { from: number; to: number; before: number[]; color?: number } | null = null;
   /** Il vertice del reticolo della vista più vicino a un punto (mm). */
   /**
    * Il pallino dove sta il mouse, libero (Lorenzo, 2026-11-26: «i passaggi sono pinnati e non posso spostarli dove
@@ -767,7 +767,13 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
     return best;
   }
   /** Il pallino che si trascina: il suo posto fra i punti da cui passa il passaggio. */
-  let rerouteDrag: { k: number } | null = null;
+  let rerouteDrag: { k: number; join?: JoinDrag } | null = null;
+  /**
+   * PRENDI LA LINEA E TIRALA (Lorenzo, 2026-11-30: «ancora non riesco a modificarlo»): il clic che sceglie un passaggio
+   * lo sceglie soltanto, e un passaggio automatico non ha pallini da trascinare; se il mouse, ancora premuto, si sposta
+   * di qualche pixel, lì nasce un pallino e lo si trascina. Un clic fermo resta solo la scelta.
+   */
+  let rerouteGrab: { p: { x: number; y: number }; cx: number; cy: number } | null = null;
   /** Sposta (o mette) un punto del passaggio: si ricalcola subito, così il passaggio segue il pallino. */
   function setVia(edit: (via: number[]) => void): void {
     const sp = rerouteSpace();
@@ -809,7 +815,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
     const Wf = 2 * st.grid.cols + 1, Wr = 2 * routeGeom.grid.cols + 1;
     const toRoute = (v: number) => (editorOpen ? modToView(v) : (Math.floor(v / Wf) - routeGeom.i0) * Wr + (v % Wf) - routeGeom.j0);
     routePoints = { res: null, map: new Map() };
-    return applyForced(res, sp.list.map((q) => ({ from: toRoute(q.from), to: toRoute(q.to), via: q.via.map(toRoute) })));
+    return applyForced(res, sp.list.map((q) => ({ from: toRoute(q.from), to: toRoute(q.to), via: q.via.map(toRoute) })), !editorOpen && !!st.module);
   }
   function patchPassage(): boolean {
     const sp = rerouteSpace();
@@ -827,8 +833,8 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
         const from = segs[q].from, to = segs[e - 1].to;
         const order = from === A && to === B ? pts : from === B && to === A ? [...pts].reverse() : null;
         if (!order) { q = e - 1; continue; }
-        const kind = segs[q].kind;
-        segs.splice(q, e - q, ...order.slice(1).map((v, n) => ({ kind, from: order[n], to: v })));
+        const kind = segs[q].kind, free = segs.slice(q, e).some((sg) => sg.free);
+        segs.splice(q, e - q, ...order.slice(1).map((v, n) => ({ kind, from: order[n], to: v, ...(free ? { free: true } : {}) })));
         routePoints = { res: null, map: new Map() };
         return true;
       }
@@ -836,8 +842,6 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
     return false;
   }
   function rerouteClick(p: { x: number; y: number }): void {
-    // col modulo ripetuto il percorso è quello del modulo: si ridisegna lì
-    if (!editorOpen && routeInput().params.modulePath) { $('status').textContent = 'Il ricamo è il modulo ripetuto: i suoi passaggi si ridisegnano nel modulo (Modifica modulo), e valgono in ogni copia.'; return; }
     const sp = rerouteSpace();
     if (!sp) return;
     const list = sp.list;
@@ -855,6 +859,15 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
         if (pinDown && pinDown.k === k && now - pinDown.t < 500) { pinDown = null; rerouteRemoveAt(p); return; }
         pinDown = { k, t: now };
         pushUndo(); rerouteDrag = { k: k - 1 }; draw(); return;
+      }
+      // un capo del passaggio: sul bordo del modulo è il punto di unione fra due copie, e si trascina su e giù
+      if (editorOpen && (k === 0 || k === hs.length - 1)) {
+        pinDown = null;
+        const jn = joinAtEnd(k === 0 ? reroute.from : reroute.to);
+        if (!jn) { $('status').textContent = 'Questo capo sta su una V e resta lì. Si sposta il capo sul bordo del modulo, dove il filo passa da una copia all’altra.'; return; }
+        pushUndo(); rerouteDrag = { k: -1, join: { ...jn, end: k === 0 ? 0 : 1 } }; drawEditorMarks();
+        $('status').textContent = 'Trascina su o giù: il filo passa da una copia all’altra a quell’altezza, e l’uscita dall’altro lato del modulo si sposta con lui.';
+        return;
       }
       pinDown = null;
       // sulla linea del passaggio scelto: un pallino nuovo lì, fra i due pallini più vicini, e lo si trascina
@@ -883,8 +896,11 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
       return;
     }
     if (tA < 0 || tB < 0) { $('status').textContent = sp.outside; return; }
+    // col modulo ripetuto il percorso è quello del modulo: si ridisegna lì; sul ricamo solo i passaggi che il modulo non
+    // ha, fra una fascia e la dopo ai lati (Lorenzo, 2026-11-30: «quelli ai lati del ricamo, rendili modificabili»)
+    if (!editorOpen && !t.free && routeInput().params.modulePath) { $('status').textContent = 'Il ricamo è il modulo ripetuto: i suoi passaggi si ridisegnano nel modulo (Modifica modulo), e valgono in ogni copia. Qui si ridisegnano solo i passaggi fra una fascia e l’altra, ai lati.'; return; }
     const f = list.find((q) => (q.from === tA && q.to === tB) || (q.from === tB && q.to === tA));
-    reroute = { from: f ? f.from : tA, to: f ? f.to : tB, before: f ? [...f.via] : [] };
+    reroute = { from: f ? f.from : tA, to: f ? f.to : tB, before: f ? [...f.via] : [], color: t.color };
     if (editorOpen) drawEditorMarks(); else drawGroups();
     showStatus();
   }
@@ -892,12 +908,53 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
   function rerouteMove(p: { x: number; y: number }): void {
     const sp = rerouteSpace();
     if (!rerouteDrag || !sp || !reroute) return;
+    if (rerouteDrag.join) { moveJoin(rerouteDrag.join, p); return; }
     const v = sp.fromView(pinAt(p));
     if (v < 0) return;
     const k = rerouteDrag.k;
     const via = sp.list.find((q) => q.from === reroute!.from && q.to === reroute!.to)?.via;
     if (!via || via[k] === v) return;
     setVia((vv) => { vv[k] = v; });
+  }
+  /**
+   * IL PUNTO DI UNIONE (Lorenzo, 2026-12-01: «non riesco a modificare l'inizio e di conseguenza la fine… devo poter
+   * disegnare tutto il passaggio che si muove tra due moduli, e quindi anche il punto di unione»). Una fascia unita fra
+   * le copie entra da un bordo del modulo ed esce dall'altro alla stessa riga: quel punto è l'uscita di una copia e
+   * l'ingresso della copia accanto. Il capo del passaggio scelto che sta lì: la fascia (filo, prima riga), il verso e la
+   * riga di adesso; null se il capo non è un punto di unione (una V, o una fascia a salti).
+   */
+  type JoinDrag = { color: number; band: number; dir: 1 | -1; row: number; end?: 0 | 1 };
+  function joinAtEnd(v: number): JoinDrag | null {
+    const m = st.module;
+    if (!editorOpen || !m || !reroute || reroute.color === undefined) return null;
+    const Wm = 2 * m.cols + 1;
+    for (const b of editorBands.get(reroute.color) ?? []) {
+      if (b.joined && (v === b.start[0] * Wm + b.start[1] || v === b.next[0] * Wm + b.next[1])) return { color: reroute.color, band: b.rows[0], dir: b.dir, row: b.start[0] };
+    }
+    return null;
+  }
+  /**
+   * Trascinando il punto di unione: la riga sotto il mouse diventa quella della fascia (KnitModule.joins); i passaggi
+   * ridisegnati a mano che finivano nel punto di prima (l'ingresso e l'uscita) ora finiscono nel nuovo, coi loro
+   * pallini. Il percorso si rifà lasciando il mouse.
+   */
+  function moveJoin(jn: JoinDrag, p: { x: number; y: number }): void {
+    const m = st.module;
+    if (!m || !reroute) return;
+    const Wv = 2 * (3 * m.cols) + 1, Wm = 2 * m.cols + 1;
+    const row = Math.max(0, Math.min(m.rows, Math.floor(pinAt(p) / Wv) - viewRow0()));
+    if (row === jn.row) return;
+    // il capo d'ingresso e quello d'uscita della fascia, alla riga r
+    const at = (r: number, entry: boolean) => r * Wm + (entry === (jn.dir > 0) ? 0 : 2 * m.cols);
+    const map = new Map([[at(jn.row, true), at(row, true)], [at(jn.row, false), at(row, false)]]);
+    const mv = (v: number) => map.get(v) ?? v;
+    if (m.forced) m.forced = m.forced.map((q) => ({ from: mv(q.from), to: mv(q.to), via: q.via }));
+    if (m.cuts) m.cuts = m.cuts.map(([a, b]) => [mv(a), mv(b)] as [number, number]);
+    reroute.from = mv(reroute.from); reroute.to = mv(reroute.to);
+    setBandJoin(m, jn.color, jn.band, row);
+    jn.row = row;
+    if (editorSnap) editorSnap.changed = true;
+    drawEditorMarks();
   }
   /** L'ultimo clic su un pallino pieno: quale e quando (per il doppio clic). */
   let pinDown: { k: number; t: number } | null = null;
@@ -2132,7 +2189,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
     if (mod) {
       for (const mk of mod.marks) if (mk) mk.color = to(mk.color);
       const keys = <V,>(o: Record<number, V> | undefined) => (o ? Object.fromEntries(Object.entries(o).map(([k, v]) => [to(Number(k)), v])) as Record<number, V> : o);
-      mod.bands = keys(mod.bands); mod.bandAt = keys(mod.bandAt);
+      mod.bands = keys(mod.bands); mod.bandAt = keys(mod.bandAt); mod.whole = keys(mod.whole); mod.joins = keys(mod.joins);
       if (mod.ordered) mod.ordered = mod.ordered.map(to);
     }
     activeThread = to(activeThread);
@@ -2251,7 +2308,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
     ? { grid: { ...realDesign.grid }, cells: tileReal(realDesign.grid, st.module), module: cloneModule(st.module), forced: cloneForced(), retouch: new Map(st.retouch) }
     : { grid: { ...st.grid }, cells: cloneCells(st.cells), module: cloneModule(st.module), forced: cloneForced(), retouch: new Map(st.retouch) });
   const cloneForced = () => st.forced.map((q) => ({ from: [...q.from] as [number, number], to: [...q.to] as [number, number], via: q.via.map((v) => [...v] as [number, number]) }));
-  const cloneModule = (m: KnitModule | null): KnitModule | null => (m ? { cols: m.cols, rows: m.rows, marks: m.marks.map((x) => (x ? { ...x } : null)), guide: m.guide ? { ...m.guide } : m.guide, drawn: m.drawn, seq: m.seq ? [...m.seq] : m.seq, starts: m.starts ? { ...m.starts } : m.starts, cuts: m.cuts ? m.cuts.map((q) => [q[0], q[1]] as [number, number]) : m.cuts, forced: m.forced ? m.forced.map((q) => ({ from: q.from, to: q.to, via: [...q.via] })) : m.forced, bands: m.bands ? Object.fromEntries(Object.entries(m.bands).map(([k, v]) => [k, [...v]])) : m.bands, bandAt: m.bandAt ? Object.fromEntries(Object.entries(m.bandAt).map(([k, v]) => [k, { ...v }])) : m.bandAt, ordered: m.ordered ? [...m.ordered] : m.ordered, offset: m.offset ? { ...m.offset } : m.offset, repeat: m.repeat } : null);
+  const cloneModule = (m: KnitModule | null): KnitModule | null => (m ? { cols: m.cols, rows: m.rows, marks: m.marks.map((x) => (x ? { ...x } : null)), guide: m.guide ? { ...m.guide } : m.guide, drawn: m.drawn, seq: m.seq ? [...m.seq] : m.seq, starts: m.starts ? { ...m.starts } : m.starts, cuts: m.cuts ? m.cuts.map((q) => [q[0], q[1]] as [number, number]) : m.cuts, forced: m.forced ? m.forced.map((q) => ({ from: q.from, to: q.to, via: [...q.via] })) : m.forced, bands: m.bands ? Object.fromEntries(Object.entries(m.bands).map(([k, v]) => [k, [...v]])) : m.bands, bandAt: m.bandAt ? Object.fromEntries(Object.entries(m.bandAt).map(([k, v]) => [k, { ...v }])) : m.bandAt, whole: m.whole ? Object.fromEntries(Object.entries(m.whole).map(([k, v]) => [k, [...v]])) : m.whole, joins: m.joins ? Object.fromEntries(Object.entries(m.joins).map(([k, v]) => [k, { ...v }])) : m.joins, ordered: m.ordered ? [...m.ordered] : m.ordered, offset: m.offset ? { ...m.offset } : m.offset, repeat: m.repeat } : null);
   function pushUndo(): void {
     undo.push(snapshot());
     if (undo.length > 100) undo.shift();
@@ -2757,6 +2814,13 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
       const rowOf = (v: number) => ((Math.floor(v) % m.rows) + m.rows) % m.rows;
       const near = (bandsOf(m, activeThread).slice(1).map(([a]) => a)).find((a) => Math.abs(((rf - a) % m.rows + m.rows + m.rows / 2) % m.rows - m.rows / 2) < 0.4);
       if (near !== undefined) { bandDrag = { from: near, to: near }; try { canvas.setPointerCapture(e.pointerId); } catch { /* ignore */ } return; }
+      // sulla linea a puntini di una fascia divisa dal tool in andata e ritorno: la fascia resta una passata sola
+      const cut = (editorBands.get(activeThread) ?? []).find((b) => b.split && Math.abs(((rf - b.split.row) % m.rows + m.rows + m.rows / 2) % m.rows - m.rows / 2) < 0.4);
+      if (cut) {
+        pushUndo();
+        if (keepBandWhole(m, activeThread, cut.split!.band)) { if (editorSnap) editorSnap.changed = true; $('status').textContent = 'La fascia resta intera: una passata sola, non più andata e ritorno.'; update(); } else undo.pop();
+        return;
+      }
       // su una V del filo: la sua forma cambia fascia (sotto; con Maiusc sopra)
       const at = cellAt(e);
       if (at) {
@@ -2787,8 +2851,10 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
       if (p && e.button === 2) { if (rerouteRemoveAt(p)) { e.stopPropagation(); e.preventDefault(); } return; }
       if (!p || e.button !== 0) return;
       e.stopPropagation(); e.preventDefault();
+      const before = reroute;
       rerouteClick(p);
-      if (rerouteDrag) { canvas.style.cursor = 'grabbing'; try { canvas.setPointerCapture(e.pointerId); } catch { /* ignore */ } }
+      rerouteGrab = !rerouteDrag && reroute && reroute !== before ? { p, cx: e.clientX, cy: e.clientY } : null;
+      if (rerouteDrag || rerouteGrab) { if (rerouteDrag) canvas.style.cursor = 'grabbing'; try { canvas.setPointerCapture(e.pointerId); } catch { /* ignore */ } }
       return;
     }
     if (mode === 'cut') {
@@ -2877,6 +2943,17 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
     paintAt(e);
   }, true);
   canvas.addEventListener('pointermove', (e) => {
+    if (rerouteGrab && !rerouteDrag) {
+      e.stopPropagation();
+      if (!(e.buttons & 1)) { rerouteGrab = null; return; }
+      if (Math.hypot(e.clientX - rerouteGrab.cx, e.clientY - rerouteGrab.cy) < 4) return;
+      // sulla linea del passaggio appena scelto: un pallino nuovo dove si è premuto, e lo si trascina
+      const at = rerouteGrab.p;
+      rerouteGrab = null;
+      rerouteClick(at);
+      if (rerouteDrag) { canvas.style.cursor = 'grabbing'; const p = mmAt(e); if (p) rerouteMove(p); }
+      return;
+    }
     if (rerouteDrag) {
       e.stopPropagation();
       const p = mmAt(e);
@@ -2886,7 +2963,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
     if (mode === 'reroute') {
       // sopra un pallino pieno la mano: si può trascinare
       const p = mmAt(e), hs = p ? rerouteHandles() : null, k = p && hs ? handleAt(p) : -1;
-      canvas.style.cursor = hs && k > 0 && k < hs.length - 1 ? 'grab' : '';
+      canvas.style.cursor = hs && k > 0 && k < hs.length - 1 ? 'grab' : hs && reroute && (k === 0 || k === hs.length - 1) && joinAtEnd(k === 0 ? reroute.from : reroute.to) ? 'ns-resize' : '';
     }
     if (areaDrag) {
       e.stopPropagation();
@@ -2973,8 +3050,11 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
   }, true);
   canvas.addEventListener('pointerleave', () => { if (!painting) hideBrush(); });
   const endPaint = (e: PointerEvent) => {
+    if (rerouteGrab) { rerouteGrab = null; try { canvas.releasePointerCapture(e.pointerId); } catch { /* ignore */ } }
     if (rerouteDrag) {
       e.stopPropagation();
+      const jn = rerouteDrag.join;
+      if (jn && reroute) rejoin = { color: jn.color, v: jn.end === 0 ? reroute.from : reroute.to };
       rerouteDrag = null;
       canvas.style.cursor = 'grab';
       try { canvas.releasePointerCapture(e.pointerId); } catch { /* ignore */ }
@@ -3723,7 +3803,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
    */
   /** Il passaggio (o salto a mano) più vicino al clic, entro 8 px: i vertici che collega (reticolo di routeGeom). */
   /** Il passaggio sotto il mouse; `jumps`: anche i salti del tool (Ridisegna passaggio li trasforma in passaggi). */
-  function travelAt(p: { x: number; y: number }, jumps = false): { from: number; to: number; key: string } | null {
+  function travelAt(p: { x: number; y: number }, jumps = false): { from: number; to: number; key: string; free?: boolean; color?: number } | null {
     if (!result) return null;
     const { w } = sizeMm();
     const pxPerMm = ($('layer').querySelector('svg')!.getBoundingClientRect().width || 1) / (w + 2 * margin());
@@ -3734,20 +3814,28 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
       const t = L ? Math.max(0, Math.min(1, ((p.x - a.x) * vx + (p.y - a.y) * vy) / L)) : 0;
       return Math.hypot(a.x + t * vx - p.x, a.y + t * vy - p.y);
     };
-    let best: { from: number; to: number; key: string; d: number } | null = null;
+    let best: { from: number; to: number; key: string; d: number; free?: boolean; color?: number } | null = null;
     for (const cr of result.colors) {
       if (st.threads[cr.color]?.hidden) continue;
       const segs = cr.segs;
+      // IL CLIC SULLA LINEA CHE SI VEDE (Lorenzo, 2026-11-30: «è lo stop con il bianco che non posso modificare»): coi
+      // passaggi nascosti dritti la linea disegnata corre a metà altezza delle V, mentre i tratti veri vanno a zig-zag
+      // sulle gambe; ingrandito, il clic sulla linea dritta cadeva a più di 8 px dai tratti e il passaggio non si prendeva
+      const straight = st.stitch.straightHidden ? straightHiddenRuns(routeGeom.grid, segs) : null;
       for (let i = 0; i < segs.length; i++) {
         if (segs[i].kind === 'stitch') continue;
         let j = i, d = Infinity;
-        if (segs[i].kind === 'jump') { j = i + 1; if (cuts.has(cutKeyOf(segs[i].from, segs[i].to)) === jumps || (jumps && i === 0)) continue; }
+        // il primo salto di un filo è il posizionamento e non si ridisegna; nell'editor ogni fascia comincia dal suo
+        // ingresso sul bordo, e il salto da lì alla prima V sì (routing.ts, `startAt`)
+        if (segs[i].kind === 'jump') { j = i + 1; if (cuts.has(cutKeyOf(segs[i].from, segs[i].to)) === jumps || (jumps && i === 0 && !editorOpen)) continue; }
         else while (j < segs.length && segs[j].kind !== 'stitch' && segs[j].kind !== 'jump') j++;
         for (let q = i; q < j; q++) {
+          const run = straight?.get(q);
+          if (run) for (let k = 1; k < run.pts.length; k++) d = Math.min(d, dSeg({ x: run.pts[k - 1].x + routeGeom.dx, y: run.pts[k - 1].y + routeGeom.dy }, { x: run.pts[k].x + routeGeom.dx, y: run.pts[k].y + routeGeom.dy }));
           const [a, b] = segmentPoints(routeGeom.grid, segs[q].from, segs[q].to);
           d = Math.min(d, dSeg({ x: a.x + routeGeom.dx, y: a.y + routeGeom.dy }, { x: b.x + routeGeom.dx, y: b.y + routeGeom.dy }));
         }
-        if (d <= tol && (!best || d < best.d)) best = { from: segs[i].from, to: segs[j - 1].to, key: cutKeyOf(segs[i].from, segs[j - 1].to), d };
+        if (d <= tol && (!best || d < best.d)) best = { from: segs[i].from, to: segs[j - 1].to, key: cutKeyOf(segs[i].from, segs[j - 1].to), d, free: segs.slice(i, j).some((sg) => sg.free), color: cr.color };
         i = j - 1;
       }
     }
@@ -4358,11 +4446,50 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
     try { const rb = routeModuleBands(realGrid(), mp, routeParams()); res = rb; editorBands = rb.bands; } catch { result = null; editorBands = new Map(); return; }
     showEditorRoute(m, res);
   }
+  /** Spostato il punto di unione: il filo e il punto, per ritrovare il passaggio quando arriva il percorso nuovo. */
+  let rejoin: { color: number; v: number } | null = null;
+  /**
+   * Col punto di unione spostato il passaggio d'ingresso può arrivare a un'altra V: il passaggio scelto diventa quello
+   * che esce dal punto nuovo, e i suoi pallini (se ridisegnato a mano) lo seguono. Vero se i pallini sono passati a un
+   * passaggio nuovo (il percorso va rifatto con loro).
+   */
+  function followJoin(m: KnitModule, raw: RouteResult, jn: { color: number; v: number }): boolean {
+    if (!reroute) return false;
+    const A = modToView(jn.v);
+    for (const cr of raw.colors) {
+      if (cr.color !== jn.color) continue;
+      const segs = cr.segs;
+      for (let i = 0; i < segs.length; i++) {
+        if (segs[i].kind === 'stitch') continue;
+        let j = i + 1;
+        if (segs[i].kind !== 'jump') while (j < segs.length && segs[j].kind !== 'stitch' && segs[j].kind !== 'jump') j++;
+        const a = segs[i].from, b = segs[j - 1].to;
+        i = j - 1;
+        if (a !== A && b !== A) continue;
+        const from = viewToMod(a), to = viewToMod(b);
+        if (from < 0 || to < 0) continue;
+        if ((from === reroute.from && to === reroute.to) || (from === reroute.to && to === reroute.from)) return false;
+        const list = m.forced ?? [];
+        const old = list.find((q) => q.from === reroute!.from && q.to === reroute!.to);
+        reroute = { from, to, before: [], color: jn.color };
+        if (!old) return false;
+        // i pallini nello stesso ordine dal punto di unione
+        const via = (old.from === jn.v) === (from === jn.v) ? old.via : [...old.via].reverse();
+        m.forced = [...list.filter((q) => q !== old && !(q.from === from && q.to === to)), { from, to, via }];
+        reroute.before = [...via];
+        return true;
+      }
+    }
+    return false;
+  }
   /** Il percorso del modulo (calcolato sul modulo solo) riportato sul modulo al centro della vista. */
   function showEditorRoute(m: KnitModule, res: RouteResult): void {
     const Wv = 2 * (3 * m.cols) + 1;
     const toView = (v: number) => v + viewRow0() * Wv;
-    result = withForcedNow({ colors: res.colors.map((cr) => ({ color: cr.color, segs: cr.segs.map((sg) => ({ kind: sg.kind, from: toView(sg.from), to: toView(sg.to) })) })), metrics: res.metrics });
+    const raw: RouteResult = { colors: res.colors.map((cr) => ({ color: cr.color, segs: cr.segs.map((sg) => ({ kind: sg.kind, from: toView(sg.from), to: toView(sg.to) })) })), metrics: res.metrics };
+    if (rejoin && followJoin(m, raw, rejoin)) { rejoin = null; editorRoute(); }
+    rejoin = null;
+    result = withForcedNow(raw);
     editorVisible = res.metrics.visibleMm;
     routeGeom = { grid: st.grid, dx: 0, dy: 0, i0: 0, j0: 0 };
   }
@@ -4535,6 +4662,11 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
         const y = (R + a) * pa;
         layer.insertAdjacentHTML('beforeend', `<line x1="${C * g.cellW}" y1="${y}" x2="${2 * C * g.cellW}" y2="${y}" style="stroke:var(--rg-color-focus)" stroke-width="2" stroke-dasharray="6 4" vector-effect="non-scaling-stroke"/>`);
       });
+      // dove il tool divide una fascia in andata e ritorno: una linea a puntini, sottile (un clic la tiene intera)
+      for (const row of new Set(bands.filter((b) => b.split).map((b) => b.split!.row))) {
+        const y = (R + row) * pa;
+        layer.insertAdjacentHTML('beforeend', `<line x1="${C * g.cellW}" y1="${y}" x2="${2 * C * g.cellW}" y2="${y}" style="stroke:var(--rg-color-neutral-800)" stroke-width="1.5" stroke-dasharray="2 3" vector-effect="non-scaling-stroke"/>`);
+      }
       if (bandDrag && bandDrag.to !== bandDrag.from) {
         const y = (R + bandDrag.to) * pa;
         layer.insertAdjacentHTML('beforeend', `<line x1="${C * g.cellW}" y1="${y}" x2="${2 * C * g.cellW}" y2="${y}" style="stroke:var(--rg-color-focus)" stroke-width="3" vector-effect="non-scaling-stroke"/>`);
@@ -4549,8 +4681,13 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
     if (reroute) {
       const xy = rerouteHandles() ?? [];
       if (rerouteDrag) layer.insertAdjacentHTML('beforeend', `<polyline points="${xy.map((q) => `${q.x},${q.y}`).join(' ')}" fill="none" style="stroke:var(--rg-color-focus)" stroke-width="1.5" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/>`);
+      // il capo che è il punto di unione fra due copie si trascina: pieno, un po' più grande; gli altri capi, vuoti
+      const jd = rerouteDrag?.join;
+      const ends = jd ? [jd.end === 0, jd.end === 1] : [reroute.from, reroute.to].map((v) => !!joinAtEnd(v));
       layer.insertAdjacentHTML('beforeend', xy.map((q, n) => (n === 0 || n === xy.length - 1
-        ? `<circle cx="${q.x}" cy="${q.y}" r="${rad * 0.8}" fill="none" style="stroke:var(--rg-color-focus)" stroke-width="2" vector-effect="non-scaling-stroke"/>`
+        ? (ends[n === 0 ? 0 : 1]
+          ? `<circle cx="${q.x}" cy="${q.y}" r="${rad * (jd ? 1.05 : 0.9)}" style="fill:var(--rg-color-focus);stroke:var(--rg-color-white)" stroke-width="2" vector-effect="non-scaling-stroke"/>`
+          : `<circle cx="${q.x}" cy="${q.y}" r="${rad * 0.8}" fill="none" style="stroke:var(--rg-color-focus)" stroke-width="2" vector-effect="non-scaling-stroke"/>`)
         : `<circle cx="${q.x}" cy="${q.y}" r="${rad * (rerouteDrag && rerouteDrag.k === n - 1 ? 0.95 : 0.75)}" style="fill:var(--rg-color-focus);stroke:var(--rg-color-white)" stroke-width="2" vector-effect="non-scaling-stroke"/>`)).join(''));
     }
     svg.appendChild(layer);
