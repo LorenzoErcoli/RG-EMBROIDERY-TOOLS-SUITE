@@ -238,6 +238,18 @@ quindi il primo salto va dall'ingresso alla prima V. Ora, se c'è `startAt`, si 
 Anche «prendi la linea e tirala»: se dopo il clic che sceglie il passaggio il mouse si sposta ancora premuto, nasce
 un pallino lì (`rerouteGrab`).
 
+**Il punto di unione si trascina (2026-12-01).** *«Ora riesco a modificarlo, ma non riesco a modificare l'inizio e di
+conseguenza la fine… devo poter disegnare tutto il passaggio che si muove tra due moduli, e quindi anche il punto di
+unione»*. In una fascia unita il filo entra da un bordo del modulo ed esce dall'altro alla stessa riga. Quel punto è
+l'uscita di una copia e l'ingresso della copia accanto. Il tool lo mette alla riga più in alto del motivo sul bordo
+(`routeBandAtOnce`). Ora si può scegliere a mano: `KnitModule.joins`, per filo, prima riga della fascia (o della
+passata) → riga del reticolo, che vale anche quando il tool sceglie verso e divisione. Nell'editor il capo del
+passaggio scelto che sta sul bordo è pieno e si trascina su e giù (`joinAtEnd`, `moveJoin`). I passaggi a mano che
+finivano nel punto di prima ora finiscono nel nuovo. Se con la riga nuova l'ingresso arriva a un'altra V, i pallini
+passano al passaggio nuovo (`followJoin`). Il capo resta sul bordo: è per forza lo stesso punto per le due copie. Sul
+suo modulo 24 × 130 il calcolo del modulo intero dura circa 11 s, nel worker, quindi il percorso si rifà solo lasciando
+il mouse. Non è stato provato nella pagina: lì il browser è quello di Lorenzo.
+
 **Salti corti**, acceso di base (`RouteParams.shortJumps`). *«Non so che sta succedendo ma qui ora ci sono 100 salti a
 caso»* (sul DST del ricamo intero, 96 salti, il più lungo 181 mm): coi passaggi mai in vista il numero è quello (prima
 60 salti ma 761 mm in vista); a caso sembravano per due motivi del ricamo a modulo ripetuto: (1) `routeBands` girava una

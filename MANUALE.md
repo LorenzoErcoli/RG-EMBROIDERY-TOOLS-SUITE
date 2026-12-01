@@ -988,7 +988,11 @@ taglia il filo); un altro clic lo rimette. **Ridisegna passaggio**: un clic sceg
 sono due anelli, i punti da cui passa sono **pallini pieni**. **Trascina un pallino** (sopra un pallino il
 mouse diventa la mano): sta **esattamente dove lo lasci** (non si aggancia alla griglia) e il passaggio lo segue
 mentre lo sposti. **Clic sulla
-linea del passaggio** = un pallino nuovo lì, che trascini subito; **doppio clic** o **clic destro su un pallino** = lo togli. Fra un
+linea del passaggio** = un pallino nuovo lì, che trascini subito; **doppio clic** o **clic destro su un pallino** = lo togli.
+**Il punto di unione**: in una fascia unita fra le copie, il capo del passaggio sul bordo del modulo è pieno: lì il filo
+passa da una copia all'altra (l'uscita di una copia è l'ingresso della copia accanto). **Trascinalo su o giù**: la
+fascia entra a quell'altezza da un lato ed esce alla stessa altezza dall'altro, e i pallini del passaggio vanno con
+lui. Il percorso si rifà quando lasci il mouse. Un capo su una V resta dov'è. Fra un
 pallino e l'altro il filo va **dritto**, a punti di impuntura: dove lo vuoi nascosto, metti i pallini sotto le V (il
 tratto è «nascosto» se tutte le celle che attraversa hanno punti ancora da cucire, altrimenti «in vista»). I punti
 cuciti e il resto del percorso non cambiano. Mentre trascini si muovono il pallino e una linea tratteggiata; il

@@ -498,6 +498,8 @@ export interface ModulePath {
   bandAt?: Record<number, Record<number, number>>;
   /** Le fasce tenute intere: per filo, la prima riga delle fasce che il tool non divide in andata e ritorno. */
   whole?: Record<number, number[]>;
+  /** I punti di unione scelti a mano: per filo, la prima riga della fascia → la riga del reticolo dove il filo passa il bordo. */
+  joins?: Record<number, Record<number, number>>;
   /** I fili coi pezzi messi in ordine a mano (Ordine pezzi): solo lì l'ordine dei pezzi vale nelle fasce. */
   ordered?: number[];
   /** Dove sta il modulo sul pezzo: la sua V (0, 0) è la V (dr, dc) del ricamo (Sposta pattern). */
@@ -633,7 +635,10 @@ export function routeBands(g: GridSpec, mp0: ModulePath, color: number, params: 
   const out: BandRoute[] = [];
   let dir: 1 | -1 = 1;
   const score = (b: BandRoute) => b.metrics.retraceMm + 5 * b.metrics.visibleMm + 0.2 * b.metrics.verticalMm + 30 * b.metrics.jumps + (b.joined ? 0 : 60);
-  for (const band of bandCells(mp, color)) {
+  // il punto di unione scelto a mano, per la fascia (o la passata) che comincia alla riga `row`
+  const joinOf = (row: number) => mp0.joins?.[color]?.[row];
+  for (const band0 of bandCells(mp, color)) {
+    const band = { ...band0, join: joinOf(band0.rows[0]) };
     let best: BandRoute[] = [routeBand(g, mp, color, params, band, dir)];
     // il verso opposto, se costa chiaramente meno (il motore non è simmetrico: una fascia può avere filo in
     // vista in un verso e niente nell'altro); fra una fascia e l'altra si salta comunque
@@ -651,8 +656,8 @@ export function routeBands(g: GridSpec, mp0: ModulePath, color: number, params: 
         if (!top.length || !bottom.length) continue;
         for (const [a, b] of [[top, bottom], [bottom, top]]) {
           const rowsOf = (cs: number[]): [number, number] => [Math.min(...cs.map((i) => Math.floor(i / C))), Math.max(...cs.map((i) => Math.floor(i / C)))];
-          const p1 = routeBand(g, mp, color, params, { rows: rowsOf(a), cells: a }, dir);
-          const p2 = routeBand(g, mp, color, params, { rows: rowsOf(b), cells: b }, dir > 0 ? -1 : 1);
+          const p1 = routeBand(g, mp, color, params, { rows: rowsOf(a), cells: a, join: joinOf(rowsOf(a)[0]) }, dir);
+          const p2 = routeBand(g, mp, color, params, { rows: rowsOf(b), cells: b, join: joinOf(rowsOf(b)[0]) }, dir > 0 ? -1 : 1);
           if (!p1.joined && !p2.joined) continue;
           const s = score(p1) + score(p2);
           if (s < 0.7 * single && s < (best.length > 1 ? score(best[0]) + score(best[1]) : Infinity)) { best = [p1, p2]; splitRow = split; }
@@ -670,11 +675,14 @@ export function routeBands(g: GridSpec, mp0: ModulePath, color: number, params: 
   return out;
 }
 
+/** Le V di una fascia (o di una sua passata) e, se scelto a mano, la riga dove passa da una copia all'altra. */
+type BandCells = { rows: [number, number]; cells: number[]; join?: number };
+
 /** Come rifare una strada di fascia già scelta con un altro modulo (lo stesso, coi passaggi a mano). */
-const bandRedo = new WeakMap<BandRoute, (mp: ModulePath, shorten: boolean, cells?: { rows: [number, number]; cells: number[] }) => BandRoute>();
+const bandRedo = new WeakMap<BandRoute, (mp: ModulePath, shorten: boolean, cells?: BandCells) => BandRoute>();
 
 /** Il percorso di una fascia (o di una sua passata) nel verso `dir`. */
-function routeBand(g: GridSpec, mp: ModulePath, color: number, params: RouteParams, band: { rows: [number, number]; cells: number[] }, dir: 1 | -1): BandRoute {
+function routeBand(g: GridSpec, mp: ModulePath, color: number, params: RouteParams, band: BandCells, dir: 1 | -1): BandRoute {
   const a = routeBandAt(g, mp, color, params, band, dir, true);
   if (a.joined) return a;
   // UNITA LO STESSO (Lorenzo, 2026-11-26: «valutare anche dove proprio non è possibile fare i salti»): un motivo
@@ -686,7 +694,7 @@ function routeBand(g: GridSpec, mp: ModulePath, color: number, params: RoutePara
 }
 
 /** Un elemento isolato: si salta alla copia accanto. */
-function routeBandIsolated(g: GridSpec, mp: ModulePath, color: number, params: RouteParams, band: { rows: [number, number]; cells: number[] }, dir: 1 | -1): BandRoute {
+function routeBandIsolated(g: GridSpec, mp: ModulePath, color: number, params: RouteParams, band: BandCells, dir: 1 | -1): BandRoute {
   // UN ELEMENTO ISOLATO: si provano alcuni ingressi sul lato da cui si arriva e alcune uscite sul lato verso la
   // copia dopo (in cima, in fondo, a metà; e l'uscita libera, come prima) e si tiene la coppia che costa meno
   // fra ripassi, filo in vista e metà del salto alla copia accanto (che entra dallo stesso ingresso)
@@ -709,12 +717,12 @@ function routeBandIsolated(g: GridSpec, mp: ModulePath, color: number, params: R
   return best;
 }
 
-function routeBandAt(g: GridSpec, mp: ModulePath, color: number, params: RouteParams, band: { rows: [number, number]; cells: number[] }, dir: 1 | -1, sideExit: boolean, exitAt?: ModVertex, entryAt?: ModVertex, joinAnyway = false): BandRoute {
+function routeBandAt(g: GridSpec, mp: ModulePath, color: number, params: RouteParams, band: BandCells, dir: 1 | -1, sideExit: boolean, exitAt?: ModVertex, entryAt?: ModVertex, joinAnyway = false): BandRoute {
   const r = routeBandAtOnce(g, mp, color, params, band, dir, sideExit, exitAt, entryAt, joinAnyway);
-  bandRedo.set(r, (mp2, shorten, cells) => routeBandAtOnce(g, mp2, color, params, cells ?? band, dir, sideExit, exitAt, entryAt, joinAnyway, shorten));
+  bandRedo.set(r, (mp2, shorten, cells) => routeBandAtOnce(g, mp2, color, params, cells ? { ...cells, join: band.join } : band, dir, sideExit, exitAt, entryAt, joinAnyway, shorten));
   return r;
 }
-function routeBandAtOnce(g: GridSpec, mp: ModulePath, color: number, params: RouteParams, band: { rows: [number, number]; cells: number[] }, dir: 1 | -1, sideExit: boolean, exitAt?: ModVertex, entryAt?: ModVertex, joinAnyway = false, shorten = false): BandRoute {
+function routeBandAtOnce(g: GridSpec, mp: ModulePath, color: number, params: RouteParams, band: BandCells, dir: 1 | -1, sideExit: boolean, exitAt?: ModVertex, entryAt?: ModVertex, joinAnyway = false, shorten = false): BandRoute {
   const C = mp.cols, R = mp.rows, Wm = 2 * C + 1, W2 = 4 * C + 1;
   const g2: GridSpec = { ...g, cols: 2 * C, rows: R };
   {
@@ -748,8 +756,10 @@ function routeBandAtOnce(g: GridSpec, mp: ModulePath, color: number, params: Rou
       // in alto del motivo che sta sul bordo (prima colonna o ultima: per la copia accanto sono lo stesso motivo), e
       // il motivo si cuce scendendo. Prima: la riga dove il disegno è più vicino ai due bordi, spesso a metà del
       // motivo, col passaggio d'ingresso in vista. Senza V sui bordi, come prima.
+      // Il punto scelto a mano (KnitModule.joins), se c'è.
       const edgeRows = band.cells.filter((i) => i % C === 0 || i % C === C - 1).map((i) => Math.floor(i / C));
-      const row = edgeRows.length ? Math.min(...edgeRows)
+      const row = band.join !== undefined && Number.isFinite(band.join) ? Math.max(0, Math.min(R, Math.round(band.join)))
+        : edgeRows.length ? Math.min(...edgeRows)
         : [...rowLo].map(([rr, l]) => [rr, C - 1 - rowHi.get(rr)! + l] as [number, number]).sort((q, w) => q[1] - w[1] || q[0] - w[0])[0][0];
       start = [row, dir > 0 ? 0 : 2 * C];
     } else {

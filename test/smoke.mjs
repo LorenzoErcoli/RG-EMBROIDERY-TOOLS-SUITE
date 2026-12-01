@@ -60,7 +60,7 @@ export { subGrid as csSubGrid, areaFromMm as csAreaFromMm, clampArea as csClampA
 export { segmentPoints as csSegmentPoints } from ${JSON.stringify(posix('apps/cross-stitch/src/model.ts'))};
 export { routeAll as csRouteAll, stripRanges as csStripRanges, routeModule as csRouteModule, entryRows as csEntryRows, routeBands as csRouteBands } from ${JSON.stringify(posix('apps/cross-stitch/src/strips.ts'))};
 export { extractStamp as csExtractStamp, fitStamp as csFitStamp, flipStamp as csFlipStamp, proposeColorMap as csProposeColorMap, stampEdits as csStampEdits } from ${JSON.stringify(posix('apps/cross-stitch/src/stamp.ts'))};
-export { findModule as csFindModule, tileModule as csTileModule, editsOnAllCopies as csEditsOnAllCopies, shiftModule as csShiftModule, seamShift as csSeamShift, resizeModule as csResizeModule, movePiece as csMovePiece, piecesOf as csPiecesOf, cellStep as csCellStep, bandsOf as csBandsOf, toggleBandBreak as csToggleBandBreak, moveBandBreak as csMoveBandBreak, bandCells as csBandCells, moveShapeBand as csMoveShapeBand, keepBandWhole as csKeepBandWhole, parseKnitModule as csParseKnitModuleW } from ${JSON.stringify(posix('apps/cross-stitch/src/module.ts'))};
+export { findModule as csFindModule, tileModule as csTileModule, editsOnAllCopies as csEditsOnAllCopies, shiftModule as csShiftModule, seamShift as csSeamShift, resizeModule as csResizeModule, movePiece as csMovePiece, piecesOf as csPiecesOf, cellStep as csCellStep, bandsOf as csBandsOf, toggleBandBreak as csToggleBandBreak, moveBandBreak as csMoveBandBreak, bandCells as csBandCells, moveShapeBand as csMoveShapeBand, keepBandWhole as csKeepBandWhole, setBandJoin as csSetBandJoin, parseKnitModule as csParseKnitModuleW } from ${JSON.stringify(posix('apps/cross-stitch/src/module.ts'))};
 export { zonesOf as csZonesOf, groupOfCell as csGroupOfCell } from ${JSON.stringify(posix('apps/cross-stitch/src/zones.ts'))};
 export { cellMask as csCellMask, autoRoles as csAutoRoles, normalizeContours as csNormalizeContours } from ${JSON.stringify(posix('apps/cross-stitch/src/shape.ts'))};
 export { overSewnMm as csOverSewnMm } from ${JSON.stringify(posix('apps/cross-stitch/src/routing.ts'))};
@@ -6703,6 +6703,19 @@ console.log('\ncross-stitch — passaggi: V, chevron, croci, più fili');
       check('fascia tenuta intera: la divisione si vede (fascia 1, fra la riga 2 e la 5); un clic la toglie, salvata nel modulo',
         [una.every((b) => b.split && b.split.band === 1 && b.split.row > 1 && b.split.row <= 5), tenuta, ancora, JSON.stringify(riletto.whole), intera.length, intera[0].rows.join('-'), !!intera[0].split],
         [true, true, false, '{"1":[1]}', 1, '1-5', false]);
+    }
+    // IL PUNTO DI UNIONE A MANO (Lorenzo, 2026-12-01: «devo poter disegnare tutto il passaggio che si muove tra due moduli,
+    // e quindi anche il punto di unione»): la fascia unita entra ed esce alla riga scelta (l'ingresso di una copia è
+    // l'uscita della copia prima), anche dopo il salvataggio; le altre fasce non cambiano
+    {
+      const modJ = { cols: Cm, rows: Rm, marks: marksB.map((m, i) => (Math.floor(i / Cm) === 5 ? { ...m, color: 0 } : { ...m })), bands: { 1: [] } };
+      const prima = rg.csRouteBands(gB, { cols: Cm, rows: Rm, marks: modJ.marks, entryRow: {}, bands: { 1: [] } }, 1, par)[0];
+      const messo = rg.csSetBandJoin(modJ, 1, prima.rows[0], 0), uguale = rg.csSetBandJoin(modJ, 1, prima.rows[0], 0);
+      const riletto = rg.csParseKnitModuleW(JSON.parse(JSON.stringify(modJ)));
+      const dopo = rg.csRouteBands(gB, { cols: Cm, rows: Rm, marks: modJ.marks, entryRow: {}, bands: { 1: [] }, joins: riletto.joins }, 1, par)[0];
+      check('punto di unione a mano: la fascia entra ed esce alla riga scelta, salvata nel modulo',
+        [prima.joined, JSON.stringify(prima.start), messo, uguale, JSON.stringify(dopo.start), JSON.stringify(dopo.next), dopo.joined, dopo.body.length > 0 && JSON.stringify(dopo.body[0].from)],
+        [true, '[1,0]', true, false, '[0,0]', `[0,${2 * Cm}]`, true, '[0,0]']);
     }
     // AI LATI, UNITO (Lorenzo, 2026-11-30: «fai in modo che non ci siano i salti ma che si muova in automatico per essere
     // tutto unito»): il filo 1 ha due fasce (riga 0 e riga 4) che vanno a serpentina; finita la prima a destra, si scende
