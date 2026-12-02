@@ -250,6 +250,17 @@ passano al passaggio nuovo (`followJoin`). Il capo resta sul bordo: è per forza
 suo modulo 24 × 130 il calcolo del modulo intero dura circa 11 s, nel worker, quindi il percorso si rifà solo lasciando
 il mouse. Non è stato provato nella pagina: lì il browser è quello di Lorenzo.
 
+**Il contorno di gruppi e blocchi sulla griglia (2026-12-02).** *«I pallini sono troppo grandi e non riesco a vedere
+più la grafica sotto, in più sarebbe comodo vedere che la linea di contorno si agganci alla griglia così da capire quali
+sono le V dentro e quelle fuori dal gruppo»*. Una V sta in un gruppo se il suo centro è dentro il contorno
+(`groupOfCell`). I vertici ora vanno sull'incrocio più vicino fra le V (`snapToVGrid` in `zones.ts`): in larghezza il
+bordo fra due colonne, in altezza la metà fra i centri di due righe. Con le righe che si sormontano quella metà non è la
+linea della griglia disegnata (che sta in cima a ogni riga) ma cade nel sormonto: è l'unico posto da cui un lato dritto
+lascia ogni V tutta dentro o tutta fuori. Un lato in diagonale può passare sul centro di una V: lì decide il conto
+dentro/fuori, come prima. Il contorno intero si sposta di V e righe intere; i contorni vecchi restano dove sono finché
+non li tocchi. I pallini erano in mm (un quarantacinquesimo della larghezza del ricamo): ora sono in pixel dello schermo
+(`mmPerPx`) e `draw()` li rifà quando lo zoom si ferma. Sotto il mouse un anellino mostra l'incrocio del prossimo punto.
+
 **Salti corti**, acceso di base (`RouteParams.shortJumps`). *«Non so che sta succedendo ma qui ora ci sono 100 salti a
 caso»* (sul DST del ricamo intero, 96 salti, il più lungo 181 mm): coi passaggi mai in vista il numero è quello (prima
 60 salti ma 761 mm in vista); a caso sembravano per due motivi del ricamo a modulo ripetuto: (1) `routeBands` girava una

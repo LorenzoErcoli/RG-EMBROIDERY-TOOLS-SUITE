@@ -686,6 +686,12 @@ pennello, i fili e Annulla/Rifai.
   aggiungere un vertice lì; **tasto destro** su un vertice per toglierlo (ne restano almeno tre); trascina
   **dentro** il contorno per spostarlo tutto. Un rettangolo diventa un contorno a quattro vertici alla prima
   modifica. Un clic fuori, o **Esc**, finisce. I passaggi si ricalcolano a ogni modifica.
+- **Il contorno si aggancia alla griglia.** Gli angoli del rettangolo, i punti cliccati e i vertici trascinati
+  vanno sull'incrocio più vicino fra le V (in altezza a metà fra due righe, anche quando le righe si
+  sormontano): un lato dritto lascia ogni V tutta dentro o tutta fuori, e si vede quali sono. Sotto il
+  mouse un anellino mostra dove cadrà il prossimo punto e, mentre disegni il contorno, il lato che si
+  aggiungerebbe. Il contorno intero si sposta di V e righe intere. I pallini restano piccoli a ogni zoom,
+  così la grafica sotto si vede.
 - **I punti sviluppati**: la barra di stato sotto il disegno comincia col numero dei punti come escono
   nel DST (le diagonali e i passaggi divisi secondo il punto massimo).
 - **Vista**, a destra della barra: **Griglia** (accesa, le linee si vedono anche sopra il ricamo) e

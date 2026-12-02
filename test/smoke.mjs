@@ -61,7 +61,7 @@ export { segmentPoints as csSegmentPoints } from ${JSON.stringify(posix('apps/cr
 export { routeAll as csRouteAll, stripRanges as csStripRanges, routeModule as csRouteModule, entryRows as csEntryRows, routeBands as csRouteBands } from ${JSON.stringify(posix('apps/cross-stitch/src/strips.ts'))};
 export { extractStamp as csExtractStamp, fitStamp as csFitStamp, flipStamp as csFlipStamp, proposeColorMap as csProposeColorMap, stampEdits as csStampEdits } from ${JSON.stringify(posix('apps/cross-stitch/src/stamp.ts'))};
 export { findModule as csFindModule, tileModule as csTileModule, editsOnAllCopies as csEditsOnAllCopies, shiftModule as csShiftModule, seamShift as csSeamShift, resizeModule as csResizeModule, movePiece as csMovePiece, piecesOf as csPiecesOf, cellStep as csCellStep, bandsOf as csBandsOf, toggleBandBreak as csToggleBandBreak, moveBandBreak as csMoveBandBreak, bandCells as csBandCells, moveShapeBand as csMoveShapeBand, keepBandWhole as csKeepBandWhole, setBandJoin as csSetBandJoin, parseKnitModule as csParseKnitModuleW } from ${JSON.stringify(posix('apps/cross-stitch/src/module.ts'))};
-export { zonesOf as csZonesOf, groupOfCell as csGroupOfCell } from ${JSON.stringify(posix('apps/cross-stitch/src/zones.ts'))};
+export { zonesOf as csZonesOf, groupOfCell as csGroupOfCell, snapToVGrid as csSnapToVGrid } from ${JSON.stringify(posix('apps/cross-stitch/src/zones.ts'))};
 export { cellMask as csCellMask, autoRoles as csAutoRoles, normalizeContours as csNormalizeContours } from ${JSON.stringify(posix('apps/cross-stitch/src/shape.ts'))};
 export { overSewnMm as csOverSewnMm } from ${JSON.stringify(posix('apps/cross-stitch/src/routing.ts'))};
 export { DEFAULT_STITCH as CS_DEFAULT_STITCH } from ${JSON.stringify(posix('apps/cross-stitch/src/routing.ts'))};
@@ -6329,6 +6329,22 @@ console.log('\ncross-stitch — passaggi: V, chevron, croci, più fili');
     check('blocchi: il contorno prende le celle dentro; base unica, poi blocco per blocco tutti i fili, poi il resto; gli stessi punti',
       [dentro, fuori, blocchi.colors.map((cr) => (cr.strip ?? '-') + '/' + cr.color).join(' '), punti(blocchi) === punti(senzaSt)],
       [0, -1, '-/0 0/1 0/2 1/1 1/2 2/1 2/2', true]);
+  }
+  // IL CONTORNO SULLA GRIGLIA (Lorenzo, 2026-12-02: «la linea di contorno si agganci alla griglia così da capire quali
+  // sono le V dentro e quelle fuori»): i punti vanno sugli incroci fra le V, anche con le righe che si sormontano
+  // (in altezza a metà fra i centri); un rettangolo fra due incroci prende proprio le V fra loro, un clic appena
+  // fuori dal bordo non cambia nulla, e fuori dalla griglia il punto resta sul bordo
+  {
+    const gs = { cols: 10, rows: 8, cellW: 3, cellH: 4, overlapPct: 40 };
+    const pa = 4 * 0.6, y0 = (4 - pa) / 2;
+    const a = rg.csSnapToVGrid(gs, { x: 2.1 * 3 + 0.4, y: y0 + 1.8 * pa }), b = rg.csSnapToVGrid(gs, { x: 5.4 * 3, y: y0 + 4.7 * pa });
+    const rect = { x: a.x, y: a.y, w: b.x - a.x, h: b.y - a.y };
+    const prese = [];
+    for (let r = 0; r < gs.rows; r++) for (let c = 0; c < gs.cols; c++) if (rg.csGroupOfCell(gs, r, c, [rect]) === 0) prese.push(r + ',' + c);
+    const tondo = (p) => [Math.round(p.x * 1000) / 1000, Math.round(p.y * 1000) / 1000].join(' ');
+    check('contorno sulla griglia: i punti sugli incroci fra le V, il rettangolo prende proprio le V fra loro',
+      [tondo(a), tondo(b), prese.join(' '), tondo(rg.csSnapToVGrid(gs, { x: -5, y: 99 }))],
+      [tondo({ x: 6, y: y0 + 2 * pa }), tondo({ x: 15, y: y0 + 5 * pa }), '2,2 2,3 2,4 3,2 3,3 3,4 4,2 4,3 4,4', tondo({ x: 0, y: y0 + 8 * pa })]);
   }
   // PASSAGGIO RIDISEGNATO SUL RICAMO, SENZA MODULO (Lorenzo, 2026-10-13: «ridisegna passaggio anche nella
   // modalità disegno normale»): i vertici del disegno intero, anche a strisce (la striscia 2 comincia alla riga 4)

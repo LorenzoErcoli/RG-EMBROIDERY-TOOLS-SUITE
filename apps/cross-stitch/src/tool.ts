@@ -24,7 +24,7 @@ import { autoRoles, cellMask, normalizeContours, subMask, type PieceShape, type 
 import { applyForced, entryRows, routeAll, routeModuleBands, stripRanges, type BandRoute, type ModulePath } from './strips';
 import type { OrderInput, OrderResult } from './ordine';
 import { bandsOf, cellStep, editsOnAllCopies, findModule, keepBandWhole, setBandJoin, moduleMarkAt, tileDiff, isBand, parseKnitModule, moduleFile, readModuleFile, type ModuleFile, moveBandBreak, moveShapeBand, toggleBandBreak, movePiece, piecesOf, resizeModule, seamShift, shiftModule, tileModule, type KnitModule } from './module';
-import { DEFAULT_ZONES, inGroup, shiftGroup, type ZoneGroup } from './zones';
+import { DEFAULT_ZONES, inGroup, shiftGroup, snapToVGrid, type ZoneGroup } from './zones';
 import { extractStamp, fitStamp, flipStamp, proposeColorMap, stampColors, stampEdits, type Stamp } from './stamp';
 import { areaFromMm, clampArea, subGrid, type TestArea } from './area';
 import { passesDi, larghezzaFilo, paramsRoute, modulePathOf, ingressoPassaggi, stratiCross, type StatoCross } from './motore';
@@ -56,9 +56,9 @@ const MODE_HELP: Record<Mode, string> = {
   order: 'Ordine pezzi: clicca i pezzi del filo scelto nell’ordine in cui vuoi cucirli (il primo clic è il primo pezzo). Da quel momento, per quel filo, dentro ogni fascia vale il tuo ordine invece di quello del tool.',
   pick: 'Scegli modulo: sull’immagine intera trascina un riquadro intorno a un modulo (per una fascia: dalla prima all’ultima riga del disegno, largo una ripetizione). Il riquadro si aggancia alle V che trova; colonne e righe si correggono in «Griglia». Esc torna al pennello.',
   image: 'Sposta immagine: trascina l’immagine sotto la griglia finché il motivo cade giusto sulle V del modulo.',
-  group: 'Gruppi: trascina un rettangolo, oppure clicca i punti di un contorno (Invio lo chiude, Backspace toglie l’ultimo punto, Esc annulla): dentro ogni filo quella parte si cuce tutta insieme, nell’ordine della lista in 04 Passaggi. Clic sul bordo di un gruppo: lo selezioni e ne modifichi il contorno.',
+  group: 'Gruppi: trascina un rettangolo, oppure clicca i punti di un contorno (Invio lo chiude, Backspace toglie l’ultimo punto, Esc annulla). I punti si agganciano alla griglia, fra una V e l’altra: ogni V resta tutta dentro o tutta fuori. Dentro ogni filo quella parte si cuce tutta insieme, nell’ordine della lista in 04 Passaggi. Clic sul bordo di un gruppo: lo selezioni e ne modifichi il contorno.',
   stamp: 'Timbro: il pezzo preso da un altro progetto segue il mouse; un clic lo posa (anche più volte). Frecce: lo spostano di una V; X: a specchio; Y: sottosopra; Invio: lo posa dov’è; Esc: finisci.',
-  area: 'Blocchi: trascina un rettangolo, oppure clicca i punti di un contorno (Invio lo chiude, Backspace toglie l’ultimo punto, Esc annulla). Ogni blocco cuce tutti i fili prima del successivo, nell’ordine della lista in 04 Passaggi; la base resta un solo stop, prima. Clic sul bordo di un blocco: lo selezioni e ne modifichi il contorno.',
+  area: 'Blocchi: trascina un rettangolo, oppure clicca i punti di un contorno (Invio lo chiude, Backspace toglie l’ultimo punto, Esc annulla). I punti si agganciano alla griglia, fra una V e l’altra. Ogni blocco cuce tutti i fili prima del successivo, nell’ordine della lista in 04 Passaggi; la base resta un solo stop, prima. Clic sul bordo di un blocco: lo selezioni e ne modifichi il contorno.',
 };
 
 /** Come si disegna ogni tipo di passaggio nell'anteprima (colori dai token del DS). */
@@ -660,6 +660,8 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
   let floating: (Pezzo & { r0: number; c0: number }) | null = null;
   /** Il contorno che si sta disegnando a clic (Gruppi o Blocchi): i suoi punti in mm. */
   let polyDraft: { kind: 'group' | 'area'; pts: Array<{ x: number; y: number }> } | null = null;
+  /** Con Gruppi o Blocchi, l'incrocio della griglia sotto il mouse: dove andrebbe il prossimo punto (snapZone). */
+  let zoneHoverPt: { x: number; y: number } | null = null;
   /**
    * IL CONTORNO SELEZIONATO (Lorenzo, 2026-10-15: «introduci la possibilità di modificare i contorni dei gruppi e
    * dei blocchi se selezionati»): un clic sul bordo lo seleziona; i vertici si trascinano, il pallino a metà lato
@@ -1907,7 +1909,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
     if ((m === 'pick') !== (was === 'pick')) { pickDrag = null; draw(); }
     if (m === 'order') orderClicks = 0;
     if (m !== 'reroute') reroute = null;
-    if (m !== 'group' && m !== 'area') polyDraft = null; // un contorno lasciato a metà si annulla
+    if (m !== 'group' && m !== 'area') { polyDraft = null; zoneHoverPt = null; } // un contorno lasciato a metà si annulla
     if (m !== 'select') { if (floating) commitFloating(); sel = null; selDrag = null; }
     if (zoneSel && zoneSel.kind !== m) { zoneSel = null; zoneEdit = null; }
     bandDrag = null;
@@ -2900,8 +2902,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
       if (zonePointerDown(e, mode, p)) { e.stopPropagation(); e.preventDefault(); return; }
       if (e.button !== 0) return;
       e.stopPropagation(); e.preventDefault();
-      const { w, h } = sizeMm();
-      const cl = { x: Math.min(w, Math.max(0, p.x)), y: Math.min(h, Math.max(0, p.y)) };
+      const cl = snapZone(p);
       groupDrag = { a: cl, b: cl };
       try { canvas.setPointerCapture(e.pointerId); } catch { /* ignore */ }
       return;
@@ -3034,8 +3035,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
       e.stopPropagation();
       const p = mmAt(e);
       if (!p) return;
-      const { w, h } = sizeMm();
-      groupDrag.b = { x: Math.min(w, Math.max(0, p.x)), y: Math.min(h, Math.max(0, p.y)) };
+      groupDrag.b = snapZone(p);
       drawGroups();
       return;
     }
@@ -3044,11 +3044,17 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
       if (p) { const at = { r: Math.floor(p.y / rowPitch(st.grid)), c: Math.floor(p.x / st.grid.cellW) }; if (!stampSel.at || at.r !== stampSel.at.r || at.c !== stampSel.at.c) stampSel.hidden = false; stampSel.at = at; drawStamp(); }
       return;
     }
+    if ((mode === 'group' || mode === 'area') && !e.buttons) {
+      // l'incrocio della griglia dove andrebbe il prossimo punto (sul contorno scelto si modifica, non si disegna)
+      const p = mmAt(e), s = p && !spaceDown && (polyDraft || !zoneSel) ? snapZone(p) : null;
+      if (s?.x !== zoneHoverPt?.x || s?.y !== zoneHoverPt?.y) { zoneHoverPt = s; drawGroups(); }
+      return;
+    }
     if (!painting) { if (halfOn() && !spaceDown) showHalfBrush(halfAt(e)); else showBrush(spaceDown ? null : cellAt(e)); return; }
     e.stopPropagation();
     paintAt(e);
   }, true);
-  canvas.addEventListener('pointerleave', () => { if (!painting) hideBrush(); });
+  canvas.addEventListener('pointerleave', () => { if (!painting) hideBrush(); if (zoneHoverPt) { zoneHoverPt = null; drawGroups(); } });
   const endPaint = (e: PointerEvent) => {
     if (rerouteGrab) { rerouteGrab = null; try { canvas.releasePointerCapture(e.pointerId); } catch { /* ignore */ } }
     if (rerouteDrag) {
@@ -3138,14 +3144,17 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
       try { canvas.releasePointerCapture(e.pointerId); } catch { /* ignore */ }
       const q: ZoneGroup = { x: Math.min(d.a.x, d.b.x), y: Math.min(d.a.y, d.b.y), w: Math.abs(d.b.x - d.a.x), h: Math.abs(d.b.y - d.a.y) };
       const kind = mode === 'area' ? 'area' : 'group';
-      // trascinato: un rettangolo (almeno una cella per lato); un clic: un punto del contorno
-      if (q.w >= st.grid.cellW && q.h >= rowPitch(st.grid)) {
+      // trascinato: un rettangolo (almeno una cella per lato); un clic: un punto del contorno. I due capi sono già
+      // sulla griglia (snapZone): un rettangolo più piccolo di una V è un clic
+      if (q.w >= st.grid.cellW * 0.99 && q.h >= rowPitch(st.grid) * 0.99) {
         polyDraft = null;
         const r1 = (n: number) => Math.round(n * 10) / 10;
         addZone(kind, { x: r1(q.x), y: r1(q.y), w: r1(q.w), h: r1(q.h) });
       } else {
         if (!polyDraft || polyDraft.kind !== kind) polyDraft = { kind, pts: [] };
-        polyDraft.pts.push({ x: Math.round(d.a.x * 10) / 10, y: Math.round(d.a.y * 10) / 10 });
+        // due clic sullo stesso incrocio della griglia sono un punto solo
+        const last = polyDraft.pts[polyDraft.pts.length - 1];
+        if (!last || Math.hypot(last.x - d.a.x, last.y - d.a.y) > 0.01) polyDraft.pts.push({ x: d.a.x, y: d.a.y });
         $('status').textContent = `Contorno: ${polyDraft.pts.length} punt${polyDraft.pts.length === 1 ? 'o' : 'i'}. Invio lo chiude, Backspace toglie l’ultimo punto, Esc annulla.`;
         drawGroups();
       }
@@ -3176,9 +3185,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
       const draft = polyDraft;
       polyDraft = null;
       if (e.key === 'Enter' && draft.pts.length >= 3) {
-        const xs = draft.pts.map((q) => q.x), ys = draft.pts.map((q) => q.y);
-        const x = Math.min(...xs), y = Math.min(...ys);
-        addZone(draft.kind, { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y, poly: draft.pts });
+        addZone(draft.kind, zoneFromPoly(draft.pts));
       } else { drawGroups(); showStatus(); }
       return;
     }
@@ -3343,6 +3350,8 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
     const xs = poly.map((p) => p.x), ys = poly.map((p) => p.y), x = Math.min(...xs), y = Math.min(...ys);
     return { x, y, w: r01(Math.max(...xs) - x), h: r01(Math.max(...ys) - y), poly };
   };
+  /** I vertici dei contorni di gruppi e blocchi vanno sugli incroci fra le V (snapToVGrid in zones.ts). */
+  function snapZone(p: { x: number; y: number }): { x: number; y: number } { return snapToVGrid(st.grid, p); }
   /** Quanti mm della tela fa un pixel dello schermo (per la tolleranza del clic). */
   const mmPerPx = () => { const { w } = sizeMm(); return (w + 2 * margin()) / ($('layer').querySelector('svg')!.getBoundingClientRect().width || 1); };
   const segDist = (p: { x: number; y: number }, a: { x: number; y: number }, b: { x: number; y: number }) => {
@@ -3407,10 +3416,12 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
     return true;
   }
   function zonePointerMove(p: { x: number; y: number }): void {
-    const ed = zoneEdit!; const { w, h } = sizeMm();
+    const ed = zoneEdit!; const { w, h } = sizeMm(), g = st.grid, pa = rowPitch(g);
+    // il vertice trascinato va sulla griglia; il contorno intero si sposta di V e righe intere
     const dx = p.x - ed.from.x, dy = p.y - ed.from.y;
+    const sx = Math.round(dx / g.cellW) * g.cellW, sy = Math.round(dy / pa) * pa;
     const clamp = (pt: { x: number; y: number }) => ({ x: Math.min(w, Math.max(0, pt.x)), y: Math.min(h, Math.max(0, pt.y)) });
-    const pts = ed.v >= 0 ? ed.orig.map((pt, k) => (k === ed.v ? clamp({ x: pt.x + dx, y: pt.y + dy }) : pt)) : ed.orig.map((pt) => clamp({ x: pt.x + dx, y: pt.y + dy }));
+    const pts = ed.v >= 0 ? ed.orig.map((pt, k) => (k === ed.v ? snapZone({ x: pt.x + dx, y: pt.y + dy }) : pt)) : ed.orig.map((pt) => clamp({ x: pt.x + sx, y: pt.y + sy }));
     setZone(ed.kind, ed.i, zoneFromPoly(pts));
     drawGroups();
   }
@@ -3424,7 +3435,8 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
     const areas = st.route.areas ?? [];
     const showG = mode === 'group' || groupHover >= 0, showA = mode === 'area' || areaHover >= 0;
     const rr = reroute && !editorOpen ? reroute : null;
-    if (!(showG && groups.length) && !(showA && areas.length) && !groupDrag && !polyDraft && !rr && !zoneSel) return;
+    const hov = (mode === 'group' || mode === 'area') && !groupDrag ? zoneHoverPt : null;
+    if (!(showG && groups.length) && !(showA && areas.length) && !groupDrag && !polyDraft && !rr && !zoneSel && !hov) return;
     const ns = 'http://www.w3.org/2000/svg';
     const layer = document.createElementNS(ns, 'g');
     layer.id = 'cs-groups';
@@ -3459,8 +3471,11 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
         c.setAttribute('stroke-width', '2'); c.setAttribute('vector-effect', 'non-scaling-stroke');
         layer.appendChild(c);
       };
-      pts.forEach((pt, k) => { const b = pts[(k + 1) % pts.length]; dot((pt.x + b.x) / 2, (pt.y + b.y) / 2, fs * 0.2, false); });
-      pts.forEach((pt) => dot(pt.x, pt.y, fs * 0.3, true));
+      // in pixel dello schermo, non in mm (Lorenzo, 2026-12-02: «i pallini sono troppo grandi e non riesco a vedere
+      // più la grafica sotto»): restano piccoli a ogni zoom, e draw() li rifà quando lo zoom si ferma
+      const px = mmPerPx();
+      pts.forEach((pt, k) => { const b = pts[(k + 1) % pts.length]; dot((pt.x + b.x) / 2, (pt.y + b.y) / 2, 3 * px, false); });
+      pts.forEach((pt) => dot(pt.x, pt.y, 4 * px, true));
     }
     if (polyDraft && polyDraft.pts.length) {
       const pts = polyDraft.pts, col = polyDraft.kind === 'area' ? 'var(--rg-color-category-3)' : 'var(--rg-color-category-2)';
@@ -3471,10 +3486,26 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
       layer.appendChild(pl);
       for (const pt of pts) {
         const c = document.createElementNS(ns, 'circle');
-        c.setAttribute('cx', String(pt.x)); c.setAttribute('cy', String(pt.y)); c.setAttribute('r', String(fs * 0.25));
+        c.setAttribute('cx', String(pt.x)); c.setAttribute('cy', String(pt.y)); c.setAttribute('r', String(3.5 * mmPerPx()));
         c.setAttribute('style', `fill:${col}`);
         layer.appendChild(c);
       }
+      // il lato che si aggiungerebbe col prossimo clic, fino all'incrocio sotto il mouse
+      if (hov) {
+        const last = pts[pts.length - 1], nx = document.createElementNS(ns, 'path');
+        nx.setAttribute('d', `M${last.x} ${last.y}L${hov.x} ${hov.y}`);
+        nx.setAttribute('vector-effect', 'non-scaling-stroke');
+        nx.setAttribute('style', `fill:none;stroke:${col};stroke-width:1.5;stroke-dasharray:3 3;opacity:0.8`);
+        layer.appendChild(nx);
+      }
+    }
+    if (hov) {
+      // l'incrocio della griglia dove cade il punto: un anellino, la grafica sotto resta visibile
+      const c = document.createElementNS(ns, 'circle');
+      c.setAttribute('cx', String(hov.x)); c.setAttribute('cy', String(hov.y)); c.setAttribute('r', String(3.5 * mmPerPx()));
+      c.setAttribute('style', `fill:none;stroke:${mode === 'area' ? 'var(--rg-color-category-3)' : 'var(--rg-color-category-2)'}`);
+      c.setAttribute('stroke-width', '1.5'); c.setAttribute('vector-effect', 'non-scaling-stroke');
+      layer.appendChild(c);
     }
     if (rr) {
       const Wf = 2 * st.grid.cols + 1;
