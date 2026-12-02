@@ -124,6 +124,20 @@ export function groupOfCell(g: GridSpec, r: number, c: number, groups: readonly 
   return -1;
 }
 
+/**
+ * IL CONTORNO SULLA GRIGLIA (Lorenzo, 2026-12-02: «sarebbe comodo vedere che la linea di contorno si agganci alla
+ * griglia così da capire quali sono le V dentro e quelle fuori dal gruppo»). Il punto `p` (mm) va sull'incrocio più
+ * vicino fra le linee che separano le V: in larghezza il bordo fra due colonne, in altezza la metà fra i centri di
+ * due righe (con le righe che si sormontano cade dentro il sormonto, non sulla linea della griglia disegnata). Un lato
+ * dritto fra due incroci lascia così ogni V tutta dentro o tutta fuori: dentro conta il centro della V (`groupOfCell`).
+ */
+export function snapToVGrid(g: GridSpec, p: { x: number; y: number }): { x: number; y: number } {
+  const pa = rowPitch(g), y0 = (g.cellH - pa) / 2;
+  const c = Math.max(0, Math.min(g.cols, Math.round(p.x / g.cellW)));
+  const r = Math.max(0, Math.min(g.rows, Math.round((p.y - y0) / pa)));
+  return { x: c * g.cellW, y: y0 + r * pa };
+}
+
 /** Il blocco di ricamo della cella (r, c): il PRIMO della lista che contiene il suo centro. -1 = nessuno. */
 export function areaOfCell(g: GridSpec, r: number, c: number, areas: readonly ZoneGroup[]): number {
   const x = (c + 0.5) * g.cellW, y = r * rowPitch(g) + g.cellH / 2;
