@@ -78,12 +78,15 @@ Valgono ovunque; le sezioni dei singoli tool danno per scontate queste cose.
 1. **Cartamodello** — la forma da riempire (DXF o SVG), oppure l'oggetto pieno dalle misure. Per **riaprire un lavoro** c'è "Carica parametri" in fondo al pannello, come negli altri tool.
 2. **Colori e ruoli** — perimetro e aree vuote.
 3. **Colori del filo** — la palette multicolore: i colori si alternano negli stop di cucitura (ogni stop = un cambio-ago). Ogni riga ha il **contagocce** (prende il colore dall'immagine di riferimento con la lente sul pixel, come in Bitmap → Stitch), la **cattura ±** e la **densità**. La *cattura* è il raggio entro cui l'immagine è ancora "sua": vuota (**∞**) vince il colore più vicino, com'è sempre stato. Serve con **due tinte simili per una sfumatura**: stringila su entrambe e il passaggio fra le due non è di nessuno — i due fili ci si mescolano invece di spartirselo con un confine netto.
-4. **Riempimento** — densità, lunghezza dei passaggi (punto minimo/massimo), distacco dalle aree vuote.
+4. **Riempimento** — densità, lunghezza dei passaggi (punto minimo/massimo), distacco dalle aree vuote. La **densità** è la distanza fra le file di filo, da 0,8 a 10 mm: numero piccolo = fitto, numero grande = rado. Fino a circa 8 mm il filo cala; oltre non si dirada più.
 5. **Sfondo senza ricamo** (con gli agglomerati e un'immagine) — come l'esclusione dello sfondo nel tappeto: spunti *"Lascia lo sfondo senza ricamo"*, scegli il colore (anche col **contagocce**, dall'immagine) e la tolleranza, e i punti dell'immagine vicini a quel colore restano **tessuto a vista** — nessun filo ci cuce e nessuno ci passa sopra. Il bordo del disegno resta **netto**: lì il sormonto non si applica, perché il vuoto è voluto.
 6. **Tetto ai punti (buchi d'ago per mm²)** — quanti punti al massimo può prendere lo stesso millimetro quadro, contando **tutti i colori insieme**: è lì che il filo si spezza, l'ago soffre e il tessuto si perfora. Taglia solo le punte — la disomogeneità che dà movimento resta, e il filo totale non cambia (meno dell'1%). **Vuoto = automatico** (3 × i punti che servono davvero a coprire, quindi si adatta da solo a densità, numero di colori e intensità degli agglomerati). **0** = nessun tetto. Se la macchina soffre, abbassalo: il numero è la stessa cosa che conti sul ricamo. **Occhio a non scendere troppo:** l'aiuto sotto al campo ti dice, per *queste* impostazioni, quanti punti servono come minimo perché la copertura esista e quanto vale l'automatico. Sotto il minimo le celle si saturano prima di essere coperte e **restano zone scoperte** — la barra in basso te lo dice.
 7. **Sormonto ai bordi delle zone** — due colori che non si mescolano si fermano testa a testa e a ridosso del confine nessuno dei due riesce più a cucire: resta una fessura chiara. Qui ogni filo sconfina di tanto oltre il bordo vietato, posandoci una passata, e i due lati si accavallano. **Vuoto = automatico** (una fila di celle, cioè 0,6 × la densità): il difetto cresce con la densità, quindi un numero fisso non andrebbe bene a tutte. Metti **0** per il confine netto di prima.
 8. **Dove passa ogni filo** (solo con gli **agglomerati**) — una tabella: righe = i fili, colonne = le zone. Spegni una casella perché quel filo **non entri** in quella zona: es. i colori scuri fuori dalle zone chiare dell'immagine. Lì il filo non cuce e non ci passa nemmeno di transito, quindi può servirgli qualche **stacco** in più — i tratti sono contati nella barra in basso. Spegnendo un'**intera colonna** quella zona resta **nuda**: tessuto a vista.
 9. **Sfumatura dai toni** (con gli **agglomerati** e un'immagine) — spuntala se vuoi che i colori passino l'uno nell'altro seguendo l'immagine, invece di dividersi a zone nette: i fili si dividono il ricamo in proporzione al tono e il **filo totale resta pari ovunque**. La **morbidezza** è quanto si sfoca l'immagine prima di leggerla: poco = segue ogni variazione, tanto = passaggi larghi. L'**intensità** qui decide quanto filo in tutto. I divieti della tabella valgono ancora: il filo vietato sfuma avvicinandosi alla zona vietata. Il filo cala rispetto alle zone nette, perché non si spreca più: se vuoi la stessa fittezza abbassa la **densità**. Da 1 mm in giù il filo si chiude e i passaggi si leggono meno. Senza immagine la spunta non fa niente.
+12. **La densità è di tutti i fili insieme** — spenta, ogni colore ha la sua densità e aggiungere un colore infittisce. Spuntala e la densità (anche quella scritta su un colore) vale per tutti i fili insieme: con 3 colori ognuno cuce a circa 1,9 volte la distanza, e il filo in tutto è quello di un filo solo. **Vortici del fondo** — quanto il filo gira in nuvole e vortici: 100 è come sempre, 0 è un fondo uniforme, senza agglomerati che nessuno ha chiesto.
+10. **Più fitto intorno alle aree vuote** — spenta, la densità è uguale ovunque. Spuntala e il filo si addensa attorno a ogni **area vuota del cartamodello** (i buchi; il bordo esterno e lo sfondo senza ricamo no). Due campi: **quanto più fitto** vicino al vuoto, in volte la densità normale (2 = il doppio del filo, massimo 5), e **in quanti mm torna normale**: la sfumatura da molto fitto a normale. Vale con o senza agglomerati. Acceso, ogni colore **contorna ogni foro con un anello** di filo a ridosso del bordo, così il foro si legge netto. Ogni foro riceve **la stessa dose** di filo in più, qualunque sia la sua posizione. Nessun foro resta senza anello: i buchi d'ago degli anelli sono tenuti da parte prima di cucire (col tetto automatico in più del tetto, col tetto scritto a mano dentro). **Con i punti corti** (2-5 mm) il fitto resta stretto intorno al foro e gli anelli seguono bene il bordo; con i punti lunghi (6-15) l'agglomerato è più largo e gli anelli sono quadrati o triangoli. Con **Prima i fori, poi il resto** il filo entra dal bordo esterno, passa prima da tutti i fori, uno dopo l'altro, a fare anello e agglomerato, così il materiale è fermato lì, e solo dopo cuce il resto; senza salti in più.
+11. **Venature sopra** — spuntala per cucire, sopra al ricamo e per ultime, venature come le pieghe chiare della pelle: **fasci di venature spesse** (andata e ritorno, sottili in punta e piene in mezzo) e **venature fini** (solo andata), tutte in **un giro solo, senza salti**. Dove il filo dovrebbe staccare ripassa un tratto, scelto sulle spesse, ma l'ago non torna mai nello stesso buco: i punti del ritorno e dei ripassi cadono sfasati, fra due buchi della passata di prima. Scegli il **colore**, quanti **fasci** e quante **venature fini** (per riquadro di 120×80 mm: un pezzo più grande si divide in riquadri, ognuno con la sua composizione girata un po', e le venature coprono tutta la superficie), la **direzione** (90 = scendono dritte) e la **variante**: stesso numero, stesso disegno. *Nuova* ne pesca un'altra.
 
 **Esportazione.** SVG o DST (un ago per stop → cambi-colore in sequenza per la macchina).
 
@@ -130,11 +133,11 @@ Valgono ovunque; le sezioni dei singoli tool danno per scontate queste cose.
 **A cosa serve.** Crea **striature verticali a spola** che formano **macchie maculate** su una base di riempimento parallelo — l'effetto "striato/maculato".
 
 **Come si usa.**
-1. **Sagoma** — la forma.
-2. **Colori e ruoli** — all'apertura la forma più grande fa da perimetro e il resto è su «ignora»; da qui scegli perimetro, aree vuote e **Ricamo sopra**: le zone dove dopo verrà cucita un'altra grafica. Le striature sono disegnate come sempre, così non si nota dove andrà la grafica; cadono solo quelle del tutto nascoste, i trattini che aprono e chiudono un gruppo si allungano un po' fin sotto una zona vicina, e il filo passa da un gruppo al prossimo per la strada corta, sotto le zone quando sono di strada. Le zone si danno con un colore del disegno. Da Stilista basta selezionare insieme il contorno e le forme: il contorno più grande fa la sagoma e le forme di un altro colore dentro di lui diventano Ricamo sopra (si corregge dal menu). Oppure prendi prima la sagoma, poi seleziona le grafiche e premi *Ricamo sopra dalla selezione di Stilista*.
+1. **Sagoma** — la forma. *Carica DXF, SVG o DST*: un DST non cambia la sagoma, dà i valori. Se viene da qui rimette i suoi parametri; se è una striatura fatta altrove (o senza parametri) li ricava dai punti: grandezza e distanza delle macchie, distanza e lunghezza dei trattini, punto, minimo e collegamenti, un livello per ogni colore con della striatura. La variante, cioè la disposizione esatta, non si ricava. Carica prima la sagoma, poi il DST.
+2. **Colori e ruoli** — all'apertura la forma più grande fa da perimetro e il resto è su «ignora»; da qui scegli perimetro, aree vuote e **Ricamo sopra**: le zone dove dopo verrà cucita un'altra grafica. Le striature sono disegnate come sempre, così non si nota dove andrà la grafica; cadono solo quelle del tutto nascoste, i trattini che aprono e chiudono un gruppo si allungano un po' fin sotto una zona vicina, e il filo passa da un gruppo al prossimo per la strada corta, sotto le zone quando sono di strada. Le zone si danno con un colore del disegno, anche con più colori: tutte insieme fanno un'area sola, e due zone sovrapposte contano come una macchia sola. Le macchie di striatura si mettono attorno alle zone, non sotto: al più per due terzi coperte. Da Stilista basta selezionare insieme il contorno e le forme: il contorno più grande fa la sagoma e le forme di un altro colore dentro di lui diventano Ricamo sopra (si corregge dal menu). Oppure prendi prima la sagoma, poi seleziona le grafiche e premi *Ricamo sopra dalla selezione di Stilista*.
 3. **Macchie** — tutto quello che cambia la macchia. **Per averle più piccole abbassa *Grandezza delle macchie***: sotto i 22 mm si accorciano da soli anche i trattini, il frastaglio e i passaggi. *Differenza fra piccole e grandi* dice quanto variano; a 0 sono tutte uguali.
 4. **Secondo livello** — *Due livelli, con due fili* aggiunge un'altra passata di striature, cucita dopo la prima con il suo filo, con variante, grandezza, distanze, lunghezza dei trattini e frastaglio suoi.
-5. **Passaggi** — quanti e quanto alti. Con il Ricamo sopra le linee rade non ci sono, il filo sta sotto le zone o fra i trattini, e quel poco che resta nel vuoto è verticale, come una striatura. Dentro una macchia il filo passa da un trattino al vicino con un punto corto, dentro la macchia e ogni volta a un'altezza diversa, non in punta: niente denti in cima alle striature. I passaggi non vanno mai sopra una striatura già cucita (lì lascerebbero il segno): passano sotto quelle che vengono dopo, sotto le zone o ci girano attorno. Si cuce a zone: *Dividi in zone* dice quante, *Le zone vanno* in che verso; una dopo l'altra, senza stop. *Uscite dalle punte* fa andare e tornare ogni gruppo di striature, così il filo entra ed esce dalla punta più vicina a un punto coperto. *Le striature entrano sotto il ricamo di* è la sicurezza per la ricentratura: fin lì dentro una zona i trattini restano interi. *Evidenzia i passaggi nell'anteprima* li mostra in arancione. La barra in basso dice quanti metri restano in vista e quanti finiscono sotto il ricamo.
+5. **Passaggi** — quanti e quanto alti. Con il Ricamo sopra le linee rade non ci sono e il filo va per la strada che costa meno, come nella Ricetta: sotto le zone e sotto le macchie che si cuciono dopo costa poco, nel vuoto molto, sopra il già cucito mai. È sempre cucito; sotto le zone va a linea spezzata, un punto un po' da una parte e uno dall'altra. Dove resta scoperto va di preferenza in verticale, come una striatura, e fra le striature che si cuciono dopo segue le colonne. Dentro una macchia il filo passa da un trattino al vicino con un punto corto, dentro la macchia e ogni volta a un'altezza diversa, non in punta: niente denti in cima alle striature. I passaggi non vanno mai sopra una striatura già cucita (lì lascerebbero il segno): passano sotto quelle che vengono dopo, sotto le zone o ci girano attorno. Si cuce a zone: *Dividi in zone* dice quante, *Le zone vanno* in che verso; una dopo l'altra, senza stop. *Uscite dalle punte* fa andare e tornare ogni gruppo di striature, così il filo entra ed esce dalla punta più vicina a un punto coperto. *Le striature entrano sotto il ricamo di* è la sicurezza per la ricentratura: fin lì dentro una zona i trattini restano interi. *Evidenzia i passaggi nell'anteprima* li mostra in arancione. La barra in basso dice quanti metri restano in vista e quanti finiscono sotto il ricamo.
 6. **Punto** — lunghezza/minimo del punto.
 7. **Filo** — il colore del filo.
 
@@ -508,7 +511,7 @@ collegamenti restano corti e il taglio si paga solo per cambiare blocco.
    - **Tre livelli di macchie**: oltre al ruolo *Macchie, 2° livello* c'è *Macchie, 3° livello (il più alto)*, col suo pannellino *Raso, 3° livello*. Si cuciono dal 1° al 3° e valgono le stesse regole dei due livelli qui sotto, a cascata: il filo del 1° passa sotto il 2° e il 3°, quello del 2° sotto il 3°, mai sopra il raso del 1° già cucito. I ponti stanno solo sul livello più alto. In *Fra i livelli*, *I passaggi a vista si avvicinano a quelli già fatti, entro* (0 = spento; da provare con 5 mm) rende più conveniente attraversare accanto a un altro passaggio a vista; nel *Programma* c'è il giro per rifilarli a mano, e nell'anteprima sono in rosa, con la casella *Passaggi a vista, da rifilare*. Il giro non si accorcia molto: i passaggi stanno dove stanno le macchie. Si accorcia davvero coi ponti o abbassando *a vista al più*, che però lascia più salti.
    - **Due livelli di macchie** (chiaro e scuro, ognuno col suo stop). Prima il primo livello, poi il secondo. **Di serie nessun livello buca quello sotto**: il primo si cuce intero e il secondo gli si cuce sopra (casella *I livelli sotto restano interi: quelli sopra si cuciono sopra*, in *Fra i livelli*). Se la spegni, dove il primo sta sotto il secondo si ferma, e ci entra solo di *Un livello entra sotto quelli sopra di* (1 mm). I progetti salvati prima del 6 novembre 2026 si riaprono con la casella spenta, come erano. Da una macchia del primo livello alla dopo **il filo passa sotto le macchie del secondo** e sotto quelle del primo ancora da cucire, che lo copriranno; dove nessuna lo copre **attraversa lo spazio a vista**, il meno possibile, così non si salta. *Fra le macchie dei livelli sotto, a vista al più* (12 mm per volta; 0 = mai a vista, lì si salta) sta in *Fra i livelli*. Il *Programma* dice quanti passaggi ci sono e quanto filo resta a vista. **Ogni livello ha il suo pannellino** del raso: *Raso, 1° livello* e *Raso, 2° livello* (ordine da sinistra, direzione, interlinea, punto massimo, fase, sfrangiatura). Zone e punto sopra sono comuni; i ponti stanno solo sul 2° livello. Con la casella *In Stilista, il raso lo fa Stilista* il modello è uno solo per tutti e due i livelli (di suo cambia solo la direzione) e fra un riempimento e l'altro Stilista salta: i passaggi non si cuciono, restano giusti solo l'ingresso e l'uscita.
 2. **Pattern della base** — scegli il pattern fra quelli **condivisi** e quelli **salvati nel Generatore pattern** su questo computer. Il pattern si prepara là; qui si sceglie quale usare. Il quadretto sotto mostra com'è.
-3. **Raso delle macchie** — **Riempimento**: *Raso*, o *Sfrangiato*: ogni riga del raso diventa due andate e ritorno dal suo centro, una fino oltre il bordo di sopra e una oltre quello di sotto, negli stessi buchi (come la frangia del Punto sfrangiato), e il filo va di centro in centro. *Sfrangiato: le punte oltre il bordo, da … fino a* (2 e 6 mm) dice di quanto, a caso, ogni punta esce. Ordine, passaggi e salti restano quelli del raso. Ogni livello sceglie il suo. **Le macchie da sinistra a destra** (spento di serie): se lo accendi l'ordine delle macchie va da sinistra a destra e il raso dentro le macchie avanza da sinistra a destra dove può. Spento, l'ordine e il verso li sceglie il sistema: serpentina o qualunque giro dia i salti più corti. Poi direzione (90° = verticale), interlinea, punto massimo e **sfrangiatura**: ogni riga finisce, a caso, un po' prima o un po' dopo il bordo, così il bordo della macchia non è una linea netta. *…di cui oltre il bordo* dice quanta parte va fuori, sulla base (0% = le righe si accorciano soltanto). Dove la macchia è stretta, una riga si accorcia al più di tre decimi per capo: non sparisce mai. In ogni macchia il raso entra dal punto più vicino a dove è finita quella prima e va sotto il raso fino all'inizio delle righe.
+3. **Raso delle macchie** (o **Sfrangiato**, secondo il riempimento: il pannellino cambia nome e parole) — **Riempimento**: *Raso* (righe da un bordo all'altro), o *Sfrangiato* (colonne dal centro): ogni riga del raso diventa due andate e ritorno dal suo centro, una fino oltre il bordo di sopra e una oltre quello di sotto, negli stessi buchi (come la frangia del Punto sfrangiato), e il filo va di centro in centro. *Punte oltre il bordo: almeno … al più* (2 e 6 mm) dice di quanto, a caso, ogni punta esce; con lo sfrangiato le righe si chiamano colonne (*Distanza fra una colonna e l'altra*, *Punto massimo, nelle andate e ritorno*) e *Bordo irregolare* diventa *Da dove partono le punte*. Ordine, passaggi e salti restano quelli del raso. Ogni livello sceglie il suo. **Le macchie da sinistra a destra** (spento di serie): se lo accendi l'ordine delle macchie va da sinistra a destra e il raso dentro le macchie avanza da sinistra a destra dove può. Spento, l'ordine e il verso li sceglie il sistema: serpentina o qualunque giro dia i salti più corti. Poi direzione (90° = verticale), interlinea, punto massimo e **sfrangiatura**: ogni riga finisce, a caso, un po' prima o un po' dopo il bordo, così il bordo della macchia non è una linea netta. *…di cui oltre il bordo* dice quanta parte va fuori, sulla base (0% = le righe si accorciano soltanto). Dove la macchia è stretta, una riga si accorcia al più di tre decimi per capo: non sparisce mai. In ogni macchia il raso entra dal punto più vicino a dove è finita quella prima e va sotto il raso fino all'inizio delle righe.
 4. **Punto sopra le macchie** — il punto sopra è **la base dentro la macchia**, e si muove come lei: colonna dopo colonna, **da sinistra a destra**. Dove la base va e torna più volte sullo stesso tratto (le barrette a 4 passaggi), il punto sopra fa **una sola andata e ritorno**. Da un pezzo all'altro il filo corre **sulle linee della base** dentro la macchia, anche ripassando una linea già cucita: dentro la macchia non si salta; solo dove due gruppi di linee non si toccano, una volta corta. In una macchia a C o a S si cuce un lobo alla volta. **Non esce mai dalla macchia.** Per entrare in una macchia si salta nel punto più vicino e si va sulle linee all'inizio; finita, si torna sulle linee **fino al bordo dal lato della macchia dopo**, anche ripassando: il salto fra due macchie è lungo quanto la loro distanza. *Punto minimo del punto sopra* (1 mm; più alto per i fili spessi): nessun punto più corto. *Togli i pezzi del punto sopra più corti di* (2 mm): i pezzetti staccati dal resto (una barretta che entra dal bordo mentre la sua colonna è fuori) non si cuciono.
 5. **Macchie vicine** — *Unisci le macchie che si seguono e distano meno di*: fra due macchie consecutive così vicine nasce un **ponte di raso** (largo quanto *Larghezza del ponte*), e il filo passa dall'una all'altra senza salto, nel raso e — quando la macchia prima finisce accanto al ponte — nel punto sopra. Cambia il disegno delle macchie: per vedere i ponti accendi *Il contorno delle macchie* in *Programma*. 0 = nessun ponte. Il ponte entra di mezzo millimetro nella macchia dopo: il raso di quella comincia accanto all'ultima riga del ponte e il suo passaggio d'ingresso non ne taglia le punte. Anche coi ponti, dentro le macchie il raso non salta mai. **Con due livelli i ponti stanno solo sul 2°**: fra le macchie che si seguono e dove il filo del 1° dovrebbe attraversare lo spazio fra due macchie del 2°. Il 1° si ferma anche sotto i ponti e il suo filo ci passa sotto. La distanza la scegli tu e il sistema non la supera mai: dove non c'è ponte, per il 2° resta il salto, per il 1° il filo a vista o il salto, secondo *Fra le macchie dei livelli sotto, a vista al più*. Coi ponti il calcolo dura circa il doppio.
 6. **Zone** — sono le **fasce**: *Dividi raso e punto sopra in zone*: con 2 il programma diventa base · raso della prima metà · punto sopra della prima metà · raso della seconda metà · punto sopra della seconda metà (con 3, tre parti, e così via). *Le zone vanno* da sinistra a destra (strisce verticali) o dall'alto in basso. Ogni macchia sta nella zona dove cade il suo centro; i ponti non passano da una zona all'altra. Il punto sopra di ogni zona segue subito il suo raso, così combaciano; dentro la zona l'ordine è libero. *Prima della divisione, punto sopra nella zona dopo: fascia di* (0 = nessuna) è per quando fra le due fasi alzi qualcosa sul telaio: una macchia che entra in quella fascia, misurata dal confine con la zona dopo, ha il raso nella sua zona e **tutto** il punto sopra nella zona dopo, anche la parte lontana dal confine, prima di quello delle macchie di quella zona.
@@ -518,7 +521,9 @@ collegamenti restano corti e il taglio si paga solo per cambiare blocco.
 
 **Genera** fa il ricamo: cambiare un campo, un ruolo o il disegno non lo rifà da solo (l'anteprima resta quella di prima, gli export si fermano finché non premi *Genera*). Se lo vuoi come prima, accendi *Ricalcola da solo* accanto a *Genera*.
 
-**Nel DST, taglia i salti più lunghi di** (in *Cosa ricamare*, 3 mm; 0 = mai): un salto più lungo porta il taglio del filo, uno più corto resta salto. Non serve rigenerare; il *Programma* dice quanti salti hanno il taglio. Vale per *Esporta DST*, *Simula* e *Invia a Stilista* quando il disegno non viene da Stilista. Quando il ricamo torna in Stilista al suo posto i tagli **non** ci sono ancora: lì arrivano solo i salti.
+**Prova qui** calcola solo le macchie che vedi nell'anteprima: avvicinati con lo zoom a un pezzo, premi *Prova qui* e in pochi secondi vedi come viene. Serve a provare i parametri; per il DST, l'SVG e Stilista premi poi *Genera*, su tutto. Con *Ricalcola da solo* acceso, dopo una prova ogni campo che cambi rifà la prova lì.
+
+**Nel DST, taglia i salti più lunghi di** (in *Cosa ricamare*, 10 mm; 0 = mai): un salto più lungo porta il taglio del filo, uno più corto resta salto. Non serve rigenerare; il *Programma* dice quanti salti hanno il taglio. Vale per *Esporta DST*, *Simula* e *Invia a Stilista* quando il disegno non viene da Stilista. Quando il ricamo torna in Stilista al suo posto i tagli **non** ci sono ancora: lì arrivano solo i salti.
 
 **Simula** cuce il DST sullo schermo, punto per punto (lo stesso simulatore del Pettine). **Esporta DST** e **Scarica SVG** portano dentro il progetto: **Riapri un progetto** li rimette com'erano, disegno compreso. **Pattern e parametri da un progetto…** prende da uno di quei file solo il pattern e i parametri, e lascia il disegno di adesso: serve quando il disegno arriva da Stilista o da un file nuovo e vuoi il punto e le regolazioni di un lavoro già fatto. Il tool **ricorda l'ultimo pattern e gli ultimi parametri usati** e riparte da lì, anche aperto da Stilista. La memoria è del browser e dell'indirizzo: aperta la suite da un altro indirizzo (per esempio dal pulsante di Stilista) la prima volta riparte dai valori di serie, e basta un *Pattern e parametri da un progetto…* per riportarli. Sul pannello di prova il calcolo prende un paio di secondi, su un pannello di 500 macchie una decina: la riga in basso dice «Calcolo…» e intanto la pagina risponde (puoi già cambiare un altro parametro: il calcolo riparte da capo). **Esporta DST** e **Scarica SVG** si riaccendono quando il ricamo è pronto.
 
@@ -528,7 +533,7 @@ collegamenti restano corti e il taglio si paga solo per cambiare blocco.
 
 Riempie un contorno di moduli che si attaccano fra loro: una ragnatela di basi, con passaggi nascosti e catenelle sopra. **È in prova: non è ancora stata cucita su macchina.**
 
-1. **Il contorno.** Carica un SVG o un DXF, oppure prendi la selezione da Stilista. Si usa l'anello più grande; le aree vuote non ci sono ancora.
+1. **Il contorno.** Carica un SVG o un DXF, oppure prendi la selezione da Stilista. Si usa l'anello più grande; le aree vuote non ci sono ancora. Sotto il bottone il tool scrive quanto lo ha letto largo e alto. Un SVG di Illustrator senza unità si legge in punti, 72 per pollice, come negli altri tool. Se la misura non è quella vera, scrivi in «Larghezza reale» la larghezza del contorno: tutto si allarga o si stringe in proporzione, aree da infittire comprese. Il modulo resta della sua misura, quindi ne entrano di più o di meno. Ogni file nuovo riparte da 0, cioè dalla misura del file. Su un contorno preso da Stilista lasciala a 0: scalato, non tornerebbe al suo posto.
 2. **Il modulo.** Con «Aggiungi un modulo…» carichi il file del modulo (`.json`): i moduli dei clienti non stanno nella suite, li tieni tu. Finisce nell'elenco dei moduli, che resta su questo PC e in questo browser; sugli altri si carica una volta dal file. Il primo che aggiungi diventa quello di serie, con cui il tool si apre; per cambiarlo scegline un altro e premi «Usa come modulo di serie». Senza moduli il tool usa quello di esempio, inventato. I passi di colonne e righe vengono dal modulo e non si cambiano: sono loro a far combaciare gli incastri. La griglia intera si può spostare. Sul bordo un modulo tagliato si cuce solo se ha dentro abbastanza catenella (di serie il 22%, come nel file di riferimento); con 0 riempie fino al bordo.
 3. **I valori.** Passate di base, lunghezza dei punti, maglia della catenella. Quello che esce dal contorno si taglia; dove il taglio lascia un passo lungo nelle basi, il filo gira fuori dal contorno, ognuno sulla sua corsia, per non battere negli stessi punti.
 4. **L'uscita.** Esporta SVG e DST, o «Invia a Stilista». Ogni modulo è un filo solo.
@@ -537,7 +542,7 @@ Riempie un contorno di moduli che si attaccano fra loro: una ragnatela di basi, 
 6. **Fra un modulo e l'altro.** Di serie, come nel lavoro di riferimento: ogni modulo finisce con un'uscita che passa sotto i moduli che arrivano dopo ed esce ai lati, a sinistra o a destra, oltre il contorno, dove cambia ago. Così non attraversa le righe e chi la copre arriva presto. I pezzi sul bordo si cuciono da sinistra a destra: quello a destra di un modulo subito prima del modulo dopo, per non tornare sopra catenelle già cucite; in fondo alla riga il pezzo si cuce da solo, con la sua uscita e un cambio ago, e i conti dicono quanti sono. Solo dove ai lati resterebbe scoperta, per esempio nella riga in cima o in fondo, esce dal bordo più vicino. Scegli quanto oltre. Nell'anteprima le uscite sono in fucsia: in *Si vede* puoi lasciare accese solo quelle. Con «Moduli collegati a filo continuo» invece il filo passa al modulo dopo lungo le linee, senza cambi ago: le righe vanno a serpentina.
 7. **Psil vero o disegnato.** Con «Psil vero in Stilista» acceso, «Invia a Stilista» mette le catenelle come oggetti psil veri: li copia da una catenella del documento aperto, coi valori di maglia del tool, quindi in quel documento una catenella psil con i suoi punti ci deve essere. Se ne selezioni una usa quella. Per basi e passaggi usa un running del documento; se non c'è, se ne crea uno. Il messaggio dice in quale documento è andato: Stilista Link collega al massimo 10 finestre, le altre il tool non le vede. Va in coda al documento: una rete da 4.000 oggetti ha preso circa 5 minuti, e nel frattempo quella finestra di Stilista è bloccata. Le catenelle troppo corte per una maglia, sotto 1,5 mm, non si mandano. Spento, o nel DST, le catenelle sono i punti disegnati dal tool.
    *Prova: maglie calcolate come Stilista* serve per un campione cucito: DST, SVG e psil disegnato usano passo adattato e angoli raccordati, come misurato su un file vero. È più vicino al calcolo di Stilista ma non è ancora uguale, agli angoli resta uno scarto.
-8. **Infittire la trama.** Spunta «Infittisci la trama»: le maglie più grandi della soglia si dividono in due con una linea irregolare; più la soglia è bassa, più la trama è fitta. Ogni numero di «Variante» dà un disegno diverso. **Le aree.** Per infittire solo in certi punti, in Stilista disegna un laser di un altro colore dentro il contorno e prendi la selezione con tutti e due: il tool mette una riga per colore in *Trama*, riconosce le aree da solo e accende l'infittimento. Ogni colore ha la sua soglia, quindi una zona può essere più fitta di un'altra; più laser dello stesso colore sono più aree con la stessa soglia. Dal menu della riga correggi il ruolo: contorno, area da infittire o ignora. Lo stesso vale per un SVG o un DXF a più colori. Puoi anche caricare una zona da un altro file. Fuori dalle aree la trama resta com'è. Una maglia senza un punto giusto da cui partire resta intera: i conti dicono quante sono.
+8. **Infittire la trama.** Spunta «Infittisci la trama»: le maglie più grandi della soglia si dividono in due con una linea irregolare; più la soglia è bassa, più la trama è fitta. Ogni numero di «Variante» dà un disegno diverso. **Le aree.** Per infittire solo in certi punti, in Stilista disegna un laser di un altro colore dentro il contorno e prendi la selezione con tutti e due: il tool mette una riga per colore in *Trama*, riconosce le aree da solo e accende l'infittimento. Ogni colore ha la sua soglia, quindi una zona può essere più fitta di un'altra; più laser dello stesso colore sono più aree con la stessa soglia. Dal menu della riga correggi il ruolo: contorno, area da infittire o ignora. Lo stesso vale per un SVG o un DXF a più colori. Puoi anche caricare una zona da un altro file. Fuori dalle aree la trama resta com'è. Una maglia senza un punto giusto da cui partire resta intera: i conti dicono quante sono. **Oltre l'aggancio.** «Le linee nuove passano oltre l'aggancio di» allunga ogni linea nuova dove comincia la catenella. Lo psil di Stilista fa la prima maglia 0,6 mm dopo l'inizio, e una linea che parte proprio sull'aggancio si stacca. Di serie 0,4 mm, come le linee del modulo; con 0 la linea parte sul centro dell'aggancio, come prima.
 
 Il tool calcola la catenella con una regola misurata su un file vero; Stilista può fare punti un po' diversi, soprattutto negli angoli.
 
@@ -634,14 +639,28 @@ pennello, i fili e Annulla/Rifai.
 - **Sposta** (H): trascini la vista, il ricamo non si tocca. Rotella = ingrandisci.
 - **Pennello** (B): trascinando, i punti sotto il pennello passano al filo scelto — per pulire
   l'interno di una scritta, bianco sopra il nero. Lavora a celle intere, una cella = un punto. Mette il punto scelto nella
-  barra, alla voce *Punto* (V, Croce, Diagonale; col clic destro Λ o «/»), anche dove c'era già un
+  barra, alla voce *Punto* (V, Λ, Croce, Diagonale; col clic destro l'altra: con V la Λ, con Λ la V,
+  con Diagonale la «/»), anche dove c'era già un
   punto: una croce sopra la base a V diventa croce. Anche col filo della base: la croce si cuce nello
-  stop della base, dopo tutte le sue V, e sta sopra (solo la croce: gli altri punti col filo della base
-  restano coperti dalla base, per non cucirli due volte).
+  stop della base, dopo tutte le sue V, e sta sopra (solo la croce e i punti a metà griglia: gli altri punti
+  col filo della base restano coperti dalla base, per non cucirli due volte).
+- **A metà griglia** (interruttore accanto a *Punto*, per Pennello e Gomma): la V o la Λ si sposta di
+  **mezza cella di lato**, a cavallo di due celle, per rifinire i bordi ad angolo (il bordo scende a mezze V
+  invece che a V intere) o per mettere una Λ sopra, in mezzo a due V. Il pennello prende il lato fra due celle
+  più vicino al mouse (il riquadro azzurro è centrato lì). Il punto va nella cella libera delle due: se sono
+  piene tutte e due non si mette, e la barra in basso lo dice. Con la gomma toglie il punto a metà su quel lato.
+  I passaggi sono quelli di una V qualunque: passano sotto le V disegnate, con le passate del filo.
 - **Riempi** (F): un clic passa al filo scelto tutta la zona COLLEGATA dello stesso colore. Attento:
   segue tutto quello che si tocca, quindi va usato su zone chiuse (l'interno di una lettera); per i
   ritocchi c'è il pennello.
 - **Gomma** (E): cancella, lì non si cuce niente. Con qualunque strumento, Maiuscolo cancella.
+- **Modifica** (S): trascina un riquadro intorno alle V; poi trascinalo dentro e le **V disegnate** si spostano di
+  celle intere (in anteprima mentre trascini), la base resta dov'è e dove si liberano torna la base. Le frecce le
+  spostano di una V, Canc le cancella, Esc toglie la selezione, Ctrl+Z annulla. **Copia e incolla**: Ctrl+C copia le
+  V disegnate della selezione, Ctrl+X le taglia, Ctrl+V le incolla subito a destra della selezione; **Alt + trascina**
+  sposta una copia e lascia l'originale. Il pezzo incollato resta **sospeso** (riquadro tratteggiato): lo trascini o lo
+  sposti con le frecce, Invio o un clic fuori lo posa (le sue V coprono quello che c'è sotto), Esc lo toglie. Serve per
+  le ripetizioni dentro il modulo. Col modulo vale come il pennello (su tutte le copie, se è acceso).
 - **Salti** (T): clicca un passaggio sull'anteprima e diventa un **salto**: la macchina taglia il filo
   lì, invece di cucire il passaggio. Nel DST il salto a mano porta il **taglio** (la sequenza di taglio dei
   DST Tajima): nel programma di ricamo i due pezzi arrivano staccati, senza collegamento. Con **Taglio a
@@ -667,6 +686,12 @@ pennello, i fili e Annulla/Rifai.
   aggiungere un vertice lì; **tasto destro** su un vertice per toglierlo (ne restano almeno tre); trascina
   **dentro** il contorno per spostarlo tutto. Un rettangolo diventa un contorno a quattro vertici alla prima
   modifica. Un clic fuori, o **Esc**, finisce. I passaggi si ricalcolano a ogni modifica.
+- **Il contorno si aggancia alla griglia.** Gli angoli del rettangolo, i punti cliccati e i vertici trascinati
+  vanno sull'incrocio più vicino fra le V (in altezza a metà fra due righe, anche quando le righe si
+  sormontano): un lato dritto lascia ogni V tutta dentro o tutta fuori, e si vede quali sono. Sotto il
+  mouse un anellino mostra dove cadrà il prossimo punto e, mentre disegni il contorno, il lato che si
+  aggiungerebbe. Il contorno intero si sposta di V e righe intere. I pallini restano piccoli a ogni zoom,
+  così la grafica sotto si vede.
 - **I punti sviluppati**: la barra di stato sotto il disegno comincia col numero dei punti come escono
   nel DST (le diagonali e i passaggi divisi secondo il punto massimo).
 - **Vista**, a destra della barra: **Griglia** (accesa, le linee si vedono anche sopra il ricamo) e
@@ -715,7 +740,11 @@ piena risoluzione; Esc annulla). Poi **Maglia coi miei colori** (in *01 Immagine
 questi fili, senza ricalcolarli: ogni V va al filo più vicino **come lo vede l'occhio** (Lab: fra blu
 vicini sbaglia meno dell'RGB), e il fondo è il filo di base. **Dal chiaro allo scuro** (sotto i fili)
 li mette in ordine di cucitura: la base per prima, poi dal più chiaro. Riordinare i fili (anche con la
-freccia su) sposta tutto con loro, modulo compreso.
+freccia su) sposta tutto con loro, modulo compreso. **Ordine consigliato** prova gli ordini dei fili (in un processo a
+parte: su un modulo grande una quarantina di secondi) e mostra i migliori, ognuno coi suoi **salti** e quanto mette lo
+**scuro sotto il chiaro** (la regola: chiaro sotto, scuro sopra; un salto vale circa 4 punti di luminosità invertiti).
+Il primo è il consigliato; **Usa** lo mette, **Annulla** torna indietro. Non cambia niente da solo. Conta perché ogni
+filo si nasconde sotto i fili che vengono dopo: sul modulo di prova da 30 a 56 salti secondo l'ordine.
 
 **La forma del pezzo (DXF o SVG).** In *02 Misure del ricamo*, **Carica forma (DXF o SVG)…**: il ricamo
 prende la misura della forma (con *Larghezza reale* la scali; 0 = la misura del file) e si cuciono solo
@@ -833,34 +862,74 @@ grigio chiaro. Serve per vedere i blocchi e i gruppi: una zona lasciata a metà 
 riconosce subito (due colori lontani nella stessa zona).
 
 **L'editor del modulo** (in *01 Immagine*, **Editor modulo**): una schermata a sé per fare il modulo
-che si ripete, per esempio un Fair Isle. Il titolo diventa *Modulo*; a destra **Torna al ricamo** (lascia
-le modifiche fatte nell'editor; chiede conferma se hai cambiato qualcosa) e **Ripeti nel ricamo** (il
-ricamo diventa il modulo ripetuto, a strisce alte un modulo). Nell'editor **i passaggi non si
-calcolano**, così ogni tocco è immediato: si vedono tornando al ricamo.
-- **01 Immagine**: *Carica immagine…*: la tela mostra l'**immagine intera** con lo strumento **Scegli
-  modulo**: trascina un riquadro intorno a un modulo. Il riquadro si **aggancia alle V** dell'immagine
-  (il tool misura quanti pixel è una V e una riga e dove cadono i bordi) e il modulo prende quelle
-  colonne e righe; il pezzo fuori resta velato, dentro si vedono le V. Se il modulo è ancora vuoto,
-  prende anche i colori del pezzo. Per scegliere un altro pezzo, di nuovo *Scegli modulo* e un altro
-  riquadro; se il conto delle V non torna, correggi *Colonne* e *Righe* in *02 Griglia*. **Esc** torna
-  al pennello. Oppure **Trova da solo** (qualche secondo): il tool trova il motivo che
-  si ripete, aggancia l'immagine alla griglia e ricopia il colore di ogni V. Se il motivo è fatto di copie
-  uguali, il modulo è una copia sola; i **colori finti** (un colore fatto quasi solo di V isolate lungo
-  i bordi: la sfumatura fra due colori) vengono tolti. *Colori dall'immagine* propone i fili dal pezzo
-  d'immagine del modulo (la base è il più diffuso, poi dal chiaro allo scuro). *Opacità immagine*.
-- **02 Griglia**: la cella (larghezza, altezza, sormonto) e la misura del modulo in V (colonne, righe:
-  cambiandole il modulo si allarga o si accorcia e quello che hai disegnato resta). **Ingrandisci** (%,
-  poi *Applica*) allarga tutto insieme: celle, immagine e disegno, coi passaggi uguali (sono in V, non
-  in mm); il ricamo cresce della stessa percentuale con le stesse copie. Sotto 100 rimpicciolisce;
-  *Torna al ricamo* annulla anche questo. Poi l'**immagine
-  agganciata alla griglia**: quanti pixel è *una V* e *una riga* nell'immagine, e dove comincia il
-  modulo (*Inizio x, y*). Si regola anche col nuovo strumento **Sposta immagine** (tasto M):
-  trascinando, l'immagine scorre sotto la griglia finché il motivo cade giusto sulle V.
+che si ripete, per esempio un Fair Isle o una fascia di motivi. Il titolo diventa *Modulo*; a destra **Torna al
+ricamo** (lascia le modifiche fatte nell'editor; chiede conferma se hai cambiato qualcosa) e **Ripeti nel ricamo** (il
+ricamo diventa il modulo ripetuto; i ritocchi fatti fuori dal modulo restano sopra). Nell'editor **i passaggi del ricamo non si calcolano**, così ogni tocco è
+immediato: si vedono tornando al ricamo. Il pannello è fatto di **tre passi numerati**: si apre da solo il primo da
+fare, e quelli fatti hanno il segno *Fatto* (si riaprono con un clic sul titolo).
+- **1 L'immagine sotto**: *Carica immagine…* (la foto o il disegno da ricopiare: sta sotto le V come guida; si può
+  anche disegnare senza) e *Opacità immagine*.
+- **2 Il modulo**:
+  - **Il modulo si ripete**: *In larghezza e in altezza* (il modulo di sempre) o **Solo in larghezza**: una **fascia**
+    alta quanto il modulo, ripetuta solo a destra e a sinistra; sopra e sotto c'è la base, e sul pezzo la fascia si
+    mette all'altezza che vuoi (vedi *La fascia sul pezzo* più sotto). Nella fascia l'editor mostra le copie solo ai
+    lati, così un modulo alto si disegna grande.
+  - La **cella** (larghezza, altezza, sormonto).
+  - **Trova da solo** (qualche secondo): il tool trova il motivo che si ripete e aggancia l'immagine alla griglia.
+    **Il disegno non lo tocca**: un modulo ancora vuoto prende i colori dei fili dall'immagine (la base è il più
+    diffuso), uno già disegnato cambia solo misura. Per la fascia cerca la ripetizione solo in larghezza e **toglie le
+    righe di sola base** sopra e sotto. Se il motivo è fatto di copie uguali, il modulo è una copia sola; i **colori
+    finti** (un colore fatto quasi solo di V isolate lungo i bordi: la sfumatura fra due colori) vengono tolti.
+  - Oppure **Scegli sull'immagine** (lo strumento *Scegli modulo*): la tela mostra l'immagine intera, trascina un
+    riquadro intorno a una ripetizione (per una fascia: dalla prima all'ultima riga del disegno, largo una
+    ripetizione). Il riquadro si **aggancia alle V** dell'immagine e il modulo prende quelle colonne e righe; il pezzo
+    fuori resta velato. **Esc** torna al pennello.
+  - *Colori dall'immagine* propone i fili dal pezzo d'immagine del modulo. *Colonne* e *Righe del modulo*: cambiandole
+    il modulo si allarga o si accorcia e quello che hai disegnato resta.
+  - **Aggancio fine e grandezza** (si apre col clic): quanti pixel è *una V* e *una riga* nell'immagine e dove comincia
+    il modulo (*Inizio x, y*); si regola anche con lo strumento **Sposta immagine** (tasto M), trascinando l'immagine
+    sotto la griglia. **Ingrandisci** (%, poi *Applica*) allarga tutto insieme: celle, immagine e disegno, coi passaggi
+    uguali; il ricamo cresce della stessa percentuale con le stesse copie. *Torna al ricamo* annulla anche questo.
+    **Larghezza reale** (mm) + **Misura il modulo**: scrivi quanto è largo il modulo vero (tutte le sue V in larghezza) e
+    il tool ingrandisce della percentuale giusta (le V prendono quella larghezza, alte in proporzione). Serve perché la
+    grandezza delle V viene dai campi della cella, non dall'immagine: un'immagine inserita alla misura giusta non dà da
+    sola la misura alle V. Poi, se il pezzo ha un'altra misura, rimetti Larghezza/Altezza del ricamo (02 Misure).
+    **Rifai la griglia** (accanto): il contrario. Le V restano come sono (es. 3,8 × 5 mm) e il modulo diventa largo
+    quanto quello vero con **più V** (alto come l'immagine, in proporzione): 120 mm con V da 3,8 → 32 V. L'immagine
+    resta sotto tutta la griglia nuova; il disegno di prima si perde (chiede conferma; Annulla lo rimette) e lo rifai
+    sopra l'immagine, o parti da *Ricopia il disegno*.
+- **3 Disegna**: scegli il filo e disegna col **Pennello** sul modulo al centro: ogni V vale in tutte le copie.
+  **Salva modulo…** lo mette in un file a sé (vedi sotto). **Ricopia il disegno** riempie il modulo coi colori
+  dell'immagine, V per V: quello che hai disegnato si perde (chiede conferma; *Annulla* lo rimette).
 - **Fili**: gli stessi del ricamo; la *Base* (il filo che riempie tutto sotto) si sceglie lì.
 - Sulla tela: il modulo al centro con le copie vicine, l'immagine sopra la base e **sotto** i fili
   disegnati (*Vista → Immagine*), la griglia. I tratti hanno un bordo di contrasto (scuro sotto i fili
   chiari, chiaro sotto gli scuri), così si leggono su qualunque immagine. Pennello, riempi e gomma cambiano il modulo; le frecce
-  di *Inizio* e *Giunture sulla base* come nella vista Modulo.
+  di *Inizio* e *Giunture sulla base* come nella vista Modulo (per la fascia solo di lato).
+
+**La fascia sul pezzo.** Con un modulo *Solo in larghezza*, il ricamo è la base su tutto il pezzo (cucita intera, in
+un solo stop, dall'alto in basso) e la fascia ripetuta in larghezza a un'altezza. Sulla tela due linee tratteggiate
+dicono dove comincia e dove finisce. In *02 Misure del ricamo*, sotto *Posizione del pattern*: **Margine sopra** e
+**Margine sotto** in mm, dal punto più alto e più basso della forma (o del ricamo, senza forma). Scrivi un margine: la
+fascia si sposta a righe intere e l'altro segue. Le frecce su e giù la spostano di una riga, **Centra** la mette al
+centro. Caricando una forma, la fascia va da sola al centro del pezzo. Dove la forma taglia la fascia (ai lati, in una
+scollatura) le copie sono tagliate come sempre, e i fili del disegno saltano col taglio.
+
+**La base sulla scollatura.** Dove la forma spezza le righe (una scollatura) la base non passa sopra il vuoto: cuce
+prima tutta una spalla, poi va all'altra con un'**impuntura** che resta dentro la forma, dove la base non è ancora
+cucita (così poi la copre), cuce l'altra spalla e poi le righe intere sotto. Sempre in un solo stop, senza salti. Vale
+per ogni base intera dentro una forma, con o senza fascia.
+
+**La base riga per riga.** Ogni riga di V della base si cuce tante volte quante sono le passate del suo filo, mai una di
+più: con 3 passate va avanti, indietro e avanti, poi scende dall'angolo alla riga sotto. Se la riga sotto comincia più in
+là, il filo ci arriva con un passaggio nascosto sotto le V di quella riga (si disegna dritto, a metà delle V); se in
+mezzo c'è il vuoto della forma, salta.
+
+**Il modulo in un file a sé** (in *01 Immagine*). **Salva modulo…** scrive un file `.json` col modulo (anche la fascia),
+i suoi fili, la base e la misura della cella; non la posizione sul pezzo, che si sceglie in ogni pezzo. **Carica
+modulo…** mette sul pezzo aperto un modulo salvato, o quello di un DST o SVG fatto qui: le misure del ricamo e la forma
+restano, la cella diventa quella del modulo (così resta degli stessi mm), una fascia va al centro del pezzo. *Annulla*
+torna a prima. Così lo stesso modulo va su più pezzi (davanti, dietro, manica) coi margini che servono a ognuno.
 
 **Il percorso del modulo** (nell'editor). Ogni tratto di pennello o riempimento è un **pezzo**, numerato
 nell'ordine in cui lo disegni, e il filo cuce i pezzi di ogni colore in quell'ordine (la gomma toglie
@@ -913,7 +982,7 @@ disegno condividono righe e un confine orizzontale non le separa. La forma spost
 fascia anche se poi aggiungi, togli o sposti dei confini, e resta intera anche se un confine nuovo la
 attraversa. **Clic su un punto della riga senza
 V del filo**: lì comincia una fascia nuova. **Clic su un confine**: lo togli e le due fasce si uniscono. **Trascina un confine**
-per spostarlo. **Fasce automatiche** rimette quelle del tool per il filo scelto (anche le forme spostate tornano al
+per spostarlo. Quando cucirla in due passate costa meno, il tool divide da solo una fascia in **andata e ritorno**: le righe sopra all'andata, quelle sotto al ritorno. Nella barra sono due fasce, ma fra loro non c'è un confine: c'è una **linea a puntini**. **Clic sulla linea a puntini**: la fascia resta una passata sola (si salva nel modulo; Annulla la ridivide). Ai lati del ricamo, finita una fascia, il filo va all'inizio della fascia dopo **con un passaggio, non con un salto**. Lo stesso vale dove il percorso esce da una copia tagliata dal bordo e ci rientra. Il passaggio va sotto le V che si cuciono dopo e può ripassare le gambe del filo appena cucite. Se l'unica strada passa sopra la base già cucita, coi passaggi **Mai in vista** resta il salto; senza, il filo passa in vista. Questi passaggi ai lati il modulo non li ha: si ridisegnano **sul ricamo**, con **Ridisegna passaggio**, come in un ricamo senza modulo. Gli altri passaggi, sul ricamo, rimandano all'editor del modulo. **Fasce automatiche** rimette quelle del tool per il filo scelto (anche le forme spostate tornano al
 loro posto). Nella barra di stato:
 quante fasce ha il filo scelto e quante con salti. Una fascia sola per filo è il vecchio percorso del
 modulo intero. Tutto questo vale finché il ricamo è proprio il modulo ripetuto (senza ritocchi su una
@@ -921,11 +990,23 @@ copia sola, senza gruppi a mano e senza area di prova); altrimenti si torna al c
 
 **I passaggi a mano** (nell'editor). Due strumenti lavorano sui passaggi del modulo al centro, e quello
 che fai vale in ogni copia. **Salti** (T): un clic su un passaggio lo trasforma in salto (la macchina
-taglia il filo); un altro clic lo rimette. **Ridisegna passaggio**: un clic sceglie il passaggio, poi
-clicchi i punti da cui deve passare, in ordine (si agganciano al vertice più vicino; il passaggio
-scelto mostra i suoi capi come anelli e i punti pieni). Fra un punto e l'altro il filo prende la
-strada più nascosta; i punti cuciti e il resto del percorso non cambiano. **Invio** o **Spazio** fissano il
-passaggio (e il clic dopo ne sceglie un altro, senza cambiare strumento), **Esc** toglie i punti messi adesso, **Canc** rimette il passaggio automatico. Se cambi l'ordine dei pezzi o
+taglia il filo); un altro clic lo rimette. **Ridisegna passaggio**: un clic sceglie il passaggio: i suoi capi
+sono due anelli, i punti da cui passa sono **pallini pieni**. **Trascina un pallino** (sopra un pallino il
+mouse diventa la mano): sta **esattamente dove lo lasci** (non si aggancia alla griglia) e il passaggio lo segue
+mentre lo sposti. **Clic sulla
+linea del passaggio** = un pallino nuovo lì, che trascini subito; **doppio clic** o **clic destro su un pallino** = lo togli.
+**Il punto di unione**: in una fascia unita fra le copie, il capo del passaggio sul bordo del modulo è pieno: lì il filo
+passa da una copia all'altra (l'uscita di una copia è l'ingresso della copia accanto). **Trascinalo su o giù**: la
+fascia entra a quell'altezza da un lato ed esce alla stessa altezza dall'altro, e i pallini del passaggio vanno con
+lui. Il percorso si rifà quando lasci il mouse. Un capo su una V resta dov'è. Fra un
+pallino e l'altro il filo va **dritto**, a punti di impuntura: dove lo vuoi nascosto, metti i pallini sotto le V (il
+tratto è «nascosto» se tutte le celle che attraversa hanno punti ancora da cucire, altrimenti «in vista»). I punti
+cuciti e il resto del percorso non cambiano. Mentre trascini si muovono il pallino e una linea tratteggiata; il
+passaggio vero si rifà quando lasci il mouse, subito (cambiano solo i tratti di quel passaggio); i conti del filo in
+vista e nascosto si aggiornano da soli quando ti fermi per un momento.
+**Invio** o **Spazio** (o un clic fuori dai passaggi) = fatto, e il clic dopo ne sceglie un altro senza cambiare
+strumento; **Esc** = com'era prima di sceglierlo; **Canc** = di nuovo automatico. Le linee dei passaggi sono sempre
+unite, anche col sormonto: ogni tratto parte da dove è finito il precedente, come nel DST. Se cambi l'ordine dei pezzi o
 ridisegni, un passaggio forzato che non esiste più resta inattivo finché il filo non torna a
 collegare gli stessi due vertici.
 
@@ -936,6 +1017,13 @@ passaggi sono quelli del modulo: la barra di stato ti manda all'editor.
 
 Senza editor, nel ricamo con un modulo, **Su tutte le copie** (nella barra) fa valere pennello, riempi e
 gomma in ogni copia e nel modulo. Il modulo, con il suo aggancio all'immagine, si salva nel progetto.
+
+**I ritocchi fuori dal modulo.** Con *Su tutte le copie* spento, quello che cambi sul ricamo (pennello, riempi,
+gomma, Modifica, Timbro) vale solo lì: è un **ritocco**, e il modulo non cambia. Le zone ritoccate si vedono
+(una linea blu sottile intorno) col mouse sopra *Ripristina*, o sempre con *Vista → Ritocchi* (spento di partenza). I ritocchi restano anche se poi cambi il modulo (lì vince il ritocco), passi alla vista Modulo o premi
+*Ripeti nel ricamo*, e si salvano nel progetto. **Ripristina** (accanto a *Su tutte le copie*, col numero dei
+ritocchi) li toglie tutti; con **Modifica** e una selezione diventa *Ripristina la selezione* e toglie solo quelli
+dentro. I passaggi restano quelli del modulo: solo le copie ritoccate si ricalcolano, con le stesse fasce.
 L'immagine sotto la griglia (*Altro → Opacità*) si disegna dall'originale (prima era la copia ridotta a
 600 px usata per leggere i colori, e si vedeva sgranata).
 
@@ -970,6 +1058,32 @@ come primo stop, e poi vengono le strisce degli altri fili; la base non si spost
 sempre **dall'alto in basso**, riga per riga a serpentina: ogni riga di V di filato, poi si scende all'angolo. Spento:
 ogni striscia ha la sua base, prima dei suoi colori.
 
+**Mai passaggi in vista** (acceso di partenza, anche aprendo un file di prima; in *04 Passaggi*, e come **Mai in vista** nella barra sopra la tela, anche nell'editor del modulo). I salti si vedono come linee scure tratteggiate. Il filo va da un
+punto all'altro solo **nascosto**: sotto i punti ancora da cucire, suoi o dei fili che vengono dopo, sopra i suoi punti
+già cuciti, o in verticale al centro delle V che lo coprono. Dove una strada così non c'è, **salta** (col taglio). Nel
+modulo vale anche fra le copie: un motivo staccato si unisce alla copia accanto se ci si arriva nascosti, altrimenti
+salta. I passaggi ridisegnati a mano restano come li hai disegnati, anche se vanno in vista. **Togliere un salto del
+tool**: con **Ridisegna passaggio** clicca il salto (la linea a puntini) e metti un pallino: diventa un passaggio
+disegnato da te, dritto da un pallino all'altro; **Canc** lo rimette salto. (I salti messi a mano con *Salti* si
+tolgono con *Salti*, cliccandoli di nuovo.) Fra una copia e l'altra del modulo il salto non si ridisegna. Spento: come prima, un
+passaggio in vista se costa meno del salto.
+
+**Salti corti** (acceso di partenza, anche aprendo un file di prima; in *04 Passaggi*; vale nel modulo). Coi passaggi
+mai in vista il filo lavora a **blocchi**: le V che raggiunge senza uscire allo scoperto. Da un blocco all'altro salta.
+Acceso, ogni blocco **entra nel punto più vicino a dove è finito il blocco prima** e, finite le sue V, fa un
+**passaggio nascosto** (sotto le V ancora da cucire, o in ripasso sulle sue) fino al punto **più vicino al blocco dopo**:
+di lì il salto è corto. Si tiene solo se i salti si accorciano, non aumentano e non compare niente in vista. Sul modulo
+di prova: salti 777 → 568 mm in tutto, ripassi +16%.
+
+**Prima il passaggio, poi le V** (acceso di partenza; in *04 Passaggi*; vale con *Mai passaggi in vista*). Un passaggio in verticale fra le V si vede se
+le V lì intorno sono già cucite: il filo ci corre sopra, accanto alle V. Si nasconde solo se le V vengono **dopo** e lo
+coprono. Acceso, il percorso di ogni filo di V si cerca anche **dalla fine**: dove il filo deve passare, ci passa
+prima, sotto le V che cucirà dopo, invece di cucirle e poi tornare in verticale sopra di loro. Per ogni filo il tool
+tiene il verso che passa meno sopra le V già fatte, se non aggiunge salti né filo in vista. Un verticale sopra V già
+cucite ora costa come un passaggio in vista: il filo preferisce ripassare le gambe delle V. Più filo nascosto sotto le V,
+meno ripassi. Sul ricamo di prova: verticali sopra V già cucite 4,0 → 1,9 m, salti 92 → 83, ripassi 5,9 → 2,0 m,
+passaggi nascosti 7,4 → 19,4 m.
+
 **Ottimizza l'ordine dei passaggi** (spento di partenza; in *04 Passaggi*, sotto *Taglio a ogni salto*). Il tool
 sceglie il pezzo dopo un passo alla volta, e a volte lascia indietro qualcosa (le croci di una finestra, un dente di
 muro) per tornarci alla fine con un giro lungo. Acceso, rilegge il percorso di ogni filo e sposta questi pezzi nel
@@ -984,10 +1098,11 @@ almeno due in più, quel va-e-torna si toglie: la diagonale torna al numero gius
 sviluppati calano. Una sola passata in più (4 invece di 3) resta: toglierla farebbe finire il filo dall'altra parte
 della diagonale.
 
-**Passaggi nascosti dritti (prova)** (spento di partenza; in *05 Macchina*). Un passaggio nascosto che corre lungo una
-riga, sotto le V di un filo che lo copre dopo, di solito segue le gambe di quelle V: uno zig zag. Acceso, diventa una
-**linea dritta a impuntura a metà altezza della riga**, coi punti al **centro di ogni V** che passa sopra. Valgono solo
-le corse orizzontali (almeno due mezze V di fila, nella stessa riga e nello stesso verso); il resto non cambia. Cambia
+**Passaggi nascosti dritti** (acceso di partenza, anche aprendo un file di prima; in *05 Macchina*). Un passaggio
+nascosto che corre lungo una riga, sotto le V di un filo che lo copre dopo, di solito segue le gambe di quelle V: uno zig
+zag. Acceso, diventa una **linea dritta a impuntura a metà altezza della riga**, coi punti al **centro di ogni V** che
+passa sopra; la **prima e l'ultima V restano a V**, perché il passaggio non si veda dove esce. Valgono solo le corse
+orizzontali (almeno sei mezze V di fila, nella stessa riga e nello stesso verso); il resto non cambia. Cambia
 solo come si cuce il passaggio (anteprima, SVG, DST, punti sviluppati), non il percorso. Si salva nel progetto.
 
 **Stop accesi e spenti.** Nella riga di ogni filo, **Vedi** accende o spegne quello stop

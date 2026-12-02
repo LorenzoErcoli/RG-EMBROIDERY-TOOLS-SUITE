@@ -17,6 +17,12 @@ export interface DstPath {
    * ricamo leggono come taglio. Assente = salto semplice (il programma decide se collegare o tagliare).
    */
   trim?: boolean;
+  /**
+   * false = niente foro all'arrivo del salto: il primo foro è alla fine del primo tratto, come nei DST scritti da altri
+   * programmi (Stilista non lo mette). Serve solo a riscrivere uguale un blocco letto da un DST così (`readDst`).
+   * Assente = il foro c'è (vedi «IL FORO ALL'ARRIVO DEL SALTO» in `buildDst`).
+   */
+  foro?: false;
 }
 export interface DstProgram {
   label?: string;
@@ -98,11 +104,17 @@ export function buildDst(program: DstProgram): Uint8Array {
   const paths = (program.paths || []).map((item, idx) => {
     const pts = item.points_mm;
     if (!Array.isArray(pts) || pts.length < 2) throw new Error(`paths[${idx}] deve avere almeno 2 punti.`);
-    return { needle: item.needle, points: pts.map((p) => toPoint(p, coord)), trim: !!item.trim };
+    return { needle: item.needle, points: pts.map((p) => toPoint(p, coord)), trim: !!item.trim, foro: item.foro !== false };
   });
   if (!paths.length) throw new Error('Programma DST vuoto: serve almeno un path.');
 
-  // Corpo: per ogni blocco → cambio-colore se cambia ago, salto al primo punto, poi punti-cucitura.
+  // Corpo: per ogni blocco → cambio-colore se cambia ago, salto al primo punto, il FORO lì, poi punti-cucitura.
+  // IL FORO ALL'ARRIVO DEL SALTO (Lorenzo, 2026-11-30, sul DST del Punto croce: «mancano parti delle V… su Stilista, ma
+  // sul tool ci sono»): un salto sposta il telaio senza bucare; il primo foro del blocco era alla fine del primo tratto,
+  // e il tratto dal punto d'arrivo del salto al primo foro non si cuciva (in macchina come in Stilista: provato su
+  // Stilista, 2 punti letti per blocco invece di 3). Un punto lungo 0 subito dopo il salto buca lì. Se il blocco
+  // comincia già con un punto lungo 0 (un tool che ripete il primo punto), quello fa da foro e non se ne aggiunge un
+  // altro.
   const body: number[] = [];
   const push = (r: [number, number, number]) => { body.push(r[0], r[1], r[2]); };
   const addMove = (from: [number, number], to: [number, number], cmd: Cmd): number => {
@@ -120,6 +132,8 @@ export function buildDst(program: DstProgram): Uint8Array {
     if (seg.trim && stitchCount > 0 && seg.needle === prevNeedle) for (const [tx, ty] of [[2, 2], [-4, -4], [2, 2]] as const) push(encodeRecord(tx, ty, 'jump'));
     prevNeedle = seg.needle;
     addMove(current, seg.points[0], 'jump'); current = seg.points[0];
+    const giaForato = seg.points[1][0] === current[0] && seg.points[1][1] === current[1];
+    if (seg.foro && !giaForato) { push(encodeRecord(0, 0, 'stitch')); stitchCount++; stitched.push(current); }
     for (let i = 1; i < seg.points.length; i++) { stitchCount += addMove(current, seg.points[i], 'stitch'); current = seg.points[i]; stitched.push(current); }
   }
   body.push(0x00, 0x00, 0xf3); // END
@@ -195,6 +209,40 @@ export function readDstMetadata(dst: Uint8Array): Record<string, unknown> | null
   }
 }
 
+/**
+ * LA GRIGLIA DEL DST: i record portano le coordinate in decimi di millimetro, quindi ogni punto finisce
+ * su un nodo da 0,1 mm. Due punti da 0,97 mm possono uscire a 0,9: chi vuole tenere il punto minimo anche
+ * nel file deve misurare sui nodi, non sui punti com'erano (Pelle di razza, 2026-10-06; Generatore pattern,
+ * 2026-11-23). `decimiDst` è l'arrotondamento che fa `buildDst`, uno solo per tutti.
+ */
+export const GRIGLIA_DST_MM = 0.1;
+export const decimiDst = (mm: number): number => Math.round(mm * 10);
+/**
+ * Il punto più lungo che sta in un record: 12,1 mm per asse. Un punto più lungo `buildDst` lo spezza in
+ * 12,1 mm più il resto, e il resto può venire di 0,2 mm: chi tiene il punto minimo divide prima lui i punti
+ * lunghi in parti uguali.
+ */
+export const PUNTO_MAX_DST_MM = 12.1;
+
+/**
+ * Gli strati con ogni punto già sul suo nodo della griglia e l'origine (il centro dei punti cuciti) spostata
+ * su un nodo anche lei. Se no il centraggio di `dstFromExportLayers` sposta tutto di una frazione di passo e
+ * ri-arrotonda, e le distanze misurate sui nodi non tengono più. Da usare con `center: false`.
+ */
+export function stratiSullaGrigliaDst(layers: ExportLayer[]): { layers: ExportLayer[]; cx: number; cy: number } {
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+  for (const l of layers) if (!l.shapeOnly) for (const pl of l.polylines || []) for (const p of pl) {
+    if (p.x < minX) minX = p.x; if (p.x > maxX) maxX = p.x;
+    if (p.y < minY) minY = p.y; if (p.y > maxY) maxY = p.y;
+  }
+  if (!Number.isFinite(minX)) return { layers, cx: 0, cy: 0 };
+  const cx = decimiDst((minX + maxX) / 2), cy = decimiDst((minY + maxY) / 2);
+  return {
+    layers: layers.map((l) => ({ ...l, polylines: (l.polylines || []).map((pl) => pl.map((p) => ({ x: (decimiDst(p.x) - cx) / 10, y: (decimiDst(p.y) - cy) / 10 }))) })),
+    cx: cx / 10, cy: cy / 10,
+  };
+}
+
 /** Opzioni per il salvataggio di un .dst, uguali per tutti i tool (passale a `saveBinaryFile`). */
 export const DST_FILE = { mime: 'application/octet-stream', extension: '.dst', description: 'Ricamo Tajima DST' } as const;
 
@@ -268,6 +316,12 @@ export interface DstBlock {
    * `buildDst` e come la conta `misuraDst`). Assente = salto semplice. Serve a riscrivere un ricamo coi suoi tagli.
    */
   trim?: boolean;
+  /**
+   * false = dopo il salto il file non buca all'arrivo (nessun punto lungo 0 in testa al blocco): il primo foro è alla fine
+   * del primo tratto, e il primo punto qui è solo dove il salto ha portato il telaio. Così scrivono gli altri programmi
+   * (Stilista) e i nostri DST prima del 2026-11-30. Assente = il foro c'è.
+   */
+  foro?: false;
 }
 
 export interface DstReadResult {
@@ -353,6 +407,10 @@ export function readDst(bytes: Uint8Array, opts: DstReadOptions = {}): DstReadRe
       if (blocks.length && conTaglio(corsa)) blocco.trim = true;
       corsa = [];
       if (jumpFrom) { jumps.push({ from: jumpFrom, to: mm(x, y) }); jumpFrom = null; }
+      // il foro all'arrivo del salto (un punto lungo 0, vedi `buildDst`): il punto è già in testa al blocco; senza, il
+      // blocco lo dice (`foro: false`) e riscritto resta senza
+      if (dx === 0 && dy === 0) { stitchCount++; continue; }
+      blocco.foro = false;
     }
     x += dx; y += dy;
     stitchCount++;
@@ -371,7 +429,7 @@ export function dstProgramFromBlocks(blocks: DstBlock[], opts: { label?: string;
   return {
     label: opts.label,
     coordinate_system: opts.coordinate_system || 'svg',
-    paths: blocks.filter((b) => b.points_mm.length >= 2).map((b) => ({ needle: b.needle, points_mm: b.points_mm, ...(b.trim ? { trim: true } : {}) })),
+    paths: blocks.filter((b) => b.points_mm.length >= 2).map((b) => ({ needle: b.needle, points_mm: b.points_mm, ...(b.trim ? { trim: true } : {}), ...(b.foro === false ? { foro: false as const } : {}) })),
     metadata: opts.metadata,
   };
 }
@@ -544,11 +602,15 @@ export function misuraDst(bytes: Uint8Array, opts: MisuraDstOptions = {}): Refer
       if (px < minX) minX = px; if (px > maxX) maxX = px; if (py < minY) minY = py; if (py > maxY) maxY = py;
     }
     const mm = Math.hypot(dx, dy) / 10;
+    // il foro all'arrivo del salto (un punto lungo 0, vedi `buildDst`): è un punto, ma non un punto corto
+    const foro = !precedenteEraPunto && dx === 0 && dy === 0;
     x += dx; y += dy;
     punti++; lunghezza += mm; haCucito = true; dopoCambio = false; precedenteEraPunto = true;
-    if (mm < corto) corto = mm;
-    if (mm > lungo) lungo = mm;
-    if (dx * dx + dy * dy < s2) sotto++;
+    if (!foro) {
+      if (mm < corto) corto = mm;
+      if (mm > lungo) lungo = mm;
+      if (dx * dx + dy * dy < s2) sotto++;
+    }
     const a = dellAgo(needle); a.punti++; a.lunghezzaCucitaM += mm / 1000;
     const px = x / 10, py = -y / 10;
     if (px < minX) minX = px; if (px > maxX) maxX = px; if (py < minY) minY = py; if (py > maxY) maxY = py;

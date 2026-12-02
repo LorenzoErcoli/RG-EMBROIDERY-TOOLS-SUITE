@@ -16,7 +16,9 @@ const posix = (p) => join(root, p).replace(/\\/g, '/');
 const entry = join(outDir, 'entry.ts');
 writeFileSync(entry, `
 export { parseImportedBoundarySource, generatePattern, generateFinalPatternPoints, parseSvgTransform } from ${JSON.stringify(posix('packages/pattern-grammar/src/index.ts'))};
-export { generateFill, generatePasses, stitchBudget, defaultInterlaceParams } from ${JSON.stringify(posix('apps/interlace/src/engine.ts'))};
+export { generateFill, generatePasses, stitchBudget, defaultInterlaceParams, DENSITY_MAX_MM } from ${JSON.stringify(posix('apps/interlace/src/engine.ts'))};
+export { generateVeins } from ${JSON.stringify(posix('apps/interlace/src/venature.ts'))};
+export { runPipeline as runInterlacePipeline } from ${JSON.stringify(posix('apps/interlace/src/pipeline.ts'))};
 export { generateStitch, stitchSteps, reinsertPoints, analyzeBitmap, buildSelectionMask, buildPalette, groupByPalette, defaultBitmapParams } from ${JSON.stringify(posix('apps/bitmap/src/engine.ts'))};
 export { buildRawLevels, computeGridCounts, moduleFromPolylines, parseModuleSvg, defaultObliqueParams, resolveBoundaries, buildLaserExport, filterLevelByHoles, rectBoundaryOf, boundaryFromFormat, boundaryFromPoints, contourBoundary, simplifyLoop, isInside, applyModuleClipMode, cleanupPolylines, subtractExclusions, cleanupVoids, applyVoids, generateOblique, connectLayerContinuity, connectTechnicalDiagonals, enforceMinimumStitch, reconnectCutFragmentsOnBoundary, offsetPolygonBoundary, insetAnyBoundary, removeIsolatedSpikes } from ${JSON.stringify(posix('apps/oblique/src/engine.ts'))};
 export { runBitmapPreview, runBitmapPipeline, PREVIEW_MAX_DOTS } from ${JSON.stringify(posix('apps/bitmap/src/pipeline.ts'))};
@@ -32,6 +34,7 @@ export { readPatternSvg, readEmbeddedConfig, measureConstruction, migrateLegacyN
 export { PATTERN_FIELD_NAMES, PATTERN_FIELD_KIND } from ${JSON.stringify(posix('apps/zone-pattern/src/fields.ts'))};
 export { parseSvgPolylines } from ${JSON.stringify(posix('packages/pattern-grammar/src/index.ts'))};
 export { runPipeline as runStriaturaPipeline } from ${JSON.stringify(posix('apps/striatura/src/pipeline.ts'))};
+export { stimaDaDst as striaturaStima } from ${JSON.stringify(posix('apps/striatura/src/stima.ts'))};
 export { harmonicField, radialField, concentricField, constantField, meanFieldAngleDeg } from ${JSON.stringify(posix('apps/pittorico/src/field.ts'))};
 export { buildCurvedFill, buildNaiveCurvedFill } from ${JSON.stringify(posix('apps/pittorico/src/curved-fill.ts'))};
 export { coverageStats, neighbourSpacing, containment } from ${JSON.stringify(posix('apps/pittorico/src/coverage.ts'))};
@@ -50,7 +53,7 @@ export { proponi as dopProponi, applica as dopApplica, valuta as dopValuta } fro
 export { ricamoEsempio as dopEsempio } from ${JSON.stringify(posix('apps/doppi-passaggi/src/esempio.ts'))};
 export * from ${JSON.stringify(posix('packages/core/src/index.ts'))};
 export * as ui from ${JSON.stringify(posix('packages/ui/src/anatomia.ts'))};
-export { DEBITO_ANATOMIA } from ${JSON.stringify(posix('packages/ui/src/debito-anatomia.ts'))};
+export { DEBITO_ANATOMIA, DEBITO_CAMPI_A_MANO } from ${JSON.stringify(posix('packages/ui/src/debito-anatomia.ts'))};
 export { DEBITO_SIMULA, DEBITO_ESEMPIO } from ${JSON.stringify(posix('packages/ui/src/debito-simula-esempio.ts'))};
 export { DEBITO_ETICHETTE, DEBITO_TESTI_A_MANO } from ${JSON.stringify(posix('packages/ui/src/debito-etichette.ts'))};
 export { datiDaStrati } from ${JSON.stringify(posix('packages/ui/src/simulatore.ts'))};
@@ -61,9 +64,16 @@ export { subGrid as csSubGrid, areaFromMm as csAreaFromMm, clampArea as csClampA
 export { segmentPoints as csSegmentPoints } from ${JSON.stringify(posix('apps/cross-stitch/src/model.ts'))};
 export { routeAll as csRouteAll, stripRanges as csStripRanges, routeModule as csRouteModule, entryRows as csEntryRows, routeBands as csRouteBands } from ${JSON.stringify(posix('apps/cross-stitch/src/strips.ts'))};
 export { extractStamp as csExtractStamp, fitStamp as csFitStamp, flipStamp as csFlipStamp, proposeColorMap as csProposeColorMap, stampEdits as csStampEdits } from ${JSON.stringify(posix('apps/cross-stitch/src/stamp.ts'))};
-export { findModule as csFindModule, tileModule as csTileModule, editsOnAllCopies as csEditsOnAllCopies, shiftModule as csShiftModule, seamShift as csSeamShift, resizeModule as csResizeModule, movePiece as csMovePiece, piecesOf as csPiecesOf, cellStep as csCellStep, bandsOf as csBandsOf, toggleBandBreak as csToggleBandBreak, moveBandBreak as csMoveBandBreak, bandCells as csBandCells, moveShapeBand as csMoveShapeBand } from ${JSON.stringify(posix('apps/cross-stitch/src/module.ts'))};
-export { zonesOf as csZonesOf, groupOfCell as csGroupOfCell } from ${JSON.stringify(posix('apps/cross-stitch/src/zones.ts'))};
+export { findModule as csFindModule, tileModule as csTileModule, editsOnAllCopies as csEditsOnAllCopies, shiftModule as csShiftModule, seamShift as csSeamShift, resizeModule as csResizeModule, movePiece as csMovePiece, piecesOf as csPiecesOf, cellStep as csCellStep, bandsOf as csBandsOf, toggleBandBreak as csToggleBandBreak, moveBandBreak as csMoveBandBreak, bandCells as csBandCells, moveShapeBand as csMoveShapeBand, keepBandWhole as csKeepBandWhole, setBandJoin as csSetBandJoin, parseKnitModule as csParseKnitModuleW } from ${JSON.stringify(posix('apps/cross-stitch/src/module.ts'))};
+export { zonesOf as csZonesOf, groupOfCell as csGroupOfCell, snapToVGrid as csSnapToVGrid } from ${JSON.stringify(posix('apps/cross-stitch/src/zones.ts'))};
 export { cellMask as csCellMask, autoRoles as csAutoRoles, normalizeContours as csNormalizeContours } from ${JSON.stringify(posix('apps/cross-stitch/src/shape.ts'))};
+export { overSewnMm as csOverSewnMm } from ${JSON.stringify(posix('apps/cross-stitch/src/routing.ts'))};
+export { DEFAULT_STITCH as CS_DEFAULT_STITCH } from ${JSON.stringify(posix('apps/cross-stitch/src/routing.ts'))};
+export { moduleFile as csModuleFile, readModuleFile as csReadModuleFile } from ${JSON.stringify(posix('apps/cross-stitch/src/module.ts'))};
+export { stratiCross as csStratiCross, modulePathOf as csModulePathOf, designIsModule as csDesignIsModule } from ${JSON.stringify(posix('apps/cross-stitch/src/motore.ts'))};
+export { tileDiff as csTileDiff, moduleMarkAt as csModuleMarkAt } from ${JSON.stringify(posix('apps/cross-stitch/src/module.ts'))};
+export { halfEdits as csHalfEdits, stitchLegs as csStitchLegs, freePoint as csFreePoint } from ${JSON.stringify(posix('apps/cross-stitch/src/model.ts'))};
+export { lumaOf as csLumaOf, evalOrder as csEvalOrder, suggestOrders as csSuggestOrders } from ${JSON.stringify(posix('apps/cross-stitch/src/ordine.ts'))};
 export { costruisciPettine, parametriPettineDefault } from ${JSON.stringify(posix('apps/pettine/src/motore.ts'))};
 export { generaLinee, programmaLinee, pezzoPiuLungo, PARAMETRI_DAVANTI, PARAMETRI_LATO, ROMBO_RIFERIMENTO } from ${JSON.stringify(posix('apps/cannage-rafia/src/linee.ts'))};
 export { reticoloDaZone, contornoDaZone, zoneDaModello, lineeDaModello } from ${JSON.stringify(posix('apps/cannage-rafia/src/reticolo.ts'))};
@@ -73,11 +83,12 @@ export { sagomaDaZone, sagomaDaAnello, sagomaDaAnelli } from ${JSON.stringify(po
 export { stopContorno, stopGriglia, stopBase, stopLinee, stopCornice, stopBordatura, stratiProgramma, conPuntoMinimo, unisciTratti } from ${JSON.stringify(posix('apps/cannage-rafia/src/programma.ts'))};
 export { generaCornice, divisioniCornice, latoDelReticolo, PARAMETRI_CORNICE } from ${JSON.stringify(posix('apps/cannage-rafia/src/cornice.ts'))};
 export { generaBordatura, latiDelContorno, lineeDaLati, stessoLato, PARAMETRI_BORDATURA } from ${JSON.stringify(posix('apps/cannage-rafia/src/bordatura.ts'))};
-export { costruisciMacchie as pmCostruisci, reteDelPunto as pmRete, restringi as pmRestringi, ordinaMacchie as pmOrdina, PARAMETRI_MACCHIE as PM_DI_SERIE, fermaSottoIlSecondo as pmFerma, macchiePerStilista as pmPerStilista, tagliDeiSalti as pmTagli, rigaSfrangiata as pmSfrangiata } from ${JSON.stringify(posix('apps/pattern-macchie/src/motore.ts'))};
+export { costruisciMacchie as pmCostruisci, reteDelPunto as pmRete, restringi as pmRestringi, ordinaMacchie as pmOrdina, PARAMETRI_MACCHIE as PM_DI_SERIE, fermaSottoIlSecondo as pmFerma, macchiePerStilista as pmPerStilista, tagliDeiSalti as pmTagli, rigaSfrangiata as pmSfrangiata, nelRiquadro as pmNelRiquadro } from ${JSON.stringify(posix('apps/pattern-macchie/src/motore.ts'))};
 export { lineePerStilista as rcLineeStilista, scegliModelli as rcScegliModelli, oggettiDaMandare as rcOggettiDaMandare, oggettiMancanti as rcOggettiMancanti } from ${JSON.stringify(posix('apps/rete-catenella/src/stilista-psil.ts'))};
 export { aggiungiModulo as rcAggiungiModulo, leggiElenco as rcLeggiElenco, leggiModulo as rcLeggiModulo, scriviElenco as rcScriviElenco, togliModulo as rcTogliModulo } from ${JSON.stringify(posix('apps/rete-catenella/src/elenco-moduli.ts'))};
 export { griglia as rcGriglia, riquadroRete as rcRiquadro, costruisciRete as rcCostruisci, latoSuperioreDritto as rcLatoDritto, filoSopra as rcFiloSopraIntero, stratiRete as rcStrati, catenella as rcCatenella, pezziDentro as rcPezzi, maschera as rcMaschera, PARAMETRI_RETE as RC_PARAMETRI, motore as rcMotore } from ${JSON.stringify(posix('apps/rete-catenella/src/motore.ts'))};
 export { moduloDiEsempio as rcModulo } from ${JSON.stringify(posix('apps/rete-catenella/src/esempio.ts'))};
+export { scalaDelFile as rcScalaDelFile, fattoreLarghezza as rcFattoreLarghezza } from ${JSON.stringify(posix('apps/rete-catenella/src/misura.ts'))};
 export { pezzoAMisure as rtsPezzoAMisure, stratiPerDst as rtsStratiPerDst } from ${JSON.stringify(posix('apps/rete-testa-speciale/src/motore.ts'))};
 export { costruisciRete as rtsCostruisci, stratiRete as rtsStrati, PARAMETRI_RETE as RTS_PARAMETRI, motore as rtsMotore, costruisciReteRadiale as rtsRadiale } from ${JSON.stringify(posix('apps/rete-testa-speciale/src/motore.ts'))};
 export { anelliRadiali as rtsAnelli, formaSacca as rtsFormaSacca, raggioMinimo as rtsRaggioMinimo, lenteAlNodo as rtsLenteAlNodo, sovrapposizioneAlNodo as rtsSovrapposizioneAlNodo, aggancioPerMm as rtsAggancioPerMm, anelliOvali as rtsAnelliOvali, puntoDelNodo as rtsPuntoDelNodo, cimeDelleColonne as rtsCimeDelleColonne, ceIlNodo as rtsCeIlNodo } from ${JSON.stringify(posix('apps/rete-testa-speciale/src/sacca.ts'))};
@@ -246,7 +257,9 @@ const pgLeggero = {
   minStitchMm: 2, constructionStroke: 0.05,
 };
 const pgGrande = rg.generateFinalPatternPoints({ ...pgLeggero, totalWidth: 800, totalHeight: 400 });
-check('un 80x40cm col pattern più fitto si genera', pgGrande.points.length > 400000, true);
+// Si contano i punti GENERATI: sono loro che passano per tutti i passaggi che facevano saltare lo stack. Dal
+// 2026-11-23 il punto minimo (qui 2 mm) vale anche sui vertici del modulo, e nel filo finale ne restano meno.
+check('un 80x40cm col pattern più fitto si genera', [pgGrande.generatedPointCount > 400000, pgGrande.points.length > 200000], [true, true]);
 check('...e misura davvero 800x400mm', [Math.round(pgGrande.width), Math.round(pgGrande.height)], [800, 400]);
 // Il tetto vero è quello del formato DST: il conteggio punti è un campo a 7 cifre, e `field()`
 // lo TRONCA con slice() invece di rifiutarlo — oltre quel numero l'header direbbe una bugia.
@@ -332,6 +345,15 @@ check('nessun punto dentro il vuoto (R5)', iInVoid, 0);
 check('nessun punto fuori dal bordo', iOut, 0);
 check('nessun segmento sotto il punto minimo (R3)', iShort, 0);
 check('nessun segmento oltre max+2 (R4, tolleranza escape)', iOverEscape, 0);
+// Il tetto della densità era 4 mm: oltre, la cella restava 4 e il filo non calava più. Lorenzo (2026-11-20) ha chiesto
+// di andare molto oltre: ora a 8 mm il filo è meno che a 4, e il tetto è 10.
+{
+  const dRect = [{ x: 0, y: 0 }, { x: 120, y: 0 }, { x: 120, y: 80 }, { x: 0, y: 80 }];
+  const dFilo = (d) => rg.generateFill(dRect, [], { ...rg.defaultInterlaceParams, minStitchMm: 2, maxStitchMm: 5, voidClearanceMm: 0, seed: 3, densitySpacingMm: d })
+    .reduce((s, r) => { for (let i = 1; i < r.length; i++) s += Math.hypot(r[i].x - r[i - 1].x, r[i].y - r[i - 1].y); return s; }, 0);
+  check('densità oltre 4 mm: a 8 mm il filo è meno di due terzi che a 4', dFilo(8) < dFilo(4) * 0.67, true);
+  check('densità: il tetto è 10 mm', rg.DENSITY_MAX_MM, 10);
+}
 check('segmenti oltre max solo negli escape (<1%)', iLong <= Math.ceil(iN * 0.01), true);
 
 // interlace — AGGLOMERATI (clusterMode): zone di colore, ma NIENTE runaway (le zone hanno una base ovunque
@@ -512,6 +534,210 @@ let tonoNelVietato = 0;
 const tonoDiv = rg.generatePasses(imgSquare, [], { ...tonoParams, toneBlend: true, zoneBans: [[false, false], [true, false]], zoneOverlapMm: 0 }, [1.5, 1.5], (x) => tonoSample(x));
 for (const r of tonoDiv[1]) for (const pt of r) if (pt.x < 50) tonoNelVietato++;
 check('sfumatura: i divieti valgono ancora (lo scuro non scende nella zona chiara)', tonoNelVietato, 0);
+
+// interlace — PIÙ FITTO INTORNO ALLE AREE VUOTE (`voidDensityBoost`). Lorenzo: «la costruzione di agglomerati
+// intorno alle aree vuote … è una cosa che si attiva, normalmente tutta la densità è uguale». Acceso, il filo
+// si addensa attorno ai buchi del cartamodello e torna normale a `voidDensityFadeMm` di distanza.
+console.log('\ninterlace — più fitto intorno alle aree vuote');
+const vdRect = [{ x: 0, y: 0 }, { x: 140, y: 0 }, { x: 140, y: 90 }, { x: 0, y: 90 }];
+const vdHole = Array.from({ length: 72 }, (_, k) => ({ x: 50 + 10 * Math.cos(k / 72 * 2 * Math.PI), y: 45 + 10 * Math.sin(k / 72 * 2 * Math.PI) }));
+const vdParams = { ...rg.defaultInterlaceParams, minStitchMm: 2, maxStitchMm: 4, densitySpacingMm: 1.5, voidClearanceMm: 0.3, colors: ['#d0c5b1'] };
+const vdFasce = (passes) => { const mm = [0, 0, 0]; for (const pass of passes) for (const r of pass) for (let i = 1; i < r.length; i++) { const L = Math.hypot(r[i].x - r[i - 1].x, r[i].y - r[i - 1].y), n = Math.max(1, Math.ceil(L / 0.2)); for (let s = 0; s < n; s++) { const t = (s + 0.5) / n, x = r[i - 1].x + (r[i].x - r[i - 1].x) * t, y = r[i - 1].y + (r[i].y - r[i - 1].y) * t; if (x >= 100 || y < 5 || y >= 85) continue; const d = Math.hypot(x - 50, y - 45) - 10; if (d >= 0 && d < 4) mm[0] += L / n; else if (d >= 12 && d < 20) mm[1] += L / n; else if (d >= 20) mm[2] += L / n; } } return mm; };
+// aree delle fasce, per avere mm di filo al mm²: anello 0-4, anello 12-20, il resto della parte misurata
+const vdArea = [Math.PI * (14 * 14 - 10 * 10), Math.PI * (30 * 30 - 22 * 22), 100 * 80 - Math.PI * 30 * 30];
+const vdDens = (passes) => vdFasce(passes).map((v, i) => v / vdArea[i]);
+const vdSpento = rg.generatePasses(vdRect, [vdHole], vdParams, [1.5]);
+const vdAcceso = rg.generatePasses(vdRect, [vdHole], { ...vdParams, voidDensityBoost: true, voidDensityFactor: 2, voidDensityFadeMm: 8 }, [1.5]);
+const [sv, sm, sl] = vdDens(vdSpento), [av, am, al] = vdDens(vdAcceso);
+check('aree vuote: spento di suo', rg.defaultInterlaceParams.voidDensityBoost, false);
+check('aree vuote: spento, i numeri del fattore non cambiano niente', JSON.stringify(rg.generatePasses(vdRect, [vdHole], { ...vdParams, voidDensityFactor: 5, voidDensityFadeMm: 30 }, [1.5])) === JSON.stringify(vdSpento), true);
+check('aree vuote: acceso, vicino al buco il filo cresce di almeno il 30% rispetto a spento', av > sv * 1.3, true);
+check('aree vuote: acceso, vicino al buco è almeno 1,7 volte il lontano', av > al * 1.7, true);
+check('aree vuote: oltre la sfumatura torna normale (entro il 15% del lontano)', Math.abs(am / al - 1) < 0.15, true);
+let vdNelBuco = 0;
+for (const pass of vdAcceso) for (const r of pass) for (const pt of r) if (Math.hypot(pt.x - 50, pt.y - 45) < 10) vdNelBuco++;
+check('aree vuote: acceso, nessun punto dentro il buco', vdNelBuco, 0);
+check('aree vuote: acceso, senza buchi non cambia niente', JSON.stringify(rg.generatePasses(vdRect, [], { ...vdParams, voidDensityBoost: true }, [1.5])) === JSON.stringify(rg.generatePasses(vdRect, [], vdParams, [1.5])), true);
+check('aree vuote: acceso, il filo resta continuo (un tratto solo)', vdAcceso[0].length, 1);
+// L'ANELLO intorno al foro (Lorenzo, 2026-11-23: «intorno ai fori deve passare bene il filo per evidenziare il foro»,
+// scelto «un anello che lo contorna»): nel filo c'è una fila di punti di fila tutti a ridosso del foro che gli gira
+// intorno per intero. Si misura l'angolo percorso dalla più lunga fila di punti entro 2,5 mm dal bordo.
+{
+  const giro = (pass, cx, cy, r) => {
+    let best = 0;
+    for (const run of pass) {
+      let ang = 0, prev = null;
+      for (const q of run) {
+        const d = Math.hypot(q.x - cx, q.y - cy) - r;
+        if (d < 0 || d > 2.5) { best = Math.max(best, ang); ang = 0; prev = null; continue; }
+        const a = Math.atan2(q.y - cy, q.x - cx);
+        if (prev !== null) { let da = a - prev; while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI; ang += Math.abs(da); }
+        prev = a;
+      }
+      best = Math.max(best, ang);
+    }
+    return best / (2 * Math.PI);
+  };
+  check('anello: acceso, il filo gira intorno al foro per intero, a meno di 2,5 mm dal bordo', giro(vdAcceso[0], 50, 45, 10) >= 0.99, true);
+  check('anello: spento, nessun giro intero intorno al foro', giro(vdSpento[0], 50, 45, 10) < 0.99, true);
+  // tanti fori piccoli, tre colori: ogni colore contorna ogni foro, e il filo resta un tratto per colore
+  const fori = [];
+  for (let j = 0; j < 4; j++) for (let i = 0; i < 6; i++) fori.push({ cx: 15 + i * 22 + (j % 2) * 8, cy: 14 + j * 21, r: 2.5 });
+  const poli = fori.map((f) => Array.from({ length: 24 }, (_, k) => ({ x: f.cx + f.r * Math.cos(k / 24 * 2 * Math.PI), y: f.cy + f.r * Math.sin(k / 24 * 2 * Math.PI) })));
+  const tre = rg.generatePasses(vdRect, poli, { ...vdParams, colors: ['#874325', '#5c2e1a', '#b46f4e'], voidDensityBoost: true, voidDensityFactor: 3, voidDensityFadeMm: 4 }, [4, 4, 4]);
+  let contornati = 0, tratti = 0;
+  for (const pass of tre) { tratti += pass.length; for (const f of fori) if (giro(pass, f.cx, f.cy, f.r) >= 0.99) contornati++; }
+  check(`anello: ${fori.length} fori × 3 colori, ognuno contornato da ogni colore`, contornati, fori.length * 3);
+  check('anello: con gli anelli ogni colore resta un tratto solo', tratti, 3);
+  // Lorenzo (2026-11-23): «gli agglomerati intorno alle aree vuote non sono uguali e a volte ci sono altre volte per
+  // niente». Ora ogni foro riceve la stessa dose: il filo nella fascia 0-3 mm dal bordo, foro per foro, sta entro
+  // 1,6 volte fra il foro più povero e il più ricco (prima, sul pezzo vero: da 1,1 a 2,4 volte il fondo).
+  const dose = fori.map((f) => {
+    let mm = 0;
+    for (const pass of tre) for (const r of pass) for (let i = 1; i < r.length; i++) {
+      const L = Math.hypot(r[i].x - r[i - 1].x, r[i].y - r[i - 1].y), n = Math.max(1, Math.ceil(L / 0.25));
+      for (let s = 0; s < n; s++) {
+        const t = (s + 0.5) / n, x = r[i - 1].x + (r[i].x - r[i - 1].x) * t, y = r[i - 1].y + (r[i].y - r[i - 1].y) * t;
+        const d = Math.hypot(x - f.cx, y - f.cy) - f.r;
+        if (d >= 0 && d < 3) mm += L / n;
+      }
+    }
+    return mm;
+  });
+  check('agglomerato: la stessa dose per ogni foro (il più ricco entro 1,6 volte il più povero)', Math.max(...dose) / Math.min(...dose) < 1.6, true);
+  // PRIMA I FORI (`voidsFirst`). Lorenzo (2026-11-24): «il filo deve prima andare a fare i punti intorno alle aree
+  // vuote per fermare il materiale in quei punti e poi riprendere con tutto il resto. L'ingresso però sempre dai lati».
+  check('prima i fori: spento di suo', rg.defaultInterlaceParams.voidsFirst, false);
+  check('prima i fori: senza «più fitto» non cambia niente',
+    JSON.stringify(rg.generatePasses(vdRect, poli, { ...vdParams, voidsFirst: true }, [4])) === JSON.stringify(rg.generatePasses(vdRect, poli, vdParams, [4])), true);
+  const prima = rg.generatePasses(vdRect, poli, { ...vdParams, colors: ['#874325', '#5c2e1a', '#b46f4e'], voidDensityBoost: true, voidDensityFactor: 3, voidDensityFadeMm: 4, voidsFirst: true }, [4, 4, 4]);
+  let primaTratti = 0, primaIngresso = 0, primaPresto = 0;
+  for (const pass of prima) {
+    primaTratti += pass.length;
+    const pts = pass.flat(), q = pts[0];
+    primaIngresso = Math.max(primaIngresso, Math.min(q.x, q.y, 140 - q.x, 90 - q.y));
+    // i fori già contornati nella prima metà della cucitura
+    const meta = [pts.slice(0, pts.length >> 1)];
+    for (const f of fori) if (giro(meta, f.cx, f.cy, f.r) >= 0.99) primaPresto++;
+  }
+  check('prima i fori: ogni colore resta un tratto solo', primaTratti, 3);
+  check('prima i fori: ogni colore entra dal bordo (a meno di 4 mm)', primaIngresso < 4, true);
+  // misurato: spento, nella prima metà del filo 52 anelli su 72; acceso tutti (prima dei posti tenuti da parte per gli
+  // anelli erano 70: il terzo colore ne saltava 2 perché il tetto dei buchi d'ago lì era già pieno)
+  check(`prima i fori: nella prima metà del filo tutti i fori contornati da ogni colore (${primaPresto} su ${fori.length * 3})`, primaPresto, fori.length * 3);
+}
+
+// interlace — VENATURE sopra il ricamo (`veinsOn`), il disegno «A» scelto da Lorenzo: fasci di spesse a fuso (andata e
+// ritorno), fini a filo singolo, un giro solo senza salti, incroci sotto 1 mm uniti.
+console.log('\ninterlace — venature sopra il ricamo');
+const vnRect = [{ x: 0, y: 0 }, { x: 120, y: 0 }, { x: 120, y: 80 }, { x: 0, y: 80 }];
+const vnBuco = Array.from({ length: 48 }, (_, k) => ({ x: 60 + 9 * Math.cos(k / 48 * 2 * Math.PI), y: 40 + 9 * Math.sin(k / 48 * 2 * Math.PI) }));
+const vnParams = { ...rg.defaultInterlaceParams, voidClearanceMm: 0, veinsOn: true };
+const vnLen = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+check('venature: spente di serie', rg.defaultInterlaceParams.veinsOn, false);
+check('venature: spente, nessun filo', rg.generateVeins(vnRect, [], { ...vnParams, veinsOn: false }).runs.length, 0);
+for (const seed of [8, 3, 21]) {
+  const v = rg.generateVeins(vnRect, [], { ...vnParams, veinsSeed: seed });
+  let corti = 0, punti = 0;
+  for (const r of v.runs) for (let i = 1; i < r.length; i++) { punti++; if (vnLen(r[i - 1], r[i]) < 1) corti++; }
+  const spesse = v.edges.filter((e) => e.thick).reduce((s, e) => s + e.passes * vnLen(e.a, e.b), 0);
+  const fini = v.edges.filter((e) => !e.thick), finiMm = fini.reduce((s, e) => s + vnLen(e.a, e.b), 0);
+  const finiRip = fini.reduce((s, e) => s + (e.repassed ? vnLen(e.a, e.b) : 0), 0);
+  check(`venature (variante ${seed}): un giro solo, nessun salto`, v.runs.length, 1);
+  check(`venature (variante ${seed}): un disegno vero (più di 800 punti)`, punti > 800, true);
+  check(`venature (variante ${seed}): nessun punto sotto 1 mm, gli incroci vicini sono uniti`, corti, 0);
+  check(`venature (variante ${seed}): le spesse sono andata e ritorno (filo almeno 1,9 volte l'andata)`, spesse >= 1.9 * v.thickOneWayMm, true);
+  check(`venature (variante ${seed}): più di metà delle fini resta a filo singolo`, finiRip < 0.5 * finiMm, true);
+}
+// Senza fini i fasci sarebbero staccati, e su un pezzo grande lo stesso può succedere: ci pensano i ponti.
+check('venature: anche senza fini un giro solo (i fasci si collegano con un ponte)', rg.generateVeins(vnRect, [], { ...vnParams, veinsThin: 0 }).runs.length, 1);
+const vnGrande = [{ x: 0, y: 0 }, { x: 220, y: 0 }, { x: 220, y: 180 }, { x: 0, y: 180 }];
+for (const seed of [2862, 5]) check(`venature: pezzo grande 220×180 (variante ${seed}), un giro solo`, rg.generateVeins(vnGrande, [], { ...vnParams, veinsSeed: seed }).runs.length, 1);
+const vnA = rg.generateVeins(vnRect, [], vnParams), vnB = rg.generateVeins(vnRect, [], vnParams);
+check('venature: stessa variante, stesso identico disegno', JSON.stringify(vnA.runs) === JSON.stringify(vnB.runs), true);
+const vnH = rg.generateVeins(vnRect, [vnBuco], vnParams);
+let vnNel = 0, vnFuori = 0;
+for (const r of vnH.runs) for (const q of r) { if (Math.hypot(q.x - 60, q.y - 40) < 9) vnNel++; if (q.x < 0 || q.x > 120 || q.y < 0 || q.y > 80) vnFuori++; }
+check('venature: nessun punto nel buco', vnNel, 0);
+check('venature: nessun punto fuori dalla sagoma', vnFuori, 0);
+// Il pezzo di Lorenzo del 2026-11-23 aveva 201 fori: le vene si fermavano al primo foro (2,8 m su 309×219, ponti dritti
+// attraverso il pezzo). Ora davanti a un foro girano e proseguono; si fermano solo al bordo.
+{
+  const forato = [{ x: 0, y: 0 }, { x: 200, y: 0 }, { x: 200, y: 150 }, { x: 0, y: 150 }];
+  const fori = [];
+  for (let j = 0; j < 8; j++) for (let i = 0; i < 11; i++) {
+    const cx = 10 + i * 18 + (j % 2) * 9, cy = 10 + j * 18.5;
+    if (cx > 195) continue;
+    fori.push(Array.from({ length: 24 }, (_, k) => ({ x: cx + 2.5 * Math.cos(k / 24 * 2 * Math.PI), y: cy + 2.5 * Math.sin(k / 24 * 2 * Math.PI) })));
+  }
+  const filo = (v) => v.runs.reduce((s, r) => { for (let i = 1; i < r.length; i++) s += Math.hypot(r[i].x - r[i - 1].x, r[i].y - r[i - 1].y); return s; }, 0);
+  const conFori = rg.generateVeins(forato, fori, vnParams), senza = rg.generateVeins(forato, [], vnParams);
+  let neiFori = 0;
+  for (const r of conFori.runs) for (const q of r) for (const f of fori) if (Math.hypot(q.x - f[0].x + 2.5, q.y - f[0].y) < 2.5) neiFori++;
+  check(`venature con ${fori.length} fori: un giro solo`, conFori.runs.length, 1);
+  check('venature con i fori: almeno 3/5 del filo che avrebbero senza (non si fermano al primo foro)', filo(conFori) > 0.6 * filo(senza), true);
+  check('venature con i fori: nessun punto in un foro', neiFori, 0);
+}
+// Lorenzo (2026-11-23): «perchè le venature sono solo a destra? Serve un algoritmo in grado di crearle su tutta la
+// superficie». Su un pezzo 309×219 (3×3 riquadri della A) ogni nono del pezzo ha le sue venature.
+{
+  const grande = [{ x: 0, y: 0 }, { x: 309, y: 0 }, { x: 309, y: 219 }, { x: 0, y: 219 }];
+  for (const seed of [8, 3]) {
+    const v = rg.generateVeins(grande, [], { ...vnParams, veinsSeed: seed });
+    const noni = new Array(9).fill(0);
+    for (const r of v.runs) for (let i = 1; i < r.length; i++) {
+      const mx = (r[i].x + r[i - 1].x) / 2, my = (r[i].y + r[i - 1].y) / 2;
+      noni[Math.min(2, Math.floor(my / 73)) * 3 + Math.min(2, Math.floor(mx / 103))] += Math.hypot(r[i].x - r[i - 1].x, r[i].y - r[i - 1].y);
+    }
+    check(`venature su 309×219 (variante ${seed}): un giro solo`, v.runs.length, 1);
+    // Lorenzo (2026-11-23): «evitiamo il ritorno sullo stesso punto per non creare punti battuti evidenti». Prima metà
+    // dei punti cadeva a meno di 0,3 mm da un buco già fatto (il ritorno del fuso fuso con l'andata, gli incroci, i ripassi).
+    const pts = v.runs.flat(), visti = new Map();
+    // …e poi «devi proprio sfalsarlo, così sono ancora in linea … doveva avere tipo una fase»: due buchi a meno di
+    // 0,9 mm e allo stesso livello lungo la vena (meno di 0,4 mm) sono affiancati. Con lo spostamento di traverso erano
+    // il 40% dei punti.
+    let battuti = 0, corti = 0, affiancati = 0;
+    for (let i = 0; i < pts.length; i++) {
+      const q = pts[i], gx = Math.floor(q.x / 0.5), gy = Math.floor(q.y / 0.5);
+      const a = pts[i - 1] || q, b = pts[i + 1] || q;
+      let tx = b.x - a.x, ty = b.y - a.y;
+      if (Math.hypot(tx, ty) < 1e-6) { tx = q.x - a.x; ty = q.y - a.y; }
+      const L = Math.hypot(tx, ty) || 1; tx /= L; ty /= L;
+      let hit = false, aff = false;
+      for (let dx = -2; dx <= 2; dx++) for (let dy = -2; dy <= 2; dy++) for (const o of visti.get(`${gx + dx},${gy + dy}`) || []) {
+        if (o === pts[i - 1]) continue;
+        const d = Math.hypot(o.x - q.x, o.y - q.y);
+        if (d < 0.3) hit = true; else if (d < 0.9 && Math.abs((o.x - q.x) * tx + (o.y - q.y) * ty) < 0.4) aff = true;
+      }
+      if (hit) battuti++;
+      if (aff) affiancati++;
+      const k = `${gx},${gy}`; if (!visti.has(k)) visti.set(k, []); visti.get(k).push(q);
+      if (i > 0 && Math.hypot(q.x - pts[i - 1].x, q.y - pts[i - 1].y) < 1 - 1e-9) corti++;
+    }
+    check(`venature su 309×219 (variante ${seed}): nessun punto battuto (a meno di 0,3 mm da un buco già fatto)`, battuti, 0);
+    check(`venature su 309×219 (variante ${seed}): e nessun punto sotto 1 mm`, corti, 0);
+    check(`venature su 309×219 (variante ${seed}): buchi affiancati allo stesso livello meno del 10% (erano il 40%)`, affiancati < pts.length * 0.1, true);
+    check(`venature su 309×219 (variante ${seed}): ogni nono del pezzo ha almeno 1 m di venature`, Math.min(...noni) > 1000, true);
+  }
+}
+
+// interlace — LA DENSITÀ DI TUTTI I FILI INSIEME e I VORTICI DEL FONDO (Lorenzo, 2026-11-23).
+console.log('\ninterlace — densità del totale e vortici del fondo');
+{
+  const rect = [{ x: 0, y: 0 }, { x: 120, y: 0 }, { x: 120, y: 80 }, { x: 0, y: 80 }];
+  const base = { ...rg.defaultInterlaceParams, minStitchMm: 2, maxStitchMm: 5, voidClearanceMm: 0, densitySpacingMm: 1.5, seed: 3 };
+  const ruoli = { '#e30613': 'MASTER_OUTLINE' };
+  const filo = (p) => rg.runInterlacePipeline([{ points: rect, closed: true, color: '#e30613' }], ruoli, p).threadMm;
+  const uno = filo({ ...base, colors: ['#874325'] });
+  const treSpento = filo({ ...base, colors: ['#874325', '#5c2e1a', '#b46f4e'] });
+  const treTotale = filo({ ...base, colors: ['#874325', '#5c2e1a', '#b46f4e'], densityTotal: true });
+  check('densità di ogni filo (spenta): 3 colori fanno più del doppio del filo di uno', treSpento > 2 * uno, true);
+  check('densità di tutti i fili insieme: 3 colori fanno il filo di uno, ±20%', Math.abs(treTotale / uno - 1) < 0.2, true);
+  const senzaCampo = { ...base }; delete senzaCampo.flowStrength;
+  check('vortici del fondo a 100 = come prima (progetti senza il campo)',
+    JSON.stringify(rg.generateFill(rect, [], { ...base, flowStrength: 100 })) === JSON.stringify(rg.generateFill(rect, [], senzaCampo)), true);
+  check('vortici del fondo a 0: il ricamo cambia', JSON.stringify(rg.generateFill(rect, [], { ...base, flowStrength: 0 })) !== JSON.stringify(rg.generateFill(rect, [], base)), true);
+}
 
 // interlace — DIVIETI DI TRANSITO (matrice filo × zona, `zoneBans`): un filo vietato in una zona non ci
 // cuce E non ci passa nemmeno di transito. Sulla stessa immagine metà rossa (x<60) / metà blu (x>60):
@@ -778,8 +1004,8 @@ check('metadata riletto (parametri identici)', JSON.stringify(rtBack?.params), J
 check('metadata riletto (ruoli)', rtBack?.roles?.['#123456'], 'MASTER_OUTLINE');
 check('SVG senza metadata → null', rg.readProjectMetadata('<svg></svg>'), null);
 
-// core — export ricamo Tajima .dst. Output BLOCCATO al valore identico al writer standalone di riferimento
-// (verificato byte-per-byte): stesso programma → 569 byte, header "LA:", record finale END (00 00 F3).
+// core — export ricamo Tajima .dst. Output BLOCCATO: era identico al writer standalone di riferimento (569 byte);
+// dal 2026-11-30 ogni blocco comincia col foro all'arrivo del salto (un record-punto lungo 0, 3 byte): 3 blocchi → 578.
 console.log('\ncore — export DST (Tajima)');
 const dstProg = { label: 'RGTEST', coordinate_system: 'svg', paths: [
   { needle: 1, points_mm: [[0, 0], [20, 0], [20, 20], [0, 20], [0, 0]] },
@@ -787,7 +1013,7 @@ const dstProg = { label: 'RGTEST', coordinate_system: 'svg', paths: [
   { needle: 2, points_mm: [[30, 0], [31.3, 4.7], [28, 9]] },
 ] };
 const dstBytes = rg.buildDst(dstProg);
-check('DST byte totali (identico al writer di riferimento)', dstBytes.length, 569);
+check('DST byte totali (il writer di riferimento + il foro all\'arrivo del salto in ognuno dei 3 blocchi)', dstBytes.length, 578);
 check('DST inizia con "LA:"', String.fromCharCode(dstBytes[0], dstBytes[1], dstBytes[2]), 'LA:');
 check('DST termina col record END (00 00 F3)', dstBytes[dstBytes.length - 3] === 0 && dstBytes[dstBytes.length - 2] === 0 && dstBytes[dstBytes.length - 1] === 0xF3, true);
 // Programma LUNGO: niente "Maximum call stack size exceeded" (era lo spread di Math.max su 100k+ punti).
@@ -888,6 +1114,35 @@ const rt = rg.readDst(rtBytes);
 check('readDst: il blocco dopo il taglio è marcato, quello dopo un salto semplice no', rt.blocks.map((b) => !!b.trim), [false, true, false]);
 check('readDst: coi tagli, andata e ritorno BYTE per BYTE', Array.from(rg.buildDst(rg.dstProgramFromBlocks(rt.blocks, { label: rt.label }))).join(','), Array.from(rtBytes).join(','));
 check('readDst: nel DST vero di Stilista i tagli letti sono quelli che conta il referto', rv.blocks.filter((b) => b.trim).length, rg.misuraDst(dstVero).trim);
+
+// IL FORO ALL'ARRIVO DEL SALTO (Lorenzo, 2026-11-30, sul DST del Punto croce: «mancano parti delle V… su Stilista, ma
+// sul tool ci sono»): un salto non buca, e il primo tratto di ogni blocco non si cuciva (Stilista leggeva 2 punti per
+// blocco invece di 3). Ora ogni blocco comincia con un punto lungo 0 dove arriva il salto; un DST che non lo ha (Stilista)
+// si riscrive uguale.
+{
+  const { senzaForo } = await import('./motore.mjs');
+  const fProg = { label: 'FORI', coordinate_system: 'svg', paths: [
+    { needle: 1, points_mm: [[0, 0], [1.9, 5], [3.8, 0]] },
+    { needle: 1, points_mm: [[30, 0], [31.9, 5], [33.8, 0]], trim: true },
+    { needle: 1, points_mm: [[40, 0], [40, 0], [42, 4]] }, // comincia già con un punto lungo 0: è lui il foro
+    { needle: 2, points_mm: [[50, 0], [52, 4], [54, 0]] },
+  ] };
+  const fBytes = rg.buildDst(fProg);
+  const zeriDiFila = (() => { let n = 0, prima = false; for (let o = 512; o + 2 < fBytes.length; o += 3) { const z = !(fBytes[o + 2] & 0x80) && fBytes[o] === 0 && fBytes[o + 1] === 0 && !(fBytes[o + 2] & 0x3c) && fBytes[o + 2] !== 0xf3; if (z && prima) n++; prima = z; } return n; })();
+  check('foro all\'arrivo del salto: ogni blocco (il primo, dopo un taglio, dopo un salto, dopo un cambio d\'ago) comincia bucando; mai due fori di fila',
+    [senzaForo(fBytes), zeriDiFila, rg.readDst(fBytes).stitchCount], [0, 0, 3 + 3 + 2 + 3]);
+  const fLetto = rg.readDst(fBytes);
+  check('...riletto: gli stessi punti (il foro non è un punto in più; il punto ripetuto in testa è il foro), nessun blocco «senza foro»',
+    [fLetto.blocks.map((b) => b.points_mm.length), fLetto.blocks.filter((b) => b.foro === false).length], [[3, 3, 2, 3], 0]);
+  check('...andata e ritorno BYTE per BYTE, con tagli, salti e cambio d\'ago',
+    Array.from(rg.buildDst(rg.dstProgramFromBlocks(fLetto.blocks, { label: fLetto.label }))).join(','), Array.from(fBytes).join(','));
+  // il DST vero di Stilista non buca all'arrivo dei salti: letto, i blocchi lo dicono, e riscritto non prende fori in più
+  // (gli stessi punti cuciti, gli stessi blocchi «senza foro»; byte per byte non è mai tornato: Stilista apre con due
+  // salti nulli, noi con uno)
+  const rvRiscritto = rg.buildDst(rg.dstProgramFromBlocks(rv.blocks, { label: rv.label }));
+  check('...un DST di Stilista (senza foro dopo i salti): 61 blocchi su 62 «senza foro»; riscritto, gli stessi punti cuciti e gli stessi blocchi senza foro',
+    [rv.blocks.filter((b) => b.foro === false).length, rg.readDst(rvRiscritto).stitchCount === rv.stitchCount, rg.readDst(rvRiscritto).blocks.filter((b) => b.foro === false).length], [61, true, 61]);
+}
 
 // IL COMPOSITORE (apps/compositore): più ricami in fila in un documento solo. Le prove: un oggetto non cambia
 // passando di qui; i fili si uniscono per colore; i giunti fra oggetti seguono la regola (e la scelta a mano); il DST
@@ -1137,8 +1392,8 @@ console.log('\ninterlace — riaprire un .dst rimette anche la tavola e l’imma
   check('entrambi gli export usano lo stesso progetto', (src.match(/projectMetadata\(\)/g) || []).length >= 3, true);
   // Il carico del progetto sta in FONDO al pannello, con la sua sezione, come negli altri tool: in alto
   // c'e' solo il cartamodello. Prima erano lo stesso campo e non si capiva quale file volesse.
-  check('la sezione "Carica parametri" c’e’ ed accetta .dst e .svg', /id="loadParams" accept="\.dst,\.svg"/.test(src), true);
-  check('in alto resta il solo cartamodello (niente .dst)', /id="fileInput" accept="\.svg,\.dxf"/.test(src), true);
+  check('il progetto si riapre da «Apri progetto o DST…» della sezione 01 comune (accetta .dst e .svg)', /sezioneSorgente\(/.test(src) && /\$\('progettoInput'\)[\s\S]{0,400}restoreProjectFromFile/.test(src), true);
+  check('in alto il cartamodello prende solo .svg e .dxf (niente .dst)', /accetta: '\.svg,\.dxf'/.test(src), true);
   check('lo sfondo si puo’ lasciare senza ricamo', /id="excludeBackground"/.test(src) && /excludeBackground = bgCheck\.checked/.test(src), true);
 }
 
@@ -1731,13 +1986,22 @@ console.log('\noblique — dentro un vuoto non si cuce (R5): i raccordi ci giran
   const sSenza = rg.runStriaturaPipeline(sConZona, { '#000000': 'MASTER_OUTLINE' }, sP);
   const sSotto = rg.runStriaturaPipeline(sConZona, { '#000000': 'MASTER_OUTLINE', '#00ff00': 'COVER_AREA' }, sP);
   const sFiloDi = (r) => r.exportLayers.find((l) => l.id === 'striatura').polylines;
-  // lontano dalla zona i trattini restano gli stessi. Si confrontano i trattini, non i punti: i collegamenti fra un trattino e
-  // l'altro cambiano con l'ordine di cucitura. Le colonne dei denti non contano: senza zona ci sono le linee rade, con la zona no.
-  const sColonnaDente = (t) => Math.round(t.x / sP.densitySpacingMm - 0.5) % Math.round(sP.fillSpacingMm / sP.densitySpacingMm) === 0;
-  const sLontani = (pls) => sTrattini(pls).filter((t) => (t.x < 28 || t.x > 92) && !sColonnaDente(t)).map((t) => `${t.x.toFixed(3)}:${t.alto.toFixed(1)}`);
-  const sConZonaTratt = new Set(sLontani(rg.generateStriatura({ outline: sRect, voids: [], coperte: [sZona] }, sP)[0].polylines));
-  const sSenzaTratt = sLontani(rg.generateStriatura({ outline: sRect, voids: [] }, sP)[0].polylines);
-  check('lontano dalla zona i trattini sono gli stessi, con la zona o senza', sSenzaTratt.length > 50 && sSenzaTratt.filter((k) => !sConZonaTratt.has(k)).length, 0);
+  // Le macchie di striatura non sotto le zone (dalla Ricetta; Lorenzo, 2026-11-20: «porta sì il modo di mettere le striature non sotto
+  // le macchie»): con una zona sola la striatura sotto la zona era l'8,7%, ora il 5,7%. Fino ad allora la striatura non si accorgeva
+  // delle zone e lontano da una zona i trattini restavano identici; ora una macchia spostata cambia i numeri a caso di quelle dopo.
+  const sSottoZone = (pls, zone) => {
+    let v = 0, s = 0;
+    for (const pl of pls) for (let i = 1; i < pl.length; i++) {
+      const a = pl[i - 1], b = pl[i];
+      if (Math.abs(a.x - b.x) > 1e-6) continue;
+      const L = Math.abs(b.y - a.y), n = Math.max(1, Math.ceil(L / 0.5));
+      for (let q = 0; q < n; q++) { const p = { x: a.x, y: a.y + ((b.y - a.y) * (q + 0.5)) / n }; v += L / n; if (zone.some((z) => rg.pointInPolygon(p, z))) s += L / n; }
+    }
+    return s / v;
+  };
+  const sUnaSotto = sSottoZone(rg.generateStriatura({ outline: sRect, voids: [], coperte: [sZona] }, sP)[0].polylines, [sZona]);
+  console.log(`   (striatura sotto la zona: ${(100 * sUnaSotto).toFixed(1)}%; era 8,7% prima di metterle attorno alle zone)`);
+  check('le macchie di striatura stanno attorno alla zona, non sotto', sUnaSotto < 0.07, true);
   check('il ricamo continua dentro la zona (non è un vuoto)', sFiloDi(sSotto).flat().some((q) => rg.pointInPolygon(q, sZona)), true);
   check('nessun salto in più', sFiloDi(sSotto).length, sFiloDi(sSenza).length);
   // Il filo sta sotto (Lorenzo, 2026-11-05: «linee che passano così in mezzo sono inaccettabili, deve passare sempre sotto
@@ -1797,19 +2061,22 @@ console.log('\noblique — dentro un vuoto non si cuce (R5): i raccordi ci giran
       colonne.set(k, [Math.min(v[0], t[i].y, t[i - 1].y), Math.max(v[1], t[i].y, t[i - 1].y)]);
     }
     const inPunta = (q) => { const v = colonne.get(q.x.toFixed(2)); return !v || q.y - v[0] < 0.5 || v[1] - q.y < 0.5; };
+    // Il dente è il salto CORTO fra due trattini vicini: dal 2026-11-20 i passaggi partono anche dalle punte e vanno a linea spezzata, e
+    // dopo il punto minimo i loro punti non sono più quelli di `passaggi`: contati qui sembravano denti (61 su 418, poi 67 su 421)
     let tutti = 0, corti = 0, denti = 0;
     for (const t of tratti) for (let i = 1; i < t.length; i++) {
       const a = t[i - 1], b = t[i];
       if (Math.abs(b.x - a.x) <= 1e-6) continue;
       tutti++;
-      if (Math.hypot(b.x - a.x, b.y - a.y) <= sP.minStitchMm * 1.1) corti++;
+      if (Math.hypot(b.x - a.x, b.y - a.y) > sP.minStitchMm * 1.1) continue;
+      corti++;
       if (inPunta(a) || inPunta(b)) denti++;
     }
     return { tutti, corti, denti };
   })();
   console.log(`   (collegamenti dentro le macchie: ${sDenti.tutti}, corti ${sDenti.corti}, in punta ${sDenti.denti})`);
   check('dentro le macchie i collegamenti sono un punto corto, non scarabocchi', sDenti.tutti > 50 && sDenti.corti >= sDenti.tutti * 0.75, true);
-  check('dentro le macchie il salto non sta in punta: niente denti', sDenti.denti <= sDenti.tutti * 0.15, true);
+  check('dentro le macchie il salto non sta in punta: niente denti', sDenti.denti <= sDenti.corti * 0.15, true);
   // Niente passaggi sopra le striature già cucite (Lorenzo, 2026-11-06, in macchina: «le impunture di passaggio orizzontali a volte
   // vanno sopra il punto striato ricamato. E lasciano il segno»). Sotto un trattino che viene dopo il filo resta nascosto; sopra uno
   // già cucito si vede. Si segue il filo nell'ordine in cui si cuce; sotto una zona non conta.
@@ -1834,6 +2101,33 @@ console.log('\noblique — dentro un vuoto non si cuce (R5): i raccordi ci giran
   })();
   console.log(`   (passaggi che incrociano una striatura fuori dalle zone: sotto una che viene dopo ${sSopra.sotto}, sopra una già cucita ${sSopra.sopra})`);
   check('i passaggi non passano mai sopra una striatura già cucita', sSopra.sotto > 20 && sSopra.sopra, 0);
+  // Zone sovrapposte = una macchia sola (Lorenzo, 2026-11-20: «deve vederli come macchie uniche se sono sovrapposte»). La stessa zona
+  // intera o divisa in due pezzi che si sovrappongono di 4 mm: lo stesso ricamo. Zona per zona la giunta contava come bordo, e lungo la
+  // giunta restavano 26 cm di striatura cuciti sotto la grafica.
+  const sRet = (x0, y0, x1, y1) => [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }];
+  const sIntera = rg.generateStriatura({ outline: sRect, voids: [], coperte: [sRet(-5, -5, 125, 155)] }, sP)[0].polylines;
+  const sDivisa = rg.generateStriatura({ outline: sRect, voids: [], coperte: [sRet(-5, -5, 62, 155), sRet(58, -5, 125, 155)] }, sP)[0].polylines;
+  const sMezza = rg.generateStriatura({ outline: sRect, voids: [], coperte: [sRet(30, 40, 90, 110)] }, sP)[0].polylines;
+  const sMezzaDivisa = rg.generateStriatura({ outline: sRect, voids: [], coperte: [sRet(30, 40, 62, 110), sRet(58, 40, 90, 110), sRet(40, 60, 80, 90)] }, sP)[0].polylines;
+  check('zone sovrapposte come una sola: il ricamo è lo stesso, intera o in pezzi', [JSON.stringify(sIntera) === JSON.stringify(sDivisa), JSON.stringify(sMezza) === JSON.stringify(sMezzaDivisa)], [true, true]);
+  // I valori da un DST (Lorenzo, 2026-11-20: «dammi la possibilità di inserire i valori a partire da un dst»): una striatura a due
+  // livelli fatta qui, riletta dal DST senza i parametri, dà indietro le sue misure (la variante no).
+  {
+    const noti = { ...sP, maxStitchMm: 2.5, minStitchMm: 1.2, travelStitchMm: 2.5, blobSizeMm: 22, blobSpacingMm: 5, secondLevel: true, blobSizeMm2: 9, blobSpacingMm2: 5, densitySpacingMm2: 0.6 };
+    const r = rg.runStriaturaPipeline([{ points: sRect, closed: true, color: '#000000' }], { '#000000': 'MASTER_OUTLINE' }, noti);
+    const letto = rg.readDst(rg.dstFromExportLayers(r.exportLayers, { label: 'PROVA' }));
+    const st = rg.striaturaStima(letto.blocks);
+    console.log('   (dal DST: ' + st.map((x) => `ago ${x.ago}: grandezza ${x.valori.blobSizeMm}, distanza ${x.valori.blobSpacingMm}, trattini ${x.valori.densitySpacingMm}, punto ${x.valori.maxStitchMm}, minimo ${x.valori.minStitchMm}, collegamenti ${x.valori.travelStitchMm}`).join(' · ') + ')');
+    const vicino = (v, atteso, tol) => Math.abs(v - atteso) <= tol;
+    check('dai punti di un DST si ricavano i valori, un livello per colore', [
+      st.length,
+      st.every((x) => x.valori.maxStitchMm === 2.5 && x.valori.densitySpacingMm === 0.6 && x.valori.stitchMode === 'retrace'),
+      st.every((x) => vicino(x.valori.minStitchMm, 1.2, 0.3) && vicino(x.valori.travelStitchMm, 2.5, 0.5)),
+      vicino(st[0]?.valori.blobSizeMm, 22, 2) && vicino(st[1]?.valori.blobSizeMm, 9, 2),
+      st.every((x) => vicino(x.valori.blobSpacingMm, 5, 2)),
+    ], [2, true, true, true, true]);
+    check('un DST senza striatura non dà valori', rg.striaturaStima([{ needle: 1, points_mm: [[0, 0], [10, 0], [10, 10], [0, 10], [0, 0]] }]).length, 0);
+  }
   // Le uscite dalle punte (Lorenzo, 2026-11-05: «magari si esce su una striatura più vicina ad un punto coperto»): stessi trattini, un filo solo.
   const sDaCapo = rg.generateStriatura({ outline: sRect, voids: [], coperte: sMacchie }, { ...sP, usciteDallePunte: false })[0];
   check('dalle punte: gli stessi trattini, un filo solo', [sTrattini(sSenzaPassaggi(sTante)).length, sTante.polylines.length], [sTrattini(sSenzaPassaggi(sDaCapo)).length, 1]);
@@ -1843,16 +2137,19 @@ console.log('\noblique — dentro un vuoto non si cuce (R5): i raccordi ci giran
   check('a zone il ricamo procede dall\'alto in basso, o da sinistra a destra', [sOriz[0] < sOriz[1] && sOriz[1] < sOriz[2], sVert[0] < sVert[1] && sVert[1] < sVert[2]], [true, true]);
   check('senza ricamo sopra le zone non cambiano nulla', JSON.stringify(sGen({ ...sP, stopZones: 1 })), JSON.stringify(sGen({ ...sP, stopZones: 5 })));
   check('con tante zone il filo resta continuo, e dentro la sagoma', [sTante.polylines.length, sMeasure(sTante.polylines, sRect, []).fuori], [1, 0]);
-  // La striatura non si deve accorgere delle zone: i trattini che si vedono sono interi, identici a quelli senza zone.
-  const sTratSenza = sTrattini(sGen(sP));
-  const sTratZone = new Set(sTrattini(sTante.polylines).map((t) => `${t.x.toFixed(3)}:${t.alto.toFixed(1)}`));
-  const sVisibili = sTrattini(sGen(sP)).length;
-  const sUguali = sTratSenza.filter((t) => sTratZone.has(`${t.x.toFixed(3)}:${t.alto.toFixed(1)}`)).length;
-  check('i trattini rimasti sono quelli di sempre, non tagliati dal bordo delle zone', sUguali >= sTratZone.size * 0.85 && sTratZone.size < sVisibili, true);
+  // I trattini che si vedono sono interi, non tagliati dal bordo delle zone: alti come senza zone (mediana entro il 10%) e senza più
+  // pezzetti corti. Fino al 2026-11-20 erano proprio gli stessi; ora le macchie si spostano attorno alle zone (vedi sopra).
+  const sTratSenza = sTrattini(sGen(sP)).map((t) => t.alto);
+  const sTratZone = sTrattini(sTante.polylines).map((t) => t.alto);
+  const sMedS = sMediana(sTratSenza), sMedZ = sMediana(sTratZone);
+  const sCorti = (a) => a.filter((h) => h < 0.4 * sMedS).length / a.length;
+  const sSotteTante = sSottoZone(sTante.polylines, sMacchie);
+  console.log(`   (trattini: mediana ${sMedS.toFixed(1)} senza zone, ${sMedZ.toFixed(1)} con; corti ${(100 * sCorti(sTratSenza)).toFixed(1)}% e ${(100 * sCorti(sTratZone)).toFixed(1)}%; sotto le zone ${(100 * sSotteTante).toFixed(0)}%, era 51%)`);
+  check('i trattini rimasti sono interi, non tagliati dal bordo delle zone, e meno sotto le zone', [Math.abs(sMedZ - sMedS) <= 0.1 * sMedS, sCorti(sTratZone) <= sCorti(sTratSenza) + 0.01, sTratZone.length < sTratSenza.length, sSotteTante < 0.45], [true, true, true, true]);
   // Lo sfrangiato aiuta (Lorenzo, 2026-11-03: «allungare… lo sfrangiato e far partire o finire nelle vicinanze di parti
   // coperte»): nessun trattino cresce oltre il frastaglio, così non si nota.
   const sAlti = sTrattini(sSenzaPassaggi(sTante)).map((t) => t.alto);
-  const sAltiSenza = sTratSenza.map((t) => t.alto);
+  const sAltiSenza = sTratSenza;
   check('allungato per arrivare sotto una zona, un trattino resta nella misura dello sfrangiato', Math.max(...sAlti) <= Math.max(...sAltiSenza) + sP.jaggedLengthMm + 1, true);
   check('sotto la zona i passaggi ci sono, e misurati', sSotto.passaggiCopertiMm > 0, true);
   const sMisuraSenza = (() => { let v = 0; for (const pl of sSenza.passaggi) for (let i = 1; i < pl.length; i++) { const a = pl[i - 1], b = pl[i]; const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 0.5)); for (let k = 0; k < n; k++) { const t = (k + 0.5) / n; const q = { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }; if (!rg.pointInPolygon(q, sZona)) v += Math.hypot(b.x - a.x, b.y - a.y) / n; } } return v; })();
@@ -2763,6 +3060,87 @@ console.log('\noblique — dentro un vuoto non si cuce (R5): i raccordi ci giran
 }
 
 // ---------------------------------------------------------------------------
+// IL PUNTO MINIMO TIENE ANCHE NEL DST (Lorenzo, 2026-11-23, su un pannello con buchi esportato: «un sacco di
+// punti sotto il millimetro» con l'eliminazione accesa; misurati 111 su 1.208 sotto 1 mm a minimo 0,97). Le
+// pulizie del Generatore toglievano un punto troppo vicino solo se intermedio o di bordo «togliibile»: i vertici
+// del modulo, gli angoli e i capi dei pezzi tagliati restavano, e restavano i doppioni da 0,1 mm. In più il DST
+// porta i punti a 0,1 mm (0,97 diventava 0,9) e spezza un punto oltre 12,1 mm in 12,1 più un resto corto.
+// Contorno inventato, due buchi; su master, col punto canvas: 129 punti sotto il minimo nel tracciato, 159 nel DST, e il filo
+// che taglia l'angolo di un buco di 0,79 mm (la deduplica toglieva l'angolo senza guardare la sagoma).
+{
+  console.log('\npattern-grammar — il punto minimo per ultimo, anche sulla griglia del DST (R3)');
+  const condivisi = JSON.parse(readFileSync(join(root, 'apps/pattern-grammar/src/presets.shared.json'), 'utf8'));
+  const anello = (x0, y0, x1, y1) => [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }, { x: x0, y: y0 }];
+  const perim = [{ x: 8, y: 8 }, { x: 112.3, y: 8 }, { x: 118, y: 60 }, { x: 110, y: 152 }, { x: 12, y: 150 }, { x: 5, y: 80 }, { x: 8, y: 8 }];
+  const buchi = [anello(30, 40, 60, 70), [{ x: 70, y: 90 }, { x: 95, y: 100 }, { x: 85, y: 125 }, { x: 62, y: 115 }, { x: 70, y: 90 }]];
+  const sagoma = { id: 'b', sourceFileName: 't.svg', sourceType: 'svg', bounds: { minX: 0, minY: 0, maxX: 120, maxY: 160 },
+    paths: [{ id: 'p', points: perim, closed: true }, ...buchi.map((h, i) => ({ id: `h${i}`, points: h, closed: true, hole: true }))] };
+  // Due misure (Lorenzo, 2026-11-23: «un conto è il pattern un conto è nei contorni»): «Punto minimo» sui
+  // contorni, «Punto minimo del pattern» fra i punti del modulo (di serie 0: il disegno resta com'è).
+  const MIN = 0.97;
+  const genera = (nome, extra = {}) => rg.generateFinalPatternPoints({ ...condivisi[nome], totalWidth: 120, totalHeight: 160, minStitchMm: MIN,
+    boundaryCleanupMode: 'delete', maxBoundaryAdjustment: 0, shapeType: 'imported', voidStitchMm: 0, importedBoundary: sagoma, ...extra }).visualPolylines;
+  const corti = (linee, min) => linee.reduce((n, l) => n + l.slice(1).filter((p, i) => Math.hypot(p.x - l[i].x, p.y - l[i].y) < min - 1e-9).length, 0);
+  // il DST come lo scrive il tool: punti sui nodi, centro su un nodo, `center: false`
+  const comeNelDst = (linee) => rg.readDst(rg.dstFromExportLayers(rg.stratiSullaGrigliaDst([{ id: 'x', color: '#000', polylines: linee }]).layers, { center: false })).blocks.map((b) => b.points_mm.map(([x, y]) => ({ x, y })));
+  const inPoly = (p, poly) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const a = poly[i], b = poly[j]; if ((a.y > p.y) !== (b.y > p.y) && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) c = !c; } return c; };
+  const dSeg = (p, a, b) => { const dx = b.x - a.x, dy = b.y - a.y, l = dx * dx + dy * dy; const t = l ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l)) : 0; return Math.hypot(p.x - a.x - dx * t, p.y - a.y - dy * t); };
+  const dBordo = (p, poly) => Math.min(...poly.slice(1).map((b, i) => dSeg(p, poly[i], b)));
+  const fuori = (p) => Math.max(inPoly(p, perim) ? 0 : dBordo(p, perim), ...buchi.map((h) => (inPoly(p, h) ? dBordo(p, h) : 0)));
+  const uscita = (linee) => { let w = 0; for (const l of linee) for (let i = 1; i < l.length; i++) for (let k = 0; k <= 10; k++) w = Math.max(w, fuori({ x: l[i - 1].x + (l[i].x - l[i - 1].x) * k / 10, y: l[i - 1].y + (l[i].y - l[i - 1].y) * k / 10 })); return w; };
+  const preset = ['Base rete', 'RG-PUNTO CANVAS CLASSICO', 'RG-PUNTO NASTRO — SQUAME', 'CANNAGE BASE — PIENA'];
+  // un punto del contorno: il taglio sul bordo, il raccordo che ci cammina sopra, i punti che lo dividono
+  const sulContorno = (p) => p.role === 'boundary' || p.role === 'boundaryConnector' || (p.role === 'subdivision' && p.source === 'connector');
+  const cortiSul = (linee, min, contorno) => linee.reduce((n, l) => n + l.slice(1).filter((p, i) =>
+    (sulContorno(p) || sulContorno(l[i])) === contorno && Math.hypot(p.x - l[i].x, p.y - l[i].y) < min - 1e-9).length, 0);
+  const soloContorni = Object.fromEntries(preset.map((n) => [n, genera(n)]));
+  check('col solo «Punto minimo»: nessun punto corto sui contorni, e il pattern del cannage resta coi suoi punti fitti',
+    [preset.map((n) => cortiSul(soloContorni[n], MIN, true)), cortiSul(soloContorni['CANNAGE BASE — PIENA'], MIN, false) > 100], [preset.map(() => 0), true]);
+  const linee = Object.fromEntries(preset.map((n) => [n, genera(n, { patternMinStitchMm: MIN })]));
+  check('coi due minimi: nessun punto sotto, né nel tracciato né nel DST (4 preset, pannello con due buchi)',
+    preset.map((n) => [corti(linee[n], MIN), corti(comeNelDst(linee[n]), MIN)]), preset.map(() => [0, 0]));
+  // le due misure sono davvero due: il pattern a 2 mm, i contorni a 0,97
+  const dueMisure = genera('CANNAGE BASE — PIENA', { patternMinStitchMm: 2 });
+  check('il minimo del pattern vale dentro, quello dei contorni sui contorni',
+    [cortiSul(dueMisure, 2, false), cortiSul(dueMisure, MIN, true), cortiSul(dueMisure, 2, true) > 0], [0, 0, true]);
+  check('nel DST ogni punto resta uno solo: nessun punto oltre 12,1 mm spezzato in un resto corto',
+    preset.map((n) => comeNelDst(linee[n]).reduce((t, l) => t + l.length - 1, 0) === linee[n].reduce((t, l) => t + l.length - 1, 0)), preset.map(() => true));
+  // fondere due punti non porta il filo fuori: misurato su master 0,72 e 0,79 mm dentro un buco
+  check('il filo non esce dalla sagoma, né taglia l\'angolo di un buco',
+    preset.map((n) => [uscita(soloContorni[n]) <= 1e-3, uscita(linee[n]) <= 1e-3]), preset.map(() => [true, true]));
+  // NIENTE SBAVATURE (Lorenzo, 2026-11-23: «devo evitare sbavature e punti troppo corti nei contorni, che siano
+  // aree vuote o contorni»). Una stella con un buco tondo: punte strette e spigoli rientranti. Su master il
+  // nastro classico usciva di 3,8 mm (un vertice del modulo sul bordo teneva il tratto fuori, nel ritaglio) e i
+  // raccordi fino a 0,55 mm; i punti corti sui contorni erano 24–121 per preset.
+  {
+    const tondo = Array.from({ length: 49 }, (_, i) => ({ x: 60 + 12 * Math.cos(Math.PI * i / 24), y: 75 + 12 * Math.sin(Math.PI * i / 24) }));
+    const stella = [[60, 5], [75, 50], [118, 55], [80, 85], [95, 150], [60, 110], [25, 150], [40, 85], [3, 55], [45, 50], [60, 5]].map(([x, y]) => ({ x, y }));
+    const sagomaS = { ...sagoma, paths: [{ id: 'p', points: stella, closed: true }, { id: 'h', points: tondo, closed: true, hole: true }] };
+    const fuoriS = (p) => Math.max(inPoly(p, stella) ? 0 : dBordo(p, stella), inPoly(p, tondo) ? dBordo(p, tondo) : 0);
+    const uscitaS = (ll) => { let w = 0; for (const l of ll) for (let i = 1; i < l.length; i++) for (let k = 0; k <= 10; k++) w = Math.max(w, fuoriS({ x: l[i - 1].x + (l[i].x - l[i - 1].x) * k / 10, y: l[i - 1].y + (l[i].y - l[i - 1].y) * k / 10 })); return w; };
+    const tutti = Object.keys(condivisi).map((n) => genera(n, { importedBoundary: sagomaS }));
+    check('stella con un buco tondo, tutti i preset: nessun punto corto sui contorni, e il filo esce al più di 0,01 mm',
+      tutti.map((ll) => [cortiSul(ll, MIN, true), uscitaS(ll) <= 0.01]), tutti.map(() => [0, true]));
+  }
+  // col punto massimo il minimo vale lo stesso, e il massimo tiene (qui non litigano: 4 > 2 × 0,97)
+  const conMassimo = genera('RG-PUNTO CANVAS CLASSICO', { maxStitchMm: 4, patternMinStitchMm: MIN });
+  const piuLungo = Math.max(...conMassimo.flatMap((l) => l.slice(1).map((p, i) => Math.hypot(p.x - l[i].x, p.y - l[i].y))));
+  check('col punto massimo a 4 mm: nessun punto sotto il minimo né oltre i 4 mm',
+    [corti(conMassimo, MIN), corti(comeNelDst(conMassimo), MIN), piuLungo <= 4 + 1e-9], [0, 0, true]);
+  // il tool scrive il DST sulla griglia: senza, il centraggio sposta tutto di una frazione di passo e ri-arrotonda
+  const sorgente = readFileSync(join(root, 'apps/pattern-grammar/src/tool.ts'), 'utf8');
+  const salva = sorgente.slice(sorgente.indexOf('function costruisciDst()'), sorgente.indexOf("$('exportDstBtn')"));
+  check('il DST del Generatore si scrive coi punti sui nodi e il centro su un nodo',
+    [salva.includes('stratiSullaGrigliaDst([stratoPattern(cfg as PatternConfig)])'), salva.includes('center: false'), salva.includes("refertoDaStrati([layer], { centra: false })")], [true, true, true]);
+  // la griglia del core: un punto già sul nodo non si sposta, il centro va su un nodo, il DST non ri-arrotonda
+  const g = rg.stratiSullaGrigliaDst([{ id: 'x', color: '#000', polylines: [[{ x: 10.04, y: 3.06 }, { x: 10.97, y: 3.06 }, { x: 20.36, y: 7.2 }]] }]);
+  check('stratiSullaGrigliaDst: centro su un nodo, punti sui nodi, e il DST li rilegge uguali',
+    [[g.cx, g.cy], g.layers[0].polylines[0].map((p) => [Number(p.x.toFixed(6)), Number(p.y.toFixed(6))]),
+      rg.readDst(rg.dstFromExportLayers(g.layers, { center: false })).blocks[0].points_mm.map(([x, y]) => [Number(x.toFixed(6)), Number(y.toFixed(6))])],
+    [[15.2, 5.1], [[-5.2, -2], [-4.2, -2], [5.2, 2.1]], [[-5.2, -2], [-4.2, -2], [5.2, 2.1]]]);
+}
+
+// ---------------------------------------------------------------------------
 // I PRESET CONDIVISI — Lorenzo, 15/09: «il punto minimo deve essere 1 nei preset, in tutti».
 // Prima erano 0 o 2, a seconda di quando e da dove era nato il preset. E i due cannage di
 // riferimento vivono qui, non più in una copia dentro zone-pattern.
@@ -2855,7 +3233,11 @@ console.log('\noblique — dentro un vuoto non si cuce (R5): i raccordi ci giran
       [dentroDavvero(senza) > 100, dentroDavvero(soloVuoto), dentroDavvero(conConfine)], [true, 0, 0]);
     // fuori dal buco non si perde un punto: il vuoto da solo toglie il buco e basta
     const chiave = (p) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`;
-    const fuoriSenza = new Set(senza.filter((p) => !nelBuco(p)).map(chiave));
+    // (dal 2026-11-23 restano fuori dal confronto due cose che il buco cambia per forza: i punti a meno del
+    // punto minimo dal bordo del vuoto, che si fondono col punto del taglio, e i punti che dividono in parti
+    // uguali un tratto oltre i 12 mm del DST, che col taglio diventa un altro tratto)
+    const lontanoDalBuco = (p) => Math.hypot(Math.max(45 - p.x, 0, p.x - 75), Math.max(45 - p.y, 0, p.y - 75)) > cfgV.minStitchMm;
+    const fuoriSenza = new Set(senza.filter((p) => !nelBuco(p) && lontanoDalBuco(p) && p.role !== 'subdivision').map(chiave));
     const fuoriCon = new Set(soloVuoto.filter((p) => !nelBuco(p)).map(chiave));
     const ingombro = (pts) => [Math.max(...pts.map((p) => p.x)).toFixed(1), Math.max(...pts.map((p) => p.y)).toFixed(1)];
     check('fuori dal buco il pattern resta identico, e il formato del pannello taglia come prima',
@@ -2982,7 +3364,9 @@ console.log('\noblique — dentro un vuoto non si cuce (R5): i raccordi ci giran
       [c.angoloMediano, s.angoloMediano > 0.5, s.angoloQuasiMassimo <= 3.6], [0, true, true]);
     // la paura di Lorenzo: troppi punti. Il nastro a squame resta quasi uguale al classico, e senza punti minuscoli
     check('a squame quasi gli stessi punti e lo stesso filo del classico, e quasi nessun punto sotto 1 mm',
-      [Math.abs(s.punti / c.punti - 1) < 0.08, Math.abs(s.filo / c.filo - 1) < 0.08, s.corti < c.corti * 3], [true, true, true]);
+      // (dal 2026-11-23 i punti corti sui contorni non ci sono più, in tutti e due: restano solo quelli che la
+      // variazione fa dentro il pattern, misurati 25 su ~3.000, e il punto minimo del pattern di serie è 0)
+      [Math.abs(s.punti / c.punti - 1) < 0.08, Math.abs(s.filo / c.filo - 1) < 0.08, s.corti <= Math.max(c.corti * 3, s.punti * 0.02)], [true, true, true]);
     // stesso seme, stesso ricamo (si riapre uguale); un altro seme, un'altra pelle
     const firma = (cfg) => JSON.stringify(rg.generateFinalPatternPoints(cfg).visualPolylines.flat().slice(0, 400).map((p) => [p.x.toFixed(3), p.y.toFixed(3)]));
     check('stessa variante = stesso ricamo; un\'altra variante = un altro disegno',
@@ -3107,6 +3491,15 @@ console.log('\noblique — dentro un vuoto non si cuce (R5): i raccordi ci giran
     check('Stilista Link /oggetti: machine.needle non dipende da apply_native_needle_changes',
       [sequenza.includes('native needle assignment disabled'), /if \(!applyChanges\)/.test(sequenza)], [false, false]);
     // il motivo arriva nella risposta come messaggio di un'eccezione senza eccezione interna (Control.Invoke darebbe quella)
+    // 4. i fori (2026-11-17): diventano aree vuote prima del ricalcolo, e si ricontrollano dopo; mai un riempimento pieno
+    const fori = ponte('CodexTab.ForiEsatti.cs');
+    const scriveFori = punzone.indexOf('ScriviFori(createdObject');
+    check('Stilista Link /oggetti: i fori diventano aree vuote prima del ricalcolo e si ricontrollano',
+      [lotto.includes('non si sa ancora applicare'), /ControllaFori\(esterno, fori\)/.test(lotto),
+        scriveFori > 0 && scriveFori < punzone.indexOf('ApplyTranslationPlanToDesignObject(createdObject, plan, true)'),
+        punzone.includes('VerificaFori(createdObject, foriScritti)'), lotto.includes('VerificaFori('),
+        /proprieta\.SetValue\(designObject, percorsi, null\)/.test(fori), /"Stitches"/.test(fori)],
+      [false, true, true, true, true, true, true]);
     const lancio = lotto.match(/throw new InvalidOperationException\([\s\S]*?\);/)?.[0] ?? '';
     check('Stilista Link /oggetti: un programma da JSON che fallisce lancia il motivo, senza eccezione interna',
       [/if \(batch == null \|\| !batch\.ArrivatoDaJson\)/.test(lotto), lancio.includes('"/oggetti non ha creato niente: " + motivo'),
@@ -3159,7 +3552,10 @@ console.log('\noblique — dentro un vuoto non si cuce (R5): i raccordi ci giran
     let tagli = 0, profondita = 0;
     for (const l of fatto.visualPolylines) for (let i = 1; i < l.length; i++) {
       const a = l[i - 1], b = l[i], len = Math.hypot(b.x - a.x, b.y - a.y);
-      if (len > 8 && dBordo({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }) > 0.5) tagli++;
+      // un taglio vero passa lontano dal bordo; a meno del punto minimo è il tratto che va dal vertice del
+      // modulo al bordo dopo la fusione col punto del taglio. Dal 2026-11-23 i tratti oltre 12 mm si dividono
+      // (il DST li spezzerebbe), e il mezzo di un pezzo cade più lontano dal bordo del mezzo del tratto intero.
+      if (len > 8 && dBordo({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }) > canvas.minStitchMm) tagli++;
       for (let k = 1; k < 8; k++) { const q = { x: a.x + (b.x - a.x) * k / 8, y: a.y + (b.y - a.y) * k / 8 }; if (anelliP.slice(1).some((v) => inPoly(q, v))) profondita = Math.max(profondita, dBordo(q)); }
     }
     check('vuoti aggirati: niente raccordi che tagliano il pezzo, e nei vuoti al più lo spigolo del punto minimo',
@@ -3257,14 +3653,16 @@ console.log('\noblique — dentro un vuoto non si cuce (R5): i raccordi ci giran
         globalThis.fetch = prima.fetch;
         globalThis.location = prima.location;
       }
-      // l'interruttore nel plugin, provato da solo in C# (se c'è dotnet: sul PC di Lorenzo sì, in CI forse no)
-      const dotnet = spawnSync('dotnet', ['--version'], { encoding: 'utf8' });
+      // l'interruttore nel plugin, provato da solo in C#. Il progetto è net48 (.NET Framework), che gira solo su
+      // Windows: sul PC di Lorenzo sì; sul server Linux di GitHub dotnet c'è, ma net48 non parte (dal 2026-11-12
+      // bloccava la pubblicazione del sito). Quindi solo su Windows e con dotnet.
+      const dotnet = process.platform === 'win32' ? spawnSync('dotnet', ['--version'], { encoding: 'utf8' }) : { status: 1 };
       if (dotnet.status === 0) {
         const prova = spawnSync('dotnet', ['run', '--project', join(root, 'strumenti-sviluppo/stilista-link-prove'), '-c', 'Release'], { encoding: 'utf8' });
         check('Tracce RG: le prove C# dell\'interruttore (spente: niente nella descrizione; «Pulisci» riconosce solo le nostre)',
           [prova.status, /tracce: tutto ok/.test(prova.stdout)], [0, true]);
       } else {
-        console.log('  --   Tracce RG: prove C# saltate, qui non c\'è dotnet');
+        console.log('  --   Tracce RG: prove C# saltate, qui non c\'è dotnet o non è Windows (net48)');
       }
     }
     check('Stilista Link: un DST senza busta non ferma l\'invio, lo dice',
@@ -3639,6 +4037,7 @@ console.log('\noblique — dentro un vuoto non si cuce (R5): i raccordi ci giran
   check('e morde di più quanto più alto è il punto minimo', scartoB > scartoA * 3, true);
   // Onestà: NESSUNA delle due garantisce il punto minimo (i punti strutturali sopravvivono).
   // È il compromesso storico del motore migrato: chi lo garantisce è la "pulizia punti" finale.
+  // (Il Generatore pattern dal 2026-11-23 lo garantisce, `puntoMinimo.ts`; il motore delle zone lo tiene spento.)
   const piuCortoDi = (piano) => {
     let min = Infinity;
     for (const s of piano.stitches) for (const pl of s.polylines) for (let i = 1; i < pl.length; i++) {
@@ -5809,7 +6208,9 @@ console.log('\ncross-stitch — passaggi: V, chevron, croci, più fili');
   const pT = 3.8 * 0.7;
   const titoloG = { x: 0, y: 12 * pT - 0.2, w: 120, h: 3 * pT + 0.4 };
   const ingressi = (res) => { let n = 0, prima = false; const W2 = LW(gT); for (const sg of res.colors[0].segs) { if (sg.kind !== 'stitch') continue; const i = Math.min(Math.floor(sg.from / W2), Math.floor(sg.to / W2)); const t = i >= 12 && i < 15; if (t && !prima) n++; prima = t; } return n; };
-  check('gruppi: il titolo diviso dalla zona massima si cuce in due volte, col gruppo in una', [ingressi(run(gT, cT, { zones: { maxMm: 30 } })), ingressi(run(gT, cT, { zones: { maxMm: 30 }, groups: [titoloG] }))], [2, 1]);
+  // (2026-11-30: senza gruppo 3 ingressi, prima se ne contavano 2: 8 gambe del titolo erano cucite ma chiamate «ripasso»,
+  // e non contavano — lo stesso errore che toglieva le gambe dal DST, vedi relabelPasses in routing.ts)
+  check('gruppi: il titolo diviso dalla zona massima si cuce in più volte, col gruppo in una', [ingressi(run(gT, cT, { zones: { maxMm: 30 } })), ingressi(run(gT, cT, { zones: { maxMm: 30 }, groups: [titoloG] }))], [3, 1]);
   check('gruppi: valgono anche senza zone automatiche', ingressi(run(gT, cT, { zones: null, groups: [titoloG] })), 1);
   // L'ORDINE DEI GRUPPI (Lorenzo: «l'ordine dei gruppi»): prima i gruppi, nell'ordine della
   // lista, poi il resto. Il corpo in basso a destra come gruppo 1 e il titolo come 2.
@@ -5899,7 +6300,8 @@ console.log('\ncross-stitch — passaggi: V, chevron, croci, più fili');
     }
     return n;
   };
-  check('gruppi: finito il gruppo, nessun passaggio ci torna sopra (senza la regola 20 tratti)', [sopraAv({}), sopraAv({ avoidDone: false })], [0, 20]);
+  // (senza la regola erano 20 tratti: uno era una gamba cucita chiamata «ripasso», vedi relabelPasses in routing.ts)
+  check('gruppi: finito il gruppo, nessun passaggio ci torna sopra (senza la regola 19 tratti)', [sopraAv({}), sopraAv({ avoidDone: false })], [0, 19]);
 
   // IL RICAMO A STRISCE (Lorenzo, 2026-10-01, Fair Isle: «muovendosi a strisce, in cui faccio
   // lavorare prima tutti i colori e poi scendo e ricomincio»). Ogni striscia: la sua base, poi i suoi
@@ -5933,6 +6335,22 @@ console.log('\ncross-stitch — passaggi: V, chevron, croci, più fili');
     check('blocchi: il contorno prende le celle dentro; base unica, poi blocco per blocco tutti i fili, poi il resto; gli stessi punti',
       [dentro, fuori, blocchi.colors.map((cr) => (cr.strip ?? '-') + '/' + cr.color).join(' '), punti(blocchi) === punti(senzaSt)],
       [0, -1, '-/0 0/1 0/2 1/1 1/2 2/1 2/2', true]);
+  }
+  // IL CONTORNO SULLA GRIGLIA (Lorenzo, 2026-12-02: «la linea di contorno si agganci alla griglia così da capire quali
+  // sono le V dentro e quelle fuori»): i punti vanno sugli incroci fra le V, anche con le righe che si sormontano
+  // (in altezza a metà fra i centri); un rettangolo fra due incroci prende proprio le V fra loro, un clic appena
+  // fuori dal bordo non cambia nulla, e fuori dalla griglia il punto resta sul bordo
+  {
+    const gs = { cols: 10, rows: 8, cellW: 3, cellH: 4, overlapPct: 40 };
+    const pa = 4 * 0.6, y0 = (4 - pa) / 2;
+    const a = rg.csSnapToVGrid(gs, { x: 2.1 * 3 + 0.4, y: y0 + 1.8 * pa }), b = rg.csSnapToVGrid(gs, { x: 5.4 * 3, y: y0 + 4.7 * pa });
+    const rect = { x: a.x, y: a.y, w: b.x - a.x, h: b.y - a.y };
+    const prese = [];
+    for (let r = 0; r < gs.rows; r++) for (let c = 0; c < gs.cols; c++) if (rg.csGroupOfCell(gs, r, c, [rect]) === 0) prese.push(r + ',' + c);
+    const tondo = (p) => [Math.round(p.x * 1000) / 1000, Math.round(p.y * 1000) / 1000].join(' ');
+    check('contorno sulla griglia: i punti sugli incroci fra le V, il rettangolo prende proprio le V fra loro',
+      [tondo(a), tondo(b), prese.join(' '), tondo(rg.csSnapToVGrid(gs, { x: -5, y: 99 }))],
+      [tondo({ x: 6, y: y0 + 2 * pa }), tondo({ x: 15, y: y0 + 5 * pa }), '2,2 2,3 2,4 3,2 3,3 3,4 4,2 4,3 4,4', tondo({ x: 0, y: y0 + 8 * pa })]);
   }
   // PASSAGGIO RIDISEGNATO SUL RICAMO, SENZA MODULO (Lorenzo, 2026-10-13: «ridisegna passaggio anche nella
   // modalità disegno normale»): i vertici del disegno intero, anche a strisce (la striscia 2 comincia alla riga 4)
@@ -6195,7 +6613,8 @@ console.log('\ncross-stitch — passaggi: V, chevron, croci, più fili');
     const seqB = []; for (const sg of f1) if (sg.kind === 'stitch') { const i = Math.floor(sg.from / Wb), k = Math.min(2, Math.floor((sg.from % Wb) / (2 * Cm))); const key = (i <= 2 ? 'alta' : 'motivo') + k; if (seqB[seqB.length - 1] !== key) seqB.push(key); }
     let rotture = 0; for (let i = 1; i < f1.length; i++) if (f1[i].from !== f1[i - 1].to) rotture++;
     check('fasce: prima la fascia alta da sinistra (copie 0, 1, 2), poi il motivo da destra (2, 1, 0)', seqB.join(' '), 'alta0 alta1 alta2 motivo2 motivo1 motivo0');
-    check('fasce: salti solo fra i motivi e fra le due fasce (3), senza taglio; il filo non si rompe', [f1.filter((sg) => sg.kind === 'jump').length, rotture], [3, 0]);
+    // fra le due fasce non si salta più (2026-11-30, «tutto unito»): qui il filo in vista è permesso, e si passa
+    check('fasce: salti solo fra i motivi (2), senza taglio; fra le due fasce un passaggio; il filo non si rompe', [f1.filter((sg) => sg.kind === 'jump').length, rotture], [2, 0]);
     const puntiDi = (rs) => rs.colors.flatMap((cr) => cr.segs.filter((sg) => sg.kind === 'stitch').map((sg) => cr.color + ':' + Math.min(sg.from, sg.to) + ':' + Math.max(sg.from, sg.to))).sort().join('|');
     check('fasce: gli stessi punti del ricamo calcolato senza modulo', puntiDi(res) === puntiDi(rg.csRouteAll(gB, cB, par)), true);
     // LE COPIE TAGLIATE DAL BORDO (Lorenzo, 2026-10-02: «se cambio le misure… i passaggi si rovinano nel
@@ -6295,6 +6714,77 @@ console.log('\ncross-stitch — passaggi: V, chevron, croci, più fili');
     check('una fascia: riga all\'andata (entra a sinistra, unita fra le copie), il blocco sotto al ritorno; la riga sola resta una passata',
       [una.length, una[0].joined, una[0].dir, una[1].dir, una.map((b) => b.rows.join('-')).join(' '), unaSola.length],
       [2, true, 1, -1, '1-1 5-5', 1]);
+    // LE FASCE TENUTE INTERE (Lorenzo, 2026-11-30: «il 2 e il 3 dovrebbero essere uno solo»): le due passate dicono
+    // dove il tool ha diviso la fascia (la linea a puntini dell'editor); un clic lì e la fascia resta una passata
+    // sola, anche dopo il salvataggio e la riapertura del modulo
+    {
+      const modW = { cols: Cm, rows: Rm, marks: marksB.map((m) => ({ ...m })), bands: { 1: [] } };
+      const tenuta = rg.csKeepBandWhole(modW, 1, 1), ancora = rg.csKeepBandWhole(modW, 1, 1);
+      const riletto = rg.csParseKnitModuleW(JSON.parse(JSON.stringify(modW)));
+      const intera = rg.csRouteBands(gB, { cols: Cm, rows: Rm, marks: marksB, entryRow: {}, bands: { 1: [] }, whole: riletto.whole }, 1, par);
+      check('fascia tenuta intera: la divisione si vede (fascia 1, fra la riga 2 e la 5); un clic la toglie, salvata nel modulo',
+        [una.every((b) => b.split && b.split.band === 1 && b.split.row > 1 && b.split.row <= 5), tenuta, ancora, JSON.stringify(riletto.whole), intera.length, intera[0].rows.join('-'), !!intera[0].split],
+        [true, true, false, '{"1":[1]}', 1, '1-5', false]);
+    }
+    // IL PUNTO DI UNIONE A MANO (Lorenzo, 2026-12-01: «devo poter disegnare tutto il passaggio che si muove tra due moduli,
+    // e quindi anche il punto di unione»): la fascia unita entra ed esce alla riga scelta (l'ingresso di una copia è
+    // l'uscita della copia prima), anche dopo il salvataggio; le altre fasce non cambiano
+    {
+      const modJ = { cols: Cm, rows: Rm, marks: marksB.map((m, i) => (Math.floor(i / Cm) === 5 ? { ...m, color: 0 } : { ...m })), bands: { 1: [] } };
+      const prima = rg.csRouteBands(gB, { cols: Cm, rows: Rm, marks: modJ.marks, entryRow: {}, bands: { 1: [] } }, 1, par)[0];
+      const messo = rg.csSetBandJoin(modJ, 1, prima.rows[0], 0), uguale = rg.csSetBandJoin(modJ, 1, prima.rows[0], 0);
+      const riletto = rg.csParseKnitModuleW(JSON.parse(JSON.stringify(modJ)));
+      const dopo = rg.csRouteBands(gB, { cols: Cm, rows: Rm, marks: modJ.marks, entryRow: {}, bands: { 1: [] }, joins: riletto.joins }, 1, par)[0];
+      check('punto di unione a mano: la fascia entra ed esce alla riga scelta, salvata nel modulo',
+        [prima.joined, JSON.stringify(prima.start), messo, uguale, JSON.stringify(dopo.start), JSON.stringify(dopo.next), dopo.joined, dopo.body.length > 0 && JSON.stringify(dopo.body[0].from)],
+        [true, '[1,0]', true, false, '[0,0]', `[0,${2 * Cm}]`, true, '[0,0]']);
+    }
+    // AI LATI, UNITO (Lorenzo, 2026-11-30: «fai in modo che non ci siano i salti ma che si muova in automatico per essere
+    // tutto unito»): il filo 1 ha due fasce (riga 0 e riga 4) che vanno a serpentina; finita la prima a destra, si scende
+    // alla seconda con un passaggio, nascosto sotto le V del filo 2 (righe 1-3, cucite dopo). Senza il filo 2 il passaggio
+    // sarebbe sopra la base: coi passaggi mai in vista si salta, altrimenti si passa
+    {
+      const Cu = 6, Ru = 6, gU = { rows: Ru, cols: Cu * 3, cellW: 3, cellH: 3.8, overlapPct: 30 };
+      const fili = (conDue) => Array.from({ length: Cu * Ru }, (_, i) => { const rr = Math.floor(i / Cu); return { stitch: 'v', color: rr === 0 || rr === 4 ? 1 : conDue && rr >= 1 && rr <= 3 ? 2 : 0 }; });
+      const prova = (conDue, noVisible) => {
+        const mk = fili(conDue), mod = { cols: Cu, rows: Ru, marks: mk, bands: { 1: [2] } };
+        const res = rg.csRouteAll(gU, rg.csTileModule(gU, mod), { ...rg.CS_DEFAULT_ROUTE, base: { color: 0, stitch: 'v' }, noVisible, strips: { rows: Ru }, modulePath: { cols: Cu, rows: Ru, marks: mk, entryRow: {}, bands: { 1: [2] } } });
+        const c1 = res.colors.filter((c) => c.color === 1).flatMap((c) => c.segs);
+        let rotture = 0; for (let i = 1; i < c1.length; i++) if (c1[i].from !== c1[i - 1].to) rotture++;
+        return [c1.filter((s) => s.kind === 'jump').length, c1.filter((s) => s.kind === 'visible').length > 0, rotture];
+      };
+      check('ai lati: fra due fasce un passaggio nascosto, non un salto; sopra la base solo se il filo in vista è permesso',
+        [prova(true, true), prova(false, true)[0] > 0, prova(false, false)].map((x) => JSON.stringify(x)),
+        ['[0,false,0]', 'true', '[0,true,0]']);
+      // e si ridisegnano sul ricamo (Lorenzo: «quelli ai lati del ricamo, rendili modificabili»): un passaggio a mano sul
+      // passaggio fra le due fasce (segnato `free`) vale; uno su un passaggio del modulo, dato sul ricamo, no
+      const mk = fili(true), Wu = 2 * gU.cols + 1;
+      const parU = { ...rg.CS_DEFAULT_ROUTE, base: { color: 0, stitch: 'v' }, noVisible: true, strips: { rows: Ru }, modulePath: { cols: Cu, rows: Ru, marks: mk, entryRow: {}, bands: { 1: [2] } } };
+      const cU = rg.csTileModule(gU, { cols: Cu, rows: Ru, marks: mk, bands: { 1: [2] } });
+      const corse = (segs) => { const out = []; for (let i = 0; i < segs.length; i++) { if (segs[i].kind === 'stitch' || segs[i].kind === 'jump') continue; let j = i; while (j < segs.length && segs[j].kind !== 'stitch' && segs[j].kind !== 'jump') j++; out.push({ from: segs[i].from, to: segs[j - 1].to, free: segs.slice(i, j).some((s) => s.free) }); i = j - 1; } return out; };
+      const res0 = rg.csRouteAll(gU, cU, parU), filo = (rs, c) => rs.colors.filter((q) => q.color === c).flatMap((q) => q.segs);
+      const c1 = filo(res0, 1), c2 = filo(res0, 2);
+      const libero = corse(c1).find((q) => q.free), delModulo = corse(c2).find((q) => !q.free && q.from !== q.to);
+      const via = 2 * Wu + 2 * gU.cols - 1;
+      const resD = rg.csRouteAll(gU, cU, { ...parU, forced: [{ from: libero.from, to: libero.to, via: [via] }, { from: delModulo.from, to: delModulo.to, via: [via] }] });
+      const dopo = filo(resD, 1);
+      // il passaggio che parte da `a`, fino al punto dopo: passa dal pallino?
+      const passa = (segs, a) => { let i = segs.findIndex((s) => s.kind !== 'stitch' && s.kind !== 'jump' && s.from === a); if (i < 0) return false; for (; i < segs.length && segs[i].kind !== 'stitch'; i++) if (segs[i].to === via) return true; return false; };
+      check('ai lati: il passaggio fra due fasce si ridisegna sul ricamo (resta segnato); quelli del modulo no',
+        [passa(dopo, libero.from), corse(dopo).some((q) => q.free && q.from === libero.from), JSON.stringify(filo(resD, 2)) === JSON.stringify(c2)],
+        [true, true, true]);
+      // IL SALTO D'INGRESSO (Lorenzo: «è lo stop con il bianco che non posso modificare»): il filo parte da un punto dato
+      // (`startAt`, come la fascia del modulo dal bordo) e salta alla prima V; ridisegnato a mano, diventa il passaggio
+      const gS = { rows: 3, cols: 10, cellW: 3, cellH: 3.8, overlapPct: 30 }, WS = 2 * gS.cols + 1;
+      const cS = new Map([[1 * gS.cols + 7, { stitch: 'v', color: 1 }]]);
+      const parS = { ...rg.CS_DEFAULT_ROUTE, noVisible: true, startAt: { 1: 1 * WS + 0 } };
+      const s0 = rg.csRouteCells(gS, cS, parS).colors.find((c) => c.color === 1).segs;
+      const sal = s0[0], viaS = 2 * WS + 6;
+      const s1 = sal.kind === 'jump' ? rg.csRouteCells(gS, cS, { ...parS, forced: [{ from: sal.from, to: sal.to, via: [viaS] }] }).colors.find((c) => c.color === 1).segs : [];
+      check('il salto dall\'ingresso alla prima V si ridisegna: diventa il passaggio per il pallino',
+        [sal.kind, s1.length > 1 && s1[0].kind !== 'jump' && s1[0].to === viaS, s1.filter((q) => q.kind === 'jump').length],
+        ['jump', true, 0]);
+    }
     // GLI ELEMENTI ISOLATI (Lorenzo, 2026-10-13: «non partono e finiscono nei lati esterni o più vicini agli
     // oggetti precedenti e successivi»): una barretta staccata (riga 3, colonne 3-7) entra dal suo capo a
     // sinistra ed esce dal capo a destra, alla stessa riga: il salto alla copia accanto è dritto
@@ -6492,7 +6982,7 @@ console.log('\nrazza — il ricamo rispetta le sue regole');
   for (const b of letto.blocks) for (let i = 1; i < b.points_mm.length; i++) minDst = Math.min(minDst, Math.hypot(b.points_mm[i][0] - b.points_mm[i - 1][0], b.points_mm[i][1] - b.points_mm[i - 1][1]));
   check('R3 dopo il DST: riletto, il punto minimo è ancora 0,8 (non 0,72)', Math.round(minDst * 100) / 100 >= 0.8, true);
   check('DST: un blocco solo, un solo salto iniziale (nessun taglio fra i pallini)', [letto.blocks.length, letto.jumps.length], [1, 1]);
-  check('DST: tutti i punti ci sono', letto.stitchCount, r1.punti.length - 1);
+  check('DST: tutti i punti ci sono (anche il primo: il foro all\'arrivo del salto)', letto.stitchCount, r1.punti.length);
 
   // R5 / sagoma — niente fuori dal pezzo, niente dentro il vuoto, nessun passaggio che li attraversa
   const fuori = (r, pz) => r.punti.filter((q) => !rg.pointInPolygon(q.p, pz.contorno) && rg.distanceToBoundary(q.p, pz.contorno) > 0.2).length;
@@ -6721,7 +7211,9 @@ console.log('\npattern-macchie — base intera, raso e punto sopra in due stop, 
     return { filo, mediana: dal[dal.length >> 1], entro1: dal.filter((x) => Math.abs(x) <= 1).length / dal.length, salti: rr.saltiFra.raso.reduce((a, b) => a + b, 0) };
   };
   const pr = passaggiDentro(r);
-  check('i passaggi dentro le macchie costeggiano il bordo: mediana entro 0,3 mm, almeno il 90% entro 1 mm (misurati 0,21 mm e 93%; prima 0,31 e 77%; Stilista 0,23 e 91%)', [pr.mediana <= 0.3, pr.entro1 >= 0.9], [true, true]);
+  // (fino al 2026-11-17 costeggiavano il bordo, come nel DST di Stilista: mediana 0,21 mm, il 93% entro 1 mm. Ora un millimetro
+  // dentro, R17: «si deve entrare per essere nascosto»)
+  check(`i passaggi dentro le macchie stanno vicini al bordo ma un millimetro dentro (R17): mediana ${pr.mediana.toFixed(2)} mm dal bordo`, [pr.mediana >= 0.6 && pr.mediana <= 1.6], [true]);
   // «la freccia blu presenta un passaggio da macchia a macchia, ma poi lì viene ricamata e quel filo si incastrerà
   // sicuramente sotto il ricamo» (Lorenzo, 2026-10-26): il filo dritto di un salto, tolto un millimetro ai capi, non
   // entra mai più di 0,3 mm in una macchia della sua zona (le altre zone si cuciono dopo uno stop) — erano 32 su 83
@@ -6748,7 +7240,7 @@ console.log('\npattern-macchie — base intera, raso e punto sopra in due stop, 
   // (Stilista, misurato sul suo DST: passaggi 237 mm, salti 52 mm)
   const nove = [0, 1, 2, 3, 4, 5, 7, 8, 9];
   const p9 = passaggiDentro(rg.pmCostruisci(pannello, nove.map((i) => macchie[i]), squame, pmSerie));
-  check('le nove macchie di Stilista: passaggi entro 310 mm e salti entro 40 mm (misurati 303 e 33; prima 269 e 44)', [p9.filo <= 310, p9.salti <= 40], [true, true]);
+  check(`le nove macchie di Stilista: passaggi entro 460 mm e salti entro 40 mm (misurati ${p9.filo.toFixed(0)} e ${p9.salti.toFixed(0)}; prima di R17 303 e 33: la linea spezzata allunga il filo)`, [p9.filo <= 460, p9.salti <= 40], [true, true]);
   // «da sinistra a destra» (Lorenzo, 2026-10-09): l'ordine delle macchie torna a sinistra molto meno di quello
   // coi salti più corti
   const indietro = (rr) => { const cx = rr.forme.map((f) => (Math.min(...f.map((q) => q.x)) + Math.max(...f.map((q) => q.x))) / 2); let t = 0; for (let k = 1; k < rr.ordine.length; k++) t += Math.max(0, cx[rr.ordine[k - 1]] - cx[rr.ordine[k]]); return t; };
@@ -6916,17 +7408,44 @@ console.log('\npattern-macchie — base intera, raso e punto sopra in due stop, 
       const r3 = rg.pmCostruisci([], uno, {}, FERMI, due3, tre);
       const delLivello = (n) => r3.stop.filter((s) => s.strato === n).flatMap((s) => s.indici).map((i) => r3.forme[i]);
       const entra = (sotto, sopra) => Math.max(0, ...sotto.flat().flatMap((p) => sopra.filter((m) => rg.pointInPolygon(p, m)).map((m) => rg.distanceToBoundary(p, m))));
-      const aVistaDentro = Math.max(0, ...r3.vista.aVista.flatMap((t) => t.slice(1).flatMap((b, i) => {
-        const a = t[i], n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 0.25));
-        return Array.from({ length: n }, (_, k) => ({ x: a.x + ((b.x - a.x) * (k + 0.5)) / n, y: a.y + ((b.y - a.y) * (k + 0.5)) / n }));
-      })).flatMap((p) => r3.forme.filter((m) => rg.pointInPolygon(p, m)).map((m) => rg.distanceToBoundary(p, m))));
-      check(`tre livelli: raso del 1°, del 2°, del 3°; il 1° e il 2° entrano sotto quelli sopra al più del margine; ${r3.sottoIlSecondo.collegate} passaggi invece di un salto, a vista mai più di 1 mm dentro una macchia (misurato ${aVistaDentro.toFixed(2)} mm)`,
-        [r3.stop.map((s) => `${s.tipo}${s.strato}`).join(), entra(delLivello(1), [...delLivello(2), ...delLivello(3)]) <= margine + 0.2, entra(delLivello(2), delLivello(3)) <= margine + 0.2, r3.sottoIlSecondo.collegate > 0, aVistaDentro <= 1],
+      // (dal 2026-11-23 il filo fra una copertura e l'altra è un salto appoggiato dentro quello che copre: dentro le macchie dei
+      // suoi due capi ci sta per forza; nelle altre al più ne taglia il bordo, quello di una già cucita: sopra il già cucito un
+      // salto può passare, sopra quello che si cucirà dopo no, e lo controlla il «nessun salto sopra quello che si cuce dopo»)
+      const aVistaDentro = Math.max(0, ...r3.vista.aVista.flatMap((t) => {
+        const capi = r3.forme.filter((m) => rg.pointInPolygon(t[0], m) || rg.pointInPolygon(t[t.length - 1], m));
+        return t.slice(1).flatMap((b, i) => {
+          const a = t[i], n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / 0.25));
+          return Array.from({ length: n }, (_, k) => ({ x: a.x + ((b.x - a.x) * (k + 0.5)) / n, y: a.y + ((b.y - a.y) * (k + 0.5)) / n }));
+        }).flatMap((p) => r3.forme.filter((m) => !capi.includes(m) && rg.pointInPolygon(p, m)).map((m) => rg.distanceToBoundary(p, m)));
+      }));
+      check(`tre livelli: raso del 1°, del 2°, del 3°; il 1° e il 2° entrano sotto quelli sopra al più del margine; ${r3.sottoIlSecondo.collegate} passaggi invece di un salto, i salti fra una copertura e l'altra mai più di 2 mm dentro un'altra macchia (misurato ${aVistaDentro.toFixed(2)} mm)`,
+        [r3.stop.map((s) => `${s.tipo}${s.strato}`).join(), entra(delLivello(1), [...delLivello(2), ...delLivello(3)]) <= margine + 0.2, entra(delLivello(2), delLivello(3)) <= margine + 0.2, r3.sottoIlSecondo.collegate > 0, aVistaDentro <= 2],
         ['raso1,raso2,raso3', true, true, true, true]);
       const saltiDi = (r) => r.stop.filter((s) => s.strato < 3).reduce((n, s) => n + s.livello.salti, 0);
       const vicini = rg.pmCostruisci([], uno, {}, { ...FERMI, vistaVicini: 10 }, due3, tre);
       check(`i passaggi a vista vicini fra loro: non fanno più salti, il raso resta nei suoi stop (giro del rifilo ${r3.sottoIlSecondo.giro.toFixed(0)} → ${vicini.sottoIlSecondo.giro.toFixed(0)} mm, a vista ${r3.sottoIlSecondo.aVista.toFixed(0)} → ${vicini.sottoIlSecondo.aVista.toFixed(0)} mm)`,
         [saltiDi(vicini) <= saltiDi(r3), vicini.stop.map((s) => s.indici.length)], [true, r3.stop.map((s) => s.indici.length)]);
+      // I SALTI MAI SOPRA QUELLO CHE SI CUCE DOPO (Lorenzo, 2026-11-20, sugli stop 4-5-6: «ci sono un sacco di salti che passano
+      // sopra punti che poi verranno ricamati. inaccettabile ti ricordo che il filo deve seguire i passaggi»): per ogni salto,
+      // quanta linea dritta sta più di mezzo millimetro dentro una macchia dei livelli sopra o del suo ancora da cucire. E il
+      // livello più alto passa sotto le sue macchie ancora da cucire: meno salti che macchie.
+      let sopraDopo = 0, saltiCima = 0;
+      for (const st of r3.stop.filter((s) => s.tipo === 'raso')) {
+        const proprie = st.indici.map((i) => r3.forme[i]), sopra = r3.stop.filter((s) => s.strato > st.strato).flatMap((s) => s.indici).map((i) => r3.forme[i]);
+        const tr = st.livello.tratti, primo = proprie.map((m) => tr.findIndex((t) => t.some((p) => rg.pointInPolygon(p, m))));
+        for (let k = 1; k < tr.length; k++) {
+          const a = tr[k - 1].at(-1), b = tr[k][0], L = Math.hypot(b.x - a.x, b.y - a.y);
+          if (st.strato === 3 && L > 0.5) saltiCima++;
+          // (le macchie dei due capi no: lì il salto si appoggia, dentro quello che lo coprirà, Lorenzo 2026-11-23)
+          const dopo = [...sopra, ...proprie.filter((_, f) => primo[f] >= k)].filter((m) => !rg.pointInPolygon(a, m) && !rg.pointInPolygon(b, m));
+          for (let s = 0.25; s < L; s += 0.25) {
+            const q = { x: a.x + ((b.x - a.x) * s) / L, y: a.y + ((b.y - a.y) * s) / L };
+            if (dopo.some((m) => rg.pointInPolygon(q, m) && rg.distanceToBoundary(q, m) > 0.5)) sopraDopo += 0.25;
+          }
+        }
+      }
+      check(`tre livelli: nessun salto sopra quello che si cuce dopo (misurati ${sopraDopo.toFixed(2)} mm); il livello più alto passa sotto le sue macchie da cucire (${saltiCima} salti, ${tre.length} macchie)`,
+        [sopraDopo <= 1, saltiCima < tre.length - 1], [true, true]);
     }
     const fermate = chiare.flatMap((m) => rg.pmFerma(m, scure, margine, giu));
     const prima = rg.pmCostruisci([], fermate, {}, FERMI);
@@ -6957,8 +7476,14 @@ console.log('\npattern-macchie — base intera, raso e punto sopra in due stop, 
     // di serie nel primo livello nessun salto, il filo a vista poco e a pezzi corti, mai un punto sopra il raso già cucito
     const zero = rg.pmCostruisci([], chiare, {}, FERMI, scure);
     const zs = zero.sottoIlSecondo;
-    check('di serie zero salti nel primo livello, a vista al più 12 mm per volta e in tutto meno di 300 mm',
-      [zero.stop[0].livello.salti, zs.attraversamenti > 0, zs.aVista <= zs.attraversamenti * FERMI.secondoVista, zs.aVista < 300], [0, true, true, true]);
+    // (Lorenzo, 2026-11-23: «quando escono dai ricami coperti non devono avere punti sui "ponti"… libero come un salto, in modo
+    // da poter essere tagliato dopo»: i salti del primo livello sono solo quelli corti fra una copertura e l'altra)
+    const corti = (st) => st.livello.tratti.slice(1).every((t, i) => Math.hypot(t[0].x - st.livello.tratti[i].at(-1).x, t[0].y - st.livello.tratti[i].at(-1).y) <= FERMI.secondoVista);
+    check(`di serie nel primo livello solo salti corti fra una copertura e l'altra (${zero.stop[0].livello.salti}, al più 12 mm), lo spazio scoperto al più 12 mm per volta e in tutto meno di 300 mm`,
+      [corti(zero.stop[0]), zs.attraversamenti > 0, zs.aVista <= zs.attraversamenti * FERMI.secondoVista, zs.aVista < 300], [true, true, true, true]);
+    // ...e nessun punto dell'ago sui ponti: i punti in mezzo ai passaggi cuciti stanno tutti dentro una macchia
+    const suiPonti = zero.vista.fra.flatMap((t) => t.slice(1, -1)).filter((p) => !zero.forme.some((m) => rg.pointInPolygon(p, m) || rg.distanceToBoundary(p, m) < 0.3)).length;
+    check(`nessun punto dell'ago sui ponti fra una copertura e l'altra (${suiPonti})`, suiPonti, 0);
     // I LIVELLI SOVRAPPOSTI (Lorenzo, 2026-11-06: «il livello 2 non deve bucare il livello 1 ma deve sovrapporsi»; scelto «tutti
     // interi»): di serie ogni livello resta intero, quelli sopra gli si cuciono sopra, e il filo passa lo stesso sotto
     {
@@ -6979,9 +7504,9 @@ console.log('\npattern-macchie — base intera, raso e punto sopra in due stop, 
     // gira fuori dalla macchia. E i passaggi si vedono a parte, e i salti del secondo livello non si contano col primo)
     const fitto = rg.pmCostruisci([], chiare, {}, { ...FERMI, rasoInterlinea: 0.25 }, scure);
     const lunghiFra = fitto.vista.fra.flatMap((t) => t.slice(1).map((p, i) => Math.hypot(p.x - t[i].x, p.y - t[i].y)));
-    check('col raso fitto ancora zero salti nel primo livello, i passaggi a parte nella vista, i salti divisi per livello',
-      [fitto.stop[0].livello.salti, fitto.vista.fra.length >= fitto.sottoIlSecondo.collegate, lunghiFra.length > 0, fitto.saltiFra.raso.length, fitto.saltiFra.raso2.length === fitto.stop[1].livello.salti || fitto.saltiFra.raso2.length > 0],
-      [0, true, true, 0, true]);
+    check('col raso fitto ancora solo salti corti nel primo livello, i passaggi a parte nella vista, i salti divisi per livello',
+      [corti(fitto.stop[0]), fitto.vista.fra.length >= fitto.sottoIlSecondo.collegate, lunghiFra.length > 0, fitto.saltiFra.raso.length === fitto.stop[0].livello.salti, fitto.saltiFra.raso2.length === fitto.stop[1].livello.salti || fitto.saltiFra.raso2.length > 0],
+      [true, true, true, true, true]);
     // OGNI LIVELLO COI SUOI PARAMETRI (Lorenzo, 2026-11-03: «ogni livello di macchia deve avere il suo pannellino dei parametri»)
     const propri = rg.pmCostruisci([], chiare.slice(0, 6), {}, { ...FERMI, rasoInterlinea2: 0.8, rasoAngolo2: 45, sfrangiatura2: 0 }, scure.slice(0, 6));
     const uguali = rg.pmCostruisci([], chiare.slice(0, 6), {}, FERMI, scure.slice(0, 6));
@@ -6996,11 +7521,13 @@ console.log('\npattern-macchie — base intera, raso e punto sopra in due stop, 
     // I PONTI CON DUE LIVELLI (Lorenzo, 2026-11-04: «li costruisce il sistema non è che vanno forzati per forza per far passare il
     // filo»): solo sul secondo livello, il filo del primo li usa, e dove due macchie sono più lontane del limite il salto resta
     const conPonti = rg.pmCostruisci([], chiare, {}, { ...FERMI, ponti: 5 }, scure);
-    check('i ponti sul secondo livello: meno salti lì, meno filo a vista, zero salti nel primo',
-      [conPonti.ponti > 0, conPonti.stop[1].livello.salti < zero.stop[1].livello.salti, conPonti.sottoIlSecondo.aVista < zs.aVista, conPonti.stop[0].livello.salti], [true, true, true, 0]);
+    check('i ponti sul secondo livello: meno salti lì, meno spazio scoperto da saltare, nel primo solo salti corti',
+      [conPonti.ponti > 0, conPonti.stop[1].livello.salti < zero.stop[1].livello.salti, conPonti.sottoIlSecondo.aVista < zs.aVista, corti(conPonti.stop[0])], [true, true, true, true]);
     const tre = [q(0, 0, 10), q(13, 0, 10), q(40, 0, 10)], sporgono = [q(2, -5, 6), q(15, -5, 6)];
     const senzaPonte = rg.pmCostruisci([], sporgono, {}, { ...FERMI, sfrangiatura: 0, sfrangiatura2: 0 }, tre);
     const unPonte = rg.pmCostruisci([], sporgono, {}, { ...FERMI, sfrangiatura: 0, sfrangiatura2: 0, ponti: 5 }, tre);
+    // (senza ponti, dal 2026-11-23 il livello più alto salta i 3 mm senza punti in mezzo, appoggiato dentro le due macchie; e il
+    // salto dei 17 mm)
     check('due macchie a 3 mm si uniscono, quella a 17 mm no: il salto resta; le macchie del primo livello senza ponte',
       [senzaPonte.ponti, senzaPonte.stop[1].livello.salti, unPonte.ponti, unPonte.stop[1].livello.salti, unPonte.stop[0].livello.salti, unPonte.forme.slice(0, 2).every((f) => Math.max(...f.map((p) => p.x)) - Math.min(...f.map((p) => p.x)) < 7)],
       [0, 2, 1, 1, 0, true]);
@@ -7051,6 +7578,32 @@ console.log('\npattern-macchie — base intera, raso e punto sopra in due stop, 
     const soloBuco = rg.pmCostruisci([], [q(0, 0, 30)], {}, FERMI, [q(10, 10, 10)]);
     const nelBuco = soloBuco.stop[0].livello.tratti.flat().filter((p) => p.x > 12 && p.x < 18 && p.y > 12 && p.y < 18);
     check('...e il raso di quella col buco non ci entra', [soloBuco.stop[0].livello.punti > 100, nelBuco.length], [true, 0]);
+    // LE AREE VUOTE DI UN LIVELLO (Lorenzo, 2026-11-23: «Il livello 3 delle macchie aveva 2 oggetti con le aree vuote. il
+    // sistema ha visto 2 contorni e ha disegnato 2 macchie, c'è quindi passato sopra»): da Stilista il buco arriva come un
+    // contorno a sé; dentro un altro dello stesso livello è un buco, non una macchia. Il filo dentro, campionato lungo i tratti.
+    const filoNelBuco = (r, strato) => r.stop.filter((s) => s.strato === strato).flatMap((s) => s.livello.tratti).reduce((mm, t) => {
+      for (let k = 1; k < t.length; k++) {
+        const a = t[k - 1], b = t[k], L = Math.hypot(b.x - a.x, b.y - a.y);
+        for (let s = 0.1; s < L; s += 0.2) { const x = a.x + ((b.x - a.x) * s) / L, y = a.y + ((b.y - a.y) * s) / L; if (x > 11 && x < 19 && y > 11 && y < 19) mm += 0.2; }
+      }
+      return mm;
+    }, 0);
+    const conVuota = rg.pmCostruisci([], [q(0, 0, 30), q(10, 10, 10)], {}, FERMI);
+    const vuotaInCima = rg.pmCostruisci([], [q(40, 0, 10)], {}, FERMI, [], [q(0, 0, 30), q(10, 10, 10)]);
+    check(`un contorno dentro un altro dello stesso livello è un'area vuota: una macchia sola, niente filo dentro (da solo ${filoNelBuco(conVuota, 1).toFixed(1)} mm, sul 3° livello ${filoNelBuco(vuotaInCima, 3).toFixed(1)} mm)`,
+      [conVuota.stop[0].indici.length, filoNelBuco(conVuota, 1) < 0.5, vuotaInCima.stop.filter((s) => s.strato === 3).flatMap((s) => s.indici).length, filoNelBuco(vuotaInCima, 3) < 0.5], [1, true, 1, true]);
+    // ...ANCHE IN «PROVA QUI» (Lorenzo, 2026-11-23: «il nero deve bucare il nero. nel tool non succede»): guardando da
+    // vicino l'area vuota, o la macchia lontano dall'area vuota, la macchia si prende con l'area vuota; e guardando dentro
+    // una macchia grande, senza il suo bordo, la macchia c'è. Un'altra macchia lontana resta fuori.
+    {
+      const livello = [q(0, 0, 30), q(10, 10, 10), q(60, 0, 10)];
+      const riq = (x0, y0, x1, y1) => rg.pmNelRiquadro(livello, { x0, y0, x1, y1 }).map((m) => livello.indexOf(m)).join(',');
+      check('Prova qui: la macchia con la sua area vuota, comunque la si guardi',
+        [riq(12, 12, 18, 18), riq(0, 24, 8, 30), riq(2, 2, 8, 8), riq(55, 0, 75, 10), riq(28, 0, 62, 5)],
+        ['0,1', '0,1', '0,1', '2', '0,1,2']);
+      const vicino = rg.pmCostruisci([], rg.pmNelRiquadro(livello, { x0: 12, y0: 12, x1: 18, y1: 18 }), {}, FERMI);
+      check(`...e guardando l'area vuota da vicino, niente filo dentro (${filoNelBuco(vicino, 1).toFixed(1)} mm)`, [vicino.stop[0].indici.length, filoNelBuco(vicino, 1) < 0.5], [1, true]);
+    }
   }
   const pmTool = readFileSync(join(root, 'apps/pattern-macchie/src/tool.ts'), 'utf8');
   const pmWorker = readFileSync(join(root, 'apps/pattern-macchie/src/macchie.worker.ts'), 'utf8');
@@ -7179,21 +7732,23 @@ console.log('\ncannage-rafia — il cartamodello curvo: linee, cornice e griglia
   // tre punti da 3 mm di fila
   const tre = dst([{ needle: 1, points_mm: [[0, 0], [3, 0], [6, 0], [9, 0]] }]);
   const m3 = rg.misuraDst(tre);
-  check('tre punti da 3 mm: 3 punti, 9 mm = 0,009 m, niente salti né tagli, un ago',
-    [m3.punti, r6(m3.lunghezzaCucitaM), m3.salti, m3.trim, m3.aghi, m3.cambiAgo], [3, 0.009, 0, 0, 1, 0]);
+  // (dal 2026-11-30 i punti contano anche il foro all'arrivo del salto, uno per blocco: un record-punto lungo 0 che non è
+  // un punto corto e non conta fra il più corto e la soglia)
+  check('tre punti da 3 mm: 3 punti più il foro di partenza, 9 mm = 0,009 m, niente salti né tagli, un ago',
+    [m3.punti, r6(m3.lunghezzaCucitaM), m3.salti, m3.trim, m3.aghi, m3.cambiAgo], [4, 0.009, 0, 0, 1, 0]);
   check('...il più corto e il più lungo sono 3 mm; l’ingombro è 9 × 0 mm',
     [m3.puntoPiuCortoMm, m3.puntoPiuLungoMm, m3.ingombro.larghezzaMm, m3.ingombro.altezzaMm], [3, 3, 9, 0]);
-  check('...il posizionamento iniziale (un record-salto prima del primo punto) non è un salto', rg.readDst(tre).stitchCount, 3);
+  check('...il posizionamento iniziale (un record-salto prima del primo punto) non è un salto; i record-punto sono 3 più il foro', rg.readDst(tre).stitchCount, 4);
   // il disegno che parte lontano dall'origine: l'ago si porta lì con un salto da 7,07 mm, che non è un salto del ricamo
   const lontano = rg.misuraDst(dst([{ needle: 1, points_mm: [[5, 5], [8, 5]] }]));
-  check('un ricamo che parte a (5, 5): il posizionamento iniziale non è un salto (0 salti, 0 mm), il punto è 1 da 3 mm',
-    [lontano.salti, lontano.saltiMm, lontano.punti, lontano.puntoPiuLungoMm], [0, 0, 1, 3]);
+  check('un ricamo che parte a (5, 5): il posizionamento iniziale non è un salto (0 salti, 0 mm), un punto da 3 mm più il foro',
+    [lontano.salti, lontano.saltiMm, lontano.punti, lontano.puntoPiuLungoMm], [0, 0, 2, 3]);
 
   // un salto da 30 mm: il formato lo spezza in tre record (max 12,1 mm), ma è UN salto da 30 mm
   const salto = dst([{ needle: 1, points_mm: [[0, 0], [3, 0]] }, { needle: 1, points_mm: [[33, 0], [36, 0]] }]);
   const ms = rg.misuraDst(salto);
-  check('un salto da 30 mm scritto come tre record: i record sono 6 (1 posizionamento + 1 punto + 3 del salto + 1 punto)', nRecord(salto), 6);
-  check('...nel referto è UN salto, lungo 30 mm veri; i punti sono 2', [ms.salti, ms.saltiStessoAgo, r6(ms.saltiMm), r6(ms.saltoPiuLungoMm), ms.punti], [1, 1, 30, 30, 2]);
+  check('un salto da 30 mm scritto come tre record: i record sono 8 (1 posizionamento + foro + 1 punto + 3 del salto + foro + 1 punto)', nRecord(salto), 8);
+  check('...nel referto è UN salto, lungo 30 mm veri; i punti sono 2 più i 2 fori', [ms.salti, ms.saltiStessoAgo, r6(ms.saltiMm), r6(ms.saltoPiuLungoMm), ms.punti], [1, 1, 30, 30, 4]);
 
   // un salto in diagonale: 30 mm in x e 40 in y = 50 mm veri, non la somma dei pezzi in cui il formato lo spezza
   const diag = dst([{ needle: 1, points_mm: [[0, 0], [3, 0]] }, { needle: 1, points_mm: [[33, 40], [36, 40]] }]);
@@ -7210,8 +7765,8 @@ console.log('\ncannage-rafia — il cartamodello curvo: linee, cornice e griglia
   // un cambio d'ago: 2 aghi, 1 cambio; lo spostamento dopo il cambio è un salto, ma non "sullo stesso ago"
   const cambio = dst([{ needle: 1, points_mm: [[0, 0], [3, 0], [6, 0]] }, { needle: 2, points_mm: [[20, 0], [24, 0]] }]);
   const mc = rg.misuraDst(cambio);
-  check('un cambio d’ago: 2 aghi, 1 cambio, 3 punti, 10 mm; per ago 2 punti da 6 mm e 1 punto da 4 mm',
-    [mc.aghi, mc.cambiAgo, mc.punti, r6(mc.lunghezzaCucitaM), mc.perAgo.map((a) => [a.ago, a.punti, r6(a.lunghezzaCucitaM)])], [2, 1, 3, 0.010, [[1, 2, 0.006], [2, 1, 0.004]]]);
+  check('un cambio d’ago: 2 aghi, 1 cambio, 3 punti più 2 fori, 10 mm; per ago 2 punti da 6 mm e 1 da 4 mm (più il foro)',
+    [mc.aghi, mc.cambiAgo, mc.punti, r6(mc.lunghezzaCucitaM), mc.perAgo.map((a) => [a.ago, a.punti, r6(a.lunghezzaCucitaM)])], [2, 1, 5, 0.010, [[1, 3, 0.006], [2, 2, 0.004]]]);
   check('...lo spostamento dopo il cambio è un salto da 14 mm ma non "sullo stesso ago"; è dell’ago 2',
     [mc.salti, mc.saltiStessoAgo, r6(mc.saltiMm), mc.perAgo.map((a) => a.salti)], [1, 0, 14, [0, 1]]);
 
@@ -7224,8 +7779,8 @@ console.log('\ncannage-rafia — il cartamodello curvo: linee, cornice e griglia
 
   // un punto lungo: oltre 12,1 mm il formato lo spezza in più record, e la macchina ne cuce davvero più d'uno
   const lungo = rg.misuraDst(dst([{ needle: 1, points_mm: [[0, 0], [30, 0]] }]));
-  check('un punto da 30 mm: il formato lo spezza in 3 record, che sono 3 punti (12,1 + 12,1 + 5,8) per 30 mm cuciti',
-    [lungo.punti, r6(lungo.lunghezzaCucitaM), lungo.puntoPiuLungoMm], [3, 0.03, 12.1]);
+  check('un punto da 30 mm: il formato lo spezza in 3 record, che sono 3 punti (12,1 + 12,1 + 5,8) per 30 mm cuciti, più il foro',
+    [lungo.punti, r6(lungo.lunghezzaCucitaM), lungo.puntoPiuLungoMm], [4, 0.03, 12.1]);
 
   // niente da cucire
   const vuoto = rg.refertoDaStrati([{ id: 'forme', color: '#000', polylines: [[{ x: 0, y: 0 }, { x: 5, y: 0 }]], shapeOnly: true }]);
@@ -7234,7 +7789,7 @@ console.log('\ncannage-rafia — il cartamodello curvo: linee, cornice e griglia
     [m3.filoInVista, rg.misuraDst(tre, { filoInVista: { mm: 1200, origine: 'cross-stitch: passaggi sopra altri colori' } }).filoInVista],
     [undefined, { mm: 1200, origine: 'cross-stitch: passaggi sopra altri colori' }]);
   check('refertoDaStrati misura il DST di dstFromExportLayers',
-    (() => { const L = [{ id: 'a', color: '#f00', polylines: [[{ x: 0, y: 0 }, { x: 3, y: 0 }, { x: 6, y: 0 }]] }, { id: 'b', color: '#00f', polylines: [[{ x: 10, y: 0 }, { x: 14, y: 0 }]] }]; const a = rg.refertoDaStrati(L), b = rg.misuraDst(rg.dstFromExportLayers(L, { label: 'X' })); return [a.punti, a.aghi, JSON.stringify(a) === JSON.stringify(b)]; })(), [3, 2, true]);
+    (() => { const L = [{ id: 'a', color: '#f00', polylines: [[{ x: 0, y: 0 }, { x: 3, y: 0 }, { x: 6, y: 0 }]] }, { id: 'b', color: '#00f', polylines: [[{ x: 10, y: 0 }, { x: 14, y: 0 }]] }]; const a = rg.refertoDaStrati(L), b = rg.misuraDst(rg.dstFromExportLayers(L, { label: 'X' })); return [a.punti, a.aghi, JSON.stringify(a) === JSON.stringify(b)]; })(), [5, 2, true]);
 
   // le fixture vere: M1404 (davanti, 4 aghi) e M1424 (orlatura, 5 aghi), controllate contro quello che dicono da sole
   for (const [nome, aghi] of [['m1404-dav-stop.dst', 4], ['m1424-orlatura.dst', 5]]) {
@@ -7389,8 +7944,15 @@ console.log('\nrete-catenella — moduli che si attaccano, maglia misurata, tagl
   // Lorenzo, 2026-11-05: «dubbi sui punti di infittimento che non siano ben collegati. Sarebbe un problema perché significa che si sgancia la rete»
   const distDaSegmento = (p, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], Q = dx * dx + dy * dy, f = Q ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / Q)) : 0; return Math.hypot(p[0] - a[0] - f * dx, p[1] - a[1] - f * dy); };
   const lineeCatenella = fitta.oggetti.filter((o) => o.tipo === 'catenella'), dentroQuadrato = (q) => q[0] > 8 && q[0] < 292 && q[1] > 8 && q[1] < 192; // vicino al bordo la linea dove arriva può essere tagliata via
-  const capiStaccati = lineeCatenella.filter((o) => o.nuovo && dentroQuadrato(o.t[0])).filter((o) => { let m = 9; for (const x of lineeCatenella) { if (x === o) continue; for (let i = 1; i < x.t.length; i++) m = Math.min(m, distDaSegmento(o.t[0], x.t[i - 1], x.t[i])); } return m > 0.05; });
-  check('ogni linea nuova parte dal centro di una linea', capiStaccati.length, 0);
+  const dallaRete = (q, o, linee) => { let m = 9; for (const x of linee) { if (x === o) continue; for (let i = 1; i < x.t.length; i++) m = Math.min(m, distDaSegmento(q, x.t[i - 1], x.t[i])); } return m; };
+  // Lorenzo, 2026-11-26: «la linea che poi si trasforma in psil deve oltrepassare la linea di aggancio»: il capo sul centro dell'aggancio resta un vertice, la linea va oltre di 0,4 mm
+  const nuoveDentro = lineeCatenella.filter((o) => o.nuovo && dentroQuadrato(o.t[0]));
+  check('ogni linea nuova si aggancia sul centro di una linea', nuoveDentro.filter((o) => dallaRete(o.t[1], o, lineeCatenella) > 0.05).length, 0);
+  check('e la passa di 0,4 mm, come le linee del modulo', nuoveDentro.filter((o) => Math.abs(Math.hypot(o.t[0][0] - o.t[1][0], o.t[0][1] - o.t[1][1]) - P.oltreAggancioMm) > 1e-9).length, 0);
+  const senzaOltre = rg.rcCostruisci(m, quadrato, { ...P, infittisci: true, magliaMassimaMm2: 40, oltreAggancioMm: 0 }), lineeSenza = senzaOltre.oggetti.filter((o) => o.tipo === 'catenella');
+  check("con 0 la linea nuova parte proprio dal centro dell'aggancio, come prima", [lineeSenza.filter((o) => o.nuovo && dentroQuadrato(o.t[0]) && dallaRete(o.t[0], o, lineeSenza) > 0.05).length, senzaOltre.conti.lineeNuove], [0, fitta.conti.lineeNuove]);
+  const deviazioniUguali = (a, b) => JSON.stringify(a.oggetti.filter((o) => o.tipo === 'base').map((o) => o.t)) === JSON.stringify(b.oggetti.filter((o) => o.tipo === 'base').map((o) => o.t));
+  check("le basi non vanno oltre: la loro deviazione finisce sull'aggancio", deviazioniUguali(fitta, senzaOltre), true);
   const capiLontani = lineeCatenella.filter((o) => o.nuovo && dentroQuadrato(o.t.at(-1))).filter((o) => { let m = 9; for (const x of lineeCatenella) { if (x === o) continue; for (let i = 1; i < x.t.length; i++) m = Math.min(m, distDaSegmento(o.t.at(-1), x.t[i - 1], x.t[i])); } return m > 0.05; });
   check('il capo lontano di ogni linea nuova cade sul centro della linea dove arriva', capiLontani.length, 0);
   const i1 = fitta.oggetti.findIndex((o) => o.nuovo && !o.pezzo), cat = fitta.oggetti[i1], pas = fitta.oggetti[i1 - 1];
@@ -7436,6 +7998,19 @@ console.log('\nrete-catenella — moduli che si attaccano, maglia misurata, tagl
   check('dentro un tratto continuo nessun passo è lungo: i passaggi stanno nel filo', passi.length, 0);
   const dst = rg.dstFromExportLayers(s, { label: 'RETE', metadata: { rgProject: 'rete-catenella', params: P } });
   check('il DST si riapre coi parametri', [rg.readDst(dst).colorChanges, rg.readDstMetadata(dst)?.rgProject, rg.readDstMetadata(dst)?.params?.psilPassoMm], [s.length - 1, 'rete-catenella', P.psilPassoMm]);
+
+  // la misura del contorno (Lorenzo, 2026-11-17: «sembra non prendere le dimensioni svg giuste»): un SVG di Illustrator ha solo il viewBox, in punti
+  const illustrator = '<?xml version="1.0"?><svg id="Livello_1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1219.9 738"><!-- Generator: Adobe Illustrator 31.0.0 --><rect fill="none" stroke="#e52421" x=".5" y=".5" width="1218.9" height="737"/></svg>';
+  const larghezzaLetta = (testo) => {
+    const xs = rg.parseImportedBoundarySource(testo, 'contorno.svg', { scaleMode: rg.rcScalaDelFile(testo) }).choices.flatMap((c) => c.boundary.paths.flatMap((p) => p.points.map((q) => q.x)));
+    return Math.round((Math.max(...xs) - Math.min(...xs)) * 10) / 10;
+  };
+  check('contorno da Illustrator senza unità: letto in punti, 72 per pollice (1218,9 pt = 430 mm, non 1219 mm)', [rg.rcScalaDelFile(illustrator), larghezzaLetta(illustrator)], ['illustrator-72dpi', 430]);
+  const conMm = '<svg xmlns="http://www.w3.org/2000/svg" width="420mm" height="280mm" viewBox="0 0 420 280"><path fill="none" stroke="#c0392b" d="M10 10 L410 10 L340 270 L80 270 Z"/></svg>';
+  check('un SVG che dichiara i mm (anche di Illustrator, o del plugin) si legge com\'è', [rg.rcScalaDelFile(conMm), larghezzaLetta(conMm), rg.rcScalaDelFile(illustrator.replace('viewBox=', 'width="300mm" height="181.5mm" viewBox='))], ['auto', 400, 'auto']);
+  check('larghezza reale: il fattore che porta il contorno alla misura scritta; 0 lascia il file com\'è', [rg.rcFattoreLarghezza(500, 250), rg.rcFattoreLarghezza(0, 250), rg.rcFattoreLarghezza(500, 0)], [2, 1, 1]);
+  const srcRete = readFileSync(join(root, 'apps/rete-catenella/src/tool.ts'), 'utf8');
+  check('rete-catenella: contorno e zona si leggono con la stessa regola, e c\'è la larghezza reale', [/scaleMode: 'auto'/.test(srcRete), (srcRete.match(/scaleMode: scalaDelFile\(/g) ?? []).length, /larghezzaReale: false/.test(srcRete), /\$\('realWidth'\)[^\n]*addEventListener\('change'/.test(srcRete)], [false, 2, false, true]);
 }
 
 // rete-testa-speciale — la rete a serpentine (Lorenzo, 2026-10-15, decisa sulla simulazione): la linea scende a
@@ -7986,7 +8561,7 @@ console.log('\npunto-maglia — il cordoncino del campione, mai spezzato, con gl
     [senza.punti.some((p) => p[0] === via[0] && p[1] === via[1]), senza.punti.every((p, i) => i === 0 || p[0] !== senza.punti[i - 1][0] || p[1] !== senza.punti[i - 1][1]), senza.originali.length === senza.punti.length], [false, true, true]);
   const src = readFileSync(join(root, 'apps/punto-maglia/src/tool.ts'), 'utf8');
   const call = src.indexOf('dstFromExportLayers(');
-  check('tool: il DST esce coi parametri, sa rileggerli e accetta un .dst (R27)', [call >= 0 && /metadata:/.test(src.slice(call, call + 600)), /rgProject|progetto\(/.test(src), /readDstMetadata/.test(src), /accept="[^"]*\.dst/.test(src)], [true, true, true, true]);
+  check('tool: il DST esce coi parametri, sa rileggerli e accetta un .dst (R27)', [call >= 0 && /metadata:/.test(src.slice(call, call + 600)), /rgProject|progetto\(/.test(src), /readDstMetadata/.test(src), (/accept="[^"]*\.dst/.test(src) || (/sezioneSorgente\(/.test(src) && !/progetto: false/.test(src)))], [true, true, true, true]);
 }
 
 // ---- U1 — l'anatomia di un tool RG: i componenti comuni e il loro cricchetto ---------------------------------------
@@ -8060,13 +8635,16 @@ console.log('\npunto-maglia — il cordoncino del campione, mai spezzato, con gl
   };
   const tools = readdirSync(join(radice, 'apps')).filter((d) => d !== 'shell' && existsSync(join(radice, 'apps', d, 'src/tool.ts'))).sort();
   const aMano = Object.fromEntries(tools.map((t) => { const s = readFileSync(join(radice, 'apps', t, 'src/tool.ts'), 'utf8'); return [t, Object.entries(COSE).filter(([, f]) => f(s)).map(([n]) => n)]; }));
-  const DEBITO_ANATOMIA_ATTUALE = 39;
+  const DEBITO_ANATOMIA_ATTUALE = 4;
   const debito = rg.DEBITO_ANATOMIA;
   check(`il debito dell'interfaccia è ${DEBITO_ANATOMIA_ATTUALE} voci (può solo scendere: se è sceso, abbassa DEBITO_ANATOMIA_ATTUALE)`, Object.values(debito).reduce((n, v) => n + v.length, 0), DEBITO_ANATOMIA_ATTUALE);
   check('nessun tool scrive a mano un pezzo che ha un componente, se non è nel debito (un tool nuovo deve usare anatomia.ts)',
     tools.flatMap((t) => aMano[t].filter((c) => !(debito[t] ?? []).includes(c)).map((c) => `${t}: ${c}`)), []);
   check('nessuna voce di debito che il tool non scrive più (va tolta) né tool che non esiste',
     [...Object.entries(debito).flatMap(([t, v]) => v.filter((c) => !(aMano[t] ?? []).includes(c)).map((c) => `${t}: ${c}`)), ...Object.keys(debito).filter((t) => !tools.includes(t))], []);
+  const campiAMano = Object.fromEntries(tools.map((t) => [t, (readFileSync(join(radice, 'apps', t, 'src/tool.ts'), 'utf8').match(/rg-input--numeric/g) ?? []).length]).filter(([, n]) => n > 0));
+  check('i campi numerici scritti a mano, tool per tool, sono quanti dice DEBITO_CAMPI_A_MANO: se salgono il test fallisce (usa campoNumero), se scendono abbassa il numero',
+    campiAMano, rg.DEBITO_CAMPI_A_MANO);
   check('il tool di prova (net-45) usa i componenti: scheletro, sezione 01, campo numerico, e non ha niente nel debito',
     [/from '@rg\/ui\/anatomia'/.test(readFileSync(join(radice, 'apps/net-45/src/tool.ts'), 'utf8')), aMano['net-45'], debito['net-45']], [true, [], undefined]);
 
@@ -8111,7 +8689,8 @@ console.log('\npunto-maglia — il cordoncino del campione, mai spezzato, con gl
   // documento (nome, spostamento, come si arriva a un oggetto). Gli altri cricchetti dell'interfaccia (U1, U3, U4) li passa.
   const toolsU5 = tools.filter((t) => t !== 'compositore' && t !== 'doppi-passaggi'); // come il Compositore: i campi dei Doppi passaggi sono soglie della diagnosi
   const fuoriRegistro = Object.fromEntries(toolsU5.map((t) => [t, etichetteDi(sorgenteDi(t)).filter((e) => !delRegistro(t).has(e))]));
-  const DEBITO_ETICHETTE_ATTUALE = 65;
+  // 64 → 66 (punto croce, «Margine sopra» e «Margine sotto»): controlli, non parametri: posizione della fascia ricavata da module.offset
+  const DEBITO_ETICHETTE_ATTUALE = 66;
   const debitoEt = rg.DEBITO_ETICHETTE;
   check(`il debito delle etichette è ${DEBITO_ETICHETTE_ATTUALE} (può solo scendere: se è sceso, abbassa DEBITO_ETICHETTE_ATTUALE)`, Object.values(debitoEt).reduce((n, v) => n + v.length, 0), DEBITO_ETICHETTE_ATTUALE);
   check('un\'etichetta nel pannello che il registro non ha deve stare nel debito (le parole del pannello e del registro non si separano di nuovo)',
@@ -8214,7 +8793,7 @@ console.log('\npunto-maglia — il cordoncino del campione, mai spezzato, con gl
     Object.keys(vecchio).map((k) => JSON.stringify(b[k]) === JSON.stringify(vecchio[k])), [true, true, true, true, true]);
   check('...e ci sono quelle nuove: rg 1, tool, toolVersion, ruoli (dal vecchio roles), sorgente', [b.rg, b.tool, b.toolVersion, b.ruoli, b.sorgente.nome], [1, 'net-45', '0.1.0', { '#e73433': 'MASTER_OUTLINE' }, 'demo.svg']);
   check('...i fili sono quelli che si cuciono, in ordine d\'ago: le forme e gli strati vuoti non contano', b.fili, [{ colore: '#ff0000' }, { colore: '#0000ff' }]);
-  check('...le misure sono il referto di quel DST (K3): 3 punti in 2 aghi', [b.misure.fonte, b.misure.punti, b.misure.aghi], ['dst', 3, 2]);
+  check('...le misure sono il referto di quel DST (K3): 3 punti più i 2 fori all\'arrivo dei salti, in 2 aghi', [b.misure.fonte, b.misure.punti, b.misure.aghi], ['dst', 5, 2]);
   check('...non modifica l\'oggetto che riceve', Object.keys(vecchio).sort(), ['generatedAt', 'params', 'rgProject', 'roles', 'version']);
   check('...un referto già calcolato dai byte veri (pettine, sfrangiatura) vince su quello degli strati', rg.conBusta(vecchio, { strati, misure: { ...b.misure, punti: 999 } }).misure.punti, 999);
   check('...senza rgProject né tool lancia (un file senza padrone non esiste)', (() => { try { rg.conBusta({ params: {} }, {}); return 'nessun errore'; } catch (e) { return /manca l.id del tool/.test(e.message); } })(), true);
@@ -8225,14 +8804,14 @@ console.log('\npunto-maglia — il cordoncino del campione, mai spezzato, con gl
   const svg = rg.buildSvg(strati, { bounds: { minX: 0, minY: 0, maxX: 20, maxY: 10 }, marginMm: 1, metadata: b });
   const dalSvg = rg.leggiProgetto(svg);
   check('da un SVG: origine busta, tool, versione, params, ruoli, sorgente, fili, misure', [dalSvg.origine, dalSvg.tool, dalSvg.versione, dalSvg.params, dalSvg.ruoli, dalSvg.sorgente.larghezzaMm, dalSvg.fili.length, dalSvg.misure.punti],
-    ['busta', 'net-45', '0.1.0', { squareSizeMm: 11 }, { '#e73433': 'MASTER_OUTLINE' }, 170, 2, 3]);
+    ['busta', 'net-45', '0.1.0', { squareSizeMm: 11 }, { '#e73433': 'MASTER_OUTLINE' }, 170, 2, 5]);
   check('...le chiavi che sono solo del tool restano in `propri` (qui generatedAt) e non finiscono tra le comuni', [dalSvg.propri, 'rgProject' in dalSvg.propri, 'roles' in dalSvg.propri], [{ generatedAt: 123 }, false, false]);
   const dst = rg.dstFromExportLayers(strati, { label: 'PROVA', metadata: b });
   const dalDst = rg.leggiProgetto(dst);
   check('da un DST: lo stesso progetto, e le misure sono quelle dei BYTE (la verità), non quelle scritte nel file',
     [dalDst.tool, dalDst.fili.length, JSON.stringify(dalDst.misure) === JSON.stringify(rg.misuraDst(dst))], ['net-45', 2, true]);
   const dstBugiardo = rg.dstFromExportLayers(strati, { label: 'PROVA', metadata: { ...b, misure: { ...b.misure, punti: 7777 } } });
-  check('...se il file dice 7777 punti ma i byte ne hanno 3, vale 3', rg.leggiProgetto(dstBugiardo).misure.punti, 3);
+  check('...se il file dice 7777 punti ma i byte ne hanno 5 (3 più i 2 fori), vale 5', rg.leggiProgetto(dstBugiardo).misure.punti, 5);
   check('...il filo in vista scritto dal tool (non si ricava dai byte) viene conservato', rg.leggiProgetto(rg.dstFromExportLayers(strati, { metadata: { ...b, misure: { ...b.misure, filoInVista: { mm: 12, origine: 'prova' } } } })).misure.filoInVista, { mm: 12, origine: 'prova' });
   check('...un SVG passato come byte si legge uguale', rg.leggiProgetto(new TextEncoder().encode(svg)).tool, 'net-45');
   check('un file che non viene dalla suite non ha progetto: SVG senza metadati · DST senza metadati · testo qualunque · metadati senza tool',
@@ -8579,6 +9158,22 @@ console.log('\nrete-testa-speciale — travetta della testa speciale: compensazi
   check('i Doppi passaggi non possono cambiare il documento: nei loro file niente POST, niente metodi di una richiesta, niente strade di scrittura del plugin',
     sorgentiDop.filter((f) => /\bPOST\b|method\s*:|puntiAStilista|dstAStilista|riempimentiAStilista|inviaAStilista|collegaStilista|\/riscrivi-punti|\/salva-copia|\/apri-copia/.test(readFileSync(join(root, 'apps/doppi-passaggi/src', f), 'utf8'))), []);
   check('...e il motore non sa della pagina', /\b(document|window|fetch)\b[.(]/.test(readFileSync(join(root, 'apps/doppi-passaggi/src/doppi.ts'), 'utf8')), false);
+}
+
+// PUNTO CROCE: fascia del modulo, meta-griglia, passaggi a mano, ordine dei fili (prove nei file loro)
+{
+  const { proveFascia } = await import('./cross-stitch-fascia.mjs');
+  const { proveMetaGriglia } = await import('./cross-stitch-meta-griglia.mjs');
+  const { provePassaggiAMano } = await import('./cross-stitch-passaggi-a-mano.mjs');
+  const { proveOrdine } = await import('./cross-stitch-ordine.mjs');
+  const { proveRitocchi } = await import('./cross-stitch-ritocchi.mjs');
+  const { proveBase } = await import('./cross-stitch-base.mjs');
+  proveFascia(rg, check);
+  proveMetaGriglia(rg, check);
+  provePassaggiAMano(rg, check);
+  proveOrdine(rg, check);
+  proveRitocchi(rg, check);
+  proveBase(rg, check);
 }
 
 // La chiusura sta SEMPRE in fondo: un blocco scritto dopo process.exit non gira (è successo col cartamodello curvo del cannage, 2026-10-14).

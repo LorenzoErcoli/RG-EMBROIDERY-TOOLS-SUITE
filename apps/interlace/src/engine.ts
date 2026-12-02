@@ -83,13 +83,43 @@ export interface InterlaceParams {
   /** Morbidezza della sfumatura (mm, solo con `toneBlend`): di quanto si sfoca il tono dell'immagine prima
    *  di leggerlo. Poco = segue ogni variazione, tanto = passaggi larghi e macchie più grandi. */
   toneSoftnessMm: number;
+  /** DENSITÀ DEL TOTALE (Lorenzo, 2026-11-23: «la densità ora tocca singolarmente ogni filo, mai nel complesso»):
+   *  acceso, la densità (globale e per colore) è quella di tutti i fili insieme. Con N passate ognuna cuce a
+   *  N volte la distanza, così il filo complessivo è quello di un filo solo a quella densità. Spento = ogni filo
+   *  alla sua densità, come prima. */
+  densityTotal: boolean;
+  /** VORTICI DEL FONDO 0–100: quanto il campo di flusso curva la camminata (nuvole e vortici). 100 = come è
+   *  sempre stato; 0 = nessun vortice, il fondo resta uniforme. */
+  flowStrength: number;
+  /** PIÙ FITTO INTORNO AI BUCHI (le aree vuote del cartamodello): acceso, il filo si addensa attorno a ogni
+   *  buco e torna alla densità normale allontanandosi. Spento = densità uguale ovunque, come prima.
+   *  Il bordo esterno e lo sfondo senza ricamo non contano: Lorenzo ha scelto solo i buchi. */
+  voidDensityBoost: boolean;
+  /** Quante volte la densità normale proprio a ridosso del buco (2 = il doppio del filo). */
+  voidDensityFactor: number;
+  /** In quanti mm dal buco la densità torna normale: la sfumatura da molto fitto a normale. */
+  voidDensityFadeMm: number;
+  /** PRIMA I FORI (Lorenzo, 2026-11-24: «il filo deve prima andare a fare i punti intorno alle aree vuote per fermare
+   *  il materiale in quei punti e poi riprendere con tutto il resto. L'ingresso però sempre dai lati»). Vale solo con
+   *  «più fitto intorno alle aree vuote» acceso e almeno un foro: ogni filo entra dal bordo esterno, va di foro in
+   *  foro (il più vicino ogni volta) facendo anello e agglomerato, e solo dopo cuce il resto. Spento = come prima. */
+  voidsFirst: boolean;
+  /** VENATURE di filo sopra il ricamo (il disegno «A» scelto da Lorenzo il 2026-11-19): fasci di venature spesse a
+   *  fuso, andata e ritorno, e venature fini a filo singolo, tutte in un giro senza salti. Spente di serie.
+   *  Il motore sta in `venature.ts`. */
+  veinsOn: boolean;
+  veinsColor: string;
+  veinsBundles: number;
+  veinsThin: number;
+  veinsAngleDeg: number;
+  veinsSeed: number;
 }
 
 export const defaultInterlaceParams: InterlaceParams = {
   realWidthMm: 0,
   minStitchMm: 6,
   maxStitchMm: 15,
-  densitySpacingMm: 2.0, // spaziatura file (mm) di OGNI colore ≈ 0.8–3.2; piccola = fitto/più filo
+  densitySpacingMm: 2.0, // spaziatura file (mm) di OGNI colore, DENSITY_MIN_MM–DENSITY_MAX_MM; piccola = fitto/più filo
   voidClearanceMm: 0.6,
   seed: 1,
   colors: ['#1f3a5f', '#c0392b', '#e0a41f', '#3b7d4f'],
@@ -106,6 +136,18 @@ export const defaultInterlaceParams: InterlaceParams = {
   backgroundToleranceRgb: 30,
   toneBlend: false, // false = agglomerati a zone nette (comportamento storico)
   toneSoftnessMm: 4,
+  densityTotal: false, // false = ogni filo alla sua densità (comportamento storico)
+  flowStrength: 100, // 100 = vortici come sempre
+  voidDensityBoost: false, // false = densità uguale ovunque (comportamento storico)
+  voidDensityFactor: 2,
+  voidDensityFadeMm: 8,
+  voidsFirst: false, // false = i fori si contornano quando il filo ci passa accanto (comportamento storico)
+  veinsOn: false, // false = nessuna venatura (comportamento storico)
+  veinsColor: '#c4845c',
+  veinsBundles: 5,
+  veinsThin: 52,
+  veinsAngleDeg: 82,
+  veinsSeed: 8,
 };
 
 // --- Costanti interne (implementazione, non parametri utente): il "movimento" del filo.
@@ -125,7 +167,7 @@ const MAX_POINTS = 200000;  // guardia anti-runaway
 const MAX_MASK_CELLS = 4_000_000; // tetto memoria maschera fine
 
 // RNG deterministico (mulberry32): anteprima ripetibile a parità di seed.
-function mulberry32(seed: number): () => number {
+export function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
     a = (a + 0x6d2b79f5) | 0;
@@ -211,9 +253,9 @@ function chamferDT(source0: Uint8Array, gw: number, gh: number, res: number): Fl
  * non a una maschera sì/no: così `clear=0` lascia il filo arrivare esattamente al bordo, e un valore
  * di clearance è rispettato con precisione (a meno della risoluzione della griglia). O(1) per query.
  */
-interface Mask { gw: number; gh: number; x0: number; y0: number; res: number; sdf(x: number, y: number): number; }
+export interface Mask { gw: number; gh: number; x0: number; y0: number; res: number; sdf(x: number, y: number): number; }
 
-function buildMask(boundary: Polyline, voids: Polyline[], res0: number): Mask {
+export function buildMask(boundary: Polyline, voids: Polyline[], res0: number): Mask {
   const bb = bounds(boundary);
   const w = bb.maxX - bb.minX, h = bb.maxY - bb.minY;
   let res = res0;
@@ -326,19 +368,76 @@ function prepare(boundary: Polyline, voids: Polyline[], minS: number, maxS: numb
  *  della palette ne prendono meno (misurato a tetto 2: 35/50/33/32/32 m contro 36/39/39/37/36 col tetto
  *  automatico). Si vede solo quando il tetto scende sotto il necessario — cioè nel caso in cui il
  *  pannello avvisa già. */
-interface PenGrid { arr: Uint16Array; gx: number; gy: number; x0: number; y0: number; cap: number; }
+interface PenGrid {
+  arr: Uint16Array; gx: number; gy: number; x0: number; y0: number; cap: number;
+  /** Buchi d'ago TENUTI DA PARTE per gli anelli intorno ai fori, di tutti i colori (vedi `prenotaAnelli`): il fondo
+   *  e gli agglomerati si fermano prima, così quando arriva l'anello di un colore il suo posto c'è ancora. */
+  riserva?: Uint16Array;
+  /** Col tetto automatico i posti degli anelli sono IN PIÙ del tetto, mm² per mm² (una copia della prenotazione
+   *  iniziale): l'anello non toglie niente al fondo. Col tetto scritto a mano non c'è, e la prenotazione sta dentro. */
+  inPiu?: Uint16Array;
+}
+function penIdx(pen: PenGrid, x: number, y: number): number {
+  let i = Math.floor(x - pen.x0), j = Math.floor(y - pen.y0);
+  if (i < 0) i = 0; else if (i > pen.gx - 1) i = pen.gx - 1;
+  if (j < 0) j = 0; else if (j > pen.gy - 1) j = pen.gy - 1;
+  return j * pen.gx + i;
+}
 
-function runOneFill(ctx: FillCtx, seed: number, targetArr: Uint8Array, banArr: Uint8Array | null = null, pen: PenGrid | null = null, transit: Uint8Array | null = null): Point[][] {
+/** Un ANELLO intorno a un foro: poligono chiuso di punti a ridosso del bordo (lati fra punto minimo e massimo). */
+/** 0→0, 1→1, morbida agli estremi (la sfumatura del più fitto intorno ai fori). */
+function smoothstep(t: number): number { const u = Math.max(0, Math.min(1, t)); return u * u * (3 - 2 * u); }
+
+interface Anello {
+  cx: number; cy: number; reach: number; pts: Point[];
+  /** Distanza media dal centro a cui comincia la zona cucibile (bordo del foro + distacco), mm. */
+  r0: number;
+  /** In quanti mm dal bordo l'agglomerato sfuma a niente. */
+  fade: number;
+  /** Quanti mm di filo in più l'agglomerato posa intorno a questo foro (0 = solo l'anello). */
+  extra: number;
+  /** I suoi punti hanno ancora il posto tenuto da parte nel tetto dei buchi d'ago. */
+  prenotato?: boolean;
+}
+
+/** Tiene da parte nel tetto dei buchi d'ago un posto per ogni punto di ogni anello (Lorenzo, 2026-11-24, sugli anelli
+ *  saltati: «c'è modo di gestire meglio questa cosa dei fori coperti? in automatico in base ai punti?»). Quanti posti
+ *  dipende da sé dalla lunghezza dei punti: con i punti corti l'anello ha più punti e prenota di più. */
+function prenotaAnelli(pen: PenGrid, tutti: Array<Anello[] | null>, inPiu: boolean): void {
+  pen.riserva = new Uint16Array(pen.arr.length);
+  for (const anelli of tutti) if (anelli) for (const A of anelli) {
+    A.prenotato = true;
+    for (const q of A.pts) pen.riserva[penIdx(pen, q.x, q.y)]++;
+  }
+  if (inPiu) pen.inPiu = pen.riserva.slice();
+}
+/** Dove provare a spostare un punto dell'anello caduto in un mm² pieno: [in fuori, di lato] in mm. */
+const SPOSTA_ANELLO: Array<[number, number]> = [[0.6, 0], [0.4, 0.5], [0.4, -0.5], [1.0, 0], [0.8, 0.8], [0.8, -0.8], [0, 0.8], [0, -0.8], [1.4, 0], [1.2, 1.0], [1.2, -1.0]];
+function liberaAnello(pen: PenGrid | null, A: Anello): void {
+  if (!pen || !pen.riserva || !A.prenotato) return;
+  A.prenotato = false;
+  for (const q of A.pts) { const k = penIdx(pen, q.x, q.y); if (pen.riserva[k] > 0) pen.riserva[k]--; }
+}
+
+function runOneFill(ctx: FillCtx, seed: number, targetArr: Uint8Array, banArr: Uint8Array | null = null, pen: PenGrid | null = null, transit: Uint8Array | null = null, flow = 1, anelli: Anello[] | null = null, ingresso: Point | null = null): Point[][] {
   const tone = transit !== null;
   const { bb, cell, gx, gy, ci, cj, cpx, cpy, minS, maxS, inRegion, segOk } = ctx;
   const { mgw, mgh, mx0, my0, mres } = ctx;
-  /** Il mm² di un punto è già al tetto? Allora l'ago lì non ci scende più. */
+  /** Il mm² di un punto è già al tetto? Allora l'ago lì non ci scende più. I posti tenuti da parte per gli anelli
+   *  non contano come liberi: col tetto automatico sono in più del tetto (`inPiu`), col tetto a mano stanno dentro
+   *  (al più metà, perché il fondo deve comunque poterci passare). */
   const penFull = (x: number, y: number): boolean => {
     if (!pen) return false;
-    let i = Math.floor(x - pen.x0), j = Math.floor(y - pen.y0);
-    if (i < 0) i = 0; else if (i > pen.gx - 1) i = pen.gx - 1;
-    if (j < 0) j = 0; else if (j > pen.gy - 1) j = pen.gy - 1;
-    return pen.arr[j * pen.gx + i] >= pen.cap;
+    const k = penIdx(pen, x, y);
+    if (!pen.riserva) return pen.arr[k] >= pen.cap;
+    if (pen.inPiu) return pen.arr[k] >= pen.cap + pen.inPiu[k] - pen.riserva[k];
+    return pen.arr[k] >= pen.cap - Math.min(pen.riserva[k], pen.cap >> 1);
+  };
+  /** Per i punti dell'anello: lui usa il posto tenuto da parte, quindi conta solo il tetto vero (più i posti in più). */
+  const penPieno = (x: number, y: number): boolean => {
+    if (!pen) return false;
+    const k = penIdx(pen, x, y);
+    return pen.arr[k] >= pen.cap + (pen.inPiu ? pen.inPiu[k] : 0);
   };
   const penAdd = (x: number, y: number): void => {
     if (!pen) return;
@@ -406,8 +505,10 @@ function runOneFill(ctx: FillCtx, seed: number, targetArr: Uint8Array, banArr: U
   const rng = mulberry32(seed >>> 0 || 1);
   const flowAng = (x: number, y: number): number => vnoise(x * FLOW_FREQ, y * FLOW_FREQ) * Math.PI * 2 * SWIRL;
 
-  // Avvio: la prima cella assegnata a questa passata (partendo da un punto casuale).
-  const g0 = nearestGap(bb.minX + rng() * (bb.maxX - bb.minX), bb.minY + rng() * (bb.maxY - bb.minY));
+  // Avvio: la prima cella assegnata a questa passata (partendo da un punto casuale). Con «prima i fori» si entra
+  // dal bordo esterno: la cella più vicina al punto d'ingresso, che sta sul bordo.
+  const r0x = rng(), r0y = rng();
+  const g0 = ingresso ? nearestGap(ingresso.x, ingresso.y) : nearestGap(bb.minX + r0x * (bb.maxX - bb.minX), bb.minY + r0y * (bb.maxY - bb.minY));
   if (!g0) return [];
 
   const runs: Point[][] = [];
@@ -428,7 +529,7 @@ function runOneFill(ctx: FillCtx, seed: number, targetArr: Uint8Array, banArr: U
     for (let k = 0; k < CANDIDATES; k++) {
       const len = minS + rng() * (hi - minS);
       let ang = head + (rng() * 2 - 1) * spread;
-      ang += FLOW_INFLUENCE * angDelta(ang, fdir);
+      ang += FLOW_INFLUENCE * flow * angDelta(ang, fdir);
       const nx = cx + Math.cos(ang) * len, ny = cy + Math.sin(ang) * len;
       if (!inRegion(nx, ny) || !segOk(cx, cy, nx, ny)) continue;
       const destId = cj(ny) * gx + ci(nx);
@@ -458,6 +559,114 @@ function runOneFill(ctx: FillCtx, seed: number, targetArr: Uint8Array, banArr: U
     run.push({ x: nx, y: ny });
     cx = nx; cy = ny; dir = ang; totalPts++; runMoves++;
     penAdd(nx, ny);
+  };
+  // ANELLI INTORNO AI FORI (con «più fitto intorno alle aree vuote»). Lorenzo, 2026-11-23: «intorno ai fori deve
+  // passare bene il filo per evidenziare il foro»; fra le strade ha scelto «un anello che lo contorna». Quando il filo
+  // passa vicino a un foro che in questa passata non ha ancora contornato, ci va con un punto, gli gira intorno a
+  // ridosso del bordo e riparte nel fondo da lì: niente stacchi. Ogni colore fa il suo anello.
+  const fatti = anelli ? new Uint8Array(anelli.length) : null;
+  // Un foro vicino che non si è riusciti ad agganciare (nessun vertice dell'anello a un punto di distanza): per
+  // qualche passo il filo punta verso di lui, così nessun foro resta senza (prima 8 anelli su 72 mancavano).
+  let mira = -1, miraPassi = 0;
+  const contorna = (): void => {
+    for (let r = 0; r < anelli!.length; r++) {
+      if (fatti![r]) continue;
+      const A = anelli![r];
+      if (Math.hypot(A.cx - cx, A.cy - cy) > A.reach) continue;
+      // il punto d'attacco: il vertice raggiungibile con un punto valido, il più vicino
+      let k = -1, bestD = Infinity;
+      for (let i = 0; i < A.pts.length; i++) {
+        const d = Math.hypot(A.pts[i].x - cx, A.pts[i].y - cy);
+        if (d < minS || d > maxS || d >= bestD) continue;
+        if (!segOk(cx, cy, A.pts[i].x, A.pts[i].y) || crossesBan(cx, cy, A.pts[i].x, A.pts[i].y)) continue;
+        k = i; bestD = d;
+      }
+      if (k < 0) { if (mira < 0 || fatti![mira]) { mira = r; miraPassi = 0; } continue; }
+      if (mira === r) mira = -1;
+      const m = A.pts.length;
+      fatti![r] = 1;
+      liberaAnello(pen, A);
+      // Un punto dell'anello che cade in un mm² già al tetto dei buchi d'ago (nonostante il posto tenuto da parte:
+      // succede dove più anelli prenotano lo stesso mm²) si sposta un po' in fuori o di lato, in un mm² libero,
+      // tenendo i lati fra punto minimo e massimo. Prima l'anello intero si saltava.
+      const pts = A.pts.slice();
+      for (let i = 0; i < m; i++) {
+        const q = pts[i];
+        if (!penPieno(q.x, q.y)) continue;
+        const prev = pts[(i + m - 1) % m], next = pts[(i + 1) % m];
+        let ux = q.x - A.cx, uy = q.y - A.cy; const L = Math.hypot(ux, uy) || 1; ux /= L; uy /= L;
+        for (const [d, t] of SPOSTA_ANELLO) {
+          const x = q.x + ux * d - uy * t, y = q.y + uy * d + ux * t;
+          const lp = Math.hypot(x - prev.x, y - prev.y), ln = Math.hypot(x - next.x, y - next.y);
+          if (lp < minS || lp > maxS || ln < minS || ln > maxS) continue;
+          if (!inRegion(x, y) || penPieno(x, y) || !segOk(prev.x, prev.y, x, y) || !segOk(x, y, next.x, next.y)) continue;
+          pts[i] = { x, y };
+          break;
+        }
+      }
+      let vietato = false;
+      // vietato se un punto resta in un mm² già al tetto: lì l'anello toglierebbe al fondo l'ultimo posto e il filo
+      // resterebbe murato (misurato: 1-2 salti in più coi punti 6-15 mm); o se un lato è cambiato e non va più bene
+      for (let i = 0; i < m && !vietato; i++) {
+        const a = pts[i], b = pts[(i + 1) % m], L = Math.hypot(b.x - a.x, b.y - a.y);
+        if (crossesBan(a.x, a.y, b.x, b.y) || penPieno(a.x, a.y) || L < minS - 1e-6 || L > maxS || !segOk(a.x, a.y, b.x, b.y)) vietato = true;
+      }
+      // il punto d'attacco può essersi spostato: il primo punto dell'anello deve restare a un punto di distanza
+      const La = Math.hypot(pts[k].x - cx, pts[k].y - cy);
+      if (La < minS || La > maxS || !segOk(cx, cy, pts[k].x, pts[k].y) || crossesBan(cx, cy, pts[k].x, pts[k].y)) vietato = true;
+      if (vietato) continue;
+      const aim = (q: Point) => Math.atan2(q.y - cy, q.x - cx);
+      // I punti dell'agglomerato e dell'anello sono IN PIÙ del fondo: non contano nella sua copertura, così il
+      // fondo intorno al foro resta quello di ovunque e l'agglomerato ci si aggiunge sopra, uguale per ogni foro.
+      const extra = (x: number, y: number): void => { run.push({ x, y }); dir = aim({ x, y }); cx = x; cy = y; totalPts++; runMoves++; penAdd(x, y); };
+      // prima l'ANELLO, intero: così c'è sempre (se lo si chiudeva dopo l'agglomerato, a volte dal punto dove questo
+      // finiva nessun vertice era a un punto di distanza e l'anello saltava: 9 fori su 72)
+      extra(pts[k].x, pts[k].y);
+      for (let i = 1; i <= m; i++) { const q = pts[(k + i) % m]; extra(q.x, q.y); }
+      // AGGLOMERATO (Lorenzo, 2026-11-23: «è strano come gli agglomerati intorno alle aree vuote non sono uguali e a
+      // volte ci sono altre volte per niente»). Prima il più fitto si chiedeva alle celle della copertura (~3 mm)
+      // e dipendeva da come la griglia cadeva sul foro. Ora ogni foro riceve la stessa dose: punti che girano
+      // intorno al foro con l'estremo a una distanza dal bordo pescata con la sfumatura (fitto a ridosso, niente
+      // a `fade` mm), finché il filo posato arriva a `A.extra`.
+      if (A.extra > 0 && A.fade > 0) {
+        let posato = 0;
+        const tentMax = Math.ceil(A.extra / minS) * 2 + 50;
+        for (let tent = 0; posato < A.extra && tent < tentMax; tent++) {
+          let ok = false;
+          const thQui = Math.atan2(cy - A.cy, cx - A.cx);
+          for (let c = 0; c < 24 && !ok; c++) {
+            let d = 0;
+            for (let s = 0; s < 20; s++) { const t = rng(); d = t * A.fade; const w = 1 - smoothstep(t); if (rng() < w) break; }
+            const R = A.r0 + d;
+            // vicino a dove è il filo (un punto di distanza), così gira intorno al foro un passo alla volta anche su
+            // un foro grande; prima si pescava in tutto il giro e quasi tutti i punti erano troppo lunghi
+            const th = thQui + (rng() * 2 - 1) * Math.min(Math.PI, (maxS * 1.3) / R);
+            const nx = A.cx + Math.cos(th) * R, ny = A.cy + Math.sin(th) * R;
+            const L = Math.hypot(nx - cx, ny - cy);
+            if (L < minS || L > maxS) continue;
+            if (!inRegion(nx, ny) || !segOk(cx, cy, nx, ny) || crossesBan(cx, cy, nx, ny) || penFull(nx, ny)) continue;
+            extra(nx, ny); posato += L; ok = true;
+          }
+          if (!ok) break;
+        }
+      }
+      return; // un foro per volta: poi il filo riprende il fondo
+    }
+  };
+  // PRIMA I FORI: finché resta un foro da contornare il filo punta a quello più vicino (fissato finché non è fatto),
+  // cucendo il fondo lungo la strada: il tragitto è riempimento come sempre, niente salti. Un foro che il filo non
+  // raggiunge entro un tetto di passi (dietro un divieto, troppo stretto) si lascia: poi si riprende il resto.
+  const primaFori = ingresso !== null && anelli !== null && anelli.length > 0;
+  let meta = -1, metaPassi = 0, metaMax = 0;
+  const prossimoForo = (): number => {
+    let best = -1, bd = Infinity;
+    for (let r = 0; r < anelli!.length; r++) {
+      if (fatti![r]) continue;
+      const d = Math.hypot(anelli![r].cx - cx, anelli![r].cy - cy);
+      if (d < bd) { bd = d; best = r; }
+    }
+    if (best >= 0) { metaPassi = 0; metaMax = Math.ceil(bd / minS) * 4 + 30; }
+    return best;
   };
   const openRunAt = (x: number, y: number, id: number): void => {
     if (run.length >= 2) runs.push(run);
@@ -498,11 +707,21 @@ function runOneFill(ctx: FillCtx, seed: number, targetArr: Uint8Array, banArr: U
     }
     const cc = cj(cy) * gx + ci(cx);
     let head = dir, spread = TURN_SPREAD;
+    if (primaFori && meta >= 0 && (fatti![meta] || metaPassi++ > metaMax)) { fatti![meta] = 1; meta = -1; }
+    if (primaFori && meta < 0) meta = prossimoForo();
+    const versoForo = primaFori && meta >= 0;
     const covered = targetArr[cc] === 0 || cov[cc] >= targetArr[cc] || (transit !== null && transit[cc] === 1);
-    if (covered) {
+    if (versoForo) {
+      const A = anelli![meta];
+      head = Math.atan2(A.cy - cy, A.cx - cx); spread = 0.6;
+    } else if (covered) {
       const g = nearestGap(cx, cy);
       if (!g) break; // niente più vuoti → passata finita
       head = Math.atan2(g.y - cy, g.x - cx); spread = 1.0; // punta al vuoto, restando continuo
+    }
+    if (mira >= 0 && !versoForo) {
+      if (fatti![mira] || miraPassi++ > 8) mira = -1;
+      else { const A = anelli![mira]; head = Math.atan2(A.cy - cy, A.cx - cx); spread = 0.7; }
     }
     // 1) passo normale (preferisce il vuoto, rispetta il tetto).
     let nxt = advance(head, spread, CLUMP_CAP, maxS);
@@ -511,7 +730,7 @@ function runOneFill(ctx: FillCtx, seed: number, targetArr: Uint8Array, banArr: U
       //    SOLO qui (l'escape ha bisogno di un filo di raggio in più per non arenarsi in mille passi corti,
       //    che squilibrerebbero i colori; il minimo NON cambia mai). A GRADINI: prima senza superare il
       //    tetto-densità (i tragitti NON creano autostrade iper-dense), poi tetto doppio, poi ultima spiaggia.
-      const g = nearestGap(cx, cy);
+      const g = versoForo ? { x: anelli![meta].cx, y: anelli![meta].cy } : nearestGap(cx, cy);
       const h2 = g ? Math.atan2(g.y - cy, g.x - cx) : dir + (rng() * 2 - 1) * 2;
       nxt = advance(h2, Math.PI, CLUMP_CAP, maxS + 2) || advance(h2, Math.PI, CLUMP_CAP * 2, maxS + 2) || advance(h2, Math.PI, Infinity, maxS + 2);
     }
@@ -525,10 +744,12 @@ function runOneFill(ctx: FillCtx, seed: number, targetArr: Uint8Array, banArr: U
     }
     const gained = coveredCells;
     commit(nxt.x, nxt.y, nxt.ang);
+    if (anelli) contorna();
     sinceGain = coveredCells > gained ? 0 : sinceGain + 1;
   }
 
   if (run.length >= 2) runs.push(run);
+  if (anelli) for (const A of anelli) liberaAnello(pen, A); // i fori che questo colore non ha raggiunto
   return runs;
 }
 
@@ -540,9 +761,15 @@ function runOneFill(ctx: FillCtx, seed: number, targetArr: Uint8Array, banArr: U
 function cellForSpacing(spacing: number, _maxS: number): number {
   // La cella = spaziatura fra le file. Fino a ~3mm la densità è regolare e OMOGENEA; verso 4 inizia a
   // farsi rada ma un po' disomogenea. Oltre ~4 il filo continuo, per restare tale, rimbalza in tragitti
-  // che si AMMASSANO (zone iper-dense) invece di diradarsi → tetto a 4 (limite pratico dell'omogeneità).
-  return Math.max(0.8, Math.min(4, spacing));
+  // che si AMMASSANO (zone iper-dense) invece di diradarsi. Il tetto era 4; Lorenzo (2026-11-20) ha chiesto di
+  // poter andare molto oltre → DENSITY_MAX_MM. Misurato (120×80, punti 2-5 mm): fino a 10 il filo resta in un tratto
+  // e si dirada; a 12 si ammassa (una zona 10×10 mm 13 volte più piena della media).
+  return Math.max(DENSITY_MIN_MM, Math.min(DENSITY_MAX_MM, spacing));
 }
+
+/** Limiti della densità (spaziatura fra le file, mm), uguali per la densità globale e per quella di ogni colore. */
+export const DENSITY_MIN_MM = 0.8;
+export const DENSITY_MAX_MM = 10;
 
 /** Copertura per cella (quante attraversate): FISSA. La densità è governata dalla dimensione della cella,
  * non da questo numero — così a densità bassa NON si moltiplicano i tragitti (il difetto del vecchio modello). */
@@ -696,7 +923,7 @@ export function generateFill(boundary: Polyline, voids: Polyline[], p: Interlace
   if (!ctx) return [];
   const targetArr = new Uint8Array(ctx.gx * ctx.gy);
   for (let id = 0; id < targetArr.length; id++) if (ctx.cfill[id]) targetArr[id] = COVER_TARGET;
-  return runOneFill(ctx, p.seed || 1, targetArr);
+  return runOneFill(ctx, p.seed || 1, targetArr, null, null, null, flowOf(p));
 }
 
 /** Quanti punti al mm² chiede il lavoro, e quanto vale il tetto automatico. */
@@ -728,8 +955,100 @@ export function stitchBudget(p: InterlaceParams, densities: number[]): StitchBud
     }
     if (sum > needMax) needMax = sum;
   }
+  // Attorno ai buchi si chiede di più: il tetto automatico deve lasciarlo fare, altrimenti lo taglierebbe.
+  if (p.voidDensityBoost) needMax *= voidFactorMax(p);
   const needed = Math.max(1, Math.ceil(needMax / avgStitch));
   return { needed, auto: Math.max(4, Math.ceil(PEAK_FACTOR * needMax / avgStitch)) };
+}
+
+/** Le volte della densità a ridosso del buco, dentro limiti sani: oltre 5 le celle vicine al buco
+ *  chiederebbero più punti di quanti ne stanno, e il tetto le lascerebbe scoperte. */
+/** Vortici del fondo come moltiplicatore del campo di flusso: 100 (o assente, nei progetti vecchi) = 1. */
+function flowOf(p: InterlaceParams): number {
+  const v = Number(p.flowStrength);
+  return Number.isFinite(v) ? Math.max(0, Math.min(100, v)) / 100 : 1;
+}
+
+/**
+ * Gli anelli intorno ai fori per una passata. Per ogni foro: dal suo centro si misura, in 72 direzioni, dove comincia
+ * la zona cucibile (il bordo del foro più il distacco); l'anello è il poligono che gira intorno a quel bordo con i lati
+ * tangenti, tanti lati quanti ne stanno con il punto minimo (almeno 3, cioè un triangolo intorno a un foro piccolo con
+ * punti lunghi). Ogni passata lo ruota un po' (`pIdx`), così gli anelli dei colori non si sovrappongono punto per
+ * punto. Un foro che non si riesce a contornare (troppo vicino al bordo o a un altro foro, forma strana) resta senza.
+ */
+function anelliDeiFori(ctx: FillCtx, voids: Polyline[], pIdx: number, fade: number): Anello[] {
+  const { minS, maxS, inRegion, segOk } = ctx;
+  const N = 72, STEP = 0.05, MARGINE = 0.15;
+  const out: Anello[] = [];
+  for (const v of voids) {
+    if (v.length < 3) continue;
+    let cx = 0, cy = 0;
+    for (const q of v) { cx += q.x; cy += q.y; }
+    cx /= v.length; cy /= v.length;
+    const rho: number[] = [];
+    let ok = true;
+    for (let a = 0; a < N && ok; a++) {
+      const th = (a / N) * Math.PI * 2, c = Math.cos(th), s = Math.sin(th);
+      let t = 0;
+      while (t < 40 && !inRegion(cx + c * t, cy + s * t)) t += STEP;
+      if (t >= 40) ok = false; else rho.push(t + MARGINE);
+    }
+    if (!ok) continue;
+    const rAt = (th: number) => {
+      const u = ((th / (Math.PI * 2)) % 1 + 1) % 1 * N, i = Math.floor(u) % N, f = u - Math.floor(u);
+      return rho[i] * (1 - f) + rho[(i + 1) % N] * f;
+    };
+    const rMin = Math.min(...rho);
+    const fase = ((pIdx * 0.618034) % 1) * Math.PI * 2;
+    let anello: Point[] | null = null;
+    for (let m = Math.max(3, Math.min(48, Math.floor(Math.PI / Math.atan(minS / (2 * rMin))))); m >= 3 && !anello; m--) {
+      for (let gonfia = 1; gonfia <= 1.3 && !anello; gonfia += 0.1) {
+        const pts: Point[] = [];
+        for (let k = 0; k < m; k++) {
+          const th = fase + (k / m) * Math.PI * 2;
+          const R = rAt(th) * gonfia / Math.cos(Math.PI / m);
+          pts.push({ x: cx + Math.cos(th) * R, y: cy + Math.sin(th) * R });
+        }
+        let buono = true;
+        for (let k = 0; k < m && buono; k++) {
+          const a = pts[k], b = pts[(k + 1) % m], L = Math.hypot(b.x - a.x, b.y - a.y);
+          if (L < minS - 1e-6 || L > maxS || !inRegion(a.x, a.y) || !segOk(a.x, a.y, b.x, b.y)) buono = false;
+        }
+        if (buono) anello = pts;
+      }
+    }
+    if (!anello) continue;
+    let rMax = 0;
+    for (const q of anello) rMax = Math.max(rMax, Math.hypot(q.x - cx, q.y - cy));
+    out.push({ cx, cy, reach: rMax + maxS, pts: anello, r0: rho.reduce((s, v) => s + v, 0) / N, fade, extra: 0 });
+  }
+  return out;
+}
+
+/**
+ * Dove entra il filo con «prima i fori»: il punto del bordo esterno più vicino a un foro (Lorenzo: «l'ingresso però
+ * sempre dai lati»). I fori si mettono in fila per distanza dal bordo e ogni colore prende uno dei primi tre, così i
+ * fili non entrano tutti nello stesso punto (tre code una sull'altra).
+ */
+function ingressoDalBordo(boundary: Polyline, anelli: Anello[], pIdx: number): Point | null {
+  if (boundary.length < 2) return null;
+  const vicino = (x: number, y: number): { q: Point; d: number } => {
+    let best: Point = boundary[0], bd = Infinity;
+    for (let i = 0; i < boundary.length; i++) {
+      const a = boundary[i], b = boundary[(i + 1) % boundary.length];
+      const vx = b.x - a.x, vy = b.y - a.y, L2 = vx * vx + vy * vy;
+      const t = L2 > 0 ? Math.max(0, Math.min(1, ((x - a.x) * vx + (y - a.y) * vy) / L2)) : 0;
+      const qx = a.x + vx * t, qy = a.y + vy * t, d = Math.hypot(qx - x, qy - y);
+      if (d < bd) { bd = d; best = { x: qx, y: qy }; }
+    }
+    return { q: best, d: bd };
+  };
+  const fila = anelli.map((A) => vicino(A.cx, A.cy)).sort((u, v) => u.d - v.d);
+  return fila[pIdx % Math.min(3, fila.length)].q;
+}
+
+function voidFactorMax(p: InterlaceParams): number {
+  return Math.max(1, Math.min(5, Number(p.voidDensityFactor) || 1));
 }
 
 /**
@@ -925,6 +1244,19 @@ export function generatePasses(boundary: Polyline, voids: Polyline[], p: Interla
   // ricostruisce solo quando la cella cambia (cache per valore di cella): densità uguali → una sola build.
   const ctxByCell = new Map<number, FillCtx | null>();
   const passes: Point[][][] = [];
+  // Gli anelli di tutti i colori si calcolano prima di cucire, così i loro posti nel tetto dei buchi d'ago si tengono
+  // da parte dall'inizio (prima il terzo colore trovava a volte il posto già preso dal fondo dei primi due).
+  const fadeFori = Math.max(0, Number(p.voidDensityFadeMm) || 0);
+  const anelliPer: Array<Anello[] | null> = densities.map(() => null);
+  if (p.voidDensityBoost && voids.length) {
+    for (let pIdx = 0; pIdx < densities.length; pIdx++) {
+      const cell = cellForSpacing(densities[pIdx], maxS);
+      let ctx = ctxByCell.get(cell);
+      if (ctx === undefined) { ctx = prepare(boundary, voids, minS, maxS, clear, cell); ctxByCell.set(cell, ctx); }
+      if (ctx) anelliPer[pIdx] = anelliDeiFori(ctx, voids, pIdx, fadeFori);
+    }
+    if (pen) prenotaAnelli(pen, anelliPer, capWanted == null);
+  }
   for (let pIdx = 0; pIdx < densities.length; pIdx++) {
     const cell = cellForSpacing(densities[pIdx], maxS);
     let ctx = ctxByCell.get(cell);
@@ -981,7 +1313,34 @@ export function generatePasses(boundary: Polyline, voids: Polyline[], p: Interla
     } else {
       for (let id = 0; id < targetArr.length; id++) if (ctx.cfill[id]) targetArr[id] = COVER_TARGET;
     }
-    passes.push(runOneFill(ctx, (base + pIdx * 0x9e3779b1) >>> 0, targetArr, banArr, pen, transitArr));
+    const seedP = (base + pIdx * 0x9e3779b1) >>> 0;
+    let anelli: Anello[] | null = null;
+    if (p.voidDensityBoost && voids.length) {
+      // Più fitto intorno ai buchi: ogni foro riceve la stessa dose di filo in più, posata quando il filo gli passa
+      // accanto (vedi `contorna` in runOneFill). La dose = (volte − 1) × il filo che il fondo di questa passata mette
+      // in un mm² × l'area della sfumatura intorno al foro. Il filo al mm² del fondo si misura facendo la passata
+      // una volta senza fori in più (stesso seme, senza toccare il tetto condiviso dei buchi d'ago).
+      const fade = fadeFori, f = voidFactorMax(p);
+      anelli = anelliPer[pIdx] ?? [];
+      if (f > 1 && fade > 0 && anelli.length) {
+        const pilota = runOneFill(ctx, seedP, targetArr.slice(), banArr, null, transitArr, flowOf(p), null);
+        let filo = 0;
+        for (const r of pilota) for (let i = 1; i < r.length; i++) filo += Math.hypot(r[i].x - r[i - 1].x, r[i].y - r[i - 1].y);
+        const area = cellAreaOf(ctx);
+        let mm2 = 0;
+        for (let id = 0; id < targetArr.length; id++) if (targetArr[id] > 0 && !(transitArr && transitArr[id])) mm2 += area[id] * ctx.cell * ctx.cell;
+        const rho = mm2 > 0 ? filo / mm2 : 0;
+        for (const A of anelli) {
+          // area pesata della sfumatura intorno a un foro tondo di raggio r0: ∫ 2π(r0+d)·(1 − smoothstep(d/fade)) dd
+          let a = 0;
+          const NS = 40;
+          for (let s = 0; s < NS; s++) { const t = (s + 0.5) / NS; a += 2 * Math.PI * (A.r0 + t * fade) * (1 - smoothstep(t)) * (fade / NS); }
+          A.extra = (f - 1) * rho * a;
+        }
+      }
+    }
+    const ingresso = p.voidsFirst && anelli && anelli.length ? ingressoDalBordo(boundary, anelli, pIdx) : null;
+    passes.push(runOneFill(ctx, seedP, targetArr, banArr, pen, transitArr, flowOf(p), anelli, ingresso));
   }
   return passes;
 }

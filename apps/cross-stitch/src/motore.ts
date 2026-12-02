@@ -9,7 +9,7 @@ import { gridHeight, type Cells, type GridSpec, type Thread } from './model';
 import { colorPolylinesTrim, type RouteParams, type RouteResult, type StitchParams } from './routing';
 import { cellMask, subMask, type PieceShape } from './shape';
 import { entryRows, routeAll, type ModulePath } from './strips';
-import { tileModule, type KnitModule } from './module';
+import { tileDiff, tileModule, type KnitModule } from './module';
 import { clampArea, subGrid, type TestArea } from './area';
 import { shiftGroup } from './zones';
 
@@ -42,7 +42,7 @@ export const paramsRoute = (s: Pick<StatoCross, 'threads' | 'route'>): RoutePara
   ({ ...s.route, passesByColor: Object.fromEntries(s.threads.map((_, i) => [i, passesDi(s, i)])) });
 
 /** Il modulo come percorso: pezzi e riga d'ingresso di ogni filo (il primo pezzo dice dove). */
-export const modulePathOf = (m: KnitModule): ModulePath => ({ cols: m.cols, rows: m.rows, marks: m.marks, pieceOf: m.seq, entryRow: entryRows({ cols: m.cols, marks: m.marks, pieceOf: m.seq, starts: m.starts }), cuts: m.cuts, forced: m.forced, bands: m.bands, bandAt: m.bandAt, ordered: m.ordered, offset: m.offset });
+export const modulePathOf = (m: KnitModule): ModulePath => ({ cols: m.cols, rows: m.rows, marks: m.marks, pieceOf: m.seq, entryRow: entryRows({ cols: m.cols, marks: m.marks, pieceOf: m.seq, starts: m.starts }), cuts: m.cuts, forced: m.forced, bands: m.bands, bandAt: m.bandAt, whole: m.whole, joins: m.joins, ordered: m.ordered, offset: m.offset, repeat: m.repeat });
 
 /** Il ricamo è proprio il modulo ripetuto (nessuna V ritoccata su una copia sola)? */
 export const designIsTiled = (s: Pick<StatoCross, 'grid' | 'cells' | 'module'>): boolean => {
@@ -54,6 +54,16 @@ export const designIsTiled = (s: Pick<StatoCross, 'grid' | 'cells' | 'module'>):
 };
 
 /**
+ * Il ricamo è il modulo ripetuto, al più con qualche ritocco (una V su dieci al massimo)? Allora i passaggi sono quelli
+ * del modulo, e le copie ritoccate si rifanno da sole (strips.ts, routeModuleTiled); con più ritocchi il ricamo non è
+ * più il modulo e si cuce copia per copia.
+ */
+export const designIsModule = (s: Pick<StatoCross, 'grid' | 'cells' | 'module'>): boolean => {
+  const m = s.module; if (!m) return false;
+  return tileDiff(s.grid, s.cells, m).length <= 0.1 * s.grid.rows * s.grid.cols;
+};
+
+/**
  * Cosa si passa a `routeAll`: tutto il disegno, o solo l'area di prova (una griglia a sé che parte da 0; i gruppi,
  * in mm, si spostano con lei). `maskFor` è la maschera delle celle della forma (il tool ne tiene una in memoria;
  * senza, si calcola qui).
@@ -62,8 +72,8 @@ export function ingressoPassaggi(s: StatoCross, cells: Cells = s.cells, maskFor:
   const params = paramsRoute(s);
   // IL PERCORSO DEL MODULO RIPETUTO (strips.ts): con un modulo, senza gruppi a mano e senza area di
   // prova, ogni filo si calcola una volta sul modulo (ingresso a sinistra, uscita a destra alla stessa
-  // altezza) e si ripete identico in ogni copia.
-  if (s.module && !(params.groups && params.groups.length) && !(params.areas && params.areas.length) && !clampArea(s.grid, s.area) && designIsTiled(s)) {
+  // altezza) e si ripete identico in ogni copia; le copie ritoccate si rifanno da sole.
+  if (s.module && !(params.groups && params.groups.length) && !(params.areas && params.areas.length) && !clampArea(s.grid, s.area) && designIsModule(s)) {
     params.modulePath = modulePathOf(s.module);
   }
   // COPIA PER COPIA (Lorenzo, 2026-10-01: i passaggi del modulo). Con un modulo, ogni striscia si
@@ -77,12 +87,13 @@ export function ingressoPassaggi(s: StatoCross, cells: Cells = s.cells, maskFor:
   const a = clampArea(s.grid, s.area);
   const toIndex = (grid: GridSpec, i0: number, j0: number) => (i: number, j: number) => {
     const ii = i - i0, jj = j - j0;
-    return ii < 0 || ii > grid.rows || jj < 0 || jj > 2 * grid.cols ? -1 : ii * (2 * grid.cols + 1) + jj;
+    return ii < 0 || ii > grid.rows || jj < 0 || Math.floor(jj) > 2 * grid.cols ? -1 : ii * (2 * grid.cols + 1) + jj; // un pallino libero ha la colonna col decimale
   };
   const withCuts = (grid: GridSpec, i0: number, j0: number) => {
     const ix = toIndex(grid, i0, j0);
     params.cuts = s.cuts.map(([i1, j1, i2, j2]) => [ix(i1, j1), ix(i2, j2)] as [number, number]).filter(([x, y]) => x >= 0 && y >= 0);
-    if (!params.modulePath) params.forced = s.forced.map((q) => ({ from: ix(...q.from), to: ix(...q.to), via: q.via.map((v) => ix(...v)) })).filter((q) => q.from >= 0 && q.to >= 0 && q.via.every((v) => v >= 0));
+    // col modulo ripetuto valgono sui passaggi che il modulo non ha (fra due fasce, ai lati: strips.ts, `free`)
+    params.forced =s.forced.map((q) => ({ from: ix(...q.from), to: ix(...q.to), via: q.via.map((v) => ix(...v)) })).filter((q) => q.from >= 0 && q.to >= 0 && q.via.every((v) => v >= 0));
   };
   const mask = maskFor(s.grid);
   if (!a) { withCuts(s.grid, 0, 0); params.mask = mask; return { grid: s.grid, cells, params, dx: 0, dy: 0 }; }

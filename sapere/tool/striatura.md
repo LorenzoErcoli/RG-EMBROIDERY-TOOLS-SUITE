@@ -322,6 +322,114 @@ girare attorno al primo. Il test «il secondo ha i suoi trattini» ora guarda l'
 passaggi pesano più dei trattini (prima passava per 2 cm su 17,7 m).
 Immagine: `striatura-passaggi-sopra-prima-dopo.png` nelle note della sessione (fuori dal repo). Non provati: Stilista, il ricamo in macchina.
 
+### Passaggi puliti, i modi della Ricetta, le zone unite (2026-11-09 e 2026-11-20)
+
+Lorenzo, 2026-11-09, provando il ricamo: *«i passaggi anche se coperti sono troppo sporchi. Bisogna provare a rendere il ricamo più
+pulito. Anche i passaggi sotto le macchie non sono positivi, fanno avanti e indietro strani, deve essere tutto più pulito e omogeneo»*.
+Misurato: a 0,05 sotto le zone, 1 mm in orizzontale nel vuoto valeva 420 mm sotto una zona, e un passaggio faceva 172 mm per arrivare a
+26 mm. Prima prova (non unita da sola): costi 0,8 / 2 e il filo tirato dritto dove la griglia faceva scalini.
+
+Poi Lorenzo, 2026-11-20, dalla chat della Ricetta a livelli (nota `ricetta-ciuffi-e-passaggi-per-punto-striato.md` nelle note
+delle sessioni): *«le modifiche apportate per la costruzione dei ciuffi in particolare per i passaggi, ti chiedo di poterli riportare
+anche su punto striato [...] più gruppi saranno ricami sotto cui passare, e [...] deve vederli come macchie uniche se sono
+sovrapposte»*. Alle domande: *«no sempre cucito il filo in striato. si spezza. porta si il modo di mettere le striature non sotto le
+macchie. usa i costi della ricetta»*. Quindi:
+- **le zone sono l'unione** (`distanzaDentroUnione`): la distanza dal bordo dell'unione di tutte le zone «Ricamo sopra», di qualsiasi
+  colore, su una griglia da 0,2 mm con la trasformata di distanza esatta. Zona per zona la giunta fra due zone sovrapposte contava come
+  bordo: la stessa zona divisa in due pezzi sovrapposti di 4 mm lasciava 26 cm di striatura cuciti lungo la giunta; ora il ricamo è
+  identico. Il ruolo «Ricamo sopra» si poteva già dare a più colori;
+- **i costi della Ricetta** (`COSTO`): coperto 1 (sotto una zona almeno 0,5 mm + il margine dentro, o sotto le macchie che si cuciono
+  dopo), bordo 4 (entro il margine), scoperto 25, sopra il cucito 80 (le file già cucite e il livello prima; quella appena finita no,
+  da lì si esce). Tolti: l'orizzontale più caro nel vuoto, il ripasso, il passaggio rifatto senza preferenza. Gli incroci sopra un
+  trattino già cucito restano contati uno per uno (1000);
+- **il filo sempre cucito**, anche in vista: i salti col taglio della Ricetta no;
+- **sotto, a linea spezzata** (`cuciStrada`, `spezza`): dove il passaggio è nascosto un punto ogni 1,8–2,6 mm spostato di lato di
+  0,6–1,2 mm, da una parte e dall'altra; lo spostamento si dimezza o si annulla dove uscirebbe da quello che lo nasconde o passerebbe
+  sopra il cucito. I pezzi verticali restano dritti;
+- **le macchie non sotto le zone** (`scatterBlobs`, dalla `mettiCiuffi` della Ricetta): il centro al più 3 mm dentro l'unione delle zone,
+  al più il 65% della macchia sotto. Una macchia che non va si sposta nella sua cella (12 tentativi), se no salta. Il limite di 9 mm fuori
+  della Ricetta non c'è: la striatura copre tutto il pezzo, non solo attorno alle zone. Una macchia spostata cambia i numeri a caso di
+  quelle dopo: lontano dalle zone i trattini non sono più identici a quelli senza zone (fino ad ora sì, e un test lo controllava);
+- resta dalla prova del 2026-11-09 il filo tirato dritto dove la griglia fa scalini, se non resta più filo in vista.
+
+**Pannello laser, 3 zone, variante 1, un livello:**
+
+| | Grandezza 22 | Grandezza 8 |
+|---|---|---|
+| metri di passaggi | 5,15 → 3,93 | 10,55 → 9,95 |
+| passaggi in vista | 1,19 → 0,82 m | 2,15 → 2,09 m |
+| di cui di traverso | 0,07 → 0,39 m | 0,56 → 1,31 m |
+| striatura sotto le zone | 53% → 49% | 51% → 36% |
+| calcolo, due livelli a grandezza 22 | 8,6 → 4,3 s | |
+
+Sul rettangolo dei test, con una zona sola, la striatura sotto la zona va dall'8,7 al 5,7%. Punto più lungo 3,00 mm, 0 salti.
+**Da guardare:** il filo in vista va di più di traverso (i costi della Ricetta non pesano l'orizzontale); restano 0–2 incroci sopra il
+cucito in un livello e 2–4 nel secondo (salti dentro una fila dove il primo livello copre tutta l'altezza in comune). Non provati:
+Stilista, la macchina.
+
+### Il traverso e i valori da un DST (2026-11-20)
+
+**Il traverso.** Coi costi della Ricetta il filo dei passaggi in vista andava di più di traverso (simulazione del pezzo finito, pannello
+di prova a grandezza 22: da 0,08 a 0,38 m). Lorenzo: *«si fallo»*. Due regole:
+- fra le striature che si cuciono dopo, fuori dalle zone, quella della Ricetta che non era stata portata (`frangia`,
+  `verticaleNellaFrangia`): in verticale costa 1, di traverso 6;
+- dove il filo resta scoperto il traverso costa di più: 25 × (1 + 2 × la parte orizzontale del passo) (`TRAVERSO_SCOPERTO`).
+
+Filo di traverso nel vuoto (fuori dalle zone e dalle striature), pannello di prova, variante 1, grandezza 22 / 8: senza le regole
+0,20 / 0,50 m; con 2 → 0,10 / 0,31 m (prima del 2026-11-20 era 0,04 / 0,30); con 4 → 0,07 / 0,27, ma a grandezza 8 il filo in vista
+saliva da 2,41 a 2,67 m e i passaggi tornavano a fare giri. Con 2 il filo in vista è 0,97 m a grandezza 22 (prima del 2026-11-20 1,19)
+e 2,41 m a grandezza 8 (prima 2,15): il prezzo di meno traverso. Nella simulazione del pezzo finito il traverso in vista va da 0,38 a 0,23 m.
+
+**Verticali fuori dalle macchie, e il percorso** (Lorenzo, provando il tool: *«ci sono diversi passaggi soprattutto verticali che non si
+muovono sotto le macchie»*; *«puoi lavorare meglio anche nel calcolo del percorso. su questo swatch a stop credo abbia fatto dei buoni
+miglioramenti»*). La causa: fra le striature da cucire il verticale costava 1 come sotto una zona, e il filo correva lungo le colonne da
+una zona all'altra. Ora costa 4 (`COSTO_VERTICALE_FRA_STRIATURE`; provati 1, 2, 4, 8, 25: da 8 in su il traverso tornava a crescere).
+E l'ordine delle file come nella Ricetta: il costo fra due file è quello della strada vera, cercata sulla griglia dei costi da ogni capo
+(primo e ultimo trattino) fino ai capi delle 12 file vicine (o 100 mm di filo scoperto); prima si stimava su una griglia tre volte più
+larga e fra file, non fra capi. Poi il verso di ogni fila si sceglie su tutto l'ordine (programmazione dinamica, `ordinaConVersi`):
+prima la strada sceglieva il verso fila per fila, e l'ordine non sapeva da che parte si sarebbe usciti.
+
+| pannello di prova, variante 1 | Grandezza 22 | Grandezza 8 |
+|---|---|---|
+| passaggi verticali fuori dalle macchie | 0,71 → 0,42 m | 1,57 → 0,88 m |
+| di traverso fuori dalle macchie | 0,22 → 0,25 m | 0,75 → 0,81 m |
+| filo in vista | 0,97 → 0,70 m | 2,41 → 1,78 m |
+| metri di passaggi | 4,56 → 3,99 | 11,17 → 9,41 |
+
+Calcolo: a grandezza 22 da 0,9 a 1,9 s, due livelli da 4,3 a 5,4 s.
+
+**Spezzati anche i verticali sotto le zone** (Lorenzo, su un passaggio verticale lungo sotto una macchia: *«riesci a evitare questi passaggi
+così dritti ma creare comunque delle linee spezzate?»*). La Ricetta lascia dritti i pezzi verticali, perché vanno nel verso della
+striatura; sotto una zona però non si vedono e non si mescolano con niente: lì ora la linea spezzata vale in ogni direzione. Il passaggio
+si divide in pezzi sotto una zona, fra le striature da cucire (dove il verticale resta dritto: va lungo le colonne) e scoperti (dritti).
+Passaggi da 3,99 a 4,06 m a grandezza 22, in vista uguale.
+
+**La fila si attraversa sotto** (Lorenzo: *«se dopo la macchia devo ripartire da dietro (verso il lato di inizio) inverto la macchia ma
+prima faccio il passaggio che passa sotto e va dal lato opposto. quindi passaggio al centro lato opposto della macchia, poi macchia
+striato che torna indietro. e ripresa»*). Il filo che va a una fila le può passare sotto in ogni direzione al costo del coperto (la
+striatura lo copre subito); fra gli arrivi c'è la metà altezza del primo trattino; nella scelta dei versi entrare dal lato lontano costa
+come arrivare al vicino più la larghezza della fila. Pannello di prova, grandezza 22 / 8: passaggi da 4,06 / 9,41 a 3,84 / 9,03 m,
+inversioni di marcia da 7 / 22 a 3 / 13, traverso nel vuoto da 0,08 / 0,20 a 0,07 / 0,18 m; filo in vista 0,69 → 0,76 m a grandezza 22,
+uguale (1,78) a grandezza 8. Il test dei denti ora conta solo i salti corti fra trattini (5 in punta su 351): i passaggi che partono dalle
+punte, dopo il punto minimo, sembravano denti.
+
+**I valori da un DST** (Lorenzo: *«dammi la possibilità di inserire i valori a partire da un dst»*; `stima.ts`). Nato da un pannello vero
+in Stilista con due striature, stop 4 e 5, di cui non si sapevano i parametri: letti i punti in sola lettura (`GET /punti-cuciti`),
+misurati, e rigenerate col motore alcune combinazioni sullo stesso rettangolo per vedere quale torna. Dai punti:
+- **punto**: il 97° percentile dei punti verticali (picchi netti sotto 2,5 → 2,5);
+- **minimo**: il punto più corto con almeno l'1% dei punti sotto (1,2 sui due stop; la moda dei punti corti dava 1,7 su un DST fatto qui);
+- **collegamenti**: il 95° percentile dei punti non verticali, a mezzo millimetro;
+- **distanza fra i trattini**: la distanza più frequente fra colonne vicine (0,6);
+- **grandezza**: dal trattino tipico (mediana), col rapporto 0,78 del motore (22 → 17 mm, 18 → 14, 10 → 7,5, 9 → 7, 8 → 6);
+- **lunghezza massima** dei trattini: per le macchie da 22 in su, dal 90° percentile meno 4;
+- **distanza fra le macchie**: non si legge dai punti (né il numero né la distanza dei gruppi vanno col parametro): si rigenera col motore
+  su un pezzo fino a 150 × 150 mm con distanze da 2 a 13 e si tiene quella che copre come l'originale (striatura per mm²).
+
+Sui due stop: grandezza 23 e 9, distanza 5 e 6, trattini 0,6, punto 2,5, minimo 1,2, collegamenti 2,5, in 0,1–0,2 s. Riletto un DST
+fatto qui (22/5 e 9/5): grandezza 22 e 9, distanza 5 e 5, minimo 1,4 e 1,2. Non si ricavano la variante, il frastaglio e la
+differenza fra piccole e grandi. Un livello per ogni ago con della striatura (almeno 20 trattini che vanno su e giù, più punti
+verticali che no): il primo è il primo livello, il secondo accende il secondo livello.
+
 **Provato il 2026-11-04 e il 2026-11-05 e tolto:**
 - finire la macchia che si vede, poi uscire (l'idea di togliere del tutto il legame con le righe): in vista 1,04–1,28 m contro
   0,86–1,03 a grandezza 22, 2,6–2,8 contro 1,9 a grandezza 8;
