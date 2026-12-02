@@ -9,11 +9,15 @@ namespace StilistaHostSkeleton
         /// <summary>
         /// Selects a native Fill or Running tool. The click handler is preferred because it
         /// preserves every UI-side effect; setNewType is a compatibility fallback.
+        /// The bar with the buttons is mounted only while Stilista's Progettazione tab is open
+        /// (see CodexTab.SchedaProgettazione.cs): if it is not, the tab is opened first.
         /// </summary>
         private bool SelectNativePunchFunction(
             string objectType,
-            string logPrefix)
+            string logPrefix,
+            out string motivo)
         {
+            motivo = null;
             try
             {
                 var isRunning =
@@ -26,11 +30,21 @@ namespace StilistaHostSkeleton
                         "travel",
                         StringComparison.OrdinalIgnoreCase);
                 var ribbon = FindHostNewObjectRibbon();
+                if (ribbon == null)
+                {
+                    ribbon = ApriSchedaProgettazione(logPrefix, out motivo);
+                    if (ribbon == null)
+                    {
+                        return false;
+                    }
+                }
                 var functionButton = GetReadableMemberValue(
                     ribbon,
                     isRunning ? "btLinear1" : "btFill1");
-                if (ribbon == null || functionButton == null)
+                if (functionButton == null)
                 {
+                    motivo = "nella barra di Stilista manca il pulsante «" +
+                             (isRunning ? "lineare" : "riempimento") + "»";
                     return false;
                 }
 
@@ -57,6 +71,7 @@ namespace StilistaHostSkeleton
                     BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
                 if (tagValue == null || setNewType == null)
                 {
+                    motivo = "Stilista non ha un modo noto per attivare lo strumento «" + objectType + "»";
                     return false;
                 }
 
@@ -75,6 +90,8 @@ namespace StilistaHostSkeleton
                     logPrefix +
                     ".SelectFunction: <error> " +
                     DescribeException(ex));
+                motivo = "attivando lo strumento «" + objectType + "» Stilista ha dato un errore: " +
+                         (ex.InnerException ?? ex).Message;
                 return false;
             }
         }
