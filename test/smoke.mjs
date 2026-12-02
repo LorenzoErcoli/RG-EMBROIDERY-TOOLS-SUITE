@@ -3501,6 +3501,25 @@ console.log('\noblique — dentro un vuoto non si cuce (R5): i raccordi ci giran
       [/if \(batch == null \|\| !batch\.ArrivatoDaJson\)/.test(lotto), lancio.includes('"/oggetti non ha creato niente: " + motivo'),
         (lancio.match(/\bnew\b/g) || []).length, /,\s*ex\s*\)/.test(lancio), /\[OnDeserializing\]\s*private void LettoDaJson/.test(json)],
       [true, true, 1, false, true]);
+    // 5. la scheda Progettazione (2026-11-18): la barra col pulsante «riempimento» Stilista la monta solo con quella scheda
+    // aperta; se manca si apre la scheda come fa il comando di Stilista, e il motivo arriva nella risposta
+    const interop = ponte('CodexTab.NativePunch.Interop.cs');
+    const scheda = ponte('CodexTab.SchedaProgettazione.cs');
+    const cerca = interop.indexOf('FindHostNewObjectRibbon()');
+    const apre = interop.indexOf('ApriSchedaProgettazione(logPrefix, out motivo)');
+    check('Stilista Link /oggetti: senza la scheda Progettazione aperta la si apre, e il motivo arriva',
+      [cerca > 0 && apre > cerca, /SelectRT\(scheda\)/.test(scheda), /"SharedTab"/.test(scheda),
+        /out string motivo\)/.test(interop), punzone.includes('SelectNativePunchFunction(spec.Type, logPrefix, out motivoStrumento)')],
+      [true, true, true, true, true]);
+    // 6. ingresso e uscita in /oggetti (2026-11-19): si scrivono prima del ricalcolo e si ricontrollano dopo, senza attese
+    const ingresso = ponte('CodexTab.IngressoUscitaOggetti.cs');
+    const scriveIngresso = punzone.indexOf('ScriviIngressoUscitaChiesti(createdObject, spec, logPrefix)');
+    check('Stilista Link /oggetti: inizio_mm e fine_mm si scrivono prima del ricalcolo e si ricontrollano',
+      [/\[DataMember\(Name = "inizio_mm"/.test(json), /\[DataMember\(Name = "fine_mm"/.test(json),
+        scriveIngresso > 0 && scriveIngresso < punzone.indexOf('ApplyTranslationPlanToDesignObject(createdObject, plan, true)'),
+        punzone.includes('VerificaIngressoUscita(createdObject, spec'), lotto.includes('VerificaIngressoUscita('),
+        lotto.includes('ControllaIngressoUscitaChiesti(spec, isRunning, contorno)'), /Thread\.Sleep/.test(ingresso)],
+      [true, true, true, true, true, true, false]);
   }
 
   // RG STILISTA LINK (ramo stilista-link, 2026-10-21): la selezione arriva come l'SVG del plugin

@@ -47,6 +47,14 @@ namespace StilistaHostSkeleton
         [DataMember(Name = "orientation_deg", EmitDefaultValue = false)]
         public double? OrientationDeg { get; set; }
 
+        /// <summary>Dove comincia il riempimento, [x, y] in mm come geometry.outer, sul contorno (CodexTab.IngressoUscitaOggetti.cs).</summary>
+        [DataMember(Name = "inizio_mm", EmitDefaultValue = false)]
+        public double[] InizioMm { get; set; }
+
+        /// <summary>Dove finisce il riempimento, [x, y] in mm come geometry.outer, sul contorno.</summary>
+        [DataMember(Name = "fine_mm", EmitDefaultValue = false)]
+        public double[] FineMm { get; set; }
+
         [DataMember(Name = "role", EmitDefaultValue = false)]
         public string Role { get; set; }
 

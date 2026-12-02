@@ -86,14 +86,15 @@ namespace StilistaHostSkeleton
 
                 // Phase 2: enter the same Fill/Running NewContourAMano flow used by the UI.
                 ProbeLog.Write(logPrefix + ".Box: " + nativeBox.GetType().FullName);
-                if (!SelectNativePunchFunction(spec.Type, logPrefix))
+                string motivoStrumento;
+                if (!SelectNativePunchFunction(spec.Type, logPrefix, out motivoStrumento))
                 {
                     ProbeLog.Write(
                         logPrefix +
                         ": native function selection failed for " +
-                        spec.Type);
-                    motivo = "Stilista non ha attivato lo strumento «" + spec.Type +
-                             "» (il pulsante nella barra non si trova)";
+                        spec.Type + ": " + motivoStrumento);
+                    motivo = "Stilista non ha attivato lo strumento «" + spec.Type + "»: " +
+                             (motivoStrumento ?? "il pulsante nella barra non si trova");
                     return false;
                 }
 
@@ -324,6 +325,17 @@ namespace StilistaHostSkeleton
                     }
                 }
 
+                // where the fill starts and ends, before the recalculation (CodexTab.IngressoUscitaOggetti.cs)
+                if (!isRunning)
+                {
+                    problema = ScriviIngressoUscitaChiesti(createdObject, spec, logPrefix);
+                    if (problema != null)
+                    {
+                        motivo = problema;
+                        return false;
+                    }
+                }
+
                 ApplyTranslationPlanToDesignObject(createdObject, plan, true);
                 TrySetBoolMember(createdObject, "NeedRestitching", true);
                 var recalcResult = InvokeDesignObjectRecalc(createdObject, logPrefix);
@@ -377,6 +389,10 @@ namespace StilistaHostSkeleton
                 {
                     motivo = VerificaFori(createdObject, foriScritti);
                     ProbeLog.Write(logPrefix + ".Fori: " + foriScritti.Count + " " + (motivo ?? "vuoti"));
+                }
+                if (motivo == null && !isRunning)
+                {
+                    motivo = VerificaIngressoUscita(createdObject, spec, -1, logPrefix);
                 }
 
                 var creationSucceeded = motivo == null;
