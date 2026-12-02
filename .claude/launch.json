@@ -155,6 +155,19 @@
       "port": 5284,
       "autoPort": false,
       "url": "http://127.0.0.1:5284"
+    },
+    {
+      "name": "doppi-passaggi-dev",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run",
+        "dev",
+        "--workspace",
+        "apps/doppi-passaggi"
+      ],
+      "port": 5285,
+      "autoPort": false,
+      "url": "http://127.0.0.1:5285"
     }
   ]
 }

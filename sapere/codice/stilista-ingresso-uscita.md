@@ -38,6 +38,17 @@ Con i punti sul bordo, Stilista li rispetta: uguali subito e 1,5 s dopo, e anche
 (`/ricalcola`, 35.260 punti prima e dopo, ingresso e uscita fermi). Le icone (`PuntoIngresso`, `PuntoUscita`)
 vanno sui punti scritti. Ingresso e uscita vanno quindi dati **sul contorno** della macchia.
 
+**Correzione (2026-11-04, Lorenzo): il plugin non scrive l'ingresso e l'uscita veri.** *«ho spostato ingresso e uscita verso il centro. sto notando che tu non stai spostano ingresso e uscia ma altri 2 valori si passaggio»*. Sopra si diceva che `PuntoIngresso` e `PuntoUscita` hanno solo la posizione dell'icona e seguono Inizio e Fine: su forme lunghe e strette non è così. Misurato su due riempimenti gemelli su una copia, una lingua lunga 137 mm, entrambi con `PuntoInizio` e `PuntoFine` scritti dal plugin sul taglio verso il centro:
+
+| | `PuntoInizio`, `PuntoFine` | `PuntoIngresso`, `PuntoUscita` | primo e ultimo punto cucito |
+|---|---|---|---|
+| non toccato | sul taglio | **sulla punta**, li ha messi Stilista | sulla punta |
+| Lorenzo sposta a mano ingresso e uscita | sul taglio | **sul taglio** | sul taglio |
+
+Ricalcolare, o riscrivere Inizio e Fine con `POST /ingresso-uscita`, non cambia niente. Le macchie provate prima erano piccole, e lì non si vedeva. **Basta scrivere anche `PuntoIngresso` e `PuntoUscita`** (`segni_veri` in `POST /riempimenti` e `POST /ingresso-uscita`, plugin installato il 2026-11-04). Provato su una copia, chiedendo gli estremi sul taglio verso il centro: primo punto a 0,7 mm e ultimo a 0,6 mm dal chiesto, senza toccare niente a mano.
+
+**`EseguiIndietro`** cuce lo stesso ricamo all'incontrario: sulle lingue il primo punto va dove sarebbe l'ultimo. Sulla striscia (stessi ingresso e uscita chiesti) non ha cambiato il percorso.
+
 **Ancora da vedere.** Le macchie piccole a raso verticale del pannello, più macchie in fila nel nostro ordine,
 e se il punto di annulla (`createUndoPoint`) funziona davvero in Stilista.
 Vedi anche [`stilista-oggetto-manuale.md`](stilista-oggetto-manuale.md).

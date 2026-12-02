@@ -29,6 +29,12 @@ namespace StilistaHostSkeleton
         [DataMember(Name = "indice")] public int? Indice { get; set; }
         [DataMember(Name = "inizio_mm")] public double[] InizioMm { get; set; }
         [DataMember(Name = "fine_mm")] public double[] FineMm { get; set; }
+        /// <summary>Scrive anche PuntoIngresso e PuntoUscita, gli stessi punti: sono quelli che Lorenzo sposta a mano (2026-11-04).</summary>
+        [DataMember(Name = "segni_veri")] public bool? SegniVeri { get; set; }
+        /// <summary>MarkersPoints.EseguiIndietro: il ricamo all'incontrario, provato sulle lingue (Doppi passaggi).</summary>
+        [DataMember(Name = "indietro")] public bool? Indietro { get; set; }
+        /// <summary>MarkersPoints.InvertiContorno(): da provare, Doppi passaggi.</summary>
+        [DataMember(Name = "inverti_contorno")] public bool? InvertiContorno { get; set; }
     }
 
     /// <summary>
@@ -107,7 +113,7 @@ namespace StilistaHostSkeleton
                         }
                         var inizio = inUm(c.InizioMm);
                         var fine = inUm(c.FineMm);
-                        var esito = ScriviIngressoUscita(oggetto, inizio, fine, dalUi);
+                        var esito = ScriviIngressoUscita(oggetto, inizio, fine, dalUi, c.SegniVeri == true, c.Indietro, c.InvertiContorno == true);
                         TrySetBoolMember(oggetto, "NeedRestitching", true);
                         esito += " · ricalcolo: " + InvokeDesignObjectRecalc(oggetto, "RGLink.IngressoUscita");
                         fatti.Add(Tuple.Create(oggetto, tutti.IndexOf(oggetto), inizio, fine, esito));
@@ -135,7 +141,7 @@ namespace StilistaHostSkeleton
         }
 
         /// <summary>Scrive inizio e fine (µm, riferimento del documento) e dice come è andata.</summary>
-        private static string ScriviIngressoUscita(object oggetto, Point? inizio, Point? fine, bool dalUi)
+        private static string ScriviIngressoUscita(object oggetto, Point? inizio, Point? fine, bool dalUi, bool segniVeri = false, bool? indietro = null, bool invertiContorno = false)
         {
             var marcatori = GetReadableMemberValue(oggetto, "EnterExitMarkers") ?? GetReadableMemberValue(oggetto, "myIniEndPoint");
             if (marcatori == null)
@@ -165,7 +171,37 @@ namespace StilistaHostSkeleton
                     note.Add("abilitarli: " + DescribeException(ex));
                 }
             }
-            foreach (var coppia in new[] { Tuple.Create("PuntoInizio", inizio), Tuple.Create("PuntoFine", fine) })
+            if (invertiContorno)
+            {
+                try
+                {
+                    FindMethodInHierarchy(marcatori.GetType(), "InvertiContorno", Type.EmptyTypes)?.Invoke(marcatori, null);
+                    note.Add("contorno invertito");
+                }
+                catch (Exception ex)
+                {
+                    note.Add("invertire il contorno: " + DescribeException(ex));
+                }
+            }
+            if (indietro.HasValue)
+            {
+                try
+                {
+                    marcatori.GetType().GetProperty("EseguiIndietro", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)?.SetValue(marcatori, indietro.Value, null);
+                    note.Add("indietro = " + indietro.Value);
+                }
+                catch (Exception ex)
+                {
+                    note.Add("indietro: " + DescribeException(ex));
+                }
+            }
+            var daScrivere = new List<Tuple<string, Point?>> { Tuple.Create("PuntoInizio", inizio), Tuple.Create("PuntoFine", fine) };
+            if (segniVeri)
+            {
+                daScrivere.Add(Tuple.Create("PuntoIngresso", inizio));
+                daScrivere.Add(Tuple.Create("PuntoUscita", fine));
+            }
+            foreach (var coppia in daScrivere)
             {
                 if (!coppia.Item2.HasValue)
                 {
@@ -206,6 +242,20 @@ namespace StilistaHostSkeleton
             Func<Point?, Point?, string> scarto = (a, b) => a.HasValue && b.HasValue
                 ? Json.Numero(Math.Round(Math.Sqrt(Math.Pow(a.Value.X - b.Value.X, 2) + Math.Pow(a.Value.Y - b.Value.Y, 2)) / 1000.0, 3))
                 : "null";
+            var indietro = marcatori?.GetType().GetProperty("EseguiIndietro", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)?.GetValue(marcatori, null);
+            Func<string, string> valido = nome =>
+            {
+                try
+                {
+                    var m = GetReadableMemberValue(marcatori, nome);
+                    var v = FindMethodInHierarchy(m?.GetType(), "IsValid", Type.EmptyTypes)?.Invoke(m, null);
+                    return v is bool b ? (b ? "true" : "false") : "null";
+                }
+                catch
+                {
+                    return "null";
+                }
+            };
             Point? primoPunto = cuciti.Length > 0 ? new Point(cuciti[0].X, cuciti[0].Y) : (Point?)null;
             Point? ultimoPunto = cuciti.Length > 0 ? new Point(cuciti[cuciti.Length - 1].X, cuciti[cuciti.Length - 1].Y) : (Point?)null;
             return "{\"indice\":" + indice +
@@ -214,6 +264,8 @@ namespace StilistaHostSkeleton
                    ",\"fine_mm\":" + mm(marcatore("PuntoFine")) +
                    ",\"ingresso_mm\":" + mm(marcatore("PuntoIngresso")) +
                    ",\"uscita_mm\":" + mm(marcatore("PuntoUscita")) +
+                   ",\"indietro\":" + Json.Stringa(Convert.ToString(indietro)) +
+                   ",\"validi\":[" + valido("PuntoInizio") + "," + valido("PuntoFine") + "," + valido("PuntoIngresso") + "," + valido("PuntoUscita") + "]" +
                    ",\"punti\":" + cuciti.Length +
                    ",\"primo_punto_mm\":" + mm(primoPunto) +
                    ",\"ultimo_punto_mm\":" + mm(ultimoPunto) +

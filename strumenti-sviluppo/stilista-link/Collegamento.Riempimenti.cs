@@ -31,6 +31,10 @@ namespace StilistaHostSkeleton
         [DataMember(Name = "contorno_mm")] public List<double[]> ContornoMm { get; set; }
         [DataMember(Name = "inizio_mm")] public double[] InizioMm { get; set; }
         [DataMember(Name = "fine_mm")] public double[] FineMm { get; set; }
+        /// <summary>Scrive anche PuntoIngresso e PuntoUscita: vedi Collegamento.IngressoUscita.cs.</summary>
+        [DataMember(Name = "segni_veri")] public bool? SegniVeri { get; set; }
+        /// <summary>MarkersPoints.EseguiIndietro: il ricamo all'incontrario, provato sulle lingue (Doppi passaggi).</summary>
+        [DataMember(Name = "indietro")] public bool? Indietro { get; set; }
     }
 
     /// <summary>
@@ -151,7 +155,7 @@ namespace StilistaHostSkeleton
                     // 4. ingresso e uscita, poi il calcolo del riempimento
                     var inizio = inUm(macchia.InizioMm);
                     var fine = inUm(macchia.FineMm);
-                    var note = ScriviIngressoUscita(copia, inizio, fine, true);
+                    var note = ScriviIngressoUscita(copia, inizio, fine, true, macchia.SegniVeri == true, macchia.Indietro);
                     TrySetBoolMember(copia, "NeedRestitching", true);
                     var calcolo = InvokeDesignObjectRecalc(copia, log);
                     var cuciti = FindMethodInHierarchy(copia.GetType(), "Stitches", Type.EmptyTypes)?.Invoke(copia, null) as TAGGEDPOINT[] ?? new TAGGEDPOINT[0];
