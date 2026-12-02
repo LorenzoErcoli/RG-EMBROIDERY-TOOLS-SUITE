@@ -3649,14 +3649,16 @@ console.log('\noblique — dentro un vuoto non si cuce (R5): i raccordi ci giran
         globalThis.fetch = prima.fetch;
         globalThis.location = prima.location;
       }
-      // l'interruttore nel plugin, provato da solo in C# (se c'è dotnet: sul PC di Lorenzo sì, in CI forse no)
-      const dotnet = spawnSync('dotnet', ['--version'], { encoding: 'utf8' });
+      // l'interruttore nel plugin, provato da solo in C#. Il progetto è net48 (.NET Framework), che gira solo su
+      // Windows: sul PC di Lorenzo sì; sul server Linux di GitHub dotnet c'è, ma net48 non parte (dal 2026-11-12
+      // bloccava la pubblicazione del sito). Quindi solo su Windows e con dotnet.
+      const dotnet = process.platform === 'win32' ? spawnSync('dotnet', ['--version'], { encoding: 'utf8' }) : { status: 1 };
       if (dotnet.status === 0) {
         const prova = spawnSync('dotnet', ['run', '--project', join(root, 'strumenti-sviluppo/stilista-link-prove'), '-c', 'Release'], { encoding: 'utf8' });
         check('Tracce RG: le prove C# dell\'interruttore (spente: niente nella descrizione; «Pulisci» riconosce solo le nostre)',
           [prova.status, /tracce: tutto ok/.test(prova.stdout)], [0, true]);
       } else {
-        console.log('  --   Tracce RG: prove C# saltate, qui non c\'è dotnet');
+        console.log('  --   Tracce RG: prove C# saltate, qui non c\'è dotnet o non è Windows (net48)');
       }
     }
     check('Stilista Link: un DST senza busta non ferma l\'invio, lo dice',
