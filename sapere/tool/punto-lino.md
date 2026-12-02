@@ -65,6 +65,8 @@ passate: 100.000 punti in meno di un decimo di secondo.
 - **Il bordo si carica**: ogni blocco di righe o di colonne cammina su circa metà del contorno. Con molte passate si sale
   in fretta (6 passate a 2 alternanze: 8–12 volte). La barra di stato lo dice e oltre 7 avvisa. **La soglia 7 è un'ipotesi**
   (l'esempio sta a 5,6): va confermata cucendo. Abbassare *Alternanze* è il primo rimedio.
+- **Gli spigoli**: una riga che finisce a meno del punto minimo da uno spigolo finisce sullo spigolo, e il suo ultimo punto
+  si storce di meno di 1 mm (8 incroci su tutta la stella di prova).
 - **Griglia più fitta del punto minimo**: dove una passata cuce due linee vicine i capi si uniscono (si avvisa).
 
 ## Ipotesi, non dette da Lorenzo

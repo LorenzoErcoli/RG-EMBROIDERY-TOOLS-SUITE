@@ -100,10 +100,31 @@ export function provePuntoLino(rg, check) {
     }
     return peggio;
   };
+  // gli incroci della griglia dentro la forma dove manca il filo della riga o della colonna. Non si guarda a meno di un punto dal
+  // bordo: lì l'ultimo punto di una linea può storcersi, meno di 1 mm, per finire su uno spigolo (8 incroci sulla stella)
+  const scoperti = (e, contorni) => {
+    const tratti = { x: new Map(), y: new Map() }; // quota in decimi → tratti cuciti [da, a]
+    for (const s of e.strati) for (const pl of s.polylines) for (let i = 1; i < pl.length; i++) for (const [q, l] of [['y', 'x'], ['x', 'y']]) {
+      if (Math.abs(pl[i][q] - pl[i - 1][q]) > 1e-9) continue;
+      const k = Math.round(pl[i][q] * 10), v = [Math.min(pl[i][l], pl[i - 1][l]), Math.max(pl[i][l], pl[i - 1][l])];
+      tratti[q].set(k, [...(tratti[q].get(k) ?? []), v]);
+    }
+    const quota = (da, a, n, k) => da + 0.01 + (k * (a - da - 0.02)) / (n - 1), B = e.riquadro;
+    const cucito = (q, v, l) => (tratti[q].get(Math.round(v * 10)) ?? []).some(([da, a]) => l >= da - 0.1 && l <= a + 0.1);
+    let mancano = 0, provati = 0;
+    for (let i = 0; i < e.righe; i++) for (let j = 0; j < e.colonne; j++) {
+      const p = { x: quota(B.minX, B.maxX, e.colonne, j), y: quota(B.minY, B.maxY, e.righe, i) };
+      if (!contorni.every((k) => rg.pointInPolygon(p, k.points) === (k.color === M) && rg.distanceToBoundary(p, k.points) > 4)) continue;
+      provati++;
+      if (!cucito('y', p.y, p.x) || !cucito('x', p.x, p.y)) mancano++;
+    }
+    return provati > 500 ? mancano : 'pochi incroci';
+  };
   for (const [nome, contorni] of Object.entries(forme)) {
     const e = fai(contorni, { colorCount: 3, repeats: 2 }), r = referto(e), f = fuoriDi(e, contorni);
     check(`${nome}: un filo solo per passata senza salti, nessun punto sotto 1 mm nel DST, e il filo resta nella forma (al più 0,2 mm fuori o nel vuoto)`,
       [e.strati.map((s) => s.polylines.length), r.saltiStessoAgo, r.sottoSoglia.punti, f <= 0.2 ? 'dentro' : f], [Array(6).fill(1), 0, 0, 'dentro']);
+    check('...e a ogni incrocio della griglia ci sono la riga e la colonna: nessun tratto resta indietro', scoperti(e, contorni), 0);
   }
   const taglio = [c(rett(0, 0, 100, 80), M), c(rett(40, -5, 12, 90), V)], tagliata = fai(taglio);
   check('un vuoto che taglia il pezzo in due: due fili per colore, uno per parte, e niente filo dentro', [tagliata.strati.map((s) => s.polylines.length), tagliata.aree.length, fuoriDi(tagliata, taglio) <= 0.2], [[2, 2], 2, true]);
@@ -122,9 +143,12 @@ export function provePuntoLino(rg, check) {
     check(`griglia a ${rowSpacingMm} mm col punto minimo a ${minStitchMm}: nel DST nessun punto sotto, e nessun salto`, [referto(e, minStitchMm).sottoSoglia.punti, referto(e).saltiStessoAgo], [0, 0]);
   }
   check('...e se la griglia è più fitta del punto minimo si dice', fai([], { rowSpacingMm: 0.6 }).avvisi.some((a) => /sotto il punto minimo/.test(a)), true);
-  const suNodi = rg.plStratiPerDst(base.strati), blocchi = rg.readDst(dst(base)).blocks;
-  check('il DST ha gli stessi punti dell\'anteprima, sugli stessi decimi',
-    suNodi.every((x, k) => x.polylines[0].length === blocchi[k].points_mm.length && x.polylines[0].every((p, i) => Math.abs(p.x - blocchi[k].points_mm[i][0]) < 1e-6 && Math.abs(p.y - blocchi[k].points_mm[i][1]) < 1e-6)), true);
+  // un pannello il cui centro cade a metà fra due decimi: centrandolo lì i punti si sposterebbero tutti
+  const dispari = fai([], { panelWidthMm: 46.5, panelHeightMm: 30.3 }), blocchi = rg.readDst(dst(dispari)).blocks;
+  const [ox, oy] = ['x', 'y'].map((q, i) => blocchi[0].points_mm[0][i] - dispari.strati[0].polylines[0][0][q]);
+  check('il DST ha gli stessi punti dell\'anteprima, sugli stessi decimi, spostati tutti di un numero intero di decimi e centrati',
+    [dispari.strati.every((x, k) => x.polylines[0].length === blocchi[k].points_mm.length && x.polylines[0].every((p, i) => Math.abs(p.x + ox - blocchi[k].points_mm[i][0]) < 1e-6 && Math.abs(p.y + oy - blocchi[k].points_mm[i][1]) < 1e-6)),
+      [ox, oy].every((v) => Math.abs(v * 10 - Math.round(v * 10)) < 1e-6) && Math.abs(ox + 23.25) < 0.06 && Math.abs(oy + 15.15) < 0.06, rg.plStratiPerDst(dispari.strati).every((l) => l.polylines.flat().every((p) => Math.abs(p.x * 10 - Math.round(p.x * 10)) < 1e-6))], [true, true, true]);
   const leggero = fai([], { alternations: 1 }), pesante = fai([], { colorCount: 4, repeats: 3 });
   check('il bordo: quante volte ci ripassa il filo si misura, cresce coi colori e le alternanze, e oltre 7 si avvisa',
     [leggero.passateBordo > 0.5 && leggero.passateBordo < 2.5, pesante.passateBordo > 7, leggero.avvisi.length, pesante.avvisi.some((x) => /ripassa/.test(x))], [true, true, 0, true]);
