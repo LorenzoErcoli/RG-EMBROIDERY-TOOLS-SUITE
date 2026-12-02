@@ -85,6 +85,10 @@ const ICONS: Record<string, string> = {
   'punto-maglia':
     '<path d="M12 5l4 6 4-6M12 12l4 6 4-6M12 19l4 6 4-6"/><path d="M5 6l5 5M5 13l5 5M5 20l5 5M27 6l-5 5M27 13l-5 5M27 20l-5 5"/>',
 
+  // Punto lino: righe e colonne a distanze diverse, che si passano sopra e sotto.
+  'punto-lino':
+    '<path d="M4 7h24M4 11h6M14 11h14M4 19h10M18 19h10M4 25h24"/><path d="M8 4v24M12 4v5M12 13v15M20 4v13M20 21v7M25 4v24"/>',
+
   // Punto croce: la griglia con le croci.
   'cross-stitch':
     '<path d="M4 4h24v24H4Z"/><path d="M16 4v24M4 16h24"/><path d="M7 7l6 6M13 7l-6 6M19 19l6 6M25 19l-6 6"/>',
