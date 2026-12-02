@@ -445,7 +445,9 @@ namespace StilistaHostSkeleton
                 }
                 if (!boundsValid)
                 {
-                    motivo = QualeOggetto(batch, index) + ": i punti cuciti escono di più di 4 mm dal contorno";
+                    motivo = QualeOggetto(batch, index) + ": nel ricalcolo finale i punti cuciti escono dal contorno: " +
+                             (DescriviPuntiFuori(designObject, 4000) ?? "più di 4 mm");
+                    ScriviNelLogLaForma(designObject, logPrefix + ".Object[" + index + "].Fuori");
                     return false;
                 }
             }
