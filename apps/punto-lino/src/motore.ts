@@ -12,7 +12,7 @@ import {
 import type { Ingresso, Motore } from '@rg/cervello';
 import { areeDaRicamare, piuVicino, puntoSuAnello, tagliaLinea, type Area, type SulBordo, type Verso } from './aree';
 import { percorri, type Tratto } from './percorso';
-import { assegna, caso, lineeGriglia } from './trama';
+import { assegna, assegnaCheck, caso, coloriDelCheck, inizioCentrato, lineeGriglia, lineeIntere, rapportoIntero, type Fascia } from './trama';
 
 export interface ParametriLino {
   /** Misura del pannello, quando nessun contorno fa da perimetro. */
@@ -32,6 +32,19 @@ export interface ParametriLino {
   /** Dentro ogni passata di colore, quante volte si alternano righe e colonne. */
   alternations: number;
   randomnessPct: number;
+  /** Chi decide il colore di ogni linea: il caso (il lino) o un rapporto di fasce che si ripete (il check). */
+  design: 'caso' | 'check';
+  /** Check: le colonne hanno lo stesso rapporto delle righe. */
+  sameColumns: boolean;
+  /** Check: il rapporto va e torna. */
+  mirror: boolean;
+  /** Check: il passo si aggiusta perché sul bordo non resti una fascia tagliata; si comincia dalla prima fascia. */
+  wholeBands: boolean;
+  /** Check: spostamento del disegno dal centro del pezzo, arrotondato alla linea. */
+  checkOffsetXMm: number;
+  checkOffsetYMm: number;
+  /** Check: quante linee si scambiano di colore (0 = quadri esatti). */
+  disturbPct: number;
   order: 'righe' | 'colonne' | 'vario';
   ties: boolean;
   seed: number;
@@ -41,7 +54,9 @@ export const PARAMETRI_LINO: ParametriLino = {
   panelWidthMm: 100, panelHeightMm: 100, realWidthMm: 0,
   rowSpacingMm: 1, columnSpacingMm: 1,
   stitchLengthMm: 3.2, stitchVariationMm: 0.4, minStitchMm: 1,
-  colorCount: 2, repeats: 1, alternations: 2, randomnessPct: 100, order: 'righe', ties: true, seed: 1,
+  colorCount: 2, repeats: 1, alternations: 2, randomnessPct: 100,
+  design: 'caso', sameColumns: true, mirror: false, wholeBands: false, checkOffsetXMm: 0, checkOffsetYMm: 0, disturbPct: 0,
+  order: 'righe', ties: true, seed: 1,
 };
 
 /** Un filo: il colore e la sua quota di righe e colonne (conta la proporzione, non la somma). */
@@ -53,12 +68,21 @@ export const BORDO_MAX = 7;
 export const FILI_LINO: Filo[] = ['#8a6f4d', '#d8c7a3', '#4f6b7a', '#a8543e', '#6f7f56', '#c79a4a', '#3d3a36', '#9aa5a8', '#7a4d63', '#b8b09c', '#2f4a63', '#d9a78b']
   .map((colore) => ({ colore, quota: 50 }));
 
+/** Il rapporto del check: le fasce delle righe (dall'alto) e delle colonne (da sinistra), in numero di linee. */
+export interface Rapporto { righe: Fascia[]; colonne: Fascia[] }
+export const FASCE_MAX = 24, LINEE_FASCIA_MAX = 500;
+export const RAPPORTO_LINO: Rapporto = {
+  righe: [{ colore: 0, linee: 10 }, { colore: 1, linee: 10 }],
+  colonne: [{ colore: 0, linee: 10 }, { colore: 1, linee: 10 }],
+};
+
 export type RuoliLino = Record<string, Role | undefined>;
 
 /** Oltre alla sagoma, quello che si sceglie a mano: il ruolo dei colori (R12) e i fili. */
 export interface IngressoLino extends Ingresso {
   ruoli?: RuoliLino;
   fili?: Filo[];
+  rapporto?: Rapporto;
 }
 
 export interface EsitoLino {
@@ -90,9 +114,19 @@ export function parametriPuliti(p: ParametriLino): ParametriLino {
     stitchLengthMm: passo, stitchVariationMm: Math.min(passo - minimo, tra(p.stitchVariationMm, 0, 2)), minStitchMm: minimo,
     colorCount: Math.round(tra(p.colorCount, 1, COLORI_MAX)), repeats: Math.round(tra(p.repeats, 1, 10)), alternations: Math.round(tra(p.alternations, 1, 6)),
     randomnessPct: tra(p.randomnessPct, 0, 100),
+    design: p.design === 'check' ? 'check' : 'caso', sameColumns: Boolean(p.sameColumns), mirror: Boolean(p.mirror), wholeBands: Boolean(p.wholeBands),
+    checkOffsetXMm: tra(p.checkOffsetXMm, -3000, 3000), checkOffsetYMm: tra(p.checkOffsetYMm, -3000, 3000), disturbPct: tra(p.disturbPct, 0, 100),
     order: p.order === 'colonne' || p.order === 'vario' ? p.order : 'righe',
     ties: Boolean(p.ties), seed: Math.round(tra(p.seed, 0, 99999)),
   };
+}
+
+/** Le fasce in ordine: numeri interi, almeno una linea, un colore che c'è. Un rapporto vuoto torna quello di serie. */
+export function fascePulite(f: unknown, colori = COLORI_MAX): Fascia[] {
+  const out = (Array.isArray(f) ? f : []).slice(0, FASCE_MAX)
+    .map((x) => ({ colore: Math.round(tra(Number(x?.colore), 0, colori - 1)), linee: Math.round(tra(Number(x?.linee), 0, LINEE_FASCIA_MAX)) }))
+    .filter((x) => x.linee > 0);
+  return out.length ? out : RAPPORTO_LINO.righe.map((x) => ({ colore: Math.min(x.colore, colori - 1), linee: x.linee }));
 }
 
 // ---------------------------------------------------------------- dai contorni alle aree
@@ -189,13 +223,18 @@ function conFermature(p: Polyline, minimo: number): Polyline {
 
 // ---------------------------------------------------------------- tutto insieme
 
-export function costruisciLino(contorni: Contour[], ruoli: RuoliLino, fili: Filo[], parametri: ParametriLino): EsitoLino {
+export function costruisciLino(contorni: Contour[], ruoli: RuoliLino, fili: Filo[], parametri: ParametriLino, rapporto: Rapporto = RAPPORTO_LINO): EsitoLino {
   const par = parametriPuliti(parametri);
   const { aree, avvisi } = areeLino(contorni, ruoli, par);
   const vuoto: EsitoLino = { strati: [], aree, riquadro: { minX: 0, minY: 0, maxX: par.panelWidthMm, maxY: par.panelHeightMm }, avvisi, righe: 0, colonne: 0, passoRighe: par.rowSpacingMm, passoColonne: par.columnSpacingMm, lineePerStrato: [], bordoMm: 0, passateBordo: 0 };
   if (!aree.length) return vuoto;
   const riquadro = ingombro(aree.flatMap((a) => a.anelli[0].punti));
-  const righe = lineeGriglia(riquadro.minY, riquadro.maxY, par.rowSpacingMm), colonne = lineeGriglia(riquadro.minX, riquadro.maxX, par.columnSpacingMm);
+  const check = par.design === 'check';
+  const fasceRighe = rapportoIntero(fascePulite(rapporto.righe, par.colorCount), par.mirror);
+  const fasceColonne = par.sameColumns ? fasceRighe : rapportoIntero(fascePulite(rapporto.colonne, par.colorCount), par.mirror);
+  const griglia = (da: number, a: number, passo: number, fasce: Fascia[]): ReturnType<typeof lineeGriglia> => lineeGriglia(da, a, passo, check && par.wholeBands
+    ? lineeIntere((a - da) / passo + 1, fasce, (n) => (a - da) / (n - 1) < par.minStitchMm - 1e-6) : undefined);
+  const righe = griglia(riquadro.minY, riquadro.maxY, par.rowSpacingMm, fasceRighe), colonne = griglia(riquadro.minX, riquadro.maxX, par.columnSpacingMm, fasceColonne);
 
   // ---- le passate: A B C, ripetute, e dentro ognuna righe e colonne alternate. Un colore solo non cambia ago: le sue
   // ripetizioni sono altre alternanze dello stesso strato.
@@ -206,8 +245,15 @@ export function costruisciLino(contorni: Contour[], ruoli: RuoliLino, fili: Filo
   const quote = strati.flatMap((s) => Array.from({ length: alterne }, () => Math.max(0, s.filo.quota)));
   if (!quote.some((q) => q > 0)) quote.fill(1);
   const rnd = caso(par.seed);
-  const turniRighe = assegna(righe.quote.length, quote, par.randomnessPct, rnd);
-  const turniColonne = assegna(colonne.quote.length, quote, par.randomnessPct, rnd);
+  const passateDi = (colore: number): number[] => Array.from({ length: giri * alterne }, (_, k) => (Math.floor(k / alterne) * scelti.length + colore) * alterne + (k % alterne));
+  const turni = (g: ReturnType<typeof lineeGriglia>, fasce: Fascia[], spostaMm: number): number[] => {
+    const n = g.quote.length;
+    if (!check) return assegna(n, quote, par.randomnessPct, rnd);
+    const inizio = par.wholeBands ? 0 : inizioCentrato(n, fasce) - Math.round(spostaMm / g.passo);
+    return assegnaCheck(coloriDelCheck(n, fasce, inizio), passateDi, par.disturbPct, par.randomnessPct, rnd);
+  };
+  const turniRighe = turni(righe, fasceRighe, par.checkOffsetYMm);
+  const turniColonne = turni(colonne, fasceColonne, par.checkOffsetXMm);
 
   // si comincia dall'angolo in alto a sinistra; poi ogni pezzo comincia dove il filo è più vicino
   let qui: Point = { x: riquadro.minX, y: riquadro.minY };
@@ -244,7 +290,7 @@ export function costruisciLino(contorni: Contour[], ruoli: RuoliLino, fili: Filo
       return par.ties ? conFermature(filo, par.minStitchMm) : filo;
     });
     const polylines = perArea.filter((p) => p.length >= 2);
-    if (!polylines.length) { avvisi.push(`${strato.nome}: con questa quota non ha righe né colonne, non si cuce.`); return; }
+    if (!polylines.length) { avvisi.push(`${strato.nome}: ${check ? 'nessuna fascia gli dà' : 'con questa quota non ha'} righe né colonne, non si cuce.`); return; }
     uscita.push({ id: strato.nome, color: strato.filo.colore, polylines, strokeMm: THREAD_STROKE_MM });
     lineePerStrato.push(blocchi.reduce((n, b) => n + b.quote.length, 0));
   });
@@ -262,18 +308,18 @@ export const stratiPerDst = (strati: ExportLayer[]): ExportLayer[] => stratiSull
 export const motore: Motore<IngressoLino, ParametriLino> = {
   id: 'punto-lino',
   async genera(ingresso, params) {
-    const e = costruisciLino(ingresso.sagoma ?? [], ingresso.ruoli ?? {}, ingresso.fili ?? FILI_LINO, params);
+    const e = costruisciLino(ingresso.sagoma ?? [], ingresso.ruoli ?? {}, ingresso.fili ?? FILI_LINO, params, ingresso.rapporto);
     return { strati: e.strati, avvisi: e.avvisi, misure: refertoDaStrati(stratiPerDst(e.strati), { centra: false }) };
   },
 };
 
 /** Quello che si scrive nel file di progetto, oltre ai parametri: ruoli, fili e il disegno di partenza (R9). */
-export interface ProgettoLino { params: ParametriLino; ruoli: RuoliLino; fili: Filo[]; sagoma: Contour[] }
+export interface ProgettoLino { params: ParametriLino; ruoli: RuoliLino; fili: Filo[]; sagoma: Contour[]; rapporto: Rapporto }
 
 export function progetto(p: ProgettoLino): Record<string, unknown> {
   const tondo = (v: number): number => Math.round(v * 1000) / 1000;
   return {
-    rgProject: 'punto-lino', version: '0.1.0', params: { ...p.params }, ruoli: p.ruoli, colori: p.fili,
+    rgProject: 'punto-lino', version: '0.1.0', params: { ...p.params }, ruoli: p.ruoli, colori: p.fili, rapporto: p.rapporto,
     sagoma: p.sagoma.map((c) => ({ colore: c.color, chiuso: c.closed, punti: c.points.flatMap((q) => [tondo(q.x), tondo(q.y)]) })),
   };
 }
@@ -296,7 +342,9 @@ export function leggiProgettoLino(meta: Record<string, unknown>): ProgettoLino |
     })
     : [];
   const ruoli = meta.ruoli && typeof meta.ruoli === 'object' ? { ...(meta.ruoli as RuoliLino) } : {};
-  return { params: parametriPuliti(params), ruoli, fili, sagoma };
+  const scritto = (meta.rapporto ?? {}) as Partial<Rapporto>;
+  const rapporto = { righe: fascePulite(scritto.righe), colonne: fascePulite(scritto.colonne) };
+  return { params: parametriPuliti(params), ruoli, fili, sagoma, rapporto };
 }
 
 /** I ruoli di partenza: il colore del contorno chiuso più grande è il perimetro, gli altri si scelgono a mano. */

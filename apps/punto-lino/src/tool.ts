@@ -14,9 +14,10 @@ import { collegaSimula } from '@rg/ui/simulatore';
 import { saveTextFile, saveBinaryFile, saveOutcomeMessage } from '@rg/ui/save';
 import { collegaStilista, stratiCuciti, type AggancioStilista } from '@rg/ui/stilista';
 import {
-  costruisciLino, leggiProgettoLino, progetto, ruoliDiPartenza, stratiPerDst, COLORI_MAX, FILI_LINO, PARAMETRI_LINO,
-  type EsitoLino, type Filo, type ParametriLino, type RuoliLino,
+  costruisciLino, leggiProgettoLino, progetto, ruoliDiPartenza, stratiPerDst, COLORI_MAX, FASCE_MAX, FILI_LINO, LINEE_FASCIA_MAX, PARAMETRI_LINO, RAPPORTO_LINO,
+  type EsitoLino, type Filo, type ParametriLino, type Rapporto, type RuoliLino,
 } from './motore';
+import { lineeDelRapporto, rapportoIntero, type Fascia } from './trama';
 import { sampleContours } from './esempio';
 
 type CampoNum = { [K in keyof ParametriLino]: ParametriLino[K] extends number ? K : never }[keyof ParametriLino];
@@ -26,17 +27,28 @@ const LIMITI: Record<Exclude<CampoNum, 'realWidthMm'>, Limiti> = {
   rowSpacingMm: { passo: 0.1, min: 0.3, max: 20 }, columnSpacingMm: { passo: 0.1, min: 0.3, max: 20 },
   stitchLengthMm: { passo: 0.1, min: 1, max: 8 }, stitchVariationMm: { passo: 0.1, min: 0, max: 2 }, minStitchMm: { passo: 0.1, min: 0.3, max: 3 },
   colorCount: { passo: 1, min: 1, max: COLORI_MAX, intero: true }, repeats: { passo: 1, min: 1, max: 10, intero: true }, alternations: { passo: 1, min: 1, max: 6, intero: true },
-  randomnessPct: { passo: 5, min: 0, max: 100 }, seed: { passo: 1, min: 0, max: 99999, intero: true },
+  randomnessPct: { passo: 5, min: 0, max: 100 }, disturbPct: { passo: 5, min: 0, max: 100 },
+  checkOffsetXMm: { passo: 1, min: -3000, max: 3000 }, checkOffsetYMm: { passo: 1, min: -3000, max: 3000 }, seed: { passo: 1, min: 0, max: 99999, intero: true },
 };
 const ORDINI: Array<[ParametriLino['order'], string]> = [['righe', 'Prima le righe'], ['colonne', 'Prima le colonne'], ['vario', 'Vario: cambia a caso']];
+const DISEGNI: Array<[ParametriLino['design'], string]> = [['caso', 'A caso (lino)'], ['check', 'Check (quadri)']];
+/** I sì/no del pannello, uno per casella. */
+const CASELLE = ['ties', 'sameColumns', 'mirror', 'wholeBands'] as const;
+/** Rapporti pronti da cui partire: fasce (numero del filo, linee) e se vanno a specchio. */
+const PRONTI: Array<{ id: string; nome: string; fasce: Array<[number, number]>; specchio: boolean }> = [
+  { id: 'vichy', nome: 'Vichy', fasce: [[0, 10], [1, 10]], specchio: false },
+  { id: 'finestra', nome: 'Finestra', fasce: [[0, 18], [1, 2]], specchio: false },
+  { id: 'tartan', nome: 'Tartan', fasce: [[0, 8], [1, 4], [0, 2], [2, 2]], specchio: true },
+];
 const RUOLI: Array<Role | ''> = ['', 'MASTER_OUTLINE', 'EXCLUSION'];
 /** Lo spessore del filo nella vista «Tessuto»: solo a schermo (R15), per vedere come si intreccia. */
 const FILO_TESSUTO_MM = 0.45;
 const CHIAVE_PRESET = 'punto-lino.preset';
 /** Un preset è il tessuto, non il pezzo: misure del pannello e larghezza reale restano (come nel Generatore pattern). */
-const DEL_PEZZO: Array<keyof ParametriLino> = ['panelWidthMm', 'panelHeightMm', 'realWidthMm'];
+const DEL_PEZZO: Array<keyof ParametriLino> = ['panelWidthMm', 'panelHeightMm', 'realWidthMm', 'checkOffsetXMm', 'checkOffsetYMm'];
 
 const T = (chiave: string) => testiCampo('punto-lino', chiave);
+const copiaRapporto = (r: Rapporto): Rapporto => ({ righe: r.righe.map((f) => ({ ...f })), colonne: r.colonne.map((f) => ({ ...f })) });
 const esc = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 const n1 = (v: number): string => v.toLocaleString('it-IT', { maximumFractionDigits: 1 });
 
@@ -45,6 +57,10 @@ export function mountPuntoLino(root: HTMLElement, opts: { backHref?: string } = 
   const campo = (k: keyof typeof LIMITI): string => {
     const t = T(k), l = LIMITI[k];
     return campoNumero({ id: `c-${k}`, etichetta: t.etichetta, unita: t.unita, valore: PARAMETRI_LINO[k], passo: l.passo, min: l.min, max: l.max, aiuto: t.aiuto, attributi: `data-param="${k}"` });
+  };
+  const casella = (k: (typeof CASELLE)[number]): string => {
+    const t = T(k);
+    return `<label class="rg-choice rg-param-grid__wide"><input type="checkbox" id="c-${k}"><span>${esc(t.etichetta)}</span></label>${t.aiuto ? `\n    <p class="rg-field__help rg-param-grid__wide">${esc(t.aiuto)}</p>` : ''}`;
   };
   root.innerHTML = scheletro({
     topbar: topbar('Punto lino', opts.backHref),
@@ -65,19 +81,43 @@ export function mountPuntoLino(root: HTMLElement, opts: { backHref?: string } = 
       }),
       sezione({ indice: 3, titolo: 'Griglia', id: 'griglia', apribile: true, aperta: true, contenuto: `<div class="rg-param-grid">\n${campo('rowSpacingMm')}\n${campo('columnSpacingMm')}\n</div>` }),
       sezione({ indice: 4, titolo: 'Punto', id: 'punto', apribile: true, aperta: true, contenuto: `<div class="rg-param-grid">\n${campo('stitchLengthMm')}\n${campo('stitchVariationMm')}\n${campo('minStitchMm')}
-    <label class="rg-choice rg-param-grid__wide"><input type="checkbox" id="c-ties"><span>${esc(T('ties').etichetta)}</span></label>
-    <p class="rg-field__help rg-param-grid__wide">${esc(T('ties').aiuto ?? '')}</p>\n</div>` }),
+    ${casella('ties')}\n</div>` }),
       sezione({
         indice: 5, titolo: 'Colori', id: 'colori', apribile: true, aperta: true,
         contenuto: `<div class="rg-param-grid">
     ${campo('colorCount')}
     <ul class="rg-color-map rg-param-grid__wide" id="fili"></ul>
-    <p class="rg-field__help rg-param-grid__wide">Nell’ordine di cucitura. La quota dice quante righe e colonne prende ogni colore: conta la proporzione (70 e 30 come 7 e 3).</p>
+    <p class="rg-field__help rg-param-grid__wide" id="notaFili"></p>
     ${campo('repeats')}
   </div>`,
       }),
       sezione({
-        indice: 6, titolo: 'Intreccio', id: 'intreccio', apribile: true, aperta: true,
+        indice: 6, titolo: 'Disegno', id: 'disegno', apribile: true, aperta: true,
+        contenuto: `<div class="rg-param-grid">
+    <label class="rg-field rg-param-grid__wide"><span class="rg-field__label">${esc(T('design').etichetta)}</span><select class="rg-select" id="c-design">${DISEGNI.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select></label>
+  </div>
+  <div class="rg-param-grid" id="check" hidden>
+    <div class="rg-cluster rg-param-grid__wide">${PRONTI.map((p) => `<button data-pronto="${p.id}" class="rg-button rg-button--ghost rg-button--small" type="button">${p.nome}</button>`).join('')}</div>
+    <p class="rg-field__help rg-param-grid__wide">Fasce delle righe, dall’alto: il colore e quante linee di fila.</p>
+    <ul class="rg-color-map rg-param-grid__wide" id="fasce-righe"></ul>
+    <div class="rg-cluster rg-param-grid__wide"><button data-aggiungi="righe" class="rg-button rg-button--ghost rg-button--small" type="button">Aggiungi una fascia</button></div>
+    <p class="rg-field__help rg-param-grid__wide" id="rapporto-righe" role="status"></p>
+    ${casella('sameColumns')}
+    <div class="rg-param-grid__wide" id="box-colonne" hidden>
+      <p class="rg-field__help">Fasce delle colonne, da sinistra.</p>
+      <ul class="rg-color-map" id="fasce-colonne"></ul>
+      <div class="rg-cluster"><button data-aggiungi="colonne" class="rg-button rg-button--ghost rg-button--small" type="button">Aggiungi una fascia</button></div>
+      <p class="rg-field__help" id="rapporto-colonne" role="status"></p>
+    </div>
+    ${casella('mirror')}
+    ${casella('wholeBands')}
+    ${campo('checkOffsetXMm')}
+    ${campo('checkOffsetYMm')}
+    ${campo('disturbPct')}
+  </div>`,
+      }),
+      sezione({
+        indice: 7, titolo: 'Intreccio', id: 'intreccio', apribile: true, aperta: true,
         contenuto: `<div class="rg-param-grid">
     ${campo('alternations')}
     <label class="rg-field rg-param-grid__wide"><span class="rg-field__label">${esc(T('order').etichetta)}</span><select class="rg-select" id="c-order">${ORDINI.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select></label>
@@ -86,7 +126,7 @@ export function mountPuntoLino(root: HTMLElement, opts: { backHref?: string } = 
     <div class="rg-cluster rg-param-grid__wide"><button id="varianteBtn" class="rg-button rg-button--ghost rg-button--small" type="button">Un’altra variante</button></div>
   </div>`,
       }),
-      sezioneProgetto({ indice: 7 }),
+      sezioneProgetto({ indice: 8 }),
     ],
     anteprima: {
       viste: '<button type="button" id="tessutoBtn" class="rg-button rg-button--ghost rg-button--small" aria-pressed="false" title="Il filo grosso come cucito, per vedere come si intreccia: solo a schermo.">Tessuto</button>',
@@ -102,6 +142,7 @@ export function mountPuntoLino(root: HTMLElement, opts: { backHref?: string } = 
   // ---------------------------------------------------------------- lo stato
   const par: ParametriLino = { ...PARAMETRI_LINO };
   let fili: Filo[] = FILI_LINO.map((f) => ({ ...f }));
+  let rapporto: Rapporto = copiaRapporto(RAPPORTO_LINO);
   let imported: ImportResult | null = null;
   let ruoli: RuoliLino = {};
   let nomeFile = '';
@@ -130,7 +171,7 @@ export function mountPuntoLino(root: HTMLElement, opts: { backHref?: string } = 
   function genera(): void {
     vecchio = false;
     $('genBtn').classList.replace('rg-button--primary', 'rg-button--outline');
-    try { esito = costruisciLino(contorni(), ruoli, fili, par); } catch (e) { stato('Errore: ' + (e as Error).message); console.error(e); return; }
+    try { esito = costruisciLino(contorni(), ruoli, fili, par, rapporto); } catch (e) { stato('Errore: ' + (e as Error).message); console.error(e); return; }
     disegna();
     if (adattaDopo) { adattaDopo = false; pz.fit(); }
     const r = refertoDaStrati(stratiPerDst(esito.strati), { centra: false, sogliaMm: par.minStitchMm });
@@ -138,6 +179,7 @@ export function mountPuntoLino(root: HTMLElement, opts: { backHref?: string } = 
     $('misure').textContent = `${r.punti.toLocaleString('it-IT')} punti · ${n1(r.lunghezzaCucitaM)} m · ${r.saltiStessoAgo} salti · ${r.aghi} aghi`;
     stato([`${esito.righe} righe ogni ${n1(esito.passoRighe)} mm, ${esito.colonne} colonne ogni ${n1(esito.passoColonne)} mm`, `sul bordo il filo ripassa in media ${n1(esito.passateBordo)} volte`, ...esito.avvisi].join(' · '));
     mostraLinee();
+    mostraRapporto();
   }
   let attesa = 0;
   function cambiato(): void {
@@ -161,7 +203,8 @@ export function mountPuntoLino(root: HTMLElement, opts: { backHref?: string } = 
   // ---------------------------------------------------------------- i campi
   function mostraCampi(): void {
     for (const k of Object.keys(LIMITI) as Array<keyof typeof LIMITI>) impostaNumero($<HTMLInputElement>(`c-${k}`), par[k]);
-    $<HTMLInputElement>('c-ties').checked = par.ties;
+    for (const k of CASELLE) $<HTMLInputElement>(`c-${k}`).checked = par[k];
+    $<HTMLSelectElement>('c-design').value = par.design;
     $<HTMLSelectElement>('c-order').value = par.order;
     impostaNumero($<HTMLInputElement>('realWidth'), par.realWidthMm);
   }
@@ -172,12 +215,13 @@ export function mountPuntoLino(root: HTMLElement, opts: { backHref?: string } = 
       if (Number.isNaN(v)) return;
       par[k] = LIMITI[k].intero ? Math.round(v) : v;
       impostaNumero(el, par[k]);
-      if (k === 'colorCount') mostraFili();
+      if (k === 'colorCount') { mostraFili(); mostraCheck(); }
       if (k === 'panelWidthMm' || k === 'panelHeightMm') adattaDopo = true;
       cambiato();
     });
   }
-  $('c-ties').addEventListener('change', () => { par.ties = $<HTMLInputElement>('c-ties').checked; cambiato(); });
+  for (const k of CASELLE) $(`c-${k}`).addEventListener('change', () => { par[k] = $<HTMLInputElement>(`c-${k}`).checked; mostraCheck(); cambiato(); });
+  $('c-design').addEventListener('change', () => { par.design = $<HTMLSelectElement>('c-design').value as ParametriLino['design']; mostraFili(); mostraCheck(); cambiato(); });
   $('c-order').addEventListener('change', () => { par.order = $<HTMLSelectElement>('c-order').value as ParametriLino['order']; cambiato(); });
   $('varianteBtn').addEventListener('click', () => { par.seed = (par.seed + 1) % 100000; impostaNumero($<HTMLInputElement>('c-seed'), par.seed); cambiato(); });
   $('realWidth').addEventListener('change', () => {
@@ -214,6 +258,7 @@ export function mountPuntoLino(root: HTMLElement, opts: { backHref?: string } = 
         filo.colore = scelta.value.toLowerCase();
         campione.style.setProperty('--swatch', filo.colore);
         tinta.textContent = filo.colore.toUpperCase() + ' ';
+        mostraCheck();
         cambiato();
       });
       campione.appendChild(scelta);
@@ -224,7 +269,7 @@ export function mountPuntoLino(root: HTMLElement, opts: { backHref?: string } = 
       codice.appendChild(conto);
 
       const modello = document.createElement('template');
-      modello.innerHTML = campoNumeroInline({ aria: `Quota del colore ${i + 1}`, unita: 'quota', valore: filo.quota, passo: 5, min: 0, max: 100, larghezza: '6ch' });
+      modello.innerHTML = campoNumeroInline({ aria: `Quota del colore ${i + 1}`, unita: 'quota', valore: filo.quota, passo: 5, min: 0, max: 100, larghezza: '6ch', disabilitato: par.design === 'check' });
       const quota = modello.content.firstElementChild as HTMLElement;
       const inp = quota.querySelector('input') as HTMLInputElement;
       inp.addEventListener('change', () => { const v = leggiCampo(inp); if (!Number.isNaN(v)) { filo.quota = v; cambiato(); } });
@@ -234,7 +279,7 @@ export function mountPuntoLino(root: HTMLElement, opts: { backHref?: string } = 
         b.type = 'button'; b.className = 'rg-icon-button'; b.textContent = testo;
         b.setAttribute('aria-label', aria);
         b.disabled = altro < 0 || altro >= par.colorCount;
-        b.addEventListener('click', () => { [fili[i], fili[altro]] = [fili[altro], fili[i]]; mostraFili(); cambiato(); });
+        b.addEventListener('click', () => { [fili[i], fili[altro]] = [fili[altro], fili[i]]; mostraFili(); mostraCheck(); cambiato(); });
         return b;
       };
       const gruppo = document.createElement('span');
@@ -243,7 +288,93 @@ export function mountPuntoLino(root: HTMLElement, opts: { backHref?: string } = 
       riga.append(campione, gruppo);
       host.appendChild(riga);
     }
+    $('notaFili').textContent = par.design === 'check'
+      ? 'Nell’ordine di cucitura. Nel check le quote non contano: quante linee prende ogni colore lo dicono le fasce.'
+      : 'Nell’ordine di cucitura. La quota dice quante righe e colonne prende ogni colore: conta la proporzione (70 e 30 come 7 e 3).';
   }
+
+  // ---------------------------------------------------------------- il check: le fasce del rapporto
+  function mostraCheck(): void {
+    $('check').hidden = par.design !== 'check';
+    $('box-colonne').hidden = par.sameColumns;
+    mostraFasce('righe');
+    mostraFasce('colonne');
+    mostraRapporto();
+  }
+  /** Quanto è lungo il rapporto, in linee e in mm col passo che la griglia ha davvero. */
+  function mostraRapporto(): void {
+    for (const dove of ['righe', 'colonne'] as const) {
+      const passo = dove === 'righe' ? esito.passoRighe : esito.passoColonne;
+      const n = lineeDelRapporto(rapportoIntero(rapporto[dove], par.mirror));
+      const colonne = dove === 'righe' && par.sameColumns && Math.abs(esito.passoColonne - passo) > 0.005 ? `, ${n1(n * esito.passoColonne)} mm nelle colonne` : '';
+      $(`rapporto-${dove}`).textContent = `Il rapporto si ripete ogni ${n} linee: ${n1(n * passo)} mm${colonne}.`;
+      rapporto[dove].forEach((f, i) => { const el = root.querySelector(`#mm-${dove}-${i}`); if (el) el.textContent = `${n1(f.linee * passo)} mm`; });
+    }
+  }
+  function mostraFasce(dove: 'righe' | 'colonne'): void {
+    const host = $(`fasce-${dove}`), fasce = rapporto[dove];
+    host.innerHTML = '';
+    fasce.forEach((f, i) => {
+      const riga = document.createElement('li');
+      riga.className = 'rg-color-map__row';
+      const quale = Math.min(f.colore, par.colorCount - 1);
+      const campione = document.createElement('span');
+      campione.className = 'rg-color-map__swatch';
+      campione.style.setProperty('--swatch', fili[quale].colore);
+
+      const sel = document.createElement('select');
+      sel.className = 'rg-select';
+      sel.setAttribute('aria-label', `Colore della fascia ${i + 1} delle ${dove}`);
+      for (let k = 0; k < par.colorCount; k++) { const o = document.createElement('option'); o.value = String(k); o.textContent = `Colore ${k + 1}`; o.selected = k === quale; sel.appendChild(o); }
+      sel.addEventListener('change', () => { f.colore = Number(sel.value); campione.style.setProperty('--swatch', fili[f.colore].colore); cambiato(); });
+
+      const modello = document.createElement('template');
+      modello.innerHTML = campoNumeroInline({ aria: `Linee della fascia ${i + 1} delle ${dove}`, unita: 'linee', valore: f.linee, passo: 1, min: 1, max: LINEE_FASCIA_MAX, larghezza: '6ch' });
+      const linee = modello.content.firstElementChild as HTMLElement;
+      const inp = linee.querySelector('input') as HTMLInputElement;
+      inp.addEventListener('change', () => { const v = leggiCampo(inp); if (Number.isNaN(v)) return; f.linee = Math.max(1, Math.round(v)); impostaNumero(inp, f.linee); mostraRapporto(); cambiato(); });
+      const mm = document.createElement('span');
+      mm.className = 'rg-color-map__meta';
+      mm.id = `mm-${dove}-${i}`;
+      const misura = document.createElement('span');
+      misura.className = 'rg-color-map__code';
+      misura.appendChild(mm);
+
+      const bottone = (testo: string, aria: string, spento: boolean, fai: () => void): HTMLButtonElement => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'rg-icon-button'; b.textContent = testo; b.disabled = spento;
+        b.setAttribute('aria-label', `${aria} la fascia ${i + 1} delle ${dove}`);
+        b.addEventListener('click', () => { fai(); mostraCheck(); cambiato(); });
+        return b;
+      };
+      const scambia = (altro: number): void => { [fasce[i], fasce[altro]] = [fasce[altro], fasce[i]]; };
+      const gruppo = document.createElement('span');
+      gruppo.className = 'rg-cluster';
+      gruppo.append(sel, linee, misura,
+        bottone('↑', 'Sposta prima', i === 0, () => scambia(i - 1)), bottone('↓', 'Sposta dopo', i === fasce.length - 1, () => scambia(i + 1)),
+        bottone('×', 'Togli', fasce.length === 1, () => { fasce.splice(i, 1); }));
+      riga.append(campione, gruppo);
+      host.appendChild(riga);
+    });
+    root.querySelector<HTMLButtonElement>(`[data-aggiungi=${dove}]`)!.disabled = fasce.length >= FASCE_MAX;
+  }
+  for (const dove of ['righe', 'colonne'] as const) root.querySelector(`[data-aggiungi=${dove}]`)!.addEventListener('click', () => {
+    const ultima = rapporto[dove][rapporto[dove].length - 1];
+    rapporto[dove].push({ colore: (Math.min(ultima.colore, par.colorCount - 1) + 1) % par.colorCount, linee: ultima.linee });
+    mostraCheck();
+    cambiato();
+  });
+  for (const p of PRONTI) root.querySelector(`[data-pronto=${p.id}]`)!.addEventListener('click', () => {
+    const fasce = (): Fascia[] => p.fasce.map(([colore, linee]) => ({ colore, linee }));
+    rapporto = { righe: fasce(), colonne: fasce() };
+    par.mirror = p.specchio;
+    par.sameColumns = true;
+    par.colorCount = Math.max(par.colorCount, ...p.fasce.map(([c]) => c + 1));
+    mostraCampi();
+    mostraFili();
+    mostraCheck();
+    cambiato();
+  });
   /** Quante righe e colonne ha ogni colore, in tutte le sue passate. */
   function mostraLinee(): void {
     for (let i = 0; i < par.colorCount; i++) {
@@ -318,8 +449,10 @@ export function mountPuntoLino(root: HTMLElement, opts: { backHref?: string } = 
     if (!p) return false;
     Object.assign(par, p.params);
     fili = p.fili;
+    rapporto = p.rapporto;
     mostraCampi();
     mostraFili();
+    mostraCheck();
     if (p.sagoma.length) {
       imported = importResultFromContours(p.sagoma);
       const frame = (meta.sorgente as { frame?: ImportResult['frame'] } | undefined)?.frame;
@@ -363,7 +496,7 @@ export function mountPuntoLino(root: HTMLElement, opts: { backHref?: string } = 
     const sagoma = contorni(), m = measureContours(sagoma);
     const r = imported && par.realWidthMm > 0 && imported.widthMm > 0 ? par.realWidthMm / imported.widthMm : 1;
     const frame = imported?.frame ? { ...imported.frame, scaleX: imported.frame.scaleX * r, scaleY: imported.frame.scaleY * r } : undefined;
-    const meta = { ...progetto({ params: par, ruoli, fili, sagoma }), rgProject: 'punto-lino' };
+    const meta = { ...progetto({ params: par, ruoli, fili, sagoma, rapporto }), rgProject: 'punto-lino' };
     return conBusta(meta, {
       strati: stratiPerDst(strati),
       sorgente: imported ? { tipo: tipoFile, nome: nomeFile || undefined, larghezzaMm: m.widthMm, altezzaMm: m.heightMm, ...(frame ? { frame } : {}) } : undefined,
@@ -426,7 +559,7 @@ export function mountPuntoLino(root: HTMLElement, opts: { backHref?: string } = 
   };
 
   // ---------------------------------------------------------------- i preset: il tessuto (parametri e fili), non il pezzo
-  interface Preset { params: Partial<ParametriLino>; colori: Filo[] }
+  interface Preset { params: Partial<ParametriLino>; colori: Filo[]; rapporto?: Rapporto }
   const leggiPreset = (): Record<string, Preset> => { try { return JSON.parse(localStorage.getItem(CHIAVE_PRESET) ?? '{}') as Record<string, Preset>; } catch { return {}; } };
   const scriviPreset = (o: Record<string, Preset>): void => { try { localStorage.setItem(CHIAVE_PRESET, JSON.stringify(o)); } catch { stato('Preset non salvato: archivio del browser non disponibile.'); } };
   const elencaPreset = (): void => {
@@ -436,7 +569,7 @@ export function mountPuntoLino(root: HTMLElement, opts: { backHref?: string } = 
   const presetDiAdesso = (): Preset => {
     const params: Partial<ParametriLino> = { ...par };
     for (const k of DEL_PEZZO) delete params[k];
-    return { params, colori: fili.map((f) => ({ ...f })) };
+    return { params, colori: fili.map((f) => ({ ...f })), rapporto: copiaRapporto(rapporto) };
   };
   $('presetSalva').addEventListener('click', () => {
     const nome = $<HTMLInputElement>('presetNome').value.trim();
@@ -449,13 +582,15 @@ export function mountPuntoLino(root: HTMLElement, opts: { backHref?: string } = 
   $('presetCarica').addEventListener('click', () => {
     const p = leggiPreset()[$<HTMLSelectElement>('presetLista').value];
     if (!p) return;
-    const letto = leggiProgettoLino({ rgProject: 'punto-lino', params: { ...par, ...p.params }, colori: p.colori });
+    const letto = leggiProgettoLino({ rgProject: 'punto-lino', params: { ...par, ...p.params }, colori: p.colori, rapporto: p.rapporto });
     if (!letto) return;
-    const { panelWidthMm, panelHeightMm, realWidthMm } = par;
-    Object.assign(par, letto.params, { panelWidthMm, panelHeightMm, realWidthMm });
+    const delPezzo = Object.fromEntries(DEL_PEZZO.map((k) => [k, par[k]]));
+    Object.assign(par, letto.params, delPezzo);
     fili = letto.fili;
+    rapporto = letto.rapporto;
     mostraCampi();
     mostraFili();
+    mostraCheck();
     genera();
   });
   $('presetElimina').addEventListener('click', () => { const o = leggiPreset(); delete o[$<HTMLSelectElement>('presetLista').value]; scriviPreset(o); elencaPreset(); });
@@ -473,6 +608,7 @@ export function mountPuntoLino(root: HTMLElement, opts: { backHref?: string } = 
   // ---------------------------------------------------------------- avvio
   mostraCampi();
   mostraFili();
+  mostraCheck();
   elencaPreset();
   mostraRuoli();
   genera();

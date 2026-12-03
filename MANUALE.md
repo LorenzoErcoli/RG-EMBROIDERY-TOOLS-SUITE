@@ -1183,14 +1183,21 @@ si prendono solo i punti: gruppi, blocchi, salti e passaggi ridisegnati no.
 3. **Griglia** — la **distanza fra le righe** e **fra le colonne** è la densità. Si allarga di poco perché la griglia chiuda pari: la prima e l'ultima linea stanno sul bordo.
 4. **Punto** — **lunghezza del punto** (ogni linea si divide in punti uguali vicini a questa misura), **differenza fra le passate** (ogni passata ha un punto un po' più lungo o più corto, così i fori non si allineano), **punto minimo** (vale anche nel DST) e la **fermatura** a inizio e fine colore.
 5. **Colori** — **quanti** sono, di che tinta, in che ordine (frecce) e con che **quota**: con 70 e 30 il primo prende il 70% delle righe e delle colonne. **Ripeti la sequenza dei colori**: con 2, rosso, blu, verde diventa rosso, blu, verde, rosso, blu, verde. Le passate si **dividono** la griglia: ripetere intreccia di più, non aggiunge filo. Ogni passata è un cambio ago.
-6. **Intreccio** — **Alternanze**: quante volte, dentro un colore, si cuciono righe e poi colonne. **Quale verso si cuce prima**: righe, colonne o vario. **Casualità**: 0 regolare, 100 tutto a caso. **Variante**: stesso numero, stesso disegno; **Un'altra variante** ne prova una nuova.
-7. **Progetto** — i preset salvano il tessuto (parametri e colori), non il pezzo: caricarne uno non cambia il disegno né le misure del pannello.
+6. **Disegno** — **A caso (lino)**: le linee vanno ai colori a caso, con le quote. **Check (quadri)**: il colore lo dice un **rapporto** di fasce che si ripete, per esempio 10 linee del colore 1 e 10 del colore 2. Parti da **Vichy**, **Finestra** o **Tartan** e cambia le fasce: il colore, quante **linee** di fila (accanto ci sono i mm), l'ordine, aggiungi e togli.
+   - **Colonne come le righe**: spenta, le colonne hanno le loro fasce (rettangoli, o righe semplici con una fascia sola).
+   - **A specchio**: il rapporto va e torna, come nel tartan.
+   - **Quadri interi**: aggiusta di poco il passo, così sul bordo non resta un quadro tagliato; si comincia dalla prima fascia. Su un contorno conta il suo ingombro.
+   - **Sposta i quadri**: dal centro del pezzo, in mm, arrotondato alla linea. Serve a far combaciare due pezzi.
+   - **Disturbo**: quante linee si scambiano di colore. 0 = quadri esatti, 20 = quadri irregolari da lino.
+   - Dove si incrociano due colori passa sopra quello cucito dopo: le **alternanze** e le **ripetizioni** li mescolano, i quadri non cambiano.
+7. **Intreccio** — **Alternanze**: quante volte, dentro un colore, si cuciono righe e poi colonne. **Quale verso si cuce prima**: righe, colonne o vario. **Casualità**: 0 regolare, 100 tutto a caso. **Variante**: stesso numero, stesso disegno; **Un'altra variante** ne prova una nuova.
+8. **Progetto** — i preset salvano il tessuto (parametri, colori e fasce), non il pezzo: caricarne uno non cambia il disegno, le misure del pannello né lo spostamento dei quadri.
 
 **L'anteprima.** Il filo è sottile come in tutti i tool; **Tessuto** lo mostra grosso come cucito, per vedere chi passa sopra (solo a schermo). **Simula** cuce il ricamo punto per punto.
 
 **Come si cuce.** Un filo continuo per colore, senza salti: da una linea alla successiva si cammina sul bordo, e attorno alle aree vuote sul loro bordo. Si salta solo fra pezzi separati. La barra di stato dice **quante volte in media il filo ripassa sul bordo**: se sono tante (oltre 7 avvisa), abbassa le alternanze, le ripetizioni o i colori.
 
-**Esportare.** **Esporta SVG**, **Esporta DST** o **Invia a Stilista** (un oggetto per passata, al suo posto). I due file si riaprono con **Apri progetto o DST…** e riportano parametri, colori, ruoli e disegno.
+**Esportare.** **Esporta SVG**, **Esporta DST** o **Invia a Stilista** (un oggetto per passata, al suo posto). I due file si riaprono con **Apri progetto o DST…** e riportano parametri, colori, fasce, ruoli e disegno.
 
 ## Compositore (`compositore`)
 

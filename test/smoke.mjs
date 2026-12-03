@@ -94,6 +94,7 @@ export { costruisciRete as rtsCostruisci, stratiRete as rtsStrati, PARAMETRI_RET
 export { anelliRadiali as rtsAnelli, formaSacca as rtsFormaSacca, raggioMinimo as rtsRaggioMinimo, lenteAlNodo as rtsLenteAlNodo, sovrapposizioneAlNodo as rtsSovrapposizioneAlNodo, aggancioPerMm as rtsAggancioPerMm, anelliOvali as rtsAnelliOvali, puntoDelNodo as rtsPuntoDelNodo, cimeDelleColonne as rtsCimeDelleColonne, ceIlNodo as rtsCeIlNodo } from ${JSON.stringify(posix('apps/rete-testa-speciale/src/sacca.ts'))};
 export { creaSaccaAppesa as rtsAppesa, assesta as rtsAssesta, avanza as rtsAvanza, misureAppesa as rtsMisureAppesa } from ${JSON.stringify(posix('apps/rete-testa-speciale/src/sacca3d.ts'))};
 export { costruisciLino as plCostruisci, stratiPerDst as plStratiPerDst, quantiPunti as plQuantiPunti, progetto as plProgetto, leggiProgettoLino as plLeggi, ruoliDiPartenza as plRuoliDiPartenza, PARAMETRI_LINO as PL_PARAMETRI, FILI_LINO as PL_FILI } from ${JSON.stringify(posix('apps/punto-lino/src/motore.ts'))};
+export { coloriDelCheck as plColoriCheck, lineeIntere as plLineeIntere, rapportoIntero as plRapportoIntero } from ${JSON.stringify(posix('apps/punto-lino/src/trama.ts'))};
 export { senzaDatiDiProgetto } from ${JSON.stringify(posix('packages/ui/src/save.ts'))};
 export { origineStilista, coloreForiStilista, puntiDaPolilinee, svgForiAiLoroColori, primoColoreStilista, agoStilista, impacchettaProgetto, spacchettaProgetto, progettoDaInviare, inviaAStilista } from ${JSON.stringify(posix('packages/ui/src/stilista.ts'))};
 `);
