@@ -10,5 +10,13 @@ body {
 /* Il workspace riempie lo spazio sotto la topbar (sizing d'app, come da doc del pattern). */
 .punto-lino-workspace { flex: 1 1 auto; min-height: 0; }
 
+/* La vista Tessuto: bottone (pieno quando è acceso) e cursore del filo, sulla stessa riga. */
+.punto-lino-vista { display: flex; flex: none; align-items: center; gap: var(--rg-space-3); }
+.punto-lino-vista .rg-button[aria-pressed="true"] { color: var(--rg-color-white); background: var(--rg-color-black); border-color: var(--rg-color-black); }
+.punto-lino-filo { display: inline-flex; align-items: center; gap: var(--rg-space-2); font-size: var(--rg-font-size-sm); }
+.punto-lino-filo input[type="range"] { width: 120px; accent-color: var(--rg-color-black); }
+.punto-lino-filo input[type="range"]:focus-visible { outline: var(--rg-border-strong) var(--rg-border-style) var(--rg-color-focus); outline-offset: 2px; }
+.punto-lino-filo output { min-width: 8ch; font-variant-numeric: tabular-nums; }
+
 /* L'anteprima riempie il layer; bordo e sfondo sono già sul __canvas del DS. */
 #layer svg { max-width: 100%; max-height: 100%; }

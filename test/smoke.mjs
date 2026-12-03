@@ -95,6 +95,7 @@ export { anelliRadiali as rtsAnelli, formaSacca as rtsFormaSacca, raggioMinimo a
 export { creaSaccaAppesa as rtsAppesa, assesta as rtsAssesta, avanza as rtsAvanza, misureAppesa as rtsMisureAppesa } from ${JSON.stringify(posix('apps/rete-testa-speciale/src/sacca3d.ts'))};
 export { costruisciLino as plCostruisci, stratiPerDst as plStratiPerDst, quantiPunti as plQuantiPunti, progetto as plProgetto, leggiProgettoLino as plLeggi, ruoliDiPartenza as plRuoliDiPartenza, PARAMETRI_LINO as PL_PARAMETRI, FILI_LINO as PL_FILI } from ${JSON.stringify(posix('apps/punto-lino/src/motore.ts'))};
 export { coloriDelCheck as plColoriCheck, lineeIntere as plLineeIntere, rapportoIntero as plRapportoIntero, cellaSparsa as plCellaSparsa, cellaDi as plCella } from ${JSON.stringify(posix('apps/punto-lino/src/trama.ts'))};
+export { vistaTessuto as plVista, trattiDritti as plTratti } from ${JSON.stringify(posix('apps/punto-lino/src/vista.ts'))};
 export { senzaDatiDiProgetto } from ${JSON.stringify(posix('packages/ui/src/save.ts'))};
 export { origineStilista, coloreForiStilista, puntiDaPolilinee, svgForiAiLoroColori, primoColoreStilista, agoStilista, impacchettaProgetto, spacchettaProgetto, progettoDaInviare, inviaAStilista } from ${JSON.stringify(posix('packages/ui/src/stilista.ts'))};
 `);

@@ -18,6 +18,7 @@ import {
   type EsitoLino, type Filo, type ParametriLino, type Rapporto, type RuoliLino,
 } from './motore';
 import { lineeDelRapporto, rapportoIntero, type Fascia, type OrdineSopra } from './trama';
+import { FILO_VISTA_MAX_MM, FILO_VISTA_MIN_MM, FILO_VISTA_MM, vistaTessuto } from './vista';
 import { sampleContours } from './esempio';
 
 type CampoNum = { [K in keyof ParametriLino]: ParametriLino[K] extends number ? K : never }[keyof ParametriLino];
@@ -42,8 +43,6 @@ const PRONTI: Array<{ id: string; nome: string; fasce: Array<[number, number]>; 
   { id: 'tartan', nome: 'Tartan', fasce: [[0, 8], [1, 4], [0, 2], [2, 2]], specchio: true, cicli: 1 },
 ];
 const RUOLI: Array<Role | ''> = ['', 'MASTER_OUTLINE', 'EXCLUSION'];
-/** Lo spessore del filo nella vista «Tessuto»: solo a schermo (R15), per vedere come si intreccia. */
-const FILO_TESSUTO_MM = 0.45;
 const CHIAVE_PRESET = 'punto-lino.preset';
 /** Un preset è il tessuto, non il pezzo: misure del pannello e larghezza reale restano (come nel Generatore pattern). */
 const DEL_PEZZO: Array<keyof ParametriLino> = ['panelWidthMm', 'panelHeightMm', 'realWidthMm', 'checkOffsetXMm', 'checkOffsetYMm'];
@@ -133,7 +132,8 @@ export function mountPuntoLino(root: HTMLElement, opts: { backHref?: string } = 
       sezioneProgetto({ indice: 8 }),
     ],
     anteprima: {
-      viste: '<button type="button" id="tessutoBtn" class="rg-button rg-button--ghost rg-button--small" aria-pressed="false" title="Il filo grosso come cucito, per vedere come si intreccia: solo a schermo.">Tessuto</button>',
+      viste: `<div class="punto-lino-vista"><button type="button" id="tessutoBtn" class="rg-button rg-button--ghost rg-button--small" aria-pressed="false" title="Il filo grosso come cucito, per vedere come si intreccia: solo a schermo.">Tessuto</button>
+        <label class="punto-lino-filo" title="Quanto è grosso il filo nella vista Tessuto: solo a schermo, il ricamo non cambia."><span>Filo</span><input type="range" id="filoVista" min="${FILO_VISTA_MIN_MM}" max="${FILO_VISTA_MAX_MM}" step="0.05" value="${FILO_VISTA_MM}"><output class="rg-mono" id="filoVistaTxt" for="filoVista"></output></label></div>`,
       ricalcolaDaSolo: { acceso: true, aiuto: 'Sui pannelli molto grandi conviene spegnerla e premere Genera.' },
       genera: true, simula: true, inviaStilista: true,
     },
@@ -155,6 +155,7 @@ export function mountPuntoLino(root: HTMLElement, opts: { backHref?: string } = 
   let esito: EsitoLino = { strati: [], aree: [], riquadro: { minX: 0, minY: 0, maxX: 1, maxY: 1 }, avvisi: [], righe: 0, colonne: 0, passoRighe: 1, passoColonne: 1, lineePerStrato: [], bordoMm: 0, passateBordo: 0, motivo: 0 };
   let vecchio = false;
   let tessuto = false;
+  let filoVista = FILO_VISTA_MM;
   let adattaDopo = true;
 
   const contorni = (): Contour[] => (imported ? applyRealWidth(imported, par.realWidthMm) : []);
@@ -169,7 +170,7 @@ export function mountPuntoLino(root: HTMLElement, opts: { backHref?: string } = 
   });
   function disegna(): void {
     sim?.ferma();
-    const strati = tessuto ? esito.strati.map((l) => ({ ...l, strokeMm: FILO_TESSUTO_MM })) : esito.strati;
+    const strati = tessuto ? vistaTessuto(esito.strati, filoVista) : esito.strati;
     $('layer').innerHTML = buildSvg([riferimento(), ...strati], { bounds: esito.riquadro, marginMm: 8 });
   }
   function genera(): void {
@@ -198,10 +199,20 @@ export function mountPuntoLino(root: HTMLElement, opts: { backHref?: string } = 
   $('genBtn').addEventListener('click', genera);
   $('fitBtn').addEventListener('click', () => pz.fit());
   $('autoCalcolo').addEventListener('change', () => { if ($<HTMLInputElement>('autoCalcolo').checked && vecchio) genera(); });
-  $('tessutoBtn').addEventListener('click', () => {
-    tessuto = !tessuto;
+  function mostraTessuto(acceso: boolean): void {
+    tessuto = acceso;
     $('tessutoBtn').setAttribute('aria-pressed', String(tessuto));
-    disegna();
+    $('filoVistaTxt').textContent = `${filoVista.toLocaleString('it-IT', { minimumFractionDigits: 2 })} mm`;
+  }
+  mostraTessuto(false);
+  $('tessutoBtn').addEventListener('click', () => { mostraTessuto(!tessuto); disegna(); });
+  // muovere il cursore accende la vista; si ridisegna al più una volta per fotogramma
+  let fotogramma = 0;
+  $('filoVista').addEventListener('input', () => {
+    filoVista = Number($<HTMLInputElement>('filoVista').value);
+    mostraTessuto(true);
+    cancelAnimationFrame(fotogramma);
+    fotogramma = requestAnimationFrame(disegna);
   });
 
   // ---------------------------------------------------------------- i campi

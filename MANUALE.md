@@ -1194,7 +1194,7 @@ si prendono solo i punti: gruppi, blocchi, salti e passaggi ridisegnati no.
 7. **Intreccio** — **Alternanze**: quante volte, dentro un colore, si cuciono righe e poi colonne. **Quale verso si cuce prima**: righe, colonne o vario. **Casualità**: 0 regolare, 100 tutto a caso. **Variante**: stesso numero, stesso disegno; **Un'altra variante** ne prova una nuova.
 8. **Progetto** — i preset salvano il tessuto (parametri, colori e fasce), non il pezzo: caricarne uno non cambia il disegno, le misure del pannello né lo spostamento dei quadri.
 
-**L'anteprima.** Il filo è sottile come in tutti i tool; **Tessuto** lo mostra grosso come cucito, per vedere chi passa sopra (solo a schermo). **Simula** cuce il ricamo punto per punto.
+**L'anteprima.** Il filo è sottile come in tutti i tool; **Tessuto** lo mostra grosso come cucito, con un orlo scuro, per vedere chi passa sopra; il cursore **Filo** accanto dice quanto è grosso, da 0,1 a 2 mm (muoverlo accende Tessuto). È solo a schermo: il ricamo e i file non cambiano. **Simula** cuce il ricamo punto per punto.
 
 **Come si cuce.** Un filo continuo per colore, senza salti: da una linea alla successiva si cammina sul bordo, e attorno alle aree vuote sul loro bordo. Si salta solo fra pezzi separati. La barra di stato dice **quante volte in media il filo ripassa sul bordo**: se sono tante (oltre 7 avvisa), abbassa le alternanze, le ripetizioni o i colori.
 

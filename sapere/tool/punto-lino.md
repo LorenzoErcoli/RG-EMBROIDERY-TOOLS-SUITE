@@ -114,5 +114,10 @@ passate: 100.000 punti in meno di un decimo di secondo.
 - Le passate di uno stesso colore hanno tutte lo stesso numero di linee; nell'esempio la prima ne ha di più.
 - La griglia è dritta (0° e 90°): niente rotazione, niente sfalsamento dei fori fra le righe.
 
+## La vista Tessuto (2026-12-03)
+Lorenzo: *«dammi la possibilità di vedere un po' meglio come verrebbe, quindi ingrandire i tratti»*. Nella vista Tessuto ogni
+tratto dritto è un orlo scuro e poi il filo, nell'ordine di cucitura, con lo spessore del cursore (0,1–2 mm, di partenza
+0,45): così l'incrocio si legge anche fra fili dello stesso colore. Solo a schermo (R15), non è un parametro e non va nei file.
+
 ## Manca
 Un campione cucito; il confronto col tessuto vero.
