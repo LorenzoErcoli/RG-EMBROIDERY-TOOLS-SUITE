@@ -312,7 +312,7 @@ export function provePuntoLino(rg, check) {
   const daVedere = quadri({ roundTrip: true, repeats: 2, weave: 'spina' }), primaDiVedere = JSON.stringify(daVedere.strati), visti = rg.plVista(daVedere.strati, 0.8);
   check('la vista non tocca gli strati che si esportano', JSON.stringify(daVedere.strati) === primaDiVedere, true);
   check('i tratti: si cambia a ogni curva e a ogni ritorno, i punti doppi non fanno tratti',
-    rg.plTratti([[0, 0], [3, 0], [6, 0], [6, 0], [6, 2], [6, 5], [6, 1]].map(([x, y]) => ({ x, y }))).map((t) => t.map((p) => `${p.x},${p.y}`).join(' ')), ['0,0 3,0 6,0', '6,0 6,2 6,5', '6,5 6,1']);
+    rg.plTratti([[0, 0], [3, 0], [6, 0], [6, 0], [6, 2], [6, 5], [6, 1], [8, -1]].map(([x, y]) => ({ x, y }))).map((t) => t.map((p) => `${p.x},${p.y}`).join(' ')), ['0,0 3,0 6,0', '6,0 6,2 6,5', '6,5 6,1', '6,1 8,-1']);
   // ogni tratto prima l'orlo (più scuro, largo quanto il filo chiesto) poi il filo del suo colore, più stretto
   const coppie = Array.from({ length: visti.length / 2 }, (_, i) => [visti[2 * i], visti[2 * i + 1]]);
   check('ogni tratto è l\'orlo scuro largo quanto il filo chiesto e sopra il filo del suo colore, più stretto, sullo stesso posto',
