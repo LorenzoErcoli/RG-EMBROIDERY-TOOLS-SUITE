@@ -575,7 +575,7 @@ export function mountPuntoLino(root: HTMLElement, opts: { backHref?: string } = 
       genera();
     },
     sorgente: () => svgStilista,
-    strati: () => stratiCuciti(aggiornato().strati),
+    strati: () => stratiCuciti(aggiornato().strati, { stessoFilo: true }),
     dst: () => ({ bytes: costruisciDst(), nome: nomeBase() }),
     stato,
   };

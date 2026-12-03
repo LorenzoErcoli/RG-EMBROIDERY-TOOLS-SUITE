@@ -42,6 +42,10 @@ Una striscia di 46,6 × 1396,5 mm, 13 oggetti a punti, due aghi. Il file resta f
   filo alla griglia. Rifare tutta la griglia sopra, sfalsata di mezzo passo, è stato mostrato e non scelto.
 - **Ogni colore ha la sua quota** di righe e colonne; di serie uguali. Per rifare l'esempio: 70 e 30.
 
+- **In Stilista lo stesso filo è lo stesso ago** (2026-12-03: *«quando invio su Stilista gli stop che sono dello stesso filo e
+  quindi stesso colore dovrebbero avere lo stesso stop appunto»*): A B A B A va sugli aghi 2 3 2 3 2. Vale qui; la scelta di
+  un ago per strato resta per gli altri tool.
+
 ## Come è fatto
 1. **Le aree** (`aree.ts`): i contorni col ruolo *Perimetro* meno le *Aree vuote* (R5, R12), oppure il pannello a misure.
    Il vuoto vale anche senza perimetro: allora il pannello si centra sul disegno. Perimetro e vuoti possono accavallarsi,

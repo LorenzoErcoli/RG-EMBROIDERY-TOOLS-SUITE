@@ -294,6 +294,11 @@ export interface StratoPerStilista {
   /** Le polilinee cucite in mm, nel riferimento del cartamodello importato. Fra una e l'altra: salto. */
   polylines: Array<Array<{ x: number; y: number }>>;
   /**
+   * Il filo dello strato (il suo colore): gli strati con lo stesso filo tornano sullo stesso ago (Lorenzo, 2026-12-03,
+   * per il Punto lino). Senza, ogni strato prende un ago suo, come nel DST.
+   */
+  filo?: string;
+  /**
    * Al posto dei punti, riempimenti di Stilista (2026-10-29, Pattern a macchie): ogni forma torna come una copia del
    * riempimento selezionato in Stilista, con la direzione dei punti e l'ingresso e l'uscita dati qui, nell'ordine.
    */
@@ -374,14 +379,27 @@ const NON_RISPONDE = 'non risponde: è aperto, con RG Stilista Link installato?'
 
 /**
  * Gli strati CUCITI di un export della suite (`ExportLayer[]`), come li cuce `dstFromExportLayers`: si
- * saltano quelli di sola forma (`shapeOnly`) e quelli vuoti; uno strato = un oggetto in Stilista.
+ * saltano quelli di sola forma (`shapeOnly`) e quelli vuoti; uno strato = un oggetto in Stilista. Con `stessoFilo`
+ * gli strati dello stesso colore tornano sullo stesso ago.
  */
 export function stratiCuciti(
-  layers: Array<{ id: string; shapeOnly?: boolean; polylines: Array<Array<{ x: number; y: number }>> }>,
+  layers: Array<{ id: string; color?: string; shapeOnly?: boolean; polylines: Array<Array<{ x: number; y: number }>> }>,
+  opzioni: { stessoFilo?: boolean } = {},
 ): StratoPerStilista[] {
   return layers
     .filter((l) => !l.shapeOnly && l.polylines.some((p) => p.length > 1))
-    .map((l) => ({ nome: l.id, polylines: l.polylines }));
+    .map((l) => ({ nome: l.id, polylines: l.polylines, ...(opzioni.stessoFilo && l.color ? { filo: l.color.toLowerCase() } : {}) }));
+}
+
+/** L'ago di ogni strato, da `base` in su: uno nuovo per strato, o quello già dato al suo filo. */
+export function aghiDegliStrati(strati: Array<Pick<StratoPerStilista, 'filo'>>, base: number): number[] {
+  const diFilo = new Map<string, number>();
+  let libero = base;
+  return strati.map(({ filo }) => {
+    const ago = (filo === undefined ? undefined : diFilo.get(filo)) ?? libero++;
+    if (filo !== undefined) diFilo.set(filo, ago);
+    return ago;
+  });
 }
 
 let osservaRiapertura: MutationObserver | null = null;
@@ -496,7 +514,7 @@ function notaParametri(progetto: { dati?: string; nota: string }, salvati: boole
  * GLI AGHI (Lorenzo, 2026-10-21: «tanti tools prevedono già la divisione in stop e aghi, i dst fanno questo
  * appunto»): come nel DST ogni strato è un cambio ago — anche gli stop dello stesso filo, «come cambi ago» —
  * e gli aghi sono CONSECUTIVI da quello dell'oggetto selezionato (7, 8, 9…), coi colori che hanno già nel
- * documento.
+ * documento. Uno strato che dice il suo `filo` torna sull'ago di quel filo.
  */
 export async function inviaAStilista(a: AggancioStilista): Promise<void> {
   a.stato('Invio a Stilista…');
@@ -508,7 +526,7 @@ export async function inviaAStilista(a: AggancioStilista): Promise<void> {
     if (origine) {
       const strati = a.strati().filter((s) => s.polylines.some((l) => l.length > 1) || s.riempimenti?.forme.length);
       if (!strati.length) throw new Error('non c\'è niente da cucire');
-      const agoBase = agoStilista(testo!);
+      const agoBase = agoStilista(testo!), aghiStrati = agoBase ? aghiDegliStrati(strati, agoBase) : null;
       // un plugin di prima non ha l'interruttore: le tracce le scrive, come sempre
       const accese = (await tracceStilista(finestra))?.accese ?? true;
       const progetto = accese ? await progettoDaInviare(a) : { nota: TRACCE_SPENTE };
@@ -517,7 +535,7 @@ export async function inviaAStilista(a: AggancioStilista): Promise<void> {
         a.stato(`Invio a Stilista… strato ${i + 1} di ${strati.length}`);
         if (s.riempimenti?.forme.length) {
           const esito = await riempimentiAStilista(finestra, origine, s.riempimenti, {
-            nome: s.nome ?? `RG ${i + 1}`, ...(agoBase ? { ago: agoBase + i } : {}), ...(progetto.dati ? { parametri: progetto.dati } : {}),
+            nome: s.nome ?? `RG ${i + 1}`, ...(aghiStrati ? { ago: aghiStrati[i] } : {}), ...(progetto.dati ? { parametri: progetto.dati } : {}),
           });
           punti += esito.punti; riempite += esito.macchie; nonRiempite += esito.chieste - esito.macchie;
           salvati &&= !!esito.parametri_salvati;
@@ -525,13 +543,13 @@ export async function inviaAStilista(a: AggancioStilista): Promise<void> {
         }
         const esito = await puntiAStilista(finestra, {
           origine_mm: origine, punti: puntiDaPolilinee(s.polylines), nome: s.nome ?? `RG ${i + 1}`,
-          ...(agoBase ? { ago: agoBase + i } : {}), ...(progetto.dati ? { parametri: progetto.dati } : {}),
+          ...(aghiStrati ? { ago: aghiStrati[i] } : {}), ...(progetto.dati ? { parametri: progetto.dati } : {}),
         });
         punti += esito.punti_letti; salti += esito.salti; ago = esito.ago;
         salvati &&= !!esito.parametri_salvati;
       }
       const quanti = strati.length > 1 ? `${strati.length} oggetti, ` : '';
-      const aghi = strati.length > 1 && agoBase ? `aghi ${agoBase}–${agoBase + strati.length - 1}` : ago;
+      const aghi = strati.length > 1 && aghiStrati ? (Math.max(...aghiStrati) > agoBase! ? `aghi ${agoBase}–${Math.max(...aghiStrati)}` : `ago ${agoBase}`) : ago;
       const piene = riempite || nonRiempite
         ? `, ${riempite} forme come riempimenti di Stilista${nonRiempite ? ` (${nonRiempite} non riuscite: vedi il log del plugin)` : ''}` : '';
       a.stato(`Tornato in Stilista al suo posto: ${quanti}${punti.toLocaleString('it-IT')} punti (${salti} salti)${piene}, ${aghi}${notaParametri(progetto, salvati)}`);

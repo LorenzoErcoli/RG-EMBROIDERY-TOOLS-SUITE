@@ -1198,7 +1198,7 @@ si prendono solo i punti: gruppi, blocchi, salti e passaggi ridisegnati no.
 
 **Come si cuce.** Un filo continuo per colore, senza salti: da una linea alla successiva si cammina sul bordo, e attorno alle aree vuote sul loro bordo. Si salta solo fra pezzi separati. La barra di stato dice **quante volte in media il filo ripassa sul bordo**: se sono tante (oltre 7 avvisa), abbassa le alternanze, le ripetizioni o i colori.
 
-**Esportare.** **Esporta SVG**, **Esporta DST** o **Invia a Stilista** (un oggetto per passata, al suo posto). I due file si riaprono con **Apri progetto o DST…** e riportano parametri, colori, fasce, ruoli e disegno.
+**Esportare.** **Esporta SVG**, **Esporta DST** o **Invia a Stilista** (un oggetto per passata, al suo posto; le passate dello stesso colore stanno sullo stesso ago, a partire da quello dell'oggetto selezionato. Senza una selezione di Stilista arriva il DST, con un ago per passata). I due file si riaprono con **Apri progetto o DST…** e riportano parametri, colori, fasce, ruoli e disegno.
 
 ## Compositore (`compositore`)
 

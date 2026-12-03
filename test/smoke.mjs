@@ -97,7 +97,7 @@ export { costruisciLino as plCostruisci, stratiPerDst as plStratiPerDst, quantiP
 export { coloriDelCheck as plColoriCheck, lineeIntere as plLineeIntere, rapportoIntero as plRapportoIntero, cellaSparsa as plCellaSparsa, cellaDi as plCella } from ${JSON.stringify(posix('apps/punto-lino/src/trama.ts'))};
 export { vistaTessuto as plVista, trattiDritti as plTratti } from ${JSON.stringify(posix('apps/punto-lino/src/vista.ts'))};
 export { senzaDatiDiProgetto } from ${JSON.stringify(posix('packages/ui/src/save.ts'))};
-export { origineStilista, coloreForiStilista, puntiDaPolilinee, svgForiAiLoroColori, primoColoreStilista, agoStilista, impacchettaProgetto, spacchettaProgetto, progettoDaInviare, inviaAStilista } from ${JSON.stringify(posix('packages/ui/src/stilista.ts'))};
+export { origineStilista, coloreForiStilista, puntiDaPolilinee, svgForiAiLoroColori, primoColoreStilista, agoStilista, impacchettaProgetto, spacchettaProgetto, progettoDaInviare, inviaAStilista, aghiDegliStrati, stratiCuciti } from ${JSON.stringify(posix('packages/ui/src/stilista.ts'))};
 `);
 const bundle = join(outDir, 'bundle.mjs');
 const esbuild = await import('esbuild');
@@ -3636,7 +3636,8 @@ console.log('\noblique — dentro un vuoto non si cuce (R5): i raccordi ci giran
           /if \(!Tracce\.Accese\)[\s\S]{0,120}File\.Delete\(file\)/.test(plugin.find(([f]) => f === 'Collegamento.Parametri.cs')[1])], [true, true]);
       // il tool, contro un plugin finto: cosa parte verso Stilista con le tracce spente e accese
       const prima = { fetch: globalThis.fetch, location: globalThis.location };
-      const giro = async (accese, conCartamodello) => {
+      const unRaso = [{ nome: 'raso', polylines: [[{ x: 0, y: 0 }, { x: 5, y: 0 }, { x: 5, y: 5 }]] }];
+      const giro = async (accese, conCartamodello, strati = unRaso, agoBase = 1) => {
         const mandati = [];
         globalThis.location = { search: '?stilista=5370' };
         globalThis.fetch = async (url, opz = {}) => {
@@ -3651,8 +3652,8 @@ console.log('\noblique — dentro un vuoto non si cuce (R5): i raccordi ci giran
           return rispondi({ ok: false }, 404);
         };
         let stato = '';
-        const svg = '<svg xmlns="http://www.w3.org/2000/svg" data-rg-stilista-origine="0 0" data-rg-stilista-ago="1"></svg>';
-        await rg.inviaAStilista({ tool: 'net-45', sorgente: () => (conCartamodello ? svg : null), strati: () => [{ nome: 'raso', polylines: [[{ x: 0, y: 0 }, { x: 5, y: 0 }, { x: 5, y: 5 }]] }],
+        const svg = '<svg xmlns="http://www.w3.org/2000/svg" data-rg-stilista-origine="0 0" data-rg-stilista-ago="' + agoBase + '"></svg>';
+        await rg.inviaAStilista({ tool: 'net-45', sorgente: () => (conCartamodello ? svg : null), strati: () => strati,
           dst: () => ({ bytes: dstProva, nome: 'cliente-prova' }), carica() {}, stato: (t) => { stato = t; } });
         return { mandati, stato };
       };
@@ -3671,6 +3672,14 @@ console.log('\noblique — dentro un vuoto non si cuce (R5): i raccordi ci giran
           [false, false, false, true]);
         check('Tracce RG accese: il DST porta la busta e i parametri come prima',
           [coda(dstAcceso.mandati[0]).includes('RGPROJ01'), dstAcceso.mandati[0].strada.includes('parametri=')], [true, true]);
+        // gli aghi: uno nuovo per strato; col filo, lo stesso ago per lo stesso filo (Punto lino)
+        const passate = ['#AA0000', '#00aa00', '#aa0000', '#00AA00', '#aa0000'].map((color, i) => ({ id: `p${i}`, color, polylines: unRaso[0].polylines }));
+        const aghiMandati = async (strati) => { const g = await giro(false, true, strati, 2); return [g.mandati.map((m) => JSON.parse(m.corpo).ago), /aghi 2–\d+|ago \d+/.exec(g.stato)?.[0]]; };
+        check('Stilista Link: senza filo ogni strato prende un ago suo, come prima', await aghiMandati(rg.stratiCuciti(passate)), [[2, 3, 4, 5, 6], 'aghi 2–6']);
+        check('Stilista Link: col filo gli stop dello stesso filo tornano sullo stesso ago', await aghiMandati(rg.stratiCuciti(passate, { stessoFilo: true })), [[2, 3, 2, 3, 2], 'aghi 2–3']);
+        check('Stilista Link: un filo solo, un ago solo; uno strato senza filo prende il suo',
+          [(await aghiMandati(rg.stratiCuciti([passate[0], passate[2]], { stessoFilo: true })))[1], rg.aghiDegliStrati([{ filo: 'a' }, {}, { filo: 'a' }, {}, { filo: 'b' }], 7)], ['ago 2', [7, 8, 7, 9, 10]]);
+        check('Stilista Link: il Punto lino manda il filo', readFileSync(join(root, 'apps/punto-lino/src/tool.ts'), 'utf8').includes('stratiCuciti(aggiornato().strati, { stessoFilo: true })'), true);
       } finally {
         globalThis.fetch = prima.fetch;
         globalThis.location = prima.location;
