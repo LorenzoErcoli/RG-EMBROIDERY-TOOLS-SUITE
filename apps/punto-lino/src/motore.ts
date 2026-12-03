@@ -12,7 +12,10 @@ import {
 import type { Ingresso, Motore } from '@rg/cervello';
 import { areeDaRicamare, piuVicino, puntoSuAnello, tagliaLinea, type Area, type SulBordo, type Verso } from './aree';
 import { percorri, type Tratto } from './percorso';
-import { assegna, assegnaCheck, caso, coloriDelCheck, inizioCentrato, lineeGriglia, lineeIntere, rapportoIntero, type Fascia } from './trama';
+import {
+  assegna, assegnaCheck, caso, cellaDi, coloriDelCheck, inizioCentrato, lineeDelMotivo, lineeGriglia, lineeIntere, postiNellaFascia, rapportoIntero,
+  type Fascia, type OrdineSopra, type Passata,
+} from './trama';
 
 export interface ParametriLino {
   /** Misura del pannello, quando nessun contorno fa da perimetro. */
@@ -29,6 +32,8 @@ export interface ParametriLino {
   colorCount: number;
   /** Quante volte si ripete la sequenza dei colori. */
   repeats: number;
+  /** La sequenza va e torna (A B C B A): nessun colore resta sempre sopra. */
+  roundTrip: boolean;
   /** Dentro ogni passata di colore, quante volte si alternano righe e colonne. */
   alternations: number;
   randomnessPct: number;
@@ -45,6 +50,8 @@ export interface ParametriLino {
   checkOffsetYMm: number;
   /** Check: quante linee si scambiano di colore (0 = quadri esatti). */
   disturbPct: number;
+  /** Check: chi sta sopra e chi sotto. A caso, o un motivo uguale in ogni quadro. */
+  weave: OrdineSopra;
   order: 'righe' | 'colonne' | 'vario';
   ties: boolean;
   seed: number;
@@ -54,8 +61,8 @@ export const PARAMETRI_LINO: ParametriLino = {
   panelWidthMm: 100, panelHeightMm: 100, realWidthMm: 0,
   rowSpacingMm: 1, columnSpacingMm: 1,
   stitchLengthMm: 3.2, stitchVariationMm: 0.4, minStitchMm: 1,
-  colorCount: 2, repeats: 1, alternations: 2, randomnessPct: 100,
-  design: 'caso', sameColumns: true, mirror: false, wholeBands: false, checkOffsetXMm: 0, checkOffsetYMm: 0, disturbPct: 0,
+  colorCount: 2, repeats: 1, roundTrip: false, alternations: 2, randomnessPct: 100,
+  design: 'caso', sameColumns: true, mirror: false, wholeBands: false, checkOffsetXMm: 0, checkOffsetYMm: 0, disturbPct: 0, weave: 'caso',
   order: 'righe', ties: true, seed: 1,
 };
 
@@ -100,6 +107,8 @@ export interface EsitoLino {
   bordoMm: number;
   /** Quante volte, in media, il filo ripassa su un punto del bordo. Nell'esempio di Lorenzo sono 5,6. */
   passateBordo: number;
+  /** Check ordinato: ogni quante linee ricomincia il motivo sopra-sotto (0 = non c'è). */
+  motivo: number;
 }
 
 const tra = (v: number, min: number, max: number): number => Math.min(max, Math.max(min, Number.isFinite(v) ? v : min));
@@ -114,6 +123,7 @@ export function parametriPuliti(p: ParametriLino): ParametriLino {
     stitchLengthMm: passo, stitchVariationMm: Math.min(passo - minimo, tra(p.stitchVariationMm, 0, 2)), minStitchMm: minimo,
     colorCount: Math.round(tra(p.colorCount, 1, COLORI_MAX)), repeats: Math.round(tra(p.repeats, 1, 10)), alternations: Math.round(tra(p.alternations, 1, 6)),
     randomnessPct: tra(p.randomnessPct, 0, 100),
+    roundTrip: Boolean(p.roundTrip), weave: p.weave === 'scala' || p.weave === 'spina' || p.weave === 'sparsa' ? p.weave : 'caso',
     design: p.design === 'check' ? 'check' : 'caso', sameColumns: Boolean(p.sameColumns), mirror: Boolean(p.mirror), wholeBands: Boolean(p.wholeBands),
     checkOffsetXMm: tra(p.checkOffsetXMm, -3000, 3000), checkOffsetYMm: tra(p.checkOffsetYMm, -3000, 3000), disturbPct: tra(p.disturbPct, 0, 100),
     order: p.order === 'colonne' || p.order === 'vario' ? p.order : 'righe',
@@ -223,10 +233,19 @@ function conFermature(p: Polyline, minimo: number): Polyline {
 
 // ---------------------------------------------------------------- tutto insieme
 
+/** Cosa dire del motivo sopra-sotto: se non c'è niente da ordinare, o se le fasce lo tagliano. */
+function avvisiMotivo(motivo: number, passate: boolean, fasce: Fascia[]): string[] {
+  if (!passate) return ['Con una passata sola per colore non c\'è un sopra e sotto da ordinare: accendi l\'andata e ritorno o ripeti la sequenza dei colori.'];
+  const storte = [...new Set(fasce.map((f) => f.linee))].filter((n) => n % motivo).sort((a, b) => a - b);
+  if (!storte.length) return [];
+  const vicine = storte.map((n) => { const giu = Math.floor(n / motivo) * motivo; return giu ? `${n} → ${giu} o ${giu + motivo}` : `${n} → ${motivo}`; });
+  return [`Il motivo sopra e sotto è di ${motivo} linee e qualche fascia non ne è multipla: lì l'ultimo resta tagliato (${vicine.join(', ')}).`];
+}
+
 export function costruisciLino(contorni: Contour[], ruoli: RuoliLino, fili: Filo[], parametri: ParametriLino, rapporto: Rapporto = RAPPORTO_LINO): EsitoLino {
   const par = parametriPuliti(parametri);
   const { aree, avvisi } = areeLino(contorni, ruoli, par);
-  const vuoto: EsitoLino = { strati: [], aree, riquadro: { minX: 0, minY: 0, maxX: par.panelWidthMm, maxY: par.panelHeightMm }, avvisi, righe: 0, colonne: 0, passoRighe: par.rowSpacingMm, passoColonne: par.columnSpacingMm, lineePerStrato: [], bordoMm: 0, passateBordo: 0 };
+  const vuoto: EsitoLino = { strati: [], aree, riquadro: { minX: 0, minY: 0, maxX: par.panelWidthMm, maxY: par.panelHeightMm }, avvisi, righe: 0, colonne: 0, passoRighe: par.rowSpacingMm, passoColonne: par.columnSpacingMm, lineePerStrato: [], bordoMm: 0, passateBordo: 0, motivo: 0 };
   if (!aree.length) return vuoto;
   const riquadro = ingombro(aree.flatMap((a) => a.anelli[0].punti));
   const check = par.design === 'check';
@@ -239,21 +258,40 @@ export function costruisciLino(contorni: Contour[], ruoli: RuoliLino, fili: Filo
   // ---- le passate: A B C, ripetute, e dentro ognuna righe e colonne alternate. Un colore solo non cambia ago: le sue
   // ripetizioni sono altre alternanze dello stesso strato.
   const scelti = Array.from({ length: par.colorCount }, (_, i) => fili[i] ?? FILI_LINO[i % FILI_LINO.length]);
-  const giri = par.colorCount === 1 ? 1 : par.repeats, alterne = par.colorCount === 1 ? par.alternations * par.repeats : par.alternations;
-  const strati: Array<{ filo: Filo; nome: string }> = [];
-  for (let g = 0; g < giri; g++) scelti.forEach((filo, i) => strati.push({ filo, nome: giri > 1 ? `colore-${i + 1}-giro-${g + 1}` : `colore-${i + 1}` }));
-  const quote = strati.flatMap((s) => Array.from({ length: alterne }, () => Math.max(0, s.filo.quota)));
+  // nel ciclo entrano solo i colori che hanno qualcosa da cucire: uno vuoto lascerebbe due passate uguali di fila
+  const nelRapporto = new Set([...fasceRighe, ...fasceColonne].map((f) => f.colore));
+  const pieni = scelti.map((_, i) => i).filter((i) => (check ? nelRapporto.has(i) : !par.roundTrip || scelti[i].quota > 0));
+  const usati = pieni.length ? pieni : scelti.map((_, i) => i);
+  scelti.forEach((_, i) => { if (!usati.includes(i)) avvisi.push(`colore-${i + 1}: ${check ? 'nessuna fascia gli dà' : 'con questa quota non ha'} righe né colonne, non si cuce.`); });
+  const giri = usati.length === 1 ? 1 : par.repeats, alterne = usati.length === 1 ? par.alternations * par.repeats : par.alternations;
+  const andataRitorno = par.roundTrip && usati.length > 1, primo = usati[0], ultimo = usati[usati.length - 1];
+  // andata e ritorno: A B C B, A B C B… e in fondo A. Le due A dei capi prendono metà delle altre, i colori di mezzo
+  // passano due volte per ciclo: così ogni colore ha le stesse linee e la sequenza è uguale letta nei due versi
+  const ciclo = andataRitorno ? [...usati, ...usati.slice(1, -1).reverse()] : usati;
+  const sequenza = [...Array.from({ length: giri }, () => ciclo).flat(), ...(andataRitorno ? [primo] : [])];
+  const visti = scelti.map(() => 0);
+  const strati = sequenza.map((colore, is) => {
+    const giro = ++visti[colore], capo = is === 0 || is === sequenza.length - 1;
+    return {
+      filo: scelti[colore], colore, nome: sequenza.length > usati.length ? `colore-${colore + 1}-giro-${giro}` : `colore-${colore + 1}`,
+      peso: !andataRitorno ? 1 : colore === ultimo || (colore === primo && !capo) ? 2 : 1,
+    };
+  });
+  const quote = strati.flatMap((s) => Array.from({ length: alterne }, () => Math.max(0, s.filo.quota) * s.peso));
   if (!quote.some((q) => q > 0)) quote.fill(1);
   const rnd = caso(par.seed);
-  const passateDi = (colore: number): number[] => Array.from({ length: giri * alterne }, (_, k) => (Math.floor(k / alterne) * scelti.length + colore) * alterne + (k % alterne));
+  const passateDi = (colore: number): Passata[] => strati.flatMap((s, strato) => (s.colore === colore ? Array.from({ length: alterne }, (_, al) => ({ turno: strato * alterne + al, strato, peso: s.peso })) : []));
   const turni = (g: ReturnType<typeof lineeGriglia>, fasce: Fascia[], spostaMm: number): number[] => {
     const n = g.quote.length;
     if (!check) return assegna(n, quote, par.randomnessPct, rnd);
     const inizio = par.wholeBands ? 0 : inizioCentrato(n, fasce) - Math.round(spostaMm / g.passo);
-    return assegnaCheck(coloriDelCheck(n, fasce, inizio), passateDi, par.disturbPct, par.randomnessPct, rnd);
+    return assegnaCheck(coloriDelCheck(n, fasce, inizio), postiNellaFascia(n, fasce, inizio), passateDi, { ordine: par.weave, disturboPct: par.disturbPct, casualitaPct: par.randomnessPct }, rnd);
   };
   const turniRighe = turni(righe, fasceRighe, par.checkOffsetYMm);
   const turniColonne = turni(colonne, fasceColonne, par.checkOffsetXMm);
+
+  const motivo = check && par.weave !== 'caso' ? lineeDelMotivo(par.weave, cellaDi(passateDi(primo)).length) : 0;
+  if (motivo) avvisi.push(...avvisiMotivo(motivo, strati.length > usati.length || alterne > 1, [...fasceRighe, ...fasceColonne]));
 
   // si comincia dall'angolo in alto a sinistra; poi ogni pezzo comincia dove il filo è più vicino
   let qui: Point = { x: riquadro.minX, y: riquadro.minY };
@@ -263,7 +301,9 @@ export function costruisciLino(contorni: Contour[], ruoli: RuoliLino, fili: Filo
   strati.forEach((strato, is) => {
     // la lunghezza del punto e l'ordine dei due versi si scelgono prima, uguali per tutte le aree
     const blocchi = Array.from({ length: alterne }, (_, al) => {
-      const primaRighe = par.order === 'vario' ? rnd() < 0.5 : par.order === 'righe';
+      // nel ritorno si invertono anche righe e colonne: nessuno dei due versi resta sempre sopra
+      const ritorno = andataRitorno && is > (strati.length - 1) / 2;
+      const primaRighe = par.order === 'vario' ? rnd() < 0.5 : (par.order === 'righe') !== ritorno;
       const punto = (): number => Math.round((par.stitchLengthMm + (rnd() * 2 - 1) * par.stitchVariationMm) * 10) / 10;
       const turno = is * alterne + al;
       const riga = { verso: 'riga' as Verso, quote: righe.quote.filter((_, i) => turniRighe[i] === turno), punto: punto() };
@@ -290,14 +330,14 @@ export function costruisciLino(contorni: Contour[], ruoli: RuoliLino, fili: Filo
       return par.ties ? conFermature(filo, par.minStitchMm) : filo;
     });
     const polylines = perArea.filter((p) => p.length >= 2);
-    if (!polylines.length) { avvisi.push(`${strato.nome}: ${check ? 'nessuna fascia gli dà' : 'con questa quota non ha'} righe né colonne, non si cuce.`); return; }
+    if (!polylines.length) { avvisi.push(`${strato.nome}: con questa quota non ha righe né colonne, non si cuce.`); return; }
     uscita.push({ id: strato.nome, color: strato.filo.colore, polylines, strokeMm: THREAD_STROKE_MM });
     lineePerStrato.push(blocchi.reduce((n, b) => n + b.quote.length, 0));
   });
   if (Math.min(righe.passo, colonne.passo) < par.minStitchMm - 1e-6) avvisi.push('Il passo della griglia è sotto il punto minimo: dove una passata cuce due linee vicine, i loro capi si uniscono.');
   const passateBordo = bordoMm / aree.reduce((s, a) => s + a.anelli.reduce((k, x) => k + x.lunghezza, 0), 0);
   if (passateBordo > BORDO_MAX) avvisi.push(`Sul bordo il filo ripassa in media ${Math.round(passateBordo)} volte: meno colori, meno ripetizioni o meno alternanze lo alleggeriscono.`);
-  return { strati: uscita, aree, riquadro, avvisi, righe: righe.quote.length, colonne: colonne.quote.length, passoRighe: righe.passo, passoColonne: colonne.passo, lineePerStrato, bordoMm, passateBordo };
+  return { strati: uscita, aree, riquadro, avvisi, righe: righe.quote.length, colonne: colonne.quote.length, passoRighe: righe.passo, passoColonne: colonne.passo, lineePerStrato, bordoMm, passateBordo, motivo };
 }
 
 // ---------------------------------------------------------------- i file

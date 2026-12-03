@@ -17,7 +17,7 @@ import {
   costruisciLino, leggiProgettoLino, progetto, ruoliDiPartenza, stratiPerDst, COLORI_MAX, FASCE_MAX, FILI_LINO, LINEE_FASCIA_MAX, PARAMETRI_LINO, RAPPORTO_LINO,
   type EsitoLino, type Filo, type ParametriLino, type Rapporto, type RuoliLino,
 } from './motore';
-import { lineeDelRapporto, rapportoIntero, type Fascia } from './trama';
+import { lineeDelRapporto, rapportoIntero, type Fascia, type OrdineSopra } from './trama';
 import { sampleContours } from './esempio';
 
 type CampoNum = { [K in keyof ParametriLino]: ParametriLino[K] extends number ? K : never }[keyof ParametriLino];
@@ -32,13 +32,14 @@ const LIMITI: Record<Exclude<CampoNum, 'realWidthMm'>, Limiti> = {
 };
 const ORDINI: Array<[ParametriLino['order'], string]> = [['righe', 'Prima le righe'], ['colonne', 'Prima le colonne'], ['vario', 'Vario: cambia a caso']];
 const DISEGNI: Array<[ParametriLino['design'], string]> = [['caso', 'A caso (lino)'], ['check', 'Check (quadri)']];
+const ORDINI_SOPRA: Array<[OrdineSopra, string]> = [['caso', 'A caso'], ['scala', 'A scala (tipo saia)'], ['spina', 'A spina (va e torna)'], ['sparsa', 'Sparsa (la più vicina alla tela)']];
 /** I sì/no del pannello, uno per casella. */
-const CASELLE = ['ties', 'sameColumns', 'mirror', 'wholeBands'] as const;
-/** Rapporti pronti da cui partire: fasce (numero del filo, linee) e se vanno a specchio. */
-const PRONTI: Array<{ id: string; nome: string; fasce: Array<[number, number]>; specchio: boolean }> = [
-  { id: 'vichy', nome: 'Vichy', fasce: [[0, 10], [1, 10]], specchio: false },
-  { id: 'finestra', nome: 'Finestra', fasce: [[0, 18], [1, 2]], specchio: false },
-  { id: 'tartan', nome: 'Tartan', fasce: [[0, 8], [1, 4], [0, 2], [2, 2]], specchio: true },
+const CASELLE = ['ties', 'roundTrip', 'sameColumns', 'mirror', 'wholeBands'] as const;
+/** Rapporti pronti da cui partire: fasce (numero del filo, linee, multiple del motivo), se vanno a specchio, quanti cicli di colori. */
+const PRONTI: Array<{ id: string; nome: string; fasce: Array<[number, number]>; specchio: boolean; cicli: number }> = [
+  { id: 'vichy', nome: 'Vichy', fasce: [[0, 12], [1, 12]], specchio: false, cicli: 3 },
+  { id: 'finestra', nome: 'Finestra', fasce: [[0, 18], [1, 2]], specchio: false, cicli: 1 },
+  { id: 'tartan', nome: 'Tartan', fasce: [[0, 8], [1, 4], [0, 2], [2, 2]], specchio: true, cicli: 1 },
 ];
 const RUOLI: Array<Role | ''> = ['', 'MASTER_OUTLINE', 'EXCLUSION'];
 /** Lo spessore del filo nella vista «Tessuto»: solo a schermo (R15), per vedere come si intreccia. */
@@ -89,6 +90,7 @@ export function mountPuntoLino(root: HTMLElement, opts: { backHref?: string } = 
     <ul class="rg-color-map rg-param-grid__wide" id="fili"></ul>
     <p class="rg-field__help rg-param-grid__wide" id="notaFili"></p>
     ${campo('repeats')}
+    ${casella('roundTrip')}
   </div>`,
       }),
       sezione({
@@ -102,6 +104,8 @@ export function mountPuntoLino(root: HTMLElement, opts: { backHref?: string } = 
     <ul class="rg-color-map rg-param-grid__wide" id="fasce-righe"></ul>
     <div class="rg-cluster rg-param-grid__wide"><button data-aggiungi="righe" class="rg-button rg-button--ghost rg-button--small" type="button">Aggiungi una fascia</button></div>
     <p class="rg-field__help rg-param-grid__wide" id="rapporto-righe" role="status"></p>
+    <label class="rg-field rg-param-grid__wide"><span class="rg-field__label">${esc(T('weave').etichetta)}</span><select class="rg-select" id="c-weave">${ORDINI_SOPRA.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select><span class="rg-field__help">${esc(T('weave').aiuto ?? '')}</span></label>
+    <p class="rg-field__help rg-param-grid__wide" id="notaMotivo" role="status"></p>
     ${casella('sameColumns')}
     <div class="rg-param-grid__wide" id="box-colonne" hidden>
       <p class="rg-field__help">Fasce delle colonne, da sinistra.</p>
@@ -148,7 +152,7 @@ export function mountPuntoLino(root: HTMLElement, opts: { backHref?: string } = 
   let nomeFile = '';
   let tipoFile: 'svg' | 'dxf' = 'svg';
   let svgStilista: string | null = null;
-  let esito: EsitoLino = { strati: [], aree: [], riquadro: { minX: 0, minY: 0, maxX: 1, maxY: 1 }, avvisi: [], righe: 0, colonne: 0, passoRighe: 1, passoColonne: 1, lineePerStrato: [], bordoMm: 0, passateBordo: 0 };
+  let esito: EsitoLino = { strati: [], aree: [], riquadro: { minX: 0, minY: 0, maxX: 1, maxY: 1 }, avvisi: [], righe: 0, colonne: 0, passoRighe: 1, passoColonne: 1, lineePerStrato: [], bordoMm: 0, passateBordo: 0, motivo: 0 };
   let vecchio = false;
   let tessuto = false;
   let adattaDopo = true;
@@ -205,6 +209,7 @@ export function mountPuntoLino(root: HTMLElement, opts: { backHref?: string } = 
     for (const k of Object.keys(LIMITI) as Array<keyof typeof LIMITI>) impostaNumero($<HTMLInputElement>(`c-${k}`), par[k]);
     for (const k of CASELLE) $<HTMLInputElement>(`c-${k}`).checked = par[k];
     $<HTMLSelectElement>('c-design').value = par.design;
+    $<HTMLSelectElement>('c-weave').value = par.weave;
     $<HTMLSelectElement>('c-order').value = par.order;
     impostaNumero($<HTMLInputElement>('realWidth'), par.realWidthMm);
   }
@@ -221,6 +226,7 @@ export function mountPuntoLino(root: HTMLElement, opts: { backHref?: string } = 
     });
   }
   for (const k of CASELLE) $(`c-${k}`).addEventListener('change', () => { par[k] = $<HTMLInputElement>(`c-${k}`).checked; mostraCheck(); cambiato(); });
+  $('c-weave').addEventListener('change', () => { par.weave = $<HTMLSelectElement>('c-weave').value as OrdineSopra; cambiato(); });
   $('c-design').addEventListener('change', () => { par.design = $<HTMLSelectElement>('c-design').value as ParametriLino['design']; mostraFili(); mostraCheck(); cambiato(); });
   $('c-order').addEventListener('change', () => { par.order = $<HTMLSelectElement>('c-order').value as ParametriLino['order']; cambiato(); });
   $('varianteBtn').addEventListener('click', () => { par.seed = (par.seed + 1) % 100000; impostaNumero($<HTMLInputElement>('c-seed'), par.seed); cambiato(); });
@@ -303,6 +309,7 @@ export function mountPuntoLino(root: HTMLElement, opts: { backHref?: string } = 
   }
   /** Quanto è lungo il rapporto, in linee e in mm col passo che la griglia ha davvero. */
   function mostraRapporto(): void {
+    $('notaMotivo').textContent = esito.motivo ? `Il motivo sopra e sotto è di ${esito.motivo} ${esito.motivo === 1 ? 'linea' : 'linee'}: le fasce vengono pulite se ne sono multiple.` : '';
     for (const dove of ['righe', 'colonne'] as const) {
       const passo = dove === 'righe' ? esito.passoRighe : esito.passoColonne;
       const n = lineeDelRapporto(rapportoIntero(rapporto[dove], par.mirror));
@@ -369,7 +376,11 @@ export function mountPuntoLino(root: HTMLElement, opts: { backHref?: string } = 
     rapporto = { righe: fasce(), colonne: fasce() };
     par.mirror = p.specchio;
     par.sameColumns = true;
-    par.colorCount = Math.max(par.colorCount, ...p.fasce.map(([c]) => c + 1));
+    par.repeats = p.cicli;
+    par.roundTrip = true;
+    par.alternations = 1;
+    par.weave = 'sparsa';
+    par.colorCount = Math.max(...p.fasce.map(([c]) => c + 1));
     mostraCampi();
     mostraFili();
     mostraCheck();

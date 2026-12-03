@@ -73,6 +73,26 @@ specchio, Vichy irregolare).
 - **Il limite**: una linea è un filo intero e sta sopra a tutto quello cucito prima. Tela vera (sopra, sotto a ogni
   incrocio), saia e pied-de-poule non escono così: servirebbe spezzare le linee e nascondere i passaggi.
 - **Da vedere**: il colore cucito per ultimo cammina anche sul bordo e lì fa una cornice; in un check si nota di più.
+
+### L'intreccio e l'ordine sopra e sotto (2026-12-03)
+Lorenzo: *«per rendere tutto più intreccio non dovrebbe comunque esserci un ciclo di colori che si ripete?»*, poi *«c'è un
+modo algoritmico per far sì che i passaggi sopra e sotto siano nel caso dei check comunque precisi e ordinati e non troppo
+a caso?»*, e *«sì procedi con 1, 2 e 3»* (andata e ritorno, ordine, avviso).
+
+- **Perché**: chi sta sopra dipende solo da quando si cuce. Col Vichy e una ripetizione il secondo colore sta sopra il 100%
+  delle volte nei quadri misti; con 2, 3, 4, 5 ripetizioni 75, 65, 62, 59%: non arriva mai alla pari, perché il ciclo
+  finisce sempre con lo stesso colore.
+- **Andata e ritorno**: A B A B A, A B C B A. La sequenza è uguale letta nei due versi, quindi ogni coppia di colori è alla
+  pari (fra 45 e 55% misurato). Le due A dei capi prendono metà linee delle altre; nel ritorno si invertono righe e colonne.
+- **L'ordine**: nel check la passata di una linea la dice il suo posto nella fascia. Il motivo di un colore è la lista delle
+  sue passate ripetute quanto pesano (A B A B A B A: 0 1 1 2 2 3 per A, 0 0 1 1 2 2 per B, 6 linee). *Scala* = in ordine;
+  *spina* = va e torna (motivo doppio); *sparsa* = prima e seconda metà delle passate alternate. Cercando
+  fra le disposizioni (2–6 colori, motivi da 2 a 16 linee) non se ne trova una che cambi più spesso fra sopra e sotto: la
+  ricerca si è tolta. Sono la metà dei cambi di una tela vera (36 su 72 in un quadro da 6; la scala 20).
+- **L'avviso** quando una fascia non è multipla del motivo, coi multipli vicini; e quando c'è una passata sola per colore.
+- **I punti sul reticolo** (buchi dell'ago sugli incroci, sfalsati, per i rilievi): proposti, rimandati a un campione cucito.
+- **Non visto a macchina**: se i motivi si leggono col filo vero.
+
 - **Proposto, non fatto**: quadri tono su tono con un colore solo, con fasce fitte e fasce rade.
 
 ## Misurato sul motore (forme inventate)
