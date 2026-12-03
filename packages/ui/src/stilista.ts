@@ -158,9 +158,10 @@ export async function puntiAStilista(
 
 /**
  * Manda un DST a Stilista, che lo apre in un documento nuovo. I parametri vanno in coda al corpo: un plugin di
- * prima li scrive nel file dopo il DST, dove nessuno li legge, e il DST resta buono. Dice se li ha salvati.
+ * prima li scrive nel file dopo il DST, dove nessuno li legge, e il DST resta buono. Dice se li ha salvati e con che
+ * file Stilista apre il DST.
  */
-export async function dstAStilista(f: FinestraStilista, dst: Uint8Array, nome: string, parametri?: string): Promise<boolean> {
+export async function dstAStilista(f: FinestraStilista, dst: Uint8Array, nome: string, parametri?: string): Promise<{ salvati: boolean; file?: string }> {
   const coda = new TextEncoder().encode(parametri ?? '');
   const corpo = new Uint8Array(dst.length + coda.length);
   corpo.set(dst);
@@ -170,9 +171,43 @@ export async function dstAStilista(f: FinestraStilista, dst: Uint8Array, nome: s
     headers: { 'Content-Type': 'application/octet-stream', 'X-RG-Link': '1' },
     body: corpo as unknown as BodyInit,
   });
-  const esito = await r.json().catch(() => null) as { ok?: boolean; parametri_salvati?: boolean; errore?: string } | null;
+  const esito = await r.json().catch(() => null) as { ok?: boolean; parametri_salvati?: boolean; file?: string; errore?: string } | null;
   if (!r.ok || !esito?.ok) throw new Error(esito?.errore ?? `Stilista ha risposto ${r.status}`);
-  return !!esito.parametri_salvati;
+  return { salvati: !!esito.parametri_salvati, file: esito.file };
+}
+
+const senzaCartella = (percorso: string): string => (percorso.split(/[\\/]/).pop() ?? '').replace(/\.[^.]+$/, '').toLowerCase();
+
+/**
+ * Gli aghi del DST appena aperto. Un DST dice solo i cambi, e Stilista dà a ogni stop l'ago del suo numero (1, 2, 3…):
+ * qui ogni stop va sull'ago di `aghi`. La finestra è quella che ha aperto proprio quel file, e si scrive solo se i suoi
+ * aghi sono ancora tutti e soli quelli degli stop. Lancia se non si può; il ricamo resta com'è arrivato.
+ */
+export async function aghiDelDstAperto(file: string, aghi: number[], tempi = { attesaMs: 45000, ogniMs: 1000 }): Promise<void> {
+  const fine = Date.now() + tempi.attesaMs, inVista = aghi.map((_, i) => i + 1).join();
+  for (;;) {
+    const finestre = await Promise.all(Array.from({ length: QUANTE_PORTE }, (_, i) => stato(PRIMA_PORTA + i)));
+    const f = finestre.find((w) => !!w && w.oggetti > 0 && senzaCartella(nomeDocumento(w)) === senzaCartella(file));
+    if (f) {
+      const r = await fetch(`http://127.0.0.1:${f.porta}/selezione.json?oggetti=${Array.from({ length: f.oggetti }, (_, i) => i).join()}`);
+      const oggetti = (await r.json().catch(() => null) as { oggetti?: Array<{ needle: number }> } | null)?.oggetti ?? [];
+      const adesso = [...new Set(oggetti.map((o) => o.needle))].sort((a, b) => a - b).join();
+      if (oggetti.length === f.oggetti && adesso === inVista) {
+        for (const ago of new Set(aghi)) {
+          const suoi = oggetti.flatMap((o, i) => (aghi[o.needle - 1] === ago && o.needle !== ago ? [i] : []));
+          if (!suoi.length) continue;
+          const risposta = await fetch(`http://127.0.0.1:${f.porta}/ago`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json', 'X-RG-Link': '1' }, body: JSON.stringify({ oggetti: suoi, ago }),
+          });
+          const esito = await risposta.json().catch(() => null) as { ok?: boolean; oggetti?: Array<{ ago_dopo?: number | null }>; errore?: string } | null;
+          if (!esito?.ok || esito.oggetti?.length !== suoi.length || esito.oggetti.some((o) => o.ago_dopo !== ago)) throw new Error(esito?.errore ?? `l'ago ${ago} non si è applicato`);
+        }
+        return;
+      }
+    }
+    if (Date.now() >= fine) throw new Error(f ? 'gli stop del documento non sono quelli mandati' : 'non trovo la finestra del documento nuovo');
+    await new Promise((ok) => setTimeout(ok, tempi.ogniMs));
+  }
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -370,7 +405,7 @@ export interface AggancioStilista {
   /** Gli strati cuciti, nell'ordine di macchina: ognuno torna in Stilista come un oggetto. */
   strati(): StratoPerStilista[];
   /** Il DST del tool, per quando il cartamodello non viene da Stilista. */
-  dst(): { bytes: Uint8Array; nome: string };
+  dst(): { bytes: Uint8Array; nome: string; /** L'ago di ogni stop, da 1. Senza, ogni stop il suo. */ aghi?: number[] };
   /** Un messaggio nella barra di stato del tool. */
   stato(testo: string): void;
 }
@@ -559,10 +594,16 @@ export async function inviaAStilista(a: AggancioStilista): Promise<void> {
     const accese = (await tracceStilista(finestra))?.accese ?? true;
     const progetto = accese ? await progettoDaInviare(a, dst) : { nota: TRACCE_SPENTE };
     // spente: il DST che Stilista apre non ha la busta, e il suo nome (che resta nel titolo) non dice niente
-    const salvati = accese
+    const { salvati, file } = accese
       ? await dstAStilista(finestra, dst.bytes, dst.nome, progetto.dati)
       : await dstAStilista(finestra, senzaDatiDiProgetto(dst.bytes), 'ricamo');
-    a.stato(`Inviato a Stilista (${(dst.bytes.length / 1024).toFixed(1)} KB): si apre in un documento nuovo${notaParametri(progetto, salvati)}`);
+    const inviato = `Inviato a Stilista (${(dst.bytes.length / 1024).toFixed(1)} KB): si apre in un documento nuovo`;
+    let nota = '';
+    if (file && dst.aghi?.some((ago, i) => ago !== i + 1)) {
+      a.stato(`${inviato}; aspetto che sia aperto per mettere gli aghi…`);
+      nota = await aghiDelDstAperto(file, dst.aghi).then(() => `, ${new Set(dst.aghi).size} aghi`, (e) => ` · aghi da sistemare a mano: ${(e as Error).message}`);
+    }
+    a.stato(inviato + nota + notaParametri(progetto, salvati));
   } catch (e) {
     a.stato('Stilista: ' + (e as Error).message);
   }

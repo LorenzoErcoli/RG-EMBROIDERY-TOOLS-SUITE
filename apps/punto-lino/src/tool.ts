@@ -12,7 +12,7 @@ import { scheletro, sezioneSorgente, sezione, sezioneProgetto, campoNumero, camp
 import { hookPanZoom } from '@rg/ui/panzoom';
 import { collegaSimula } from '@rg/ui/simulatore';
 import { saveTextFile, saveBinaryFile, saveOutcomeMessage } from '@rg/ui/save';
-import { collegaStilista, stratiCuciti, type AggancioStilista } from '@rg/ui/stilista';
+import { aghiDegliStrati, collegaStilista, stratiCuciti, type AggancioStilista } from '@rg/ui/stilista';
 import {
   costruisciLino, leggiProgettoLino, progetto, ruoliDiPartenza, stratiPerDst, COLORI_MAX, FASCE_MAX, FILI_LINO, LINEE_FASCIA_MAX, PARAMETRI_LINO, RAPPORTO_LINO,
   type EsitoLino, type Filo, type ParametriLino, type Rapporto, type RuoliLino,
@@ -576,7 +576,7 @@ export function mountPuntoLino(root: HTMLElement, opts: { backHref?: string } = 
     },
     sorgente: () => svgStilista,
     strati: () => stratiCuciti(aggiornato().strati, { stessoFilo: true }),
-    dst: () => ({ bytes: costruisciDst(), nome: nomeBase() }),
+    dst: () => ({ bytes: costruisciDst(), nome: nomeBase(), aghi: aghiDegliStrati(stratiCuciti(aggiornato().strati, { stessoFilo: true }), 1) }),
     stato,
   };
 
