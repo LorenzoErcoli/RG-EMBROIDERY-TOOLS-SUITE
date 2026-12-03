@@ -2728,6 +2728,11 @@
           "default": 1,
           "x-id": "linenRepeats"
         },
+        "roundTrip": {
+          "$ref": "#/$defs/linenRoundTrip",
+          "default": false,
+          "x-id": "linenRoundTrip"
+        },
         "alternations": {
           "$ref": "#/$defs/linenAlternations",
           "default": 2,
@@ -2742,6 +2747,11 @@
           "$ref": "#/$defs/linenDesign",
           "default": "caso",
           "x-id": "linenDesign"
+        },
+        "weave": {
+          "$ref": "#/$defs/linenCheckWeave",
+          "default": "caso",
+          "x-id": "linenCheckWeave"
         },
         "sameColumns": {
           "$ref": "#/$defs/linenCheckSameColumns",
@@ -6950,6 +6960,12 @@
       "x-passo": 1,
       "x-concetto": "trama-lino"
     },
+    "linenRoundTrip": {
+      "type": "boolean",
+      "title": "Andata e ritorno dei colori",
+      "description": "La sequenza torna indietro: A B A, o A B C B A. Così nessun colore resta sempre sopra. Aggiunge un cambio ago con due colori, di più con tanti.",
+      "x-concetto": "trama-lino"
+    },
     "linenAlternations": {
       "type": "integer",
       "title": "Alternanze righe e colonne",
@@ -6965,7 +6981,7 @@
     "linenRandomness": {
       "type": "number",
       "title": "Casualità",
-      "description": "0 = i colori si alternano regolari; 100 = ogni riga e ogni colonna va a caso. Nel check decide solo a quale passata del suo colore tocca una linea.",
+      "description": "0 = i colori si alternano regolari; 100 = ogni riga e ogni colonna va a caso. Nel check vale solo con l’ordine sopra e sotto A caso.",
       "x-unita": "%",
       "minimum": 0,
       "maximum": 100,
@@ -6981,6 +6997,18 @@
         "check"
       ],
       "x-concetto": "trama-lino"
+    },
+    "linenCheckWeave": {
+      "type": "string",
+      "title": "Ordine sopra e sotto",
+      "description": "A caso, o un motivo uguale in ogni quadro: a scala (tipo saia), a spina (va e torna), sparsa (la più vicina alla tela). Il motivo ricomincia a ogni fascia.",
+      "enum": [
+        "caso",
+        "scala",
+        "spina",
+        "sparsa"
+      ],
+      "x-concetto": "rapporto-check"
     },
     "linenCheckSameColumns": {
       "type": "boolean",
@@ -7762,6 +7790,7 @@
       "descrizione": "Come si intrecciano le passate del punto lino: quante volte si ripetono i colori, quante volte si alternano righe e colonne, a quale passata tocca ogni linea.",
       "parametri": [
         "linenRepeats",
+        "linenRoundTrip",
         "linenAlternations",
         "linenDesign"
       ]
@@ -7769,6 +7798,7 @@
     "rapporto-check": {
       "descrizione": "Il check del punto lino: un rapporto di fasce, in numero di linee, che si ripete nelle righe e nelle colonne.",
       "parametri": [
+        "linenCheckWeave",
         "linenCheckSameColumns",
         "linenCheckMirror",
         "linenCheckWhole"

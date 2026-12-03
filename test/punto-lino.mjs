@@ -208,4 +208,103 @@ export function provePuntoLino(rg, check) {
   check('un check in una forma col buco: niente salti, niente punti corti, filo dentro, e ogni tratto della griglia cucito',
     [conBuco.strati.map((s) => s.polylines.length), referto(conBuco).saltiStessoAgo, referto(conBuco).sottoSoglia.punti, fuoriDi(conBuco, buco) <= 0.2, scoperti(conBuco, buco)], [[1, 1, 1], 0, 0, true, 0]);
   check('«A caso» non guarda il rapporto: il lino è quello di prima', stesso(fai([], {}, FILI, RUOLI, { righe: F([1, 3]), colonne: F([0, 9]) }), fai([])), true);
+
+  // andata e ritorno dei colori, e chi sta sopra e chi sotto (Lorenzo, 2026-12-03: «per rendere tutto più intreccio», «precisi e ordinati»)
+  const sequenza = (p) => fai([], { panelWidthMm: 60, panelHeightMm: 60, alternations: 1, roundTrip: true, ...p }).strati.map((s) => FILI.findIndex((f) => f.colore === s.color)).join('');
+  check('andata e ritorno: A B A, A B A B A, A B C B A, A B C B A B C B A; con un colore solo non c\'è niente da invertire',
+    [sequenza({}), sequenza({ repeats: 2 }), sequenza({ colorCount: 3 }), sequenza({ colorCount: 3, repeats: 2 }), sequenza({ colorCount: 1 })], ['010', '01010', '01210', '012101210', '0']);
+  const perColore = (e) => FILI.map((f) => e.strati.reduce((n, s, k) => n + (s.color === f.colore ? e.lineePerStrato[k] : 0), 0)).filter((n) => n);
+  check('...le linee restano quelle, ogni colore ha la sua quota, e le due A dei capi hanno metà delle altre A',
+    (() => { const e = fai([], { panelWidthMm: 119, panelHeightMm: 119, alternations: 1, roundTrip: true, repeats: 2 }); return [perColore(e), e.lineePerStrato]; })(), [[120, 120], [30, 60, 60, 60, 30]]);
+  check('...e nel ritorno si invertono righe e colonne',
+    fai([], { panelWidthMm: 60, panelHeightMm: 60, alternations: 1, roundTrip: true, repeats: 2 }).strati.map((s) => s.polylines[0].reduce((x, b, i, pl) => {
+      if (!i) return x;
+      const a = pl[i - 1], d = Math.abs(b.x - a.x) > Math.abs(b.y - a.y) ? 'R' : 'C';
+      return dentro60({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }) && x[x.length - 1] !== d ? x + d : x;
+    }, '')), ['RC', 'RC', 'RC', 'CR', 'CR']);
+
+  // quando si cuce ogni linea: la strada per sapere chi sta sopra, letta dai punti e non dai turni
+  const tempi = (e, w, h) => {
+    const R = new Map(), C = new Map();
+    let t = 0;
+    e.strati.forEach((s) => s.polylines.forEach((pl) => {
+      for (let i = 0; i < pl.length - 1;) {
+        let preso = false;
+        for (const [q, l, M, lunga] of [['y', 'x', R, w], ['x', 'y', C, h]]) {
+          let j = i;
+          while (j + 1 < pl.length && Math.abs(pl[j + 1][q] - pl[i][q]) < 1e-9 && (j === i || Math.sign(pl[j + 1][l] - pl[j][l]) === Math.sign(pl[i + 1][l] - pl[i][l]))) j++;
+          if (j === i || Math.abs(pl[j][l] - pl[i][l]) < lunga - 0.2) continue;
+          if (!M.has(pl[i][q].toFixed(1))) M.set(pl[i][q].toFixed(1), { t: t++, c: FILI.findIndex((f) => f.colore === s.color) });
+          i = j; preso = true;
+          break;
+        }
+        if (!preso) i++;
+      }
+    }));
+    const inFila = (M) => [...M].sort((a, b) => a[0] - b[0]).map(([, v]) => v);
+    return { R: inFila(R), C: inFila(C) };
+  };
+  // quante volte il colore 1 sta sopra nei quadri misti, e quante volte le righe stanno sopra, sulle linee in mezzo
+  const sopra = (e, w = 95, h = 95) => {
+    const { R, C } = tempi(e, w, h);
+    let misti = 0, primo = 0, righe = 0, tutti = 0;
+    for (const r of R.slice(1, -1)) for (const c of C.slice(1, -1)) {
+      tutti++;
+      if (r.t > c.t) righe++;
+      if (r.c === c.c) continue;
+      misti++;
+      if ((r.t > c.t ? r.c : c.c) === 0) primo++;
+    }
+    return { primo: (100 * primo) / misti, righe: (100 * righe) / tutti };
+  };
+  const C12 = F([0, 12], [1, 12]), quadro = (p) => quadri({ panelWidthMm: 95, panelHeightMm: 95, wholeBands: true, ...p }, C12);
+  const un = sopra(quadro({})), bb = sopra(quadro({ roundTrip: true })), tre3 = sopra(quadro({ roundTrip: true, repeats: 3 }));
+  check('senza ripetere, nei quadri misti sta sopra sempre il secondo colore; con l\'andata e ritorno sono alla pari (fra 45 e 55%), e anche righe e colonne',
+    [un.primo, bb.primo > 45 && bb.primo < 55, tre3.primo > 45 && tre3.primo < 55, tre3.righe > 45 && tre3.righe < 55], [0, true, true, true]);
+
+  // il motivo: la matrice sopra-sotto di un quadro misto (righe del colore 0, colonne del colore 1)
+  const motivi = (e) => {
+    const { R, C } = tempi(e, 95, 95), out = [];
+    for (let i = 24; i < 72; i += 24) for (let j = 12; j < 72; j += 24) out.push(Array.from({ length: 12 }, (_, a) => Array.from({ length: 12 }, (_, b) => (R[i + a].t > C[j + b].t ? 1 : 0)).join('')));
+    return out;
+  };
+  const ordinato = (weave, p = {}) => quadro({ roundTrip: true, repeats: 3, weave, ...p });
+  const tuttiUguali = (m) => m.every((x) => JSON.stringify(x) === JSON.stringify(m[0]));
+  check('a caso i quadri misti sono diversi fra loro; a scala, a spina e sparsa sono tutti uguali',
+    ['caso', 'scala', 'spina', 'sparsa'].map((w) => tuttiUguali(motivi(ordinato(w)))), [false, true, true, true]);
+  check('...e la variante non li cambia', JSON.stringify(motivi(ordinato('sparsa', { seed: 1 }))) === JSON.stringify(motivi(ordinato('sparsa', { seed: 99 }))), true);
+  const scala = motivi(ordinato('scala'))[0], spina = motivi(ordinato('spina'))[0];
+  check('la scala: il motivo è di 6 linee (A B A B A B A), e ogni riga sta sopra a più colonne della riga prima',
+    [ordinato('scala').motivo, scala.slice(0, 6), scala.slice(6, 12).join() === scala.slice(0, 6).join()],
+    [6, ['000000000000', '110000110000', '110000110000', '111100111100', '111100111100', '111111111111'], true]);
+  check('la spina: va e torna, quindi il quadro è uguale allo specchio nei due versi e il motivo è di 12', [ordinato('spina').motivo, spina.join() === [...spina].reverse().join(), spina.every((r) => r === [...r].reverse().join(''))], [12, true, true]);
+  // quante volte si passa da sopra a sotto in un motivo (righe del colore 0, colonne del colore 1), girando in tondo
+  const cambi = (m, L) => { let n = 0; for (let a = 0; a < L; a++) for (let b = 0; b < L; b++) n += (m[a][b] !== m[a][(b + 1) % L]) + (m[a][b] !== m[(a + 1) % L][b]); return n; };
+  check('la sparsa: nel ricamo cambia fra sopra e sotto più spesso della scala, la metà di una tela vera (36 su 72 contro 20)',
+    ['scala', 'sparsa'].map((w) => cambi(motivi(ordinato(w))[0], 6)), [20, 36]);
+  const passata = (strato, peso = 2) => ({ turno: strato, strato, peso });
+  const sparsa = (...p) => rg.plCellaSparsa(rg.plCella(p)).map((x) => x.strato).join('');
+  check('...le stesse passate, prima e seconda metà alternate (anche dispari)', [sparsa(passata(0, 1), passata(2), passata(4), passata(6, 1)), sparsa(passata(1), passata(3), passata(5)), sparsa(passata(0, 1), passata(1, 1), passata(2, 1))], ['042426', '131535', '021']);
+  // ogni fascia ricomincia il motivo: fasce da 9 e da 12 col motivo di 6, i quadri dello stesso tipo sono uguali
+  const F9 = F([0, 9], [1, 12]), novePari = quadri({ panelWidthMm: 83, panelHeightMm: 83, wholeBands: true, roundTrip: true, repeats: 3, weave: 'scala' }, F9);
+  check('il motivo ricomincia a ogni fascia, anche se una fascia non ne è multipla', (() => {
+    const { R, C } = tempi(novePari, 83, 83), q = [];
+    for (const i of [21, 42]) for (const j of [9, 30, 51]) q.push(Array.from({ length: 9 }, (_, a) => Array.from({ length: 12 }, (_, b) => (R[i + a].t > C[j + b].t ? 1 : 0)).join('')));
+    return [novePari.righe, tuttiUguali(q), q[0][0], q[0][8]];
+  })(), [84, true, '000000000000', '110000110000']);
+  check('nel check a caso le due A dei capi prendono metà delle altre, come nel lino', quadro({ roundTrip: true, repeats: 3 }).lineePerStrato, [16, 32, 32, 32, 32, 32, 16]);
+  check('ogni ordine cuce la stessa griglia: le linee di ogni colore e i quadri non cambiano, niente salti né punti corti',
+    ['caso', 'scala', 'spina', 'sparsa'].map((w) => { const e = ordinato(w); return [perColore(e).join(), colori(e, 'riga', 95) === colori(ordinato('caso'), 'riga', 95), referto(e).saltiStessoAgo, referto(e).sottoSoglia.punti]; }), Array(4).fill(['96,96', true, 0, 0]));
+  // gli avvisi
+  const dice = (e, re) => e.avvisi.some((a) => re.test(a));
+  check('le fasce non multiple del motivo si dicono, coi numeri vicini; quelle multiple no; senza niente da ordinare si dice; a caso non si dice niente',
+    [dice(quadri({ roundTrip: true, repeats: 3, weave: 'sparsa' }), /10 → 6 o 12/), dice(ordinato('sparsa'), /motivo/), dice(quadri({ roundTrip: true, repeats: 3, weave: 'spina' }, C12.map((f) => ({ ...f, linee: 18 }))), /18 → 12 o 24/), dice(quadri({ weave: 'sparsa' }), /non c'è un sopra e sotto/), dice(quadri({ roundTrip: true, repeats: 3 }), /motivo/)],
+    [true, false, true, true, false]);
+  const senzaC = quadri({ colorCount: 3, roundTrip: true, repeats: 2 }), qZero = fai([], { colorCount: 3, roundTrip: true }, [FILI[0], FILI[1], { ...FILI[2], quota: 0 }]);
+  check('un colore che non cuce niente non entra nel ciclo (mai due passate uguali di fila), e si dice una volta sola',
+    [senzaC.strati.map((s) => FILI.findIndex((f) => f.colore === s.color)).join(''), senzaC.avvisi.filter((a) => /non si cuce/.test(a)).length, qZero.strati.map((s) => FILI.findIndex((f) => f.colore === s.color)).join('')], ['01010', 1, '010']);
+  const t3 = quadri({ colorCount: 3, mirror: true, roundTrip: true, weave: 'sparsa' }, F([0, 8], [1, 4], [0, 2], [2, 2]));
+  check('tre colori: A B C B A, motivo di 2 linee, e il tartan pronto non taglia nessuna fascia', [t3.strati.length, t3.motivo, dice(t3, /motivo/), referto(t3).saltiStessoAgo], [5, 2, false, 0]);
+  check('il progetto riporta andata e ritorno e ordine; un ordine che non c\'è torna a caso',
+    (() => { const l = (weave) => rg.plLeggi({ rgProject: 'punto-lino', params: { roundTrip: true, weave } }).params; return [l('spina').roundTrip, l('spina').weave, l('raso').weave]; })(), [true, 'spina', 'caso']);
 }

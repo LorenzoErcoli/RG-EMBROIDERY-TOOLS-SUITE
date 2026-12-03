@@ -85,17 +85,60 @@ export function coloriDelCheck(quante: number, fasce: Fascia[], inizio: number):
 /** Quale linea del rapporto cade sulla prima della griglia, se il centro della prima fascia sta nel mezzo del pezzo. */
 export const inizioCentrato = (quante: number, fasce: Fascia[]): number => Math.floor(fasce[0].linee / 2) - Math.floor(quante / 2);
 
+/** A che posto della sua fascia sta ogni linea (0 = la prima della fascia), anche se il bordo taglia la fascia. */
+export function postiNellaFascia(quante: number, fasce: Fascia[], inizio: number): number[] {
+  const giro = fasce.flatMap((f) => Array.from({ length: f.linee }, (_, k) => k)), R = giro.length;
+  return Array.from({ length: quante }, (_, i) => giro[(((i + inizio) % R) + R) % R]);
+}
+
+// ---------------------------------------------------------------- chi sta sopra e chi sta sotto
+//
+// Una linea sta sopra a tutto quello cucito prima: il disegno sopra-sotto è solo l'ordine delle passate. Nel check lo può
+// dare il posto della linea nella fascia, così ogni quadro ha lo stesso motivo. Con linee intere la tela vera è
+// impossibile (riga 1 sotto colonna 1 sotto riga 2 sotto colonna 2 sotto riga 1): «sparsa» ci va più vicino che può.
+
+export type OrdineSopra = 'caso' | 'scala' | 'spina' | 'sparsa';
+/** Una passata di un colore: il suo turno, quando si cuce (strato) e quanta parte delle linee del colore prende. */
+export interface Passata { turno: number; strato: number; peso: number }
+
+/** Il motivo a scala di un colore: le sue passate in ordine, ognuna tante volte quanto pesa. */
+export const cellaDi = (passate: Passata[]): Passata[] => passate.flatMap((p) => Array.from({ length: p.peso }, () => p));
+
 /**
- * Una passata per ogni linea, nel check: il colore lo dice il rapporto (il disturbo ne scambia una parte), e le linee di
- * un colore si dividono fra le sue passate (`passateDi`).
+ * La cella sparsa: le passate della prima metà e della seconda alternate, così due linee vicine sono una presto e una tardi.
+ * È il massimo: cercando fra tutte le disposizioni (2–6 colori, motivi da 2 a 16 linee) non se ne trova una con più cambi
+ * fra sopra e sotto. Sono la metà di quelli di una tela vera.
  */
-export function assegnaCheck(colori: number[], passateDi: (colore: number) => number[], disturboPct: number, casualitaPct: number, rnd: () => number): number[] {
+export function cellaSparsa(cella: Passata[]): Passata[] {
+  const m = Math.ceil(cella.length / 2);
+  return cella.map((_, i) => cella[i % 2 ? m + (i - 1) / 2 : i / 2]);
+}
+
+/** Ogni quante linee il motivo ricomincia: la spina va e torna. */
+export const lineeDelMotivo = (ordine: OrdineSopra, cella: number): number => (ordine === 'spina' ? 2 * cella : cella);
+
+/**
+ * Una passata per ogni linea, nel check: il colore lo dice il rapporto (il disturbo ne scambia una parte). «Caso»: le
+ * linee di un colore si dividono fra le sue passate; negli altri ordini la passata la dice il posto nella fascia.
+ */
+export function assegnaCheck(
+  colori: number[], posti: number[], passateDi: (colore: number) => Passata[], o: { ordine: OrdineSopra; disturboPct: number; casualitaPct: number }, rnd: () => number,
+): number[] {
   const col = [...colori];
-  mescola(col, disturboPct, rnd);
-  const out = col.map(() => 0);
-  for (const c of [...new Set(col)].sort((a, b) => a - b)) {
-    const passate = passateDi(c), sue = col.map((_, i) => i).filter((i) => col[i] === c);
-    assegna(sue.length, passate.map(() => 1), casualitaPct, rnd).forEach((k, i) => { out[sue[i]] = passate[k]; });
+  mescola(col, o.disturboPct, rnd);
+  const out = col.map(() => 0), usati = [...new Set(col)].sort((a, b) => a - b);
+  if (o.ordine === 'caso') {
+    for (const c of usati) {
+      const passate = passateDi(c), sue = col.map((_, i) => i).filter((i) => col[i] === c);
+      assegna(sue.length, passate.map((p) => p.peso), o.casualitaPct, rnd).forEach((k, i) => { out[sue[i]] = passate[k].turno; });
+    }
+    return out;
   }
+  let celle = usati.map((c) => cellaDi(passateDi(c)));
+  if (o.ordine === 'sparsa') celle = celle.map(cellaSparsa);
+  col.forEach((c, i) => {
+    const cella = celle[usati.indexOf(c)], L = cella.length, u = posti[i] % L;
+    out[i] = cella[o.ordine === 'spina' && Math.floor(posti[i] / L) % 2 ? L - 1 - u : u].turno;
+  });
   return out;
 }
