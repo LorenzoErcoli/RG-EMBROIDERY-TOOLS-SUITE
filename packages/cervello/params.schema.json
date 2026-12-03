@@ -2738,6 +2738,41 @@
           "default": 100,
           "x-id": "linenRandomness"
         },
+        "design": {
+          "$ref": "#/$defs/linenDesign",
+          "default": "caso",
+          "x-id": "linenDesign"
+        },
+        "sameColumns": {
+          "$ref": "#/$defs/linenCheckSameColumns",
+          "default": true,
+          "x-id": "linenCheckSameColumns"
+        },
+        "mirror": {
+          "$ref": "#/$defs/linenCheckMirror",
+          "default": false,
+          "x-id": "linenCheckMirror"
+        },
+        "wholeBands": {
+          "$ref": "#/$defs/linenCheckWhole",
+          "default": false,
+          "x-id": "linenCheckWhole"
+        },
+        "checkOffsetXMm": {
+          "$ref": "#/$defs/linenCheckOffsetX",
+          "default": 0,
+          "x-id": "linenCheckOffsetX"
+        },
+        "checkOffsetYMm": {
+          "$ref": "#/$defs/linenCheckOffsetY",
+          "default": 0,
+          "x-id": "linenCheckOffsetY"
+        },
+        "disturbPct": {
+          "$ref": "#/$defs/linenCheckDisturb",
+          "default": 0,
+          "x-id": "linenCheckDisturb"
+        },
         "order": {
           "$ref": "#/$defs/linenOrder",
           "default": "righe",
@@ -6930,7 +6965,65 @@
     "linenRandomness": {
       "type": "number",
       "title": "Casualità",
-      "description": "0 = i colori si alternano regolari; 100 = ogni riga e ogni colonna va a caso.",
+      "description": "0 = i colori si alternano regolari; 100 = ogni riga e ogni colonna va a caso. Nel check decide solo a quale passata del suo colore tocca una linea.",
+      "x-unita": "%",
+      "minimum": 0,
+      "maximum": 100,
+      "x-passo": 5,
+      "x-concetto": "variazione"
+    },
+    "linenDesign": {
+      "type": "string",
+      "title": "Chi decide il colore delle linee",
+      "description": "A caso, con le quote, oppure un rapporto di fasce che si ripete.",
+      "enum": [
+        "caso",
+        "check"
+      ],
+      "x-concetto": "trama-lino"
+    },
+    "linenCheckSameColumns": {
+      "type": "boolean",
+      "title": "Colonne come le righe",
+      "description": "Spenta, le colonne hanno le loro fasce: rettangoli, o righe semplici.",
+      "x-concetto": "rapporto-check"
+    },
+    "linenCheckMirror": {
+      "type": "boolean",
+      "title": "A specchio",
+      "description": "Il rapporto va e torna, come nel tartan.",
+      "x-concetto": "rapporto-check"
+    },
+    "linenCheckWhole": {
+      "type": "boolean",
+      "title": "Quadri interi",
+      "description": "Aggiusta di poco il passo, così sul bordo non resta un quadro tagliato. Si comincia dalla prima fascia e lo spostamento non conta.",
+      "x-concetto": "rapporto-check"
+    },
+    "linenCheckOffsetX": {
+      "type": "number",
+      "title": "Sposta i quadri, orizzontale",
+      "description": "Dal centro del pezzo, arrotondato alla linea: con 0 il centro della prima fascia sta nel mezzo.",
+      "x-unita": "mm",
+      "minimum": -3000,
+      "maximum": 3000,
+      "x-passo": 1,
+      "x-concetto": "spostamento"
+    },
+    "linenCheckOffsetY": {
+      "type": "number",
+      "title": "Sposta i quadri, verticale",
+      "description": "Dal centro del pezzo, arrotondato alla linea.",
+      "x-unita": "mm",
+      "minimum": -3000,
+      "maximum": 3000,
+      "x-passo": 1,
+      "x-concetto": "spostamento"
+    },
+    "linenCheckDisturb": {
+      "type": "number",
+      "title": "Disturbo",
+      "description": "Quante linee si scambiano di colore: 0 = quadri esatti, 20 = quadri irregolari da lino.",
       "x-unita": "%",
       "minimum": 0,
       "maximum": 100,
@@ -7175,7 +7268,9 @@
         "satinPhase",
         "overlayShiftX",
         "overlayShiftY",
-        "tackWidth"
+        "tackWidth",
+        "linenCheckOffsetX",
+        "linenCheckOffsetY"
       ]
     },
     "sovrapposizione": {
@@ -7301,7 +7396,8 @@
         "fringeAmount",
         "fringeOutsidePercent",
         "linenStitchVariation",
-        "linenRandomness"
+        "linenRandomness",
+        "linenCheckDisturb"
       ]
     },
     "immagine": {
@@ -7666,7 +7762,16 @@
       "descrizione": "Come si intrecciano le passate del punto lino: quante volte si ripetono i colori, quante volte si alternano righe e colonne, a quale passata tocca ogni linea.",
       "parametri": [
         "linenRepeats",
-        "linenAlternations"
+        "linenAlternations",
+        "linenDesign"
+      ]
+    },
+    "rapporto-check": {
+      "descrizione": "Il check del punto lino: un rapporto di fasce, in numero di linee, che si ripete nelle righe e nelle colonne.",
+      "parametri": [
+        "linenCheckSameColumns",
+        "linenCheckMirror",
+        "linenCheckWhole"
       ]
     }
   }

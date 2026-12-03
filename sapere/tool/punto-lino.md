@@ -56,6 +56,25 @@ Una striscia di 46,6 × 1396,5 mm, 13 oggetti a punti, due aghi. Il file resta f
    due capi di linea troppo vicini diventano uno a metà; lo spigolo del bordo vince sul capo, così il filo non taglia
    l'angolo di un vuoto. Il DST ha gli stessi punti dell'anteprima.
 
+## Il check (2026-12-03)
+Lorenzo: *«vorrei ragionare se secondo te c'è modo di creare dei pattern più ripetitivi. una sorta di check per
+iniziare»*, poi *«sì i quadri, fasce in numero di linee, procedi»*, visti quattro disegni (Vichy, finestra, tartan a
+specchio, Vichy irregolare).
+
+- Cambia solo **chi decide il colore di una linea**: non più il caso con le quote, ma un **rapporto** di fasce in numero
+  di linee che si ripete. Griglia, filo e punto minimo sono gli stessi; «A caso» dà lo stesso ricamo di prima, identico.
+- Dentro un colore le linee si dividono ancora fra le sue passate (alternanze e ripetizioni): non cambiano i quadri,
+  cambiano chi passa sopra dove si incrociano due colori.
+- **Colonne** uguali alle righe o con le loro fasce; **a specchio** (A B C → A B C B); **spostamento** dal centro in mm,
+  arrotondato alla linea; **quadri interi**; **disturbo** (le linee si scambiano il colore, quante ne ha ogni colore non
+  cambia).
+- **Quadri interi**: si cerca il numero di linee più vicino che finisce a fine fascia, mai un passo sotto il punto minimo
+  (100 mm a passo 1 col 10 + 10: 100 linee ogni 1,01 mm).
+- **Il limite**: una linea è un filo intero e sta sopra a tutto quello cucito prima. Tela vera (sopra, sotto a ogni
+  incrocio), saia e pied-de-poule non escono così: servirebbe spezzare le linee e nascondere i passaggi.
+- **Da vedere**: il colore cucito per ultimo cammina anche sul bordo e lì fa una cornice; in un check si nota di più.
+- **Proposto, non fatto**: quadri tono su tono con un colore solo, con fasce fitte e fasce rade.
+
 ## Misurato sul motore (forme inventate)
 Su sette forme (un buco, due buchi, vuoto che sporge, vuoti accavallati, vuoto col lato sul bordo, stella con buco, U) a 3
 colori ×2: 0 salti, 0 punti sotto 1 mm nel DST, filo fuori dalla forma o nel vuoto al più 0,15 mm. 400 × 400 mm a 8

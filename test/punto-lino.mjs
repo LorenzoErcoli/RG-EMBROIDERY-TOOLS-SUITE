@@ -8,7 +8,7 @@ export function provePuntoLino(rg, check) {
   const rett = (x, y, w, h) => [{ x, y }, { x: x + w, y }, { x: x + w, y: y + h }, { x, y: y + h }];
   const tondo = (x, y, r, n = 72) => Array.from({ length: n }, (_, k) => ({ x: x + r * Math.cos((k / n) * 2 * Math.PI), y: y + r * Math.sin((k / n) * 2 * Math.PI) }));
   const c = (points, color) => ({ points, color, closed: true });
-  const fai = (contorni, p = {}, fili = FILI, ruoli = RUOLI) => rg.plCostruisci(contorni, ruoli, fili, { ...P, ...p });
+  const fai = (contorni, p = {}, fili = FILI, ruoli = RUOLI, rapporto = undefined) => rg.plCostruisci(contorni, ruoli, fili, { ...P, ...p }, rapporto);
   const dst = (e) => rg.dstFromExportLayers(rg.plStratiPerDst(e.strati), { center: false });
   const referto = (e, sogliaMm = 1) => rg.misuraDst(dst(e), { sogliaMm });
   // le linee cucite da una parte all'altra di un pannello: quota → in quali strati
@@ -158,11 +158,54 @@ export function provePuntoLino(rg, check) {
   const letto = rg.parseDxfToContours(dxf), daDxf = fai(letto.contours, {}, FILI, rg.plRuoliDiPartenza(letto.contours));
   check('un DXF si riempie: il contorno chiuso più grande è il perimetro', [letto.contours.length, daDxf.righe, daDxf.colonne, referto(daDxf).saltiStessoAgo], [1, 51, 81, 0]);
   const par42 = { ...P, seed: 42, colorCount: 3 }, e1 = rg.plCostruisci(buco, RUOLI, [...q70, FILI[2]], par42);
-  const pr = rg.plProgetto({ params: par42, ruoli: RUOLI, fili: q70, sagoma: buco });
+  const pr = rg.plProgetto({ params: par42, ruoli: RUOLI, fili: q70, sagoma: buco, rapporto: { righe: [{ colore: 1, linee: 4 }], colonne: [{ colore: 0, linee: 3 }, { colore: 2, linee: 5 }] } });
   const nelDst = rg.leggiProgetto(rg.dstFromExportLayers(rg.plStratiPerDst(e1.strati), { center: false, metadata: rg.conBusta(pr, { strati: e1.strati }) }));
-  const di = rg.plLeggi({ rgProject: nelDst.tool, params: nelDst.params, ruoli: nelDst.ruoli, colori: nelDst.propri.colori, sagoma: nelDst.propri.sagoma });
+  const di = rg.plLeggi({ rgProject: nelDst.tool, params: nelDst.params, ruoli: nelDst.ruoli, colori: nelDst.propri.colori, sagoma: nelDst.propri.sagoma, rapporto: nelDst.propri.rapporto });
   check('il progetto nel DST riporta parametri, colori, ruoli e disegno: rifatto è lo stesso ricamo',
     [nelDst.tool, di.params.seed, di.fili[0], stesso(rg.plCostruisci(di.sagoma, di.ruoli, di.fili, di.params), e1)], ['punto-lino', 42, { colore: '#111111', quota: 70 }, true]);
+  check('...e le fasce del check', di.rapporto, { righe: [{ colore: 1, linee: 4 }], colonne: [{ colore: 0, linee: 3 }, { colore: 2, linee: 5 }] });
   const strano = rg.plLeggi({ rgProject: 'punto-lino', params: { colorCount: 99, minStitchMm: -3, repeats: 'due' } });
   check('un progetto d\'altri non si apre, e valori fuori misura tornano nei limiti', [rg.plLeggi({ rgProject: 'net-45' }), strano.params.colorCount, strano.params.minStitchMm, strano.params.repeats], [null, 12, 0.3, 1]);
+
+  // il check: un rapporto di fasce, in numero di linee, che si ripete (Lorenzo, 2026-12-03: «sì i quadri, fasce in numero di linee»)
+  const F = (...v) => v.map(([colore, linee]) => ({ colore, linee }));
+  const quadri = (p = {}, righe = F([0, 10], [1, 10]), colonne = righe) => fai([], { panelWidthMm: 100, panelHeightMm: 80, design: 'check', colorCount: 2, alternations: 1, ...p }, FILI, RUOLI, { righe, colonne });
+  // il colore di ogni riga o colonna cucita, in fila; le linee sul bordo possono avere sopra un passaggio: si tolgono
+  const colori = (e, verso, lunga) => {
+    const fili = e.strati.map((s) => FILI.findIndex((f) => f.colore === s.color));
+    return [...linee(e, verso, lunga)].sort((a, b) => a[0] - b[0]).slice(1, -1).map(([, v]) => fili[v[0]]).join('');
+  };
+  const fila = (fasce, n, inizio) => rg.plColoriCheck(n, fasce, inizio).join('').slice(1, -1);
+  const vichy = quadri();
+  check('check 10 + 10: righe e colonne seguono il rapporto, linea per linea, col centro della prima fascia nel mezzo',
+    [colori(vichy, 'riga', 100) === fila(F([0, 10], [1, 10]), 81, 5 - 40), colori(vichy, 'colonna', 80) === fila(F([0, 10], [1, 10]), 101, 5 - 50), colori(vichy, 'riga', 100).length], [true, true, 79]);
+  check('...ogni linea una volta sola, nessun salto, nessun punto sotto 1 mm, un ago per colore',
+    [vichy.lineePerStrato.reduce((a, b) => a + b, 0), referto(vichy).saltiStessoAgo, referto(vichy).sottoSoglia.punti, vichy.strati.length], [182, 0, 0, 2]);
+  check('...e le quote non contano', stesso(vichy, rg.plCostruisci([], {}, FILI.map((f, i) => ({ ...f, quota: i ? 5 : 95 })), { ...P, panelWidthMm: 100, panelHeightMm: 80, design: 'check', alternations: 1 }, { righe: F([0, 10], [1, 10]), colonne: F([0, 10], [1, 10]) })), true);
+  const misto = quadri({ repeats: 2, alternations: 2 });
+  check('ripetizioni e alternanze non cambiano i quadri: solo chi passa sopra', [colori(misto, 'riga', 100) === colori(vichy, 'riga', 100), colori(misto, 'colonna', 80) === colori(vichy, 'colonna', 80), misto.strati.length, stesso(misto, vichy)], [true, true, 4, false]);
+  check('colonne diverse: il loro rapporto, e le righe restano le loro',
+    (() => { const e = quadri({ sameColumns: false }, F([0, 10], [1, 10]), F([0, 3], [1, 1])); return [colori(e, 'riga', 100) === colori(vichy, 'riga', 100), colori(e, 'colonna', 80) === fila(F([0, 3], [1, 1]), 101, 1 - 50)]; })(), [true, true]);
+  check('con «Colonne come le righe» il rapporto delle colonne non conta', stesso(quadri({}, F([0, 10], [1, 10]), F([1, 7])), vichy), true);
+  check('a specchio il rapporto va e torna, senza ripetere la prima e l\'ultima fascia', [rg.plRapportoIntero(F([0, 8], [1, 4], [0, 2], [2, 2]), true), rg.plRapportoIntero(F([0, 8], [1, 4]), true)], [F([0, 8], [1, 4], [0, 2], [2, 2], [0, 2], [1, 4]), F([0, 8], [1, 4])]);
+  const tartan = quadri({ colorCount: 3, mirror: true }, F([0, 8], [1, 4], [0, 2], [2, 2]));
+  check('...e nel ricamo si legge uguale nei due versi: il centro della fascia di mezzo è un asse', (() => { const s = colori(tartan, 'riga', 100), m = fila(F([0, 8], [1, 4], [0, 2], [2, 2], [0, 2], [1, 4]), 81, 4 - 40); return [s === m, s.includes('00000000'), s.includes('1111002200' + '1111')]; })(), [true, true, true]);
+  check('lo spostamento muove i quadri di linee intere (5 mm = 5 linee verso destra o in basso)',
+    [colori(quadri({ checkOffsetYMm: 5 }), 'riga', 100) === fila(F([0, 10], [1, 10]), 81, 5 - 40 - 5), colori(quadri({ checkOffsetXMm: 5 }), 'colonna', 80) === fila(F([0, 10], [1, 10]), 101, 5 - 50 - 5), colori(quadri({ checkOffsetXMm: 20 }), 'colonna', 80) === colori(vichy, 'colonna', 80)], [true, true, true]);
+  // quadri interi
+  check('quadri interi: il numero di linee più vicino che finisce a fine fascia; mai un passo sotto il punto minimo',
+    [rg.plLineeIntere(101, F([0, 10], [1, 10]), () => false), rg.plLineeIntere(106, F([0, 10], [1, 10]), () => false), rg.plLineeIntere(106, F([0, 10], [1, 10]), (n) => n > 106), rg.plLineeIntere(101, F([0, 18], [1, 2]), () => false), rg.plLineeIntere(5, F([0, 40], [1, 40]), () => true)], [100, 110, 100, 100, 40]);
+  const interi = quadri({ wholeBands: true, checkOffsetXMm: 7 });
+  check('...nel ricamo: 100 colonne e 80 righe, si comincia dalla prima fascia e si finisce con una fascia intera, lo spostamento non conta',
+    [interi.colonne, interi.righe, Math.abs(interi.passoColonne - 100 / 99) < 1e-9, colori(interi, 'colonna', 80) === fila(F([0, 10], [1, 10]), 100, 0), referto(interi).sottoSoglia.punti], [100, 80, true, true, 0]);
+  // il disturbo
+  const mosso = quadri({ disturbPct: 20 });
+  check('il disturbo scambia di colore una parte delle linee, senza cambiare quante ne ha ogni colore; a 0 i quadri sono esatti',
+    (() => { const a = colori(vichy, 'colonna', 80), b = colori(mosso, 'colonna', 80), d = [...a].filter((x, i) => x !== b[i]).length; return [d > 3 && d < 25, Math.abs(mosso.lineePerStrato[0] - vichy.lineePerStrato[0])]; })(), [true, 0]);
+  check('una fascia di un colore che non c\'è usa l\'ultimo; un colore senza fasce non si cuce, e si dice; un rapporto vuoto torna quello di serie',
+    [stesso(quadri({}, F([0, 10], [7, 10])), vichy), (() => { const e = quadri({}, F([0, 10])); return [e.strati.length, e.avvisi.some((a) => /nessuna fascia/.test(a))]; })(), stesso(quadri({}, []), vichy), stesso(quadri({}, F([0, 0])), vichy), stesso(quadri({}, F([0, 10], [1, 10], [1, 0])), vichy)], [true, [1, true], true, true, true]);
+  const conBuco = fai(buco, { design: 'check', colorCount: 3, mirror: true }, FILI, RUOLI, { righe: F([0, 8], [1, 4], [2, 2]), colonne: [] });
+  check('un check in una forma col buco: niente salti, niente punti corti, filo dentro, e ogni tratto della griglia cucito',
+    [conBuco.strati.map((s) => s.polylines.length), referto(conBuco).saltiStessoAgo, referto(conBuco).sottoSoglia.punti, fuoriDi(conBuco, buco) <= 0.2, scoperti(conBuco, buco)], [[1, 1, 1], 0, 0, true, 0]);
+  check('«A caso» non guarda il rapporto: il lino è quello di prima', stesso(fai([], {}, FILI, RUOLI, { righe: F([1, 3]), colonne: F([0, 9]) }), fai([])), true);
 }
