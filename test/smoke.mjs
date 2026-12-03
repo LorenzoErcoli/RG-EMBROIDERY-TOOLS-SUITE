@@ -3711,7 +3711,8 @@ console.log('\noblique — dentro un vuoto non si cuce (R5): i raccordi ci giran
         check('Stilista Link: il DST aperto in un documento nuovo prende gli aghi dei fili, solo in quella finestra',
           [diFila.mandati, diFila.quanti, /documento nuovo, 2 aghi/.test(diFila.testo)], [[['5373', 1, [2, 4], '1'], ['5373', 2, [3], '1']], [1, 2, 1, 2, 1], true]);
         check('Stilista Link: uno stop in più pezzi va tutto sul suo ago', (await dstAperto({ aghi: [1, 2, 1], stop: [1, 1, 2, 3, 3] })).quanti, [1, 1, 2, 1, 1]);
-        check('Stilista Link: senza aghi, o già di fila, non si scrive niente', [(await dstAperto({})).mandati, (await dstAperto({ aghi: [1, 2, 3, 4, 5] })).mandati], [[], []]);
+        check('Stilista Link: senza aghi, o già di fila, non si aspetta e non si scrive niente',
+          [await dstAperto({}), await dstAperto({ aghi: [1, 2, 3, 4, 5] })].map((x) => [x.mandati, / aghi/.test(x.testo)]), [[[], false], [[], false]]);
         const breve = { attesaMs: 25, ogniMs: 5 }, lungo = { attesaMs: 5000, ogniMs: 5 };
         check('Stilista Link: si aspetta che il documento si apra', ((x) => [x.testo, x.quanti])(await dstAperto({ aghi: [1, 2, 1, 2, 1], prontoDopo: 3, tempi: lungo })), ['ok', [1, 2, 1, 2, 1]]);
         check('Stilista Link: un altro documento, o stop che non tornano, non si toccano', await Promise.resolve([
