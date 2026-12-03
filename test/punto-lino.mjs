@@ -1,0 +1,168 @@
+// IL PUNTO LINO (Lorenzo, 2026-12-02): una griglia di impunture orizzontali e verticali, a più colori, in sequenza non
+// lineare. Le misure dell'esempio sono in sapere/tool/punto-lino.md. Dati costruiti qui. smoke.mjs lo chiama con il suo
+// bundle (`rg`) e il suo `check`.
+export function provePuntoLino(rg, check) {
+  console.log('\nPunto lino — la griglia si divide fra le passate, un filo continuo, aree vuote, punto minimo');
+  const P = rg.PL_PARAMETRI, FILI = rg.PL_FILI;
+  const M = '#000000', V = '#ff0000', RUOLI = { [M]: 'MASTER_OUTLINE', [V]: 'EXCLUSION' };
+  const rett = (x, y, w, h) => [{ x, y }, { x: x + w, y }, { x: x + w, y: y + h }, { x, y: y + h }];
+  const tondo = (x, y, r, n = 72) => Array.from({ length: n }, (_, k) => ({ x: x + r * Math.cos((k / n) * 2 * Math.PI), y: y + r * Math.sin((k / n) * 2 * Math.PI) }));
+  const c = (points, color) => ({ points, color, closed: true });
+  const fai = (contorni, p = {}, fili = FILI, ruoli = RUOLI) => rg.plCostruisci(contorni, ruoli, fili, { ...P, ...p });
+  const dst = (e) => rg.dstFromExportLayers(rg.plStratiPerDst(e.strati), { center: false });
+  const referto = (e, sogliaMm = 1) => rg.misuraDst(dst(e), { sogliaMm });
+  // le linee cucite da una parte all'altra di un pannello: quota → in quali strati
+  const linee = (e, verso, lunga) => {
+    const out = new Map();
+    const q = verso === 'riga' ? 'y' : 'x', l = verso === 'riga' ? 'x' : 'y';
+    e.strati.forEach((s, is) => s.polylines.forEach((pl) => {
+      let i = 0;
+      while (i < pl.length - 1) {
+        let j = i;
+        while (j + 1 < pl.length && Math.abs(pl[j + 1][q] - pl[i][q]) < 1e-9 && (j === i || Math.sign(pl[j + 1][l] - pl[j][l]) === Math.sign(pl[i + 1][l] - pl[i][l]))) j++;
+        if (j > i && Math.abs(pl[j][l] - pl[i][l]) > lunga - 0.2) { const k = pl[i][q].toFixed(1); out.set(k, [...(out.get(k) ?? []), is]); }
+        i = Math.max(j, i + 1);
+      }
+    }));
+    return out;
+  };
+  // un punto cucito dentro il pannello (non sul bordo)
+  const dentroPannello = (w, h) => (p) => p.x > 1 && p.x < w - 1 && p.y > 1 && p.y < h - 1;
+
+  const base = fai([], { panelWidthMm: 60, panelHeightMm: 40 });
+  const r0 = linee(base, 'riga', 60), c0 = linee(base, 'colonna', 40);
+  check('pannello 60 × 40 a passo 1: 41 righe e 61 colonne, una riga proprio sul bordo in alto e una in basso, tutte da parte a parte',
+    [base.righe, base.colonne, r0.size, c0.size, [...r0.keys()].includes('0.0') && [...r0.keys()].includes('40.0')], [41, 61, 41, 61, true]);
+  check('...le linee in mezzo hanno un passaggio solo', [...r0, ...c0].filter(([k, v]) => v.length !== 1 && !['0.0', '40.0', '60.0'].includes(k)), []);
+  check('...un filo solo per colore: nessun salto, e il secondo colore comincia dove finisce il primo',
+    [base.strati.map((s) => s.polylines.length), referto(base).saltiStessoAgo, referto(base).saltoPiuLungoMm < 2], [[1, 1], 0, true]);
+  check('il passo si allarga di poco perché la griglia chiuda pari (46,6 mm → 47 colonne ogni 1,013)',
+    (() => { const e = fai([], { panelWidthMm: 46.6, panelHeightMm: 20 }); return [e.colonne, Math.abs(e.passoColonne - 46.6 / 46) < 1e-9, e.righe]; })(), [47, true, 21]);
+  check('la densità della griglia è il passo, uno per verso', (() => { const e = fai([], { panelWidthMm: 60, panelHeightMm: 40, rowSpacingMm: 2, columnSpacingMm: 3 }); return [e.righe, e.colonne]; })(), [21, 21]);
+
+  // i colori
+  const tre = fai([], { panelWidthMm: 60, panelHeightMm: 60, colorCount: 3, repeats: 2, alternations: 1 });
+  check('3 colori ×2: sei passate nell\'ordine A B C A B C, e la griglia è divisa fra loro (le linee sono sempre 61 + 61, ognuna una volta)',
+    [tre.strati.map((s) => FILI.findIndex((f) => f.colore === s.color)), tre.lineePerStrato.reduce((a, b) => a + b, 0), linee(tre, 'riga', 60).size, [...linee(tre, 'riga', 60), ...linee(tre, 'colonna', 60)].every(([k, v]) => v.length === 1 || ['0.0', '60.0'].includes(k))],
+    [[0, 1, 2, 0, 1, 2], 122, 61, true]);
+  check('...×2 non aggiunge filo alla griglia: 61 + 61 linee con qualunque ripetizione',
+    [1, 2, 4].map((repeats) => fai([], { panelWidthMm: 60, panelHeightMm: 60, colorCount: 3, repeats }).lineePerStrato.reduce((a, b) => a + b, 0)), [122, 122, 122]);
+  const q70 = [{ colore: '#111111', quota: 70 }, { colore: '#222222', quota: 30 }];
+  const stesso = (a, b) => JSON.stringify(a.strati) === JSON.stringify(b.strati);
+  check('la quota divide le linee: 70 e 30 danno 142 e 60 linee su 202; conta la proporzione (7 e 3 sono uguali)',
+    [fai([], {}, q70).lineePerStrato, stesso(fai([], {}, q70), fai([], {}, q70.map((f) => ({ ...f, quota: f.quota / 10 }))))], [[142, 60], true]);
+  check('un colore solo è un ago solo: le ripetizioni diventano altre alternanze', fai([], { colorCount: 1, repeats: 3 }).strati.length, 1);
+  const zero = fai([], {}, [{ colore: '#111111', quota: 100 }, { colore: '#222222', quota: 0 }]);
+  check('un colore con quota 0 non si cuce, e si dice', [zero.strati.length, zero.avvisi.some((a) => /non si cuce/.test(a))], [1, true]);
+
+  // l'intreccio
+  const dentro60 = dentroPannello(60, 60);
+  const verso = (p) => fai([], { panelWidthMm: 60, panelHeightMm: 60, ...p }).strati.map((s) => s.polylines[0].reduce((t, b, i, pl) => {
+    if (!i) return t;
+    const a = pl[i - 1], d = Math.abs(b.x - a.x) > Math.abs(b.y - a.y) ? 'R' : 'C';
+    return dentro60({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }) && t[t.length - 1] !== d ? t + d : t;
+  }, ''));
+  check('come nell\'esempio: righe, colonne, righe, colonne dentro ogni colore; le alternanze e il verso si scelgono',
+    [verso({}), verso({ alternations: 1 }), verso({ order: 'colonne', alternations: 1 })], [['RCRC', 'RCRC'], ['RC', 'RC'], ['CR', 'CR']]);
+  const strisce = (p) => [...linee(fai([], { panelWidthMm: 60, panelHeightMm: 29, alternations: 1, ...p }), 'riga', 60)].filter(([k]) => !['0.0', '29.0'].includes(k)).sort((a, b) => a[0] - b[0]).map(([, v]) => v[0]).join('');
+  check('casualità 0: le righe si alternano regolari; 100: no, ma ogni colore ha lo stesso numero di linee (30 + 61 divise in due)',
+    [strisce({ randomnessPct: 0 }), strisce({}) !== strisce({ randomnessPct: 0 }), fai([], { panelWidthMm: 60, panelHeightMm: 29, alternations: 1 }).lineePerStrato], ['10'.repeat(14), true, [46, 45]]);
+  check('stessa variante, stesso ricamo identico; variante diversa, ricamo diverso', [stesso(fai([], { seed: 7 }), fai([], { seed: 7 })), stesso(fai([], { seed: 7 }), fai([], { seed: 8 }))], [true, false]);
+
+  // il punto
+  const uguali = fai([], { panelWidthMm: 60, panelHeightMm: 60, stitchVariationMm: 0, alternations: 1, ties: false });
+  const lunghi = uguali.strati.flatMap((s) => s.polylines[0].flatMap((p, i, pl) => (i && dentro60(p) && dentro60(pl[i - 1]) ? [Math.hypot(p.x - pl[i - 1].x, p.y - pl[i - 1].y)] : [])));
+  check('ogni linea si divide in punti uguali vicini al passo: 60 mm in 19 punti da 3,16', [lunghi.length > 1000, Math.min(...lunghi) > 3.05, Math.max(...lunghi) < 3.25], [true, true, true]);
+  check('quanti punti: vicino al passo, mai sotto il minimo, mai molto più lunghi del passo', [rg.plQuantiPunti(46.6, 3.2, 1), rg.plQuantiPunti(5.5, 3.7, 1), rg.plQuantiPunti(1, 3.2, 1), rg.plQuantiPunti(1.8, 0.9, 1), rg.plQuantiPunti(0.4, 3, 1)], [15, 2, 1, 1, 1]);
+  const pl0 = base.strati[0].polylines[0], plF = fai([], { panelWidthMm: 60, panelHeightMm: 40, ties: false }).strati[0].polylines[0];
+  check('la fermatura: tre punti di 1 mm avanti e indietro all\'inizio e alla fine, e si può togliere',
+    [[1, 2, 3].map((i) => Math.round(Math.hypot(pl0[i].x - pl0[i - 1].x, pl0[i].y - pl0[i - 1].y) * 10)), pl0.length - plF.length, JSON.stringify(pl0.slice(3, -3)) === JSON.stringify(plF)], [[10, 10, 10], 6, true]);
+
+  // le forme
+  const stella = Array.from({ length: 10 }, (_, i) => ({ x: 60 + (i % 2 ? 24 : 60) * Math.sin((i * Math.PI) / 5), y: 60 - (i % 2 ? 24 : 60) * Math.cos((i * Math.PI) / 5) }));
+  const buco = [c(rett(0, 0, 100, 80), M), c(tondo(50, 40, 18), V)];
+  const forme = {
+    'un buco tondo': buco,
+    'due buchi': [c(rett(0, 0, 100, 80), M), c(tondo(28, 40, 14), V), c(rett(60, 20, 25, 30), V)],
+    'un vuoto che sporge dal bordo': [c(rett(0, 0, 100, 80), M), c(tondo(100, 40, 18), V)],
+    'due vuoti accavallati': [c(rett(0, 0, 100, 80), M), c(tondo(42, 40, 15), V), c(tondo(58, 44, 15), V)],
+    'un vuoto col lato sul bordo': [c(rett(0, 0, 100, 80), M), c(rett(40, 0, 20, 30), V)],
+    'una stella con un buco': [c(stella, M), c(tondo(60, 60, 10), V)],
+    'una U': [c([[0, 0], [100, 0], [100, 90], [70, 90], [70, 25], [30, 25], [30, 90], [0, 90]].map(([x, y]) => ({ x, y })), M)],
+  };
+  const fuoriDi = (e, contorni) => {
+    const per = contorni.filter((x) => x.color === M).map((x) => x.points), vuo = contorni.filter((x) => x.color === V).map((x) => x.points);
+    let peggio = 0;
+    for (const s of e.strati) for (const pl of s.polylines) for (let i = 1; i < pl.length; i++) for (let t = 0; t <= 1.0001; t += 0.1) {
+      const q = { x: pl[i - 1].x + (pl[i].x - pl[i - 1].x) * t, y: pl[i - 1].y + (pl[i].y - pl[i - 1].y) * t };
+      for (const a of per) if (!rg.pointInPolygon(q, a)) peggio = Math.max(peggio, rg.distanceToBoundary(q, a));
+      for (const a of vuo) if (rg.pointInPolygon(q, a)) peggio = Math.max(peggio, rg.distanceToBoundary(q, a));
+    }
+    return peggio;
+  };
+  // gli incroci della griglia dentro la forma dove manca il filo della riga o della colonna. Non si guarda a meno di un punto dal
+  // bordo: lì l'ultimo punto di una linea può storcersi, meno di 1 mm, per finire su uno spigolo (8 incroci sulla stella)
+  const scoperti = (e, contorni) => {
+    const tratti = { x: new Map(), y: new Map() }; // quota in decimi → tratti cuciti [da, a]
+    for (const s of e.strati) for (const pl of s.polylines) for (let i = 1; i < pl.length; i++) for (const [q, l] of [['y', 'x'], ['x', 'y']]) {
+      if (Math.abs(pl[i][q] - pl[i - 1][q]) > 1e-9) continue;
+      const k = Math.round(pl[i][q] * 10), v = [Math.min(pl[i][l], pl[i - 1][l]), Math.max(pl[i][l], pl[i - 1][l])];
+      tratti[q].set(k, [...(tratti[q].get(k) ?? []), v]);
+    }
+    const quota = (da, a, n, k) => da + 0.01 + (k * (a - da - 0.02)) / (n - 1), B = e.riquadro;
+    const cucito = (q, v, l) => (tratti[q].get(Math.round(v * 10)) ?? []).some(([da, a]) => l >= da - 0.1 && l <= a + 0.1);
+    let mancano = 0, provati = 0;
+    for (let i = 0; i < e.righe; i++) for (let j = 0; j < e.colonne; j++) {
+      const p = { x: quota(B.minX, B.maxX, e.colonne, j), y: quota(B.minY, B.maxY, e.righe, i) };
+      if (!contorni.every((k) => rg.pointInPolygon(p, k.points) === (k.color === M) && rg.distanceToBoundary(p, k.points) > 4)) continue;
+      provati++;
+      if (!cucito('y', p.y, p.x) || !cucito('x', p.x, p.y)) mancano++;
+    }
+    return provati > 500 ? mancano : 'pochi incroci';
+  };
+  for (const [nome, contorni] of Object.entries(forme)) {
+    const e = fai(contorni, { colorCount: 3, repeats: 2 }), r = referto(e), f = fuoriDi(e, contorni);
+    check(`${nome}: un filo solo per passata senza salti, nessun punto sotto 1 mm nel DST, e il filo resta nella forma (al più 0,2 mm fuori o nel vuoto)`,
+      [e.strati.map((s) => s.polylines.length), r.saltiStessoAgo, r.sottoSoglia.punti, f <= 0.2 ? 'dentro' : f], [Array(6).fill(1), 0, 0, 'dentro']);
+    check('...e a ogni incrocio della griglia ci sono la riga e la colonna: nessun tratto resta indietro', scoperti(e, contorni), 0);
+  }
+  const taglio = [c(rett(0, 0, 100, 80), M), c(rett(40, -5, 12, 90), V)], tagliata = fai(taglio);
+  check('un vuoto che taglia il pezzo in due: due fili per colore, uno per parte, e niente filo dentro', [tagliata.strati.map((s) => s.polylines.length), tagliata.aree.length, fuoriDi(tagliata, taglio) <= 0.2], [[2, 2], 2, true]);
+  const dueAnelli = [c(rett(0, 0, 60, 60), M), c(rett(20, 20, 20, 20), M)], anelli = fai(dueAnelli);
+  check('un contorno dello stesso colore dentro il perimetro è un buco (R12)', [anelli.aree[0].anelli.length, fuoriDi(anelli, [dueAnelli[0], { ...dueAnelli[1], color: V }]) <= 0.2], [2, true]);
+  const soloVuoto = [c(tondo(200, 300, 15), V)], solo = fai(soloVuoto, { panelWidthMm: 80, panelHeightMm: 60 });
+  check('un\'area vuota vale anche da sola: si riempie il pannello, centrato sul disegno, e il vuoto resta vuoto',
+    [['minX', 'minY', 'maxX', 'maxY'].map((k) => Math.round(solo.riquadro[k])), solo.aree[0].anelli.length, fuoriDi(solo, soloVuoto) <= 0.2], [[160, 270, 240, 330], 2, true]);
+  check('un contorno aperto non conta, e si dice', fai([{ points: [{ x: 0, y: 0 }, { x: 50, y: 0 }, { x: 50, y: 50 }], color: M, closed: false }]).avvisi.some((a) => /aperto/.test(a)), true);
+  const coperto = fai([c(rett(0, 0, 50, 50), M), c(rett(-5, -5, 80, 80), V)]);
+  check('un vuoto che copre tutto: niente ricamo, e si dice', [coperto.strati.length, coperto.avvisi.length > 0], [0, true]);
+
+  // il punto minimo, anche con la griglia più fitta di lui
+  for (const [rowSpacingMm, minStitchMm] of [[0.6, 1], [0.5, 1.5], [1, 0.5]]) {
+    const e = fai([c(tondo(50, 50, 40), M)], { rowSpacingMm, columnSpacingMm: rowSpacingMm, minStitchMm, colorCount: 3 });
+    check(`griglia a ${rowSpacingMm} mm col punto minimo a ${minStitchMm}: nel DST nessun punto sotto, e nessun salto`, [referto(e, minStitchMm).sottoSoglia.punti, referto(e).saltiStessoAgo], [0, 0]);
+  }
+  check('...e se la griglia è più fitta del punto minimo si dice', fai([], { rowSpacingMm: 0.6 }).avvisi.some((a) => /sotto il punto minimo/.test(a)), true);
+  // un pannello il cui centro cade a metà fra due decimi: centrandolo lì i punti si sposterebbero tutti
+  const dispari = fai([], { panelWidthMm: 46.5, panelHeightMm: 30.3 }), blocchi = rg.readDst(dst(dispari)).blocks;
+  const [ox, oy] = ['x', 'y'].map((q, i) => blocchi[0].points_mm[0][i] - dispari.strati[0].polylines[0][0][q]);
+  check('il DST ha gli stessi punti dell\'anteprima, sugli stessi decimi, spostati tutti di un numero intero di decimi e centrati',
+    [dispari.strati.every((x, k) => x.polylines[0].length === blocchi[k].points_mm.length && x.polylines[0].every((p, i) => Math.abs(p.x + ox - blocchi[k].points_mm[i][0]) < 1e-6 && Math.abs(p.y + oy - blocchi[k].points_mm[i][1]) < 1e-6)),
+      [ox, oy].every((v) => Math.abs(v * 10 - Math.round(v * 10)) < 1e-6) && Math.abs(ox + 23.25) < 0.06 && Math.abs(oy + 15.15) < 0.06, rg.plStratiPerDst(dispari.strati).every((l) => l.polylines.flat().every((p) => Math.abs(p.x * 10 - Math.round(p.x * 10)) < 1e-6))], [true, true, true]);
+  const leggero = fai([], { alternations: 1 }), pesante = fai([], { colorCount: 4, repeats: 3 });
+  check('il bordo: quante volte ci ripassa il filo si misura, cresce coi colori e le alternanze, e oltre 7 si avvisa',
+    [leggero.passateBordo > 0.5 && leggero.passateBordo < 2.5, pesante.passateBordo > 7, leggero.avvisi.length, pesante.avvisi.some((x) => /ripassa/.test(x))], [true, true, 0, true]);
+
+  // i file
+  const dxf = ['0', 'SECTION', '2', 'HEADER', '9', '$INSUNITS', '70', '4', '0', 'ENDSEC', '0', 'SECTION', '2', 'ENTITIES', '0', 'LWPOLYLINE', '8', '0', '62', '1', '90', '4', '70', '1', '10', '0', '20', '0', '10', '80', '20', '0', '10', '80', '20', '50', '10', '0', '20', '50', '0', 'ENDSEC', '0', 'EOF', ''].join('\n');
+  const letto = rg.parseDxfToContours(dxf), daDxf = fai(letto.contours, {}, FILI, rg.plRuoliDiPartenza(letto.contours));
+  check('un DXF si riempie: il contorno chiuso più grande è il perimetro', [letto.contours.length, daDxf.righe, daDxf.colonne, referto(daDxf).saltiStessoAgo], [1, 51, 81, 0]);
+  const par42 = { ...P, seed: 42, colorCount: 3 }, e1 = rg.plCostruisci(buco, RUOLI, [...q70, FILI[2]], par42);
+  const pr = rg.plProgetto({ params: par42, ruoli: RUOLI, fili: q70, sagoma: buco });
+  const nelDst = rg.leggiProgetto(rg.dstFromExportLayers(rg.plStratiPerDst(e1.strati), { center: false, metadata: rg.conBusta(pr, { strati: e1.strati }) }));
+  const di = rg.plLeggi({ rgProject: nelDst.tool, params: nelDst.params, ruoli: nelDst.ruoli, colori: nelDst.propri.colori, sagoma: nelDst.propri.sagoma });
+  check('il progetto nel DST riporta parametri, colori, ruoli e disegno: rifatto è lo stesso ricamo',
+    [nelDst.tool, di.params.seed, di.fili[0], stesso(rg.plCostruisci(di.sagoma, di.ruoli, di.fili, di.params), e1)], ['punto-lino', 42, { colore: '#111111', quota: 70 }, true]);
+  const strano = rg.plLeggi({ rgProject: 'punto-lino', params: { colorCount: 99, minStitchMm: -3, repeats: 'due' } });
+  check('un progetto d\'altri non si apre, e valori fuori misura tornano nei limiti', [rg.plLeggi({ rgProject: 'net-45' }), strano.params.colorCount, strano.params.minStitchMm, strano.params.repeats], [null, 12, 0.3, 1]);
+}

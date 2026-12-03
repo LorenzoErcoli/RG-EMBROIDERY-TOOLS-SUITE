@@ -93,6 +93,7 @@ export { pezzoAMisure as rtsPezzoAMisure, stratiPerDst as rtsStratiPerDst } from
 export { costruisciRete as rtsCostruisci, stratiRete as rtsStrati, PARAMETRI_RETE as RTS_PARAMETRI, motore as rtsMotore, costruisciReteRadiale as rtsRadiale } from ${JSON.stringify(posix('apps/rete-testa-speciale/src/motore.ts'))};
 export { anelliRadiali as rtsAnelli, formaSacca as rtsFormaSacca, raggioMinimo as rtsRaggioMinimo, lenteAlNodo as rtsLenteAlNodo, sovrapposizioneAlNodo as rtsSovrapposizioneAlNodo, aggancioPerMm as rtsAggancioPerMm, anelliOvali as rtsAnelliOvali, puntoDelNodo as rtsPuntoDelNodo, cimeDelleColonne as rtsCimeDelleColonne, ceIlNodo as rtsCeIlNodo } from ${JSON.stringify(posix('apps/rete-testa-speciale/src/sacca.ts'))};
 export { creaSaccaAppesa as rtsAppesa, assesta as rtsAssesta, avanza as rtsAvanza, misureAppesa as rtsMisureAppesa } from ${JSON.stringify(posix('apps/rete-testa-speciale/src/sacca3d.ts'))};
+export { costruisciLino as plCostruisci, stratiPerDst as plStratiPerDst, quantiPunti as plQuantiPunti, progetto as plProgetto, leggiProgettoLino as plLeggi, ruoliDiPartenza as plRuoliDiPartenza, PARAMETRI_LINO as PL_PARAMETRI, FILI_LINO as PL_FILI } from ${JSON.stringify(posix('apps/punto-lino/src/motore.ts'))};
 export { senzaDatiDiProgetto } from ${JSON.stringify(posix('packages/ui/src/save.ts'))};
 export { origineStilista, coloreForiStilista, puntiDaPolilinee, svgForiAiLoroColori, primoColoreStilista, agoStilista, impacchettaProgetto, spacchettaProgetto, progettoDaInviare, inviaAStilista } from ${JSON.stringify(posix('packages/ui/src/stilista.ts'))};
 `);
@@ -1361,7 +1362,7 @@ check('S/s: stessa area della C esplicita', Math.round(Math.abs(rg.polygonArea(p
 console.log('\nsuite — ogni tool scrive i parametri nel .dst e li sa rileggere (R27)');
 for (const [tool, id] of [['net-45', 'net-45'], ['pattern-grammar', 'pattern-grammar'],
   ['interlace', 'interlace'], ['striatura', 'striatura'], ['oblique', 'oblique'],
-  ['bitmap', 'bitmap'], ['zone-pattern', 'zone-pattern'], ['cannage-rafia', 'cannage-rafia'], ['cross-stitch', 'cross-stitch'], ['pattern-macchie', 'pattern-macchie'], ['rete-testa-speciale', 'rete-testa-speciale'], ['rete-catenella', 'rete-catenella']]) {
+  ['bitmap', 'bitmap'], ['zone-pattern', 'zone-pattern'], ['cannage-rafia', 'cannage-rafia'], ['cross-stitch', 'cross-stitch'], ['pattern-macchie', 'pattern-macchie'], ['rete-testa-speciale', 'rete-testa-speciale'], ['rete-catenella', 'rete-catenella'], ['punto-lino', 'punto-lino']]) {
   const src = readFileSync(join(root, `apps/${tool}/src/tool.ts`), 'utf8');
   const call = src.indexOf('dstFromExportLayers(');
   const blocco = call >= 0 ? src.slice(call, call + 600) : '';
@@ -9193,6 +9194,12 @@ console.log('\nrete-testa-speciale — travetta della testa speciale: compensazi
   proveOrdine(rg, check);
   proveRitocchi(rg, check);
   proveBase(rg, check);
+}
+
+// PUNTO LINO: la griglia a più colori (prove nel file suo)
+{
+  const { provePuntoLino } = await import('./punto-lino.mjs');
+  provePuntoLino(rg, check);
 }
 
 // La chiusura sta SEMPRE in fondo: un blocco scritto dopo process.exit non gira (è successo col cartamodello curvo del cannage, 2026-10-14).

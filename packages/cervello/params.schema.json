@@ -2653,6 +2653,102 @@
           "x-id": "crossingMargin"
         }
       }
+    },
+    "punto-lino": {
+      "type": "object",
+      "properties": {
+        "minStitchMm": {
+          "$ref": "#/$defs/minStitch",
+          "default": 1,
+          "description": "Vale anche sui passi lungo il bordo e nel DST.",
+          "minimum": 0.3,
+          "maximum": 3,
+          "x-id": "minStitch"
+        },
+        "realWidthMm": {
+          "$ref": "#/$defs/realWidth",
+          "default": 0,
+          "title": "Larghezza reale",
+          "x-id": "realWidth"
+        },
+        "seed": {
+          "$ref": "#/$defs/seed",
+          "default": 1,
+          "description": "Stessa variante = stesso identico disegno.",
+          "minimum": 0,
+          "maximum": 99999
+        },
+        "panelWidthMm": {
+          "$ref": "#/$defs/panelWidth",
+          "default": 100,
+          "title": "Larghezza del pannello",
+          "description": "Conta quando nessun colore del disegno è il perimetro.",
+          "minimum": 5,
+          "maximum": 3000,
+          "x-id": "panelWidth"
+        },
+        "panelHeightMm": {
+          "$ref": "#/$defs/panelHeight",
+          "default": 100,
+          "title": "Altezza del pannello",
+          "description": "Conta quando nessun colore del disegno è il perimetro.",
+          "minimum": 5,
+          "maximum": 3000,
+          "x-id": "panelHeight"
+        },
+        "colorCount": {
+          "$ref": "#/$defs/colorCount",
+          "default": 2,
+          "title": "Numero di colori",
+          "description": "Quanti fili si sovrappongono.",
+          "maximum": 12
+        },
+        "rowSpacingMm": {
+          "$ref": "#/$defs/linenRowSpacing",
+          "default": 1,
+          "x-id": "linenRowSpacing"
+        },
+        "columnSpacingMm": {
+          "$ref": "#/$defs/linenColumnSpacing",
+          "default": 1,
+          "x-id": "linenColumnSpacing"
+        },
+        "stitchLengthMm": {
+          "$ref": "#/$defs/linenStitch",
+          "default": 3.2,
+          "x-id": "linenStitch"
+        },
+        "stitchVariationMm": {
+          "$ref": "#/$defs/linenStitchVariation",
+          "default": 0.4,
+          "x-id": "linenStitchVariation"
+        },
+        "repeats": {
+          "$ref": "#/$defs/linenRepeats",
+          "default": 1,
+          "x-id": "linenRepeats"
+        },
+        "alternations": {
+          "$ref": "#/$defs/linenAlternations",
+          "default": 2,
+          "x-id": "linenAlternations"
+        },
+        "randomnessPct": {
+          "$ref": "#/$defs/linenRandomness",
+          "default": 100,
+          "x-id": "linenRandomness"
+        },
+        "order": {
+          "$ref": "#/$defs/linenOrder",
+          "default": "righe",
+          "x-id": "linenOrder"
+        },
+        "ties": {
+          "$ref": "#/$defs/linenTies",
+          "default": true,
+          "x-id": "linenTies"
+        }
+      }
     }
   },
   "$defs": {
@@ -6763,6 +6859,103 @@
       "minimum": -3,
       "maximum": 5,
       "x-concetto": "sovrapposizione"
+    },
+    "linenRowSpacing": {
+      "type": "number",
+      "title": "Distanza fra le righe",
+      "description": "La densità della griglia. Si allarga di poco perché chiuda pari.",
+      "x-unita": "mm",
+      "minimum": 0.3,
+      "maximum": 20,
+      "x-passo": 0.1,
+      "x-regole": [
+        "R22"
+      ],
+      "x-concetto": "densita"
+    },
+    "linenColumnSpacing": {
+      "type": "number",
+      "title": "Distanza fra le colonne",
+      "description": "La densità della griglia. Si allarga di poco perché chiuda pari.",
+      "x-unita": "mm",
+      "minimum": 0.3,
+      "maximum": 20,
+      "x-passo": 0.1,
+      "x-regole": [
+        "R22"
+      ],
+      "x-concetto": "densita"
+    },
+    "linenStitch": {
+      "type": "number",
+      "title": "Lunghezza del punto",
+      "description": "Ogni linea si divide in punti uguali, vicini a questa misura.",
+      "x-unita": "mm",
+      "minimum": 1,
+      "maximum": 8,
+      "x-passo": 0.1,
+      "x-concetto": "punto-corsa"
+    },
+    "linenStitchVariation": {
+      "type": "number",
+      "title": "Differenza fra le passate",
+      "description": "Ogni passata di righe o colonne ha un punto un po’ più lungo o più corto, così i fori non si allineano. 0 = tutte uguali.",
+      "x-unita": "mm",
+      "minimum": 0,
+      "maximum": 2,
+      "x-passo": 0.1,
+      "x-concetto": "variazione"
+    },
+    "linenRepeats": {
+      "type": "integer",
+      "title": "Ripeti la sequenza dei colori",
+      "description": "Con 2: rosso, blu, verde, rosso, blu, verde. Le passate si dividono la griglia: non aggiunge filo.",
+      "minimum": 1,
+      "maximum": 10,
+      "x-passo": 1,
+      "x-concetto": "trama-lino"
+    },
+    "linenAlternations": {
+      "type": "integer",
+      "title": "Alternanze righe e colonne",
+      "description": "Quante volte, dentro lo stesso colore, si cuciono righe e poi colonne. Più sono, più si intreccia e più filo passa sul bordo.",
+      "minimum": 1,
+      "maximum": 6,
+      "x-passo": 1,
+      "x-regole": [
+        "R20"
+      ],
+      "x-concetto": "trama-lino"
+    },
+    "linenRandomness": {
+      "type": "number",
+      "title": "Casualità",
+      "description": "0 = i colori si alternano regolari; 100 = ogni riga e ogni colonna va a caso.",
+      "x-unita": "%",
+      "minimum": 0,
+      "maximum": 100,
+      "x-passo": 5,
+      "x-concetto": "variazione"
+    },
+    "linenOrder": {
+      "type": "string",
+      "title": "Quale verso si cuce prima",
+      "description": "In ogni alternanza.",
+      "enum": [
+        "righe",
+        "colonne",
+        "vario"
+      ],
+      "x-concetto": "ordine-cucitura"
+    },
+    "linenTies": {
+      "type": "boolean",
+      "title": "Fermatura a inizio e fine colore",
+      "description": "Tre punti avanti e indietro, lunghi come il punto minimo.",
+      "x-regole": [
+        "R8"
+      ],
+      "x-concetto": "scarico-filo"
     }
   },
   "x-concetti": {
@@ -6789,7 +6982,9 @@
         "spiralPitch",
         "tieSpacing",
         "tackRepeat",
-        "sideDivisions"
+        "sideDivisions",
+        "linenRowSpacing",
+        "linenColumnSpacing"
       ]
     },
     "interlinea": {
@@ -6855,7 +7050,8 @@
         "thermoOutlineStitch",
         "outlineStitch",
         "gridStitch",
-        "catenellaBaseStitch"
+        "catenellaBaseStitch",
+        "linenStitch"
       ]
     },
     "larghezza-punto": {
@@ -7045,7 +7241,8 @@
         "startLockEnabled",
         "startLockStitchMm",
         "endLockCount",
-        "endLockMm"
+        "endLockMm",
+        "linenTies"
       ]
     },
     "tiraggio": {
@@ -7102,7 +7299,9 @@
         "fringeTipMin",
         "fringeTipMax",
         "fringeAmount",
-        "fringeOutsidePercent"
+        "fringeOutsidePercent",
+        "linenStitchVariation",
+        "linenRandomness"
       ]
     },
     "immagine": {
@@ -7187,7 +7386,8 @@
         "lineLink",
         "entryTail",
         "spool",
-        "spoolMargin"
+        "spoolMargin",
+        "linenOrder"
       ]
     },
     "modulo": {
@@ -7460,6 +7660,13 @@
       "parametri": [
         "knitVWidth",
         "knitVHeight"
+      ]
+    },
+    "trama-lino": {
+      "descrizione": "Come si intrecciano le passate del punto lino: quante volte si ripetono i colori, quante volte si alternano righe e colonne, a quale passata tocca ogni linea.",
+      "parametri": [
+        "linenRepeats",
+        "linenAlternations"
       ]
     }
   }

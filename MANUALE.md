@@ -1173,6 +1173,25 @@ si prendono solo i punti: gruppi, blocchi, salti e passaggi ridisegnati no.
 
 ---
 
+## Punto lino (`punto-lino`)
+
+**A cosa serve.** Riempie un pezzo con una griglia di impunture orizzontali e verticali a più colori, cucite in sequenza non lineare: sembra un **tessuto di fili intrecciati**. Ogni riga e ogni colonna si cuce **una volta sola**; a quale colore e a quale passata tocca è a caso (o regolare, se vuoi).
+
+**Come si usa.**
+1. **Cartamodello** — carica un **DXF o SVG**, oppure **Prendi la selezione da Stilista**, oppure **Cartamodello demo**. Senza file si riempie un **pannello a misure**. **Togli il cartamodello** torna al pannello.
+2. **Area da riempire** — per ogni colore del disegno scegli **Perimetro / sagoma** o **Area vuota**. Un contorno dello stesso colore dentro il perimetro è un buco. Le aree vuote valgono anche senza perimetro: allora si riempie il pannello, centrato sul disegno. Le misure del pannello contano solo quando non c'è un perimetro.
+3. **Griglia** — la **distanza fra le righe** e **fra le colonne** è la densità. Si allarga di poco perché la griglia chiuda pari: la prima e l'ultima linea stanno sul bordo.
+4. **Punto** — **lunghezza del punto** (ogni linea si divide in punti uguali vicini a questa misura), **differenza fra le passate** (ogni passata ha un punto un po' più lungo o più corto, così i fori non si allineano), **punto minimo** (vale anche nel DST) e la **fermatura** a inizio e fine colore.
+5. **Colori** — **quanti** sono, di che tinta, in che ordine (frecce) e con che **quota**: con 70 e 30 il primo prende il 70% delle righe e delle colonne. **Ripeti la sequenza dei colori**: con 2, rosso, blu, verde diventa rosso, blu, verde, rosso, blu, verde. Le passate si **dividono** la griglia: ripetere intreccia di più, non aggiunge filo. Ogni passata è un cambio ago.
+6. **Intreccio** — **Alternanze**: quante volte, dentro un colore, si cuciono righe e poi colonne. **Quale verso si cuce prima**: righe, colonne o vario. **Casualità**: 0 regolare, 100 tutto a caso. **Variante**: stesso numero, stesso disegno; **Un'altra variante** ne prova una nuova.
+7. **Progetto** — i preset salvano il tessuto (parametri e colori), non il pezzo: caricarne uno non cambia il disegno né le misure del pannello.
+
+**L'anteprima.** Il filo è sottile come in tutti i tool; **Tessuto** lo mostra grosso come cucito, per vedere chi passa sopra (solo a schermo). **Simula** cuce il ricamo punto per punto.
+
+**Come si cuce.** Un filo continuo per colore, senza salti: da una linea alla successiva si cammina sul bordo, e attorno alle aree vuote sul loro bordo. Si salta solo fra pezzi separati. La barra di stato dice **quante volte in media il filo ripassa sul bordo**: se sono tante (oltre 7 avvisa), abbassa le alternanze, le ripetizioni o i colori.
+
+**Esportare.** **Esporta SVG**, **Esporta DST** o **Invia a Stilista** (un oggetto per passata, al suo posto). I due file si riaprono con **Apri progetto o DST…** e riportano parametri, colori, ruoli e disegno.
+
 ## Compositore (`compositore`)
 
 **A cosa serve.** A mettere in fila, in un documento solo, i ricami che arrivano dai tool e da Stilista:

@@ -1,0 +1,79 @@
+---
+titolo: Punto lino — una griglia di impunture a più colori, in sequenza non lineare, che simula un tessuto
+tipo: tool
+tool: [punto-lino]
+data: 2026-12-02
+---
+
+**Stato: tool in prova, in «In sviluppo». Non è ancora stato cucito su macchina.** Codice in `apps/punto-lino/`.
+
+## Da dove nasce
+Lorenzo, 2026-12-02: *«Dobbiamo ricreare un pattern che noi chiamiamo punto lino. Il punto lino non è altro che una
+serie di impunture perpendicolari, orizzontali e verticali posizionati come una griglia, con sequenza non lineare, con
+intreccio vario e a più colori. Serve per simulare un tessuto fatto con fili intrecciati. Un esempio molto basico di
+punto lino lo trovi aperto su Stilista, a 2 colori. L'obiettivo è creare un tool che abbia le caratteristiche di tutti
+gli altri riguardo la possibilità di inserire dxf di riempimento o inserire le dimensioni del pannello da generare,
+gestione delle aree vuote; parametri da avere sono densità della griglia, lunghezza punto e punto minimo, numero di
+colori da sovrapporre e eventuale ripetizione dei colori e quante volte (esempio rosso, blu, verde, rosso, blu, verde è
+x2).»*
+
+## L'esempio, misurato (2026-12-02, letto dai punti cuciti con Stilista Link, sola lettura)
+Una striscia di 46,6 × 1396,5 mm, 13 oggetti a punti, due aghi. Il file resta fuori dal repo.
+
+- **Griglia**: righe ogni 1,00 mm, colonne ogni 1,02 mm (il passo si è aggiustato alla larghezza). La prima e l'ultima
+  riga e colonna stanno **sul bordo**. 1397 righe e 46 colonne.
+- **Ogni riga e ogni colonna si cuce una volta sola**, da bordo a bordo: insieme i 13 oggetti riempiono tutta la
+  griglia, e nessuna linea è ripetuta (tranne 2 righe su 1397).
+- **A quale passata tocca ogni linea è a caso**: gli scarti fra due righe di una passata vanno da 1 a 41 mm, quasi tutti
+  sotto 10. Nel file il disegno è fatto a mano e copiato ogni 453 righe.
+- **Ordine**: primo colore righe, colonne, righe (due volte), colonne; secondo colore righe, colonne, righe, colonne.
+- **Quote**: 984 righe e 29 colonne al primo colore, 415 e 17 al secondo: circa 70 e 30.
+- **Da una linea alla successiva** si cammina sul bordo, a serpentina. Nessun salto e nessun taglio dentro un colore; il
+  secondo colore comincia a 1 mm da dove finisce il primo.
+- **Punti**: ogni linea si divide in punti uguali; il passo cambia da una passata all'altra, da 2,8 a 3,7 mm (2,8 · 3,0 ·
+  3,1 · 3,2 · 3,3 · 3,4 · 3,6 · 3,7). Dentro una passata i fori di tutte le righe sono allineati: non c'è sfalsamento.
+- **Punto minimo** 1 mm (il passo della griglia): 0,64 e 0,51 mm solo in due punti isolati. Massimo 4,1.
+- **Fermatura**: tre punti di 1 mm avanti e indietro all'inizio e alla fine di ogni colore.
+- **Il bordo**: sui lati il filo passa in media 5,6 volte.
+
+## Le decisioni di Lorenzo (2026-12-02)
+- **Ripetere i colori divide la griglia, non la rifà** («Divide la griglia», scelto fra quattro disegni): con rosso, blu,
+  verde ×2 le sei passate si dividono le righe e le colonne e ognuna si cuce una volta. ×2 intreccia di più e non aggiunge
+  filo alla griglia. Rifare tutta la griglia sopra, sfalsata di mezzo passo, è stato mostrato e non scelto.
+- **Ogni colore ha la sua quota** di righe e colonne; di serie uguali. Per rifare l'esempio: 70 e 30.
+
+## Come è fatto
+1. **Le aree** (`aree.ts`): i contorni col ruolo *Perimetro* meno le *Aree vuote* (R5, R12), oppure il pannello a misure.
+   Il vuoto vale anche senza perimetro: allora il pannello si centra sul disegno. Perimetro e vuoti possono accavallarsi,
+   sporgere o avere un lato in comune: il bordo si ricalcola e ne resta uno solo.
+2. **La griglia e i turni** (`trama.ts`): una passata per ogni linea, con la proporzione delle quote; *Casualità* 0 =
+   regolare, 100 = a caso; *Variante* è il seme.
+3. **Il filo** (`percorso.ts`): i tratti di una passata sono archi da fare una volta, i pezzi di bordo fra un capo e il
+   successivo si fanno zero, una o due volte. Poiché ogni capo ha un tratto solo, i pezzi di bordo si alternano; se restano
+   gruppi staccati si ripassano i pezzi più corti che li uniscono. Esce un filo continuo **senza salti**, anche attorno ai
+   buchi; si salta solo fra pezzi separati. Sul rettangolo è la serpentina dell'esempio.
+4. **I punti** (`motore.ts`): già sui decimi del DST, punto minimo per ultimo ([regola](../decisioni/punto-minimo-per-ultimo.md)):
+   due capi di linea troppo vicini diventano uno a metà; lo spigolo del bordo vince sul capo, così il filo non taglia
+   l'angolo di un vuoto. Il DST ha gli stessi punti dell'anteprima.
+
+## Misurato sul motore (forme inventate)
+Su sette forme (un buco, due buchi, vuoto che sporge, vuoti accavallati, vuoto col lato sul bordo, stella con buco, U) a 3
+colori ×2: 0 salti, 0 punti sotto 1 mm nel DST, filo fuori dalla forma o nel vuoto al più 0,15 mm. 400 × 400 mm a 8
+passate: 100.000 punti in meno di un decimo di secondo.
+
+## Da sapere
+- **Il bordo si carica**: ogni blocco di righe o di colonne cammina su circa metà del contorno. Con molte passate si sale
+  in fretta (6 passate a 2 alternanze: 8–12 volte). La barra di stato lo dice e oltre 7 avvisa. **La soglia 7 è un'ipotesi**
+  (l'esempio sta a 5,6): va confermata cucendo. Abbassare *Alternanze* è il primo rimedio.
+- **Gli spigoli**: una riga che finisce a meno del punto minimo da uno spigolo finisce sullo spigolo, e il suo ultimo punto
+  si storce di meno di 1 mm (8 incroci su tutta la stella di prova).
+- **Griglia più fitta del punto minimo**: dove una passata cuce due linee vicine i capi si uniscono (si avvisa).
+
+## Ipotesi, non dette da Lorenzo
+- Due alternanze righe/colonne per colore, di serie (è quello che fa l'esempio).
+- Il punto di serie 3,2 ± 0,4 mm, diverso per ogni passata, preso dall'esempio.
+- Le passate di uno stesso colore hanno tutte lo stesso numero di linee; nell'esempio la prima ne ha di più.
+- La griglia è dritta (0° e 90°): niente rotazione, niente sfalsamento dei fori fra le righe.
+
+## Manca
+Un campione cucito; il confronto col tessuto vero.
