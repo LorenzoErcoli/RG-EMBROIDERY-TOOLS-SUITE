@@ -58,4 +58,36 @@ export function proveBase(rg, check) {
     }
     check('ogni gamba di ogni V ha il suo punto (40 disegni a caso, liberi e a modulo): mai solo ripassi', senza, { libero: 0, modulo: 0 });
   }
+
+  // PRIMA LE DUE PARTI DI SOPRA, POI IL CORPO (Lorenzo, 2026-12-07: «prima facesse le due parti sopra e poi il blocco del
+  // corpo centrale, ma sempre tutto dall'alto al basso»). Una forma con due parti in cima (la destra comincia più in
+  // alto), che scendono ognuna con un pezzetto di lato che le raggiunge (le spalle) e si uniscono nel corpo. Ricamo
+  // libero, senza strisce: prima la base la cuciva il motore, e una parte veniva dopo il corpo, dal basso in alto.
+  {
+    const gf = { cols: 14, rows: 10, cellW: 2.5, cellH: 3, overlapPct: 30 };
+    const Wf = 2 * gf.cols + 1;
+    const rf = [[[8, 11]], [[8, 11]], [[2, 5], [8, 11]], [[2, 5], [8, 11]], [[2, 5], [8, 11]], [[0, 0], [2, 5], [8, 11], [13, 13]],
+      [[0, 5], [8, 13]], [[0, 5], [8, 13]], [[0, 13]], [[0, 13]]];
+    const mf = new Uint8Array(gf.rows * gf.cols);
+    rf.forEach((runs, r) => { for (const [a, b] of runs) for (let c = a; c <= b; c++) mf[r * gf.cols + c] = 1; });
+    const cf = new Map([[8 * gf.cols + 6, { stitch: 'v', color: 1 }]]);
+    const ordine = (passes) => {
+      const res = rg.csRouteAll(gf, cf, { ...rg.CS_DEFAULT_ROUTE, base: { color: 0, stitch: 'v' }, baseWhole: false, noVisible: true, mask: mf, passesByColor: { 0: passes, 1: 1 } });
+      const seq = [], n = new Map();
+      for (const cr of res.colors) if (cr.color === 0) for (const sg of cr.segs) {
+        if (sg.kind === 'stitch' || sg.kind === 'retrace') n.set(key(sg.from, sg.to), (n.get(key(sg.from, sg.to)) ?? 0) + 1);
+        if (sg.kind !== 'stitch') continue;
+        const r = Math.min(Math.floor(sg.from / Wf), Math.floor(sg.to / Wf)), c = Math.floor(Math.min(sg.from % Wf, sg.to % Wf) / 2);
+        const parte = r >= 8 ? 'corpo' : c >= 7 ? 'destra' : 'sinistra';
+        const last = seq[seq.length - 1];
+        if (!last || last.parte !== parte) seq.push({ parte, righe: [r] }); else if (last.righe[last.righe.length - 1] !== r) last.righe.push(r);
+      }
+      const legsF = (r, c) => [[r * Wf + 2 * c, (r + 1) * Wf + 2 * c + 1], [(r + 1) * Wf + 2 * c + 1, r * Wf + 2 * c + 2]];
+      const giuste = [...mf.keys()].filter((i) => mf[i]).every((i) => legsF(Math.floor(i / gf.cols), i % gf.cols).every(([p, q]) => n.get(key(p, q)) === passes))
+        && [...n.keys()].every((k) => { const [a, b] = k.split(':').map(Number); const r = Math.min(Math.floor(a / Wf), Math.floor(b / Wf)); return mf[r * gf.cols + Math.floor(Math.min(a % Wf, b % Wf) / 2)] === 1; });
+      return [seq.map((s) => s.parte).join(' '), seq.every((s) => s.righe.every((r, k) => k === 0 || r > s.righe[k - 1])), giuste];
+    };
+    check('base su due parti in cima: tutta la destra (fino alla spalla), tutta la sinistra, poi il corpo, ognuna dall\'alto in basso, ogni V una volta', ordine(1), ['destra sinistra corpo', true, true]);
+    check('…e con 2 passate lo stesso ordine, ogni V due volte', ordine(2), ['destra sinistra corpo', true, true]);
+  }
 }
