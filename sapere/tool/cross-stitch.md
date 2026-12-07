@@ -34,6 +34,20 @@ cuce a pezzi, una spalla e poi l'altra, e da un pezzo all'altro va con un'impunt
 viene dopo. Scelta di Lorenzo, fra un salto col taglio a ogni riga e una spalla per volta: «un'impuntura continua».
 Stesso file della fascia.
 
+**Prima le due parti di sopra, poi il corpo (2026-12-07).** Sul DST di un'elmetta (65 × 102 V, due punte in cima,
+la destra dalla riga 0, la sinistra dalla 24, unite nel corpo dalla 71; base a V, 2 passate): *«la gestione della base
+non mi piace per niente. Vorrei che prima facesse le due parti sopra e poi il blocco del corpo centrale, ma sempre tutto
+dall'alto al basso»*. Due cause. (1) Il ricamo era copia per copia (540 V del modulo tolte dentro la forma, sopra la soglia
+di una su dieci di `designIsModule`), e lì la base la cuciva il motore generale (`routeCells`) insieme al disegno: la
+punta sinistra, il corpo, poi la destra **dal basso in alto** e un salto di 323 mm per i pezzetti di lato; 133 gambe tre
+volte. Ora `routeAll` senza strisce passa da `routeFree`: la base con `baseWholeRoute` (come i blocchi e il modulo a
+fascia), poi il motore sul resto senza base. (2) In `basePieces` l'ordine prendeva sempre il pezzo più in alto: le due
+punte, poi le spalle del corpo una di qua e una di là. Ora, finito un pezzo, si scende al pezzo sotto, dopo aver finito
+gli altri pezzi che lo toccano sopra (i più in alto prima). Sull'elmetta: destra 0–70, sinistra 24–70, corpo 71–101;
+ogni gamba due volte, 0 ripassi; salti della base da 1 (323 mm) a 1 (11 mm: in fondo la riga 101 comincia 3 V più in
+là, sopra il vuoto); passaggi nascosti 166 → 725 mm (l'impuntura dalla fine della destra all'inizio della sinistra, sotto
+la base che viene dopo). Prova in `test/cross-stitch-base.mjs` (la forma a due punte, 1 e 2 passate).
+
 **La V e la Λ a metà griglia (2026-11-25).** Per rifinire i bordi ad angolo la V (o la Λ) si può spostare di mezza
 cella di lato, a cavallo di due celle; i passaggi sono quelli di una V qualunque (il filo forzato dal centro della cella
 accanto, provato, spezzava i passaggi).

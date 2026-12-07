@@ -298,21 +298,55 @@ function basePieces(g: GridSpec, mask: Uint8Array | null, bandRows: number): Bas
     if (pt.up.length === 1 && parts[pt.up[0]].down.length === 1) { pieceOf[id] = pieceOf[pt.up[0]]; pieces[pieceOf[id]].parts.push(id); }
     else { pieceOf[id] = pieces.length; pieces.push({ parts: [id], deps: pt.up.map((u) => pieceOf[u]) }); }
   });
-  // l'ordine: il pezzo più in alto fra quelli che hanno già cucito tutto quello che toccano sopra; a pari
-  // altezza il più vicino a dove si è finito (all'inizio, il più a sinistra)
+  // L'ORDINE: si parte dal pezzo più in alto fra quelli che hanno già cucito tutto quello che toccano sopra (a pari
+  // altezza il più vicino a dove si è finito; all'inizio il più a sinistra), poi SI SCENDE: il pezzo sotto, cucito
+  // dopo aver finito gli altri pezzi che lo toccano sopra, ognuno dall'alto in basso. Così una parte di sopra si cuce
+  // tutta, fin dove si unisce al resto, prima di passare all'altra, e il corpo dove si uniscono viene dopo
+  // (Lorenzo, 2026-12-07, sull'elmetta: «prima le due parti sopra e poi il blocco del corpo centrale, ma sempre tutto
+  // dall'alto al basso»). Prima si sceglieva sempre il pezzo più in alto, e i pezzi in fondo alle due parti
+  // (le spalle del corpo) venivano dopo tutte e due, uno di qua e uno di là.
   const colOf = (id: number) => parts[id].cells[0] % C;
+  const firstRow = (k: number) => parts[pieces[k].parts[0]].rows[0];
+  const below: number[][] = pieces.map(() => []);
+  pieces.forEach((pc, k) => { for (const d of pc.deps) if (!below[d].includes(k)) below[d].push(k); });
+  // la riga più in alto da cui un pezzo dipende (lui o i pezzi che deve aspettare): i deps vengono prima nella lista
+  const topOf = pieces.map(() => Infinity);
+  pieces.forEach((pc, k) => { topOf[k] = Math.min(firstRow(k), ...pc.deps.map((d) => topOf[d])); });
   const used = new Uint8Array(pieces.length), order: number[] = [];
   let lastCol = -Infinity;
-  while (order.length < pieces.length) {
-    let best = -1, bestKey: [number, number] = [Infinity, Infinity];
-    pieces.forEach((pc, k) => {
-      if (used[k] || pc.deps.some((d) => !used[d])) return;
-      const key: [number, number] = [parts[pc.parts[0]].rows[0], Math.abs(colOf(pc.parts[0]) - lastCol)];
-      if (key[0] < bestKey[0] || (key[0] === bestKey[0] && key[1] < bestKey[1])) { best = k; bestKey = key; }
-    });
-    used[best] = 1; order.push(best);
-    const last = pieces[best].parts[pieces[best].parts.length - 1];
+  const better = (a: number, b: number, top: (k: number) => number) => {
+    if (b < 0) return true;
+    const ta = top(a), tb = top(b);
+    if (ta !== tb) return ta < tb;
+    return Math.abs(colOf(pieces[a].parts[0]) - lastCol) < Math.abs(colOf(pieces[b].parts[0]) - lastCol);
+  };
+  const emit = (k: number) => {
+    used[k] = 1; order.push(k);
+    const last = pieces[k].parts[pieces[k].parts.length - 1];
     lastCol = parts[last].cells.reduce((s, i) => s + (i % C), 0) / parts[last].cells.length;
+  };
+  // un pezzo, dopo tutti quelli che deve aspettare (i più in alto prima)
+  const visit = (k: number) => {
+    for (;;) {
+      let best = -1;
+      for (const d of pieces[k].deps) if (!used[d] && better(d, best, (x) => topOf[x])) best = d;
+      if (best < 0) break;
+      visit(best);
+    }
+    emit(k);
+  };
+  while (order.length < pieces.length) {
+    let best = -1;
+    pieces.forEach((pc, k) => { if (!used[k] && !pc.deps.some((d) => !used[d]) && better(k, best, firstRow)) best = k; });
+    emit(best);
+    // si scende: il pezzo sotto quello appena cucito (se ce n'è più d'uno, il più vicino), e così via
+    for (let k = best; ;) {
+      let next = -1;
+      for (const d of below[k]) if (!used[d] && better(d, next, firstRow)) next = d;
+      if (next < 0) break;
+      visit(next);
+      k = next;
+    }
   }
   return order.map((k) => pieces[k].parts.map((id) => parts[id]));
 }
@@ -430,7 +464,23 @@ export function routeAll(g: GridSpec, cells: Cells, params: RouteParams): RouteR
   if (params.areas && params.areas.length) return applyForced(routeAreas(g, cells, params), params.forced);
   if (params.modulePath && params.modulePath.cols <= g.cols) return routeModuleTiled(g, cells, params, params.modulePath);
   const s = params.strips;
-  return applyForced(s && s.rows > 0 && s.rows < g.rows ? routeStrips(g, cells, params, s) : routeCells(g, cells, params), params.forced);
+  return applyForced(s && s.rows > 0 && s.rows < g.rows ? routeStrips(g, cells, params, s) : routeFree(g, cells, params), params.forced);
+}
+
+/**
+ * IL RICAMO LIBERO (senza strisce, blocchi né modulo, o copia per copia coi gruppi): la base dall'alto in basso, riga per
+ * riga e a pezzi dove la forma spezza le righe (baseWholeRoute), poi il motore sul resto. Prima la base la cuciva il
+ * motore insieme al disegno, nell'ordine che costava meno: sull'elmetta (2026-12-07) una parte di sopra, il corpo, poi
+ * l'altra parte dal basso in alto, contro la regola di Lorenzo (2026-10-13: «la base deve sempre lavorare da sopra a
+ * sotto»). Come i blocchi (routeAreas) e il modulo a fascia: la base in un solo stop, perché qui le strisce non ci sono.
+ */
+function routeFree(g: GridSpec, cells: Cells, params: RouteParams): RouteResult {
+  const whole = baseWholeRoute(g, cells, { ...params, baseWhole: true });
+  if (!whole) return routeCells(g, cells, params);
+  const res = routeCells(g, whole.rest, { ...params, base: null });
+  const metrics = emptyMetrics();
+  addMetrics(metrics, whole.metrics); addMetrics(metrics, res.metrics);
+  return { colors: [whole.route, ...res.colors], metrics };
 }
 
 /**
