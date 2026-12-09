@@ -918,7 +918,11 @@ scollatura) le copie sono tagliate come sempre, e i fili del disegno saltano col
 **La base sulla scollatura.** Dove la forma spezza le righe (una scollatura) la base non passa sopra il vuoto: cuce
 prima tutta una spalla, poi va all'altra con un'**impuntura** che resta dentro la forma, dove la base non è ancora
 cucita (così poi la copre), cuce l'altra spalla e poi le righe intere sotto. Sempre in un solo stop, senza salti. Vale
-per ogni base intera dentro una forma, con o senza fascia.
+per ogni base intera dentro una forma, con o senza fascia, e anche nel ricamo libero o copia per copia.
+
+Se in cima la forma ha due parti (due punte, due spalle), la base cuce **tutta una parte**, dall'alto fin dove si unisce
+al resto, compresi i pezzetti di lato che la raggiungono; poi tutta l'altra; poi il **corpo**, dove le due parti si
+uniscono. Ognuna sempre dall'alto in basso. Comincia la parte che arriva più in alto; a pari altezza, quella a sinistra.
 
 **La base riga per riga.** Ogni riga di V della base si cuce tante volte quante sono le passate del suo filo, mai una di
 più: con 3 passate va avanti, indietro e avanti, poi scende dall'angolo alla riga sotto. Se la riga sotto comincia più in
