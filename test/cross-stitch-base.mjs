@@ -152,5 +152,25 @@ export function proveBase(rg, check) {
     const uno = (rl, extra) => JSON.stringify(rg.csRouteAll(gs, cs, { ...rg.CS_DEFAULT_ROUTE, noVisible: true, relief: rl, passesByColor: { 0: 1, 1: 1, 2: 1 }, ...extra }).colors);
     check('scarico con fili a una passata: il percorso è lo stesso di senza area (libero, con base, modulo)',
       [{}, base, mp].every((ex) => uno(relief, ex) === uno(null, ex)), true);
+    // UNA RIGA DELLA BASE TUTTA NELL'AREA (Lorenzo, 2026-12-10: «fa un passaggio sotto per tornare all'inizio del
+    // successivo… far cambiare anche avanti e dietro di quelle serpentine»): una passata sola, senza passare sotto, e la
+    // riga dopo parte dal lato dove finisce. Area sulle righe 3..5 intere, base a 2 passate.
+    {
+      const piene = new Uint8Array(gs.rows * gs.cols);
+      for (let r = 3; r < 6; r++) for (let c = 0; c < gs.cols; c++) piene[r * gs.cols + c] = 1;
+      const serp = (p) => {
+        const res = rg.csRouteAll(gs, new Map(), { ...rg.CS_DEFAULT_ROUTE, noVisible: true, relief: piene, passesByColor: { 0: p }, ...base });
+        const segs = res.colors.find((cr) => cr.color === 0).segs;
+        const n = new Map();
+        for (const sg of segs) if (sg.kind === 'stitch') n.set(key(sg.from, sg.to), (n.get(key(sg.from, sg.to)) ?? 0) + 1);
+        let male = 0;
+        for (let r = 0; r < gs.rows; r++) for (let c = 0; c < gs.cols; c++) for (const [a, b] of legsS(r, c)) if ((n.get(key(a, b)) ?? 0) !== (piene[r * gs.cols + c] ? 1 : p)) male++;
+        // dove scende ogni riga (i verticali): a sinistra (L) o a destra (R)
+        const lati = segs.filter((sg) => sg.kind === 'vertical').map((sg) => (sg.from % Ws === 0 ? 'L' : 'R')).join('');
+        return [male, segs.filter((sg) => sg.kind === 'hidden' || sg.kind === 'jump').length, lati];
+      };
+      check('base a 2 passate, righe 3..5 tutte nell\'area: una passata lì, niente sotto né salti, la serpentina cambia lato', serp(2), [0, 0, 'LLLRLRRRRRRR']);
+      check('…e a 3 passate lo stesso (ogni riga cambia lato)', serp(3)[0] + serp(3)[1], 0);
+    }
   }
 }

@@ -63,6 +63,11 @@ modi; restano ripassi del filo che attraversa l'area già cucita: 3–4 gambe su
 strisce con la base intera (sopra la base l'alternativa è il filo in vista; anche col costo del salto non calano).
 Sulla pagina (120 × 80 mm pieno, un'area 50 × 30 mm = 60 celle, filo a 3 passate): 2.580 → 2.304 punti, ripassi
 196 → 162 mm. Prova in `test/cross-stitch-base.mjs`.
+Stesso giorno, provandolo: *«la base che da 2 passa a 1 fa un passaggio sotto per tornare all'inizio del successivo…
+far cambiare anche avanti e dietro di quelle serpentine»*. Ora una riga della base tutta nell'area si cuce con una
+passata sola e la riga dopo parte dal lato dove finisce (`baseRow`; il verso della prima riga di ogni pezzo conta le
+righe dispari, `oddRow`). In una riga solo in parte dentro il passaggio sotto resta: con passate pari, finire dal lato
+giusto senza passare sotto vorrebbe dire scendere alla riga dopo a metà riga, fra le V.
 
 **La V e la Λ a metà griglia (2026-11-25).** Per rifinire i bordi ad angolo la V (o la Λ) si può spostare di mezza
 cella di lato, a cavallo di due celle; i passaggi sono quelli di una V qualunque (il filo forzato dal centro della cella
