@@ -113,6 +113,24 @@ passate: 100.000 punti in meno di un decimo di secondo.
   si storce di meno di 1 mm (8 incroci su tutta la stella di prova).
 - **Griglia più fitta del punto minimo**: dove una passata cuce due linee vicine i capi si uniscono (si avvisa).
 
+## Le corsie del bordo (2026-12-10)
+Lorenzo, su un campione vero con molte passate a caso: *«sul bordo si creano tantissime sovrapposizioni ed il filo inizia a
+rompersi perchè non è in grado più di camminare al terzo passaggio»*, e *«spostare alcuni passaggi di qualche millimetro
+all'esterno? Ma di poco perchè il contorno deve comunque essere rispettato»*.
+
+- **Corsie**: il bordo si conta a caselle di 0,5 mm; ogni pezzo di bordo va sulla prima corsia dove ci sono meno di
+  *Fili uno sopra l'altro* fili (di serie 2). Le corsie sono a 0,4 mm l'una dall'altra, verso fuori (dentro il vuoto per
+  un'area vuota), fino allo *Spostamento massimo* (di serie 1 mm). Se sono tutte piene, la meno carica, e si avvisa.
+- La prima e l'ultima linea della griglia corrono sul contorno e non si spostano: occupano la corsia 0 prima di tutto.
+- La riga che arriva si allunga nel suo verso fino alla corsia; se arriva storta (un buco tondo) resta com'è e un passo
+  corto la porta alla corsia: una riga storta si vedrebbe.
+- Agli spigoli la corsia sta sulla bisettrice a distanza 0,4 × k: non esce oltre lo spostamento.
+- **Il filo sul bordo non diminuisce**: ogni blocco di righe cammina sui lati quanto è alta l'area, ogni blocco di colonne
+  quanto è larga (il minimo per un filo continuo che tocca il bordo a ogni linea). Le corsie lo **spargono**. Misurato su
+  150 × 100 mm, 3 colori × 3: sul contorno 16 fili nello stesso punto; con 1 mm di corsie al più 6, con 2 mm al più 3.
+- Un progetto salvato prima si riapre con tutto sul contorno (limite 0).
+- **Da confermare cucendo**: 2 fili e 0,4 mm.
+
 ## Ipotesi, non dette da Lorenzo
 - Due alternanze righe/colonne per colore, di serie (è quello che fa l'esempio).
 - Il punto di serie 3,2 ± 0,4 mm, diverso per ogni passata, preso dall'esempio.

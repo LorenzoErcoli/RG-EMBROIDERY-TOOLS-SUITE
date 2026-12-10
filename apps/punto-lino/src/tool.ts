@@ -29,6 +29,7 @@ const LIMITI: Record<Exclude<CampoNum, 'realWidthMm'>, Limiti> = {
   stitchLengthMm: { passo: 0.1, min: 1, max: 8 }, stitchVariationMm: { passo: 0.1, min: 0, max: 2 }, minStitchMm: { passo: 0.1, min: 0.3, max: 3 },
   colorCount: { passo: 1, min: 1, max: COLORI_MAX, intero: true }, repeats: { passo: 1, min: 1, max: 10, intero: true }, alternations: { passo: 1, min: 1, max: 6, intero: true },
   randomnessPct: { passo: 5, min: 0, max: 100 }, disturbPct: { passo: 5, min: 0, max: 100 },
+  borderLimit: { passo: 1, min: 0, max: 10, intero: true }, borderShiftMm: { passo: 0.1, min: 0, max: 3 },
   checkOffsetXMm: { passo: 1, min: -3000, max: 3000 }, checkOffsetYMm: { passo: 1, min: -3000, max: 3000 }, seed: { passo: 1, min: 0, max: 99999, intero: true },
 };
 const ORDINI: Array<[ParametriLino['order'], string]> = [['righe', 'Prima le righe'], ['colonne', 'Prima le colonne'], ['vario', 'Vario: cambia a caso']];
@@ -81,7 +82,7 @@ export function mountPuntoLino(root: HTMLElement, opts: { backHref?: string } = 
       }),
       sezione({ indice: 3, titolo: 'Griglia', id: 'griglia', apribile: true, aperta: true, contenuto: `<div class="rg-param-grid">\n${campo('rowSpacingMm')}\n${campo('columnSpacingMm')}\n</div>` }),
       sezione({ indice: 4, titolo: 'Punto', id: 'punto', apribile: true, aperta: true, contenuto: `<div class="rg-param-grid">\n${campo('stitchLengthMm')}\n${campo('stitchVariationMm')}\n${campo('minStitchMm')}
-    ${casella('ties')}\n</div>` }),
+    ${casella('ties')}\n${campo('borderLimit')}\n${campo('borderShiftMm')}\n</div>` }),
       sezione({
         indice: 5, titolo: 'Colori', id: 'colori', apribile: true, aperta: true,
         contenuto: `<div class="rg-param-grid">
@@ -152,7 +153,7 @@ export function mountPuntoLino(root: HTMLElement, opts: { backHref?: string } = 
   let nomeFile = '';
   let tipoFile: 'svg' | 'dxf' = 'svg';
   let svgStilista: string | null = null;
-  let esito: EsitoLino = { strati: [], aree: [], riquadro: { minX: 0, minY: 0, maxX: 1, maxY: 1 }, avvisi: [], righe: 0, colonne: 0, passoRighe: 1, passoColonne: 1, lineePerStrato: [], bordoMm: 0, passateBordo: 0, motivo: 0 };
+  let esito: EsitoLino = { strati: [], aree: [], riquadro: { minX: 0, minY: 0, maxX: 1, maxY: 1 }, avvisi: [], righe: 0, colonne: 0, passoRighe: 1, passoColonne: 1, lineePerStrato: [], bordoMm: 0, passateBordo: 0, motivo: 0, bordoMassimo: 0, bordoSpostati: 0 };
   let vecchio = false;
   let tessuto = false;
   let filoVista = FILO_VISTA_MM;
@@ -182,7 +183,7 @@ export function mountPuntoLino(root: HTMLElement, opts: { backHref?: string } = 
     const r = refertoDaStrati(stratiPerDst(esito.strati), { centra: false, sogliaMm: par.minStitchMm });
     for (const id of ['exportBtn', 'exportDstBtn']) $<HTMLButtonElement>(id).disabled = !esito.strati.length;
     $('misure').textContent = `${r.punti.toLocaleString('it-IT')} punti · ${n1(r.lunghezzaCucitaM)} m · ${r.saltiStessoAgo} salti · ${r.aghi} aghi`;
-    stato([`${esito.righe} righe ogni ${n1(esito.passoRighe)} mm, ${esito.colonne} colonne ogni ${n1(esito.passoColonne)} mm`, `sul bordo il filo ripassa in media ${n1(esito.passateBordo)} volte`, ...esito.avvisi].join(' · '));
+    stato([`${esito.righe} righe ogni ${n1(esito.passoRighe)} mm, ${esito.colonne} colonne ogni ${n1(esito.passoColonne)} mm`, `sul bordo il filo ripassa in media ${n1(esito.passateBordo)} volte, al più ${esito.bordoMassimo} fili uno sopra l'altro${esito.bordoSpostati ? ` (${esito.bordoSpostati} passaggi spostati fuori)` : ''}`, ...esito.avvisi].join(' · '));
     mostraLinee();
     mostraRapporto();
   }

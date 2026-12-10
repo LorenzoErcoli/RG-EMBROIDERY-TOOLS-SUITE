@@ -8,7 +8,16 @@
 import type { Point, Polyline } from '@rg/core';
 import { pezzoDiAnello, type Area, type SulBordo } from './aree';
 
-export interface Tratto { tipo: 'riga' | 'bordo'; punti: Polyline }
+export interface Tratto {
+  tipo: 'riga' | 'bordo';
+  punti: Polyline;
+  /** Dove sta sul bordo (per le corsie, corsie.ts): l'anello e i due capi lungo l'anello; per una riga solo se i capi
+   *  sono sullo stesso anello. `indietro`: il pezzo di bordo si cammina da `s1` a `s0`. */
+  anello?: number;
+  s0?: number;
+  s1?: number;
+  indietro?: boolean;
+}
 export interface Percorso {
   tratti: Tratto[];
   /** Dove finisce il filo: sul contorno di fuori. */
@@ -126,12 +135,15 @@ export function percorri(area: Area, corse: Array<[SulBordo, SulBordo]>, penna: 
   const tratti: Tratto[] = [];
   for (let i = 1; i < giro.length; i++) {
     const e = archi[giro[i].arco], da = giro[i - 1].nodo, a = giro[i].nodo;
-    if (e.corsa >= 0) { tratti.push({ tipo: 'riga', punti: [nodi[da].p, nodi[a].p] }); continue; }
+    if (e.corsa >= 0) {
+      tratti.push({ tipo: 'riga', punti: [nodi[da].p, nodi[a].p], ...(nodi[da].anello === nodi[a].anello ? { anello: nodi[da].anello, s0: nodi[da].s, s1: nodi[a].s } : {}) });
+      continue;
+    }
     const z = pezzi[e.pezzo];
     if (z.len < 1e-6) continue;
     const punti: Point[] = pezzoDiAnello(area.anelli[z.anello], nodi[z.da].s, nodi[z.a].s);
     // un pezzo fra due soli nodi: `da` dice il verso, e i due pezzi dello stesso anello hanno `da` diversi
-    tratti.push({ tipo: 'bordo', punti: da === z.da ? punti : punti.reverse() });
+    tratti.push({ tipo: 'bordo', punti: da === z.da ? punti : punti.reverse(), anello: z.anello, s0: nodi[z.da].s, s1: nodi[z.a].s, indietro: da !== z.da });
   }
   return { tratti, fine: nodi[giro[giro.length - 1].nodo], bordoMm };
 }

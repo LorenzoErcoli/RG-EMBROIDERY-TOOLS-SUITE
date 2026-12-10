@@ -2792,6 +2792,16 @@
           "$ref": "#/$defs/linenTies",
           "default": true,
           "x-id": "linenTies"
+        },
+        "borderLimit": {
+          "$ref": "#/$defs/linenBorderLimit",
+          "default": 2,
+          "x-id": "linenBorderLimit"
+        },
+        "borderShiftMm": {
+          "$ref": "#/$defs/linenBorderShift",
+          "default": 1,
+          "x-id": "linenBorderShift"
         }
       }
     }
@@ -7077,6 +7087,31 @@
         "R8"
       ],
       "x-concetto": "scarico-filo"
+    },
+    "linenBorderLimit": {
+      "type": "integer",
+      "title": "Fili uno sopra l’altro sul bordo",
+      "description": "Quando su un pezzo di contorno sono già passati tanti fili, il passaggio dopo va un po’ più fuori: dal terzo il filo non scorre e si rompe. 0 = tutto sul contorno.",
+      "minimum": 0,
+      "maximum": 10,
+      "x-passo": 1,
+      "x-regole": [
+        "R20"
+      ],
+      "x-concetto": "trama-lino"
+    },
+    "linenBorderShift": {
+      "type": "number",
+      "title": "Spostamento massimo dal contorno",
+      "description": "Quanto fuori possono andare quei passaggi, a corsie di 0,4 mm (in un’area vuota: dentro il vuoto). Le righe arrivano fino alla corsia.",
+      "x-unita": "mm",
+      "minimum": 0,
+      "maximum": 3,
+      "x-passo": 0.1,
+      "x-regole": [
+        "R20"
+      ],
+      "x-concetto": "trama-lino"
     }
   },
   "x-concetti": {
@@ -7792,7 +7827,9 @@
         "linenRepeats",
         "linenRoundTrip",
         "linenAlternations",
-        "linenDesign"
+        "linenDesign",
+        "linenBorderLimit",
+        "linenBorderShift"
       ]
     },
     "rapporto-check": {

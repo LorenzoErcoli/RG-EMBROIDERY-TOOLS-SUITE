@@ -33,6 +33,8 @@ export const scheda: SchedaParametri = {
     { id: 'linenCheckDisturb', nome: 'disturbPct', etichetta: 'Disturbo', aiuto: 'Quante linee si scambiano di colore: 0 = quadri esatti, 20 = quadri irregolari da lino.', tipo: 'num', unita: '%', min: 0, max: 100, passo: 5, predefinito: 0, concetto: 'variazione' },
     { id: 'linenOrder', nome: 'order', etichetta: 'Quale verso si cuce prima', aiuto: 'In ogni alternanza.', senzaAiuto: true, tipo: 'enum', unita: '', opzioni: ['righe', 'colonne', 'vario'], predefinito: 'righe', concetto: 'ordine-cucitura' },
     { id: 'linenTies', nome: 'ties', etichetta: 'Fermatura a inizio e fine colore', aiuto: 'Tre punti avanti e indietro, lunghi come il punto minimo.', tipo: 'bool', unita: '', predefinito: true, regole: ['R8'], concetto: 'scarico-filo' },
+    { id: 'linenBorderLimit', nome: 'borderLimit', etichetta: 'Fili uno sopra l’altro sul bordo', aiuto: 'Quando su un pezzo di contorno sono già passati tanti fili, il passaggio dopo va un po’ più fuori: dal terzo il filo non scorre e si rompe. 0 = tutto sul contorno.', tipo: 'int', unita: '', unitaTesto: 'fili', min: 0, max: 10, passo: 1, predefinito: 2, regole: ['R20'], concetto: 'trama-lino' },
+    { id: 'linenBorderShift', nome: 'borderShiftMm', etichetta: 'Spostamento massimo dal contorno', aiuto: 'Quanto fuori possono andare quei passaggi, a corsie di 0,4 mm (in un’area vuota: dentro il vuoto). Le righe arrivano fino alla corsia.', tipo: 'num', unita: 'mm', min: 0, max: 3, passo: 0.1, predefinito: 1, regole: ['R20'], concetto: 'trama-lino' },
     { id: 'seed', nome: 'seed', etichetta: 'Variante', aiuto: 'Stessa variante = stesso identico disegno.', tipo: 'int', unita: '', min: 0, max: 99999, passo: 1, predefinito: 1, concetto: 'seme' },
   ],
 };
