@@ -756,6 +756,15 @@ tratteggiate. È il modo di riempire una forma con un modulo: il modulo ripetuto
 percorso (fasce, passaggi a mano) si taglia alla forma, come alle copie tagliate dal bordo; dove esce e
 rientra, il filo salta. La forma va e torna col file del progetto. *Togli forma* torna al rettangolo.
 
+**Le aree di scarico.** Come nel Generatore pattern: nel file della forma disegna le aree con un colore a parte (contorni
+chiusi) e, nella riga di quel colore, scegli **Area di scarico (1 passata)**. Dentro, ogni V si cuce **una volta sola**,
+per tutti i fili e anche per la base; fuori restano le passate di ogni filo. L'area non ritaglia niente, e vale anche
+senza perimetro. Si vede sulla tela col colore del file, a trattini fitti; sotto la forma la riga di stato dice quante
+celle sono a una passata. Nella base, le passate prima dell'ultima attraversano l'area nascoste sotto le V, dritte a
+metà altezza, e l'ultima passata le cuce. Col modulo ripetuto, le copie che toccano un'area si rifanno da sole, con le
+stesse fasce e gli stessi ingressi; le altre restano il modulo. Quando il filo deve attraversare un'area già cucita, a
+volte ci ripassa sopra invece di andare a vista sopra un altro colore.
+
 **Posizione del pattern** (in *02 Misure del ricamo*, con un modulo). Le frecce spostano le copie del modulo
 sul pezzo di una V a destra o a sinistra, o di una riga in su o in giù: il modulo non cambia (a
 differenza di *Inizio* nella vista modulo, che lo ruota). **Centra** mette il centro del modulo al

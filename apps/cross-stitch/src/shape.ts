@@ -14,7 +14,11 @@ import { pointInPolygon, polygonArea, type Contour, type Polyline } from '@rg/co
 import type { GridSpec } from './model';
 import { rowPitch } from './model';
 
-export type ShapeRole = 'outline' | 'void';
+/**
+ * `relief` = AREA DI SCARICO (Lorenzo, 2026-12-10: «come in pattern, dove il ricamo passa a 1 passaggio automaticamente
+ * nelle aree indicate come scarico»): non ritaglia niente, dice dove ogni V si cuce una volta sola (reliefMask).
+ */
+export type ShapeRole = 'outline' | 'void' | 'relief';
 
 /** La forma del pezzo: i contorni in mm (con l'angolo in alto a sinistra in 0, 0) e il ruolo di ogni colore. */
 export interface PieceShape {
@@ -76,6 +80,24 @@ export function cellMask(g: GridSpec, shape: PieceShape): Uint8Array | null {
     if (outers.some((o) => pointInPolygon(p, o)) && !holes.some((h) => pointInPolygon(p, h))) mask[r * g.cols + c] = 1;
   }
   return mask;
+}
+
+/**
+ * Le AREE DI SCARICO: per ogni cella (riga per riga) 1 se il suo centro è dentro un contorno chiuso col ruolo «Area di
+ * scarico». Stanno sopra la forma: non tolgono né aggiungono celle, valgono anche senza perimetro. null se non ce n'è
+ * nessuna (o se nessuna prende una cella).
+ */
+export function reliefMask(g: GridSpec, shape: PieceShape): Uint8Array | null {
+  const rings = shape.contours.filter((c) => c.closed && c.points.length > 2 && shape.roles[c.color] === 'relief').map((c) => c.points);
+  if (!rings.length) return null;
+  const out = new Uint8Array(g.rows * g.cols);
+  const pitch = rowPitch(g);
+  let any = false;
+  for (let r = 0; r < g.rows; r++) for (let c = 0; c < g.cols; c++) {
+    const p = { x: (c + 0.5) * g.cellW, y: r * pitch + g.cellH / 2 };
+    if (rings.some((q) => pointInPolygon(p, q))) { out[r * g.cols + c] = 1; any = true; }
+  }
+  return any ? out : null;
 }
 
 /** Il pezzo di maschera di un rettangolo di celle (righe r0..r1, colonne c0..c1 escluse). */

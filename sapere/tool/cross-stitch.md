@@ -48,6 +48,22 @@ ogni gamba due volte, 0 ripassi; salti della base da 1 (323 mm) a 1 (11 mm: in f
 là, sopra il vuoto); passaggi nascosti 166 → 725 mm (l'impuntura dalla fine della destra all'inizio della sinistra, sotto
 la base che viene dopo). Prova in `test/cross-stitch-base.mjs` (la forma a due punte, 1 e 2 passate).
 
+**Le aree di scarico (2026-12-10).** *«Sarebbe da inserire un sistema per le aree di scarico come in pattern, dove il
+ricamo passa a 1 passaggio automaticamente nelle aree indicate come scarico»*. Come in Pattern sono un ruolo di colore
+nel file della forma (`ShapeRole` `relief`, «Area di scarico (1 passata)»): `reliefMask` dà le celle col centro dentro.
+Differenze da Pattern, scelte da me e da far confermare a Lorenzo: una passata fissa, non una percentuale (le sue
+parole: «1 passaggio»); vale per tutti i fili, base compresa. Nel motore (`RouteParams.relief`) sono le passate per
+cella: `routeCellsOnce` dà 1 alle gambe dentro dei fili con più passate (un filo a una passata resta identico: col
+solo costo del ripasso cambiato, sulla pagina il percorso cambiava lo stesso, 207 → 570 mm di nascosti) (e `trimExtraPasses`/`relabelPasses` contano per gamba: prima la seconda
+passata restava «stitch»), ripassare una gamba dentro costa come il filo in vista (`costs.over`); `baseRow` nelle
+passate prima dell'ultima attraversa l'area nascosto (dritto a metà delle V) e la cuce all'ultima; nel modulo ripetuto
+le copie che toccano un'area entrano fra le «ritoccate» (`dirty`, con `ModulePath.relief` della copia) e si rifanno con
+le stesse scelte di fascia. Su una prova 24 × 12 V (due fili, area 9 × 5 V) ogni gamba dell'area ha un punto in tutti i
+modi; restano ripassi del filo che attraversa l'area già cucita: 3–4 gambe su 30 nel libero, 6–8 col modulo, 17–20 a
+strisce con la base intera (sopra la base l'alternativa è il filo in vista; anche col costo del salto non calano).
+Sulla pagina (120 × 80 mm pieno, un'area 50 × 30 mm = 60 celle, filo a 3 passate): 2.580 → 2.304 punti, ripassi
+196 → 162 mm. Prova in `test/cross-stitch-base.mjs`.
+
 **La V e la Λ a metà griglia (2026-11-25).** Per rifinire i bordi ad angolo la V (o la Λ) si può spostare di mezza
 cella di lato, a cavallo di due celle; i passaggi sono quelli di una V qualunque (il filo forzato dal centro della cella
 accanto, provato, spezzava i passaggi).
