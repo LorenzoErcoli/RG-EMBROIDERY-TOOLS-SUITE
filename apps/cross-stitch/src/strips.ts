@@ -107,13 +107,17 @@ function baseWholeRoute(g: GridSpec, cells: Cells, params: RouteParams): { route
     const ia = Math.floor(a / W), ib = Math.floor(b / W);
     return Math.hypot((a - ia * W - (b - ib * W)) * g.cellW / 2, (ia - ib) * pitch);
   };
+  // le righe cucite con un numero dispari di passate (ognuna cambia il lato dove si finisce): tutte, se le passate
+  // sono dispari; se sono pari, le righe tutte in un'area di scarico (una passata sola, vedi baseRow)
+  const rl = params.relief && params.relief.length === g.rows * g.cols ? params.relief : null;
+  const oddRow = (part: BasePart) => rowPasses % 2 === 1 || (byRows && !!rl && part.cells.every((i) => rl[i] === 1));
   let at = -1;
   pieces.forEach((piece, p) => {
     const next = pieces[p + 1];
     // il verso della prima fascia: quello che parte più vicino a dove siamo e finisce più vicino al pezzo dopo
     const plan = (right: boolean) => {
       const start = partCorner(g, piece[0], false, right);
-      const lastRight = rowPasses % 2 === 0 ? right : piece.length % 2 === 1 ? !right : right;
+      const lastRight = piece.filter(oddRow).length % 2 === 1 ? !right : right;
       const end = partCorner(g, piece[piece.length - 1], true, lastRight);
       const goal = next ? partCorner(g, next[0], false, false) : -1;
       return { right, start, cost: (at >= 0 ? dist(at, start) : 0) + (goal >= 0 ? dist(end, goal) : 0) };
@@ -235,10 +239,15 @@ function baseRow(g: GridSpec, part: BasePart, at: number, right: boolean, passes
   // le passate: avanti e indietro, ogni V una volta per passata. NELLE AREE DI SCARICO (RouteParams.relief) la V si cuce
   // solo all'ultima passata: nelle passate prima il filo ci passa sotto, nascosto (si disegna dritto, a metà delle V,
   // come il passaggio all'inizio della riga), e la V che si cuce dopo lo copre
+  // UNA RIGA TUTTA NELL'AREA si cuce con una passata sola e la serpentina cambia verso: la riga dopo parte dal lato
+  // dove questa finisce (Lorenzo, 2026-12-10: «la base che da 2 passa a 1 fa un passaggio sotto per tornare all'inizio
+  // del successivo… far cambiare anche avanti e dietro di quelle serpentine»). Prima le passate prima dell'ultima
+  // ci passavano sotto, nascoste, per finire dallo stesso lato delle righe fuori dall'area.
   const light = (c: number) => !!relief && relief[c] === 1;
+  const n = cols.every(light) ? 1 : passes;
   let toRight = !startRight;
-  for (let p = 0; p < passes; p++) {
-    const kindAt = (c: number): RouteSeg['kind'] => (p < passes - 1 && light(c) ? 'hidden' : 'stitch');
+  for (let p = 0; p < n; p++) {
+    const kindAt = (c: number): RouteSeg['kind'] => (p < n - 1 && light(c) ? 'hidden' : 'stitch');
     if (toRight) for (let c = c0; c <= c1; c++) { const kind = kindAt(c); segs.push({ kind, from: V(r, 2 * c), to: V(r + 1, 2 * c + 1) }); segs.push({ kind, from: V(r + 1, 2 * c + 1), to: V(r, 2 * c + 2) }); }
     else for (let c = c1; c >= c0; c--) { const kind = kindAt(c); segs.push({ kind, from: V(r, 2 * c + 2), to: V(r + 1, 2 * c + 1) }); segs.push({ kind, from: V(r + 1, 2 * c + 1), to: V(r, 2 * c) }); }
     toRight = !toRight;
