@@ -55,6 +55,7 @@ export function routeStrips(g: GridSpec, cells: Cells, params: RouteParams, opts
     const p: RouteParams = {
       ...params,
       mask: params.mask ? params.mask.subarray(r0 * g.cols, r1 * g.cols) : params.mask,
+      relief: reliefRows(g, params, r0, r1),
       groups: params.groups?.map((q) => shiftGroup(q, 0, dy)),
       cuts: params.cuts?.map(([a, b]) => [a - shift, b - shift] as [number, number]).filter(([a, b]) => a >= 0 && b >= 0 && a < (grid.rows + 1) * W && b < (grid.rows + 1) * W),
       forced: params.forced?.map((q) => ({ from: q.from - shift, to: q.to - shift, via: q.via.map((v) => v - shift) })).filter((q) => [q.from, q.to, ...q.via].every((v) => v >= 0 && v < (grid.rows + 1) * W)),
@@ -66,6 +67,12 @@ export function routeStrips(g: GridSpec, cells: Cells, params: RouteParams, opts
     metrics.hiddenMm += m.hiddenMm; metrics.jumps += m.jumps; metrics.jumpMm += m.jumpMm; metrics.maxExtra = Math.max(metrics.maxExtra, m.maxExtra);
   });
   return { colors, metrics };
+}
+
+/** Le aree di scarico (RouteParams.relief) delle righe r0..r1-1, per una griglia che comincia alla riga r0; null = nessuna. */
+function reliefRows(g: GridSpec, params: RouteParams, r0: number, r1: number): Uint8Array | null {
+  const rl = params.relief && params.relief.length === g.rows * g.cols ? params.relief : null;
+  return rl ? rl.subarray(r0 * g.cols, r1 * g.cols) : null;
 }
 
 /**
@@ -136,7 +143,7 @@ function baseWholeRoute(g: GridSpec, cells: Cells, params: RouteParams): { route
       // una riga più larga di quella sopra o che finiva sul bordo del ricamo, ripassava tutta la riga (sul dietro: 1.940
       // gambe cucite 2 o 3 volte invece di una).
       if (byRows) {
-        const row = baseRow(g, part, at, right, rowPasses);
+        const row = baseRow(g, part, at, right, rowPasses, reliefRows(g, params, r0, r1));
         if (row) {
           for (const c of part.cells) done[c] = 1;
           for (const sg of row.segs) {
@@ -164,6 +171,7 @@ function baseWholeRoute(g: GridSpec, cells: Cells, params: RouteParams): { route
         ...params, strips: null, modulePath: null, areas: null, cuts: [], forced: [],
         groups: params.groups?.map((q) => shiftGroup(q, 0, r0 * pitch)),
         mask: part.mask ?? (mask ? mask.subarray(r0 * g.cols, r1 * g.cols) : null),
+        relief: reliefRows(g, params, r0, r1),
         startAt: startLocal >= 0 ? { [base.color]: startLocal } : undefined,
         endAt: end >= 0 ? { [base.color]: end - shift } : undefined,
       });
@@ -197,7 +205,7 @@ function baseWholeRoute(g: GridSpec, cells: Cells, params: RouteParams): { route
  * disegna dritto, a metà delle V); se in mezzo c'è il vuoto (fuori dalla forma), si salta. null = la riga non è un tratto
  * unico (allora la cuce il motore).
  */
-function baseRow(g: GridSpec, part: BasePart, at: number, right: boolean, passes: number): { segs: RouteSeg[]; endRight: boolean } | null {
+function baseRow(g: GridSpec, part: BasePart, at: number, right: boolean, passes: number, relief: Uint8Array | null = null): { segs: RouteSeg[]; endRight: boolean } | null {
   const C = g.cols, W = 2 * C + 1;
   const r = part.rows[0];
   if (part.rows[1] - part.rows[0] !== 1 || !part.cells.length) return null;
@@ -224,11 +232,15 @@ function baseRow(g: GridSpec, part: BasePart, at: number, right: boolean, passes
       }
     } else segs.push({ kind: 'jump', from: at, to: V(r, startJ) });
   } else if (at >= 0 && atRow !== r) segs.push({ kind: 'jump', from: at, to: V(r, startJ) });
-  // le passate: avanti e indietro, ogni V una volta per passata
+  // le passate: avanti e indietro, ogni V una volta per passata. NELLE AREE DI SCARICO (RouteParams.relief) la V si cuce
+  // solo all'ultima passata: nelle passate prima il filo ci passa sotto, nascosto (si disegna dritto, a metà delle V,
+  // come il passaggio all'inizio della riga), e la V che si cuce dopo lo copre
+  const light = (c: number) => !!relief && relief[c] === 1;
   let toRight = !startRight;
   for (let p = 0; p < passes; p++) {
-    if (toRight) for (let c = c0; c <= c1; c++) { segs.push({ kind: 'stitch', from: V(r, 2 * c), to: V(r + 1, 2 * c + 1) }); segs.push({ kind: 'stitch', from: V(r + 1, 2 * c + 1), to: V(r, 2 * c + 2) }); }
-    else for (let c = c1; c >= c0; c--) { segs.push({ kind: 'stitch', from: V(r, 2 * c + 2), to: V(r + 1, 2 * c + 1) }); segs.push({ kind: 'stitch', from: V(r + 1, 2 * c + 1), to: V(r, 2 * c) }); }
+    const kindAt = (c: number): RouteSeg['kind'] => (p < passes - 1 && light(c) ? 'hidden' : 'stitch');
+    if (toRight) for (let c = c0; c <= c1; c++) { const kind = kindAt(c); segs.push({ kind, from: V(r, 2 * c), to: V(r + 1, 2 * c + 1) }); segs.push({ kind, from: V(r + 1, 2 * c + 1), to: V(r, 2 * c + 2) }); }
+    else for (let c = c1; c >= c0; c--) { const kind = kindAt(c); segs.push({ kind, from: V(r, 2 * c + 2), to: V(r + 1, 2 * c + 1) }); segs.push({ kind, from: V(r + 1, 2 * c + 1), to: V(r, 2 * c) }); }
     toRight = !toRight;
   }
   // giù dall'angolo dove si è finiti
@@ -556,6 +568,8 @@ export interface ModulePath {
   offset?: { dr: number; dc: number };
   /** 'x' = modulo a fascia: una striscia sola, alla riga dr; sopra e sotto solo la base (module.ts, isBand). */
   repeat?: 'xy' | 'x';
+  /** Le aree di scarico di UNA copia, sulle V del modulo (1 = una passata): le mette routeModuleTiled sulle copie che le toccano. */
+  relief?: Uint8Array | null;
 }
 
 /** Il percorso di ogni filo sul modulo da solo (la base, se c'è, non è nel modulo: va sotto tutto). */
@@ -849,8 +863,14 @@ function routeBandAtOnce(g: GridSpec, mp: ModulePath, color: number, params: Rou
       const middle = shapes.filter((sh) => sh !== first && sh !== lastSh).sort((q, w) => pos(q) - pos(w));
       [first, ...middle, ...(lastSh ? [lastSh] : [])].forEach((sh, k) => { for (const i of sh) pieceOf[at2(i)] = k + 1; });
     }
+    // le aree di scarico di una copia (ModulePath.relief, solo nelle copie che ne toccano una)
+    let relief: Uint8Array | null = null;
+    if (mp.relief) {
+      relief = new Uint8Array(R * 2 * C);
+      for (const i of band.cells) if (mp.relief[i]) relief[at2(i)] = 1;
+    }
     const bandParams: RouteParams = {
-      ...params, base: null, strips: null, modulePath: null, groups: [], mask: null, cover,
+      ...params, base: null, strips: null, modulePath: null, groups: [], mask: null, relief, cover,
       cuts: (mp.cuts ?? []).map(([x, y]) => [fromMod(x), fromMod(y)] as [number, number]),
       forced: (mp.forced ?? []).map((q) => ({ from: fromMod(q.from), to: fromMod(q.to), via: q.via.map(fromMod) })),
       pieceOf, startAt: { [color]: v2(start) }, ...(joined || sideExit ? { endAt: { [color]: v2(joined ? next : exitIso!) } } : {}),
@@ -956,7 +976,7 @@ export function routeModuleTiled(g: GridSpec, cells: Cells, params: RouteParams,
     const s0 = Math.max(0, o), s1 = Math.min(g.rows, o + Rm);
     const grid: GridSpec = { ...g, rows: s1 - s0 };
     const shift = s0 * W, dy = s0 * rowPitch(g);
-    const stripParams: RouteParams = { ...params, strips: null, modulePath: null, groups: params.groups?.map((q) => shiftGroup(q, 0, dy)), cuts: [], mask: mask ? mask.subarray(s0 * g.cols, s1 * g.cols) : null };
+    const stripParams: RouteParams = { ...params, strips: null, modulePath: null, groups: params.groups?.map((q) => shiftGroup(q, 0, dy)), cuts: [], mask: mask ? mask.subarray(s0 * g.cols, s1 * g.cols) : null, relief: reliefRows(g, params, s0, s1) };
     const toGlobal = (segs: RouteSeg[]) => segs.map((sg) => ({ ...sg, from: sg.from + shift, to: sg.to + shift }));
     // la base: il motore, sulla striscia intera, coi punti col filo della base sopra la base (le croci)
     if (baseC !== undefined && !whole) {
@@ -1012,22 +1032,27 @@ export function routeModuleTiled(g: GridSpec, cells: Cells, params: RouteParams,
     // sola) si rifà da sola, con le sue V, nelle stesse fasce, nello stesso verso e con le stesse scelte d'ingresso e
     // d'uscita; le altre copie restano il modulo ripetuto. Prima bastava una V ritoccata e tutto il ricamo lasciava il
     // percorso del modulo (si cuciva copia per copia, senza fasce né passaggi a mano del modulo).
+    // LE AREE DI SCARICO (RouteParams.relief): una copia che ne tocca una si rifà allo stesso modo, con una passata sola
+    // sulle V dentro l'area; le altre copie restano il modulo ripetuto
     const dirty = new Map<number, ModulePath>();
+    const reliefAll = params.relief && params.relief.length === g.rows * g.cols ? params.relief : null;
     colOrigins.forEach((oc, k) => {
       let marks: ModulePath['marks'] | null = null;
+      let relief: Uint8Array | null = null;
       for (let mr = 0; mr < Rm; mr++) {
         const r = o + mr;
         if (r < 0 || r >= g.rows) continue;
         for (let mc = 0; mc < C; mc++) {
           const c = oc + mc;
           if (c < 0 || c >= g.cols) continue;
+          if (reliefAll && reliefAll[r * g.cols + c]) (relief ??= new Uint8Array(Rm * C))[mr * C + mc] = 1;
           const a = cells.get(r * g.cols + c), b = mp.marks[mr * C + mc];
           if ((a?.color ?? -1) === (b?.color ?? -1) && (!a || !b || a.stitch === b.stitch)) continue;
           if (!marks) marks = mp.marks.map((q) => (q ? { ...q } : null));
           marks[mr * C + mc] = a ? { stitch: a.stitch, color: a.color } : null;
         }
       }
-      if (marks) dirty.set(k, { ...mp, marks });
+      if (marks || relief) dirty.set(k, { ...mp, marks: marks ?? mp.marks, relief });
     });
     // le fasce di un filo in una copia ritoccata: ogni V nella sua fascia del modulo; una V nuova nella fascia più vicina
     const redone = new Map<string, BandRoute | null>();

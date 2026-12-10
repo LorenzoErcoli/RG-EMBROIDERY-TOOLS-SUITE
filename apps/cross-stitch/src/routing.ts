@@ -195,6 +195,13 @@ export interface RouteParams {
    * compresa. Null o assente = tutta la griglia.
    */
   mask?: Uint8Array | null;
+  /**
+   * LE AREE DI SCARICO (Lorenzo, 2026-12-10: «un sistema per le aree di scarico come in pattern, dove il ricamo passa a
+   * 1 passaggio automaticamente nelle aree indicate come scarico»): per cella, riga per riga, 1 = dentro un'area di
+   * scarico. Lì ogni V di ogni filo, base compresa, si cuce una volta sola, e il filo non ci ripassa sopra. Stessa
+   * griglia della maschera; null o assente = nessuna.
+   */
+  relief?: Uint8Array | null;
   /** Il percorso del modulo ripetuto (strips.ts, routeModuleTiled): con questo il ricamo è il modulo ripetuto. */
   modulePath?: { cols: number; rows: number; marks: Array<{ stitch: Stitch; color: number } | null>; pieceOf?: number[]; entryRow: Record<number, number>; cuts?: Array<[number, number]>; forced?: Array<{ from: number; to: number; via: number[] }> } | null;
   /** Il ricamo a strisce (strips.ts): righe per striscia e compensazione del ritiro. null = tutto insieme. */
@@ -307,6 +314,8 @@ interface LegState {
   cover?: boolean;
   /** Una V di questo filo già cucita prima (`RouteParams.sewn`): non copre, ci si ripassa. */
   before?: boolean;
+  /** In un'area di scarico (`RouteParams.relief`): una passata sola, e il filo non ci ripassa sopra. */
+  relief?: boolean;
 }
 
 /**
@@ -482,6 +491,7 @@ function routeCellsOnce(g: GridSpec, cells: Cells, params: RouteParams, colorOrd
   /** Una cella col filo della base che la base copre (tutte, salvo la croce sopra una base non a croce). */
   const coveredByBase = (m: { stitch: Stitch; color: number }) => !!base && m.color === base.color && !(m.stitch === 'cross' && base.stitch !== 'cross') && !isHalfStitch(m.stitch);
   const mask = params.mask && params.mask.length === g.rows * g.cols ? params.mask : null;
+  const relief = params.relief && params.relief.length === g.rows * g.cols ? params.relief : null;
   if (base) for (let k = 0; k < g.rows * g.cols; k++) if (!mask || mask[k]) entries.push([k, { stitch: base.stitch, color: base.color }]);
   const nBase = entries.length; // le prime nBase voci sono la base
   for (const k of [...cells.keys()].sort((x, y) => x - y)) {
@@ -598,7 +608,9 @@ function routeCellsOnce(g: GridSpec, cells: Cells, params: RouteParams, colorOrd
     const block = entryIndex < nBase ? -1 : (blockOfCell.get(k) ?? -2);
     const run = entryIndex < nBase ? baseRun[Math.floor(k / g.cols)] : (runOfCell.get(k) ?? -2);
     const zone = entryIndex < nBase ? -1 : (zoneOfCell.get(k) ?? -2);
-    const reps = repsOf(m.color);
+    // un filo che ha già una passata sola è uguale dentro e fuori: lo scarico non cambia niente, neanche i passaggi
+    const inRelief = !!relief && relief[k] === 1 && repsOf(m.color) > 1;
+    const reps = inRelief ? 1 : repsOf(m.color);
     const r = Math.floor(k / g.cols), c = k - r * g.cols;
     const mine: number[] = [];
     let prev = -1;
@@ -610,7 +622,7 @@ function routeCellsOnce(g: GridSpec, cells: Cells, params: RouteParams, colorOrd
     for (const { a, b } of stitchLegs(g, r, c, m.stitch, params.topLeg)) {
       const id = legs.length;
       // nella croce la gamba sopra aspetta quella sotto; nella V le due gambe sono libere
-      legs.push({ color: m.color, a, b, remaining: reps, extra: 0, prereq: isCross ? prev : -1, block, zone, run });
+      legs.push({ color: m.color, a, b, remaining: reps, extra: 0, prereq: isCross ? prev : -1, block, zone, run, ...(inRelief ? { relief: true } : {}) });
       const ek = edgeKey(a, b);
       const onEdge = legAt.get(ek);
       if (onEdge) onEdge.push(id); else legAt.set(ek, [id]);
@@ -704,7 +716,8 @@ function routeCellsOnce(g: GridSpec, cells: Cells, params: RouteParams, colorOrd
   const oneLegClass = (id: number, k: number): { w: number; kind: SegKind } => {
     const leg = legs[id];
     const more = leg.extra > 0 ? costs.extra * leg.extra : 1;
-    if (leg.color === k) return ownLater(leg) ? { w: costs.hidden * more, kind: 'hidden' } : { w: costs.retrace * more, kind: 'retrace' };
+    // in un'area di scarico ripassare una V già cucita è una passata in più: costa come il filo in vista sopra un altro colore
+    if (leg.color === k) return ownLater(leg) ? { w: costs.hidden * more, kind: 'hidden' } : { w: (leg.relief ? costs.over : costs.retrace) * more, kind: 'retrace' };
     return (rank.get(leg.color) ?? 0) > (rank.get(k) ?? 0)
       ? { w: costs.hidden * more, kind: 'hidden' }
       : { w: costs.over, kind: 'visible' };
@@ -1007,8 +1020,9 @@ function routeCellsOnce(g: GridSpec, cells: Cells, params: RouteParams, colorOrd
   };
 
   /** Vedi «IL NUMERO GIUSTO DI PASSATE» qui sotto, nel giro dei fili. */
+  /** Le passate di una gamba di questo filo: una sola in un'area di scarico (RouteParams.relief), altrimenti quelle del filo. */
+  const passesAt = (key: number, k: number): number => (relief && legAt.get(key)?.some((id) => legs[id].color === k && legs[id].relief) ? 1 : repsOf(k));
   const trimExtraPasses = (segs: RouteSeg[], k: number): void => {
-    const target = repsOf(k);
     const onLeg = (x: RouteSeg) => (x.kind === 'stitch' || x.kind === 'retrace') && Math.abs((x.from % W) - (x.to % W)) === 1 && Math.floor(x.from / W) !== Math.floor(x.to / W);
     const key = (x: RouteSeg) => (x.from < x.to ? x.from * 4194304 + x.to : x.to * 4194304 + x.from);
     const count = new Map<number, number>();
@@ -1016,7 +1030,7 @@ function routeCellsOnce(g: GridSpec, cells: Cells, params: RouteParams, colorOrd
     const out: RouteSeg[] = [];
     for (const x of segs) {
       const y = out[out.length - 1];
-      if (y && onLeg(x) && onLeg(y) && y.from === x.to && y.to === x.from && (count.get(key(x)) ?? 0) >= target + 2) {
+      if (y && onLeg(x) && onLeg(y) && y.from === x.to && y.to === x.from && (count.get(key(x)) ?? 0) >= passesAt(key(x), k) + 2) {
         out.pop();
         count.set(key(x), count.get(key(x))! - 2);
         for (const z of [x, y]) if (z.kind === 'retrace') { const [p, q] = segmentPoints(g, z.from, z.to); metrics.retraceMm -= Math.hypot(q.x - p.x, q.y - p.y); }
@@ -1040,7 +1054,6 @@ function routeCellsOnce(g: GridSpec, cells: Cells, params: RouteParams, colorOrd
    * `passate` volte sono punti, le altre ripassi.
    */
   const relabelPasses = (segs: RouteSeg[], k: number): void => {
-    const target = repsOf(k);
     const onLeg = (x: RouteSeg) => (x.kind === 'stitch' || x.kind === 'retrace') && Math.abs((x.from % W) - (x.to % W)) === 1 && Math.floor(x.from / W) !== Math.floor(x.to / W);
     const key = (x: RouteSeg) => (x.from < x.to ? x.from * 4194304 + x.to : x.to * 4194304 + x.from);
     const seen = new Map<number, number>();
@@ -1049,7 +1062,7 @@ function routeCellsOnce(g: GridSpec, cells: Cells, params: RouteParams, colorOrd
       if (!onLeg(x)) continue;
       const n = (seen.get(key(x)) ?? 0) + 1;
       seen.set(key(x), n);
-      const kind = n <= target ? 'stitch' : 'retrace';
+      const kind = n <= passesAt(key(x), k) ? 'stitch' : 'retrace';
       if (kind === x.kind) continue;
       const [p, q] = segmentPoints(g, x.from, x.to), mm = Math.hypot(q.x - p.x, q.y - p.y);
       metrics.retraceMm += kind === 'retrace' ? mm : -mm;

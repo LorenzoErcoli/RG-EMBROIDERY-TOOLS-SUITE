@@ -90,4 +90,67 @@ export function proveBase(rg, check) {
     check('base su due parti in cima: tutta la destra (fino alla spalla), tutta la sinistra, poi il corpo, ognuna dall\'alto in basso, ogni V una volta', ordine(1), ['destra sinistra corpo', true, true]);
     check('…e con 2 passate lo stesso ordine, ogni V due volte', ordine(2), ['destra sinistra corpo', true, true]);
   }
+
+  // LE AREE DI SCARICO (Lorenzo, 2026-12-10: «come in pattern, dove il ricamo passa a 1 passaggio automaticamente nelle
+  // aree indicate come scarico»). Un contorno col ruolo «Area di scarico» nella forma: dentro, ogni V di ogni filo (base
+  // compresa) ha un punto solo; fuori le passate del filo. In ogni modo di ricamo: libero, a strisce, modulo ripetuto.
+  {
+    const gs = { cols: 24, rows: 12, cellW: 2.5, cellH: 3, overlapPct: 30 };
+    const Ws = 2 * gs.cols + 1;
+    const pitch = gs.cellH * (1 - gs.overlapPct / 100);
+    // il rettangolo dell'area: le celle 6..14 delle righe 3..7 (centri dentro)
+    const rect = (x0, y0, x1, y1) => [{ x: x0, y: y0 }, { x: x1, y: y0 }, { x: x1, y: y1 }, { x: x0, y: y1 }];
+    const shape = {
+      contours: [
+        { color: '#000000', closed: true, points: rect(0, 0, gs.cols * gs.cellW, 11 * pitch + gs.cellH) },
+        { color: '#ffcc00', closed: true, points: rect(6 * gs.cellW, 3 * pitch + 0.1, 15 * gs.cellW, 7 * pitch + gs.cellH / 2 + 0.1) },
+      ],
+      roles: { '#000000': 'outline', '#ffcc00': 'relief' },
+    };
+    const relief = rg.csReliefMask(gs, shape);
+    const attesa = new Uint8Array(gs.rows * gs.cols);
+    for (let r = 3; r < 8; r++) for (let c = 6; c < 15; c++) attesa[r * gs.cols + c] = 1;
+    check('area di scarico: le celle col centro dentro il contorno', relief && relief.every((v, i) => v === attesa[i]), true);
+    check('…e nessuna area di scarico se nessun colore ha quel ruolo', rg.csReliefMask(gs, { ...shape, roles: { '#000000': 'outline', '#ffcc00': 'void' } }), null);
+    const C = 6, R = 4;
+    const marks = Array.from({ length: C * R }, (_, i) => (i % 5 === 0 ? { stitch: 'v', color: 1 } : i % 7 === 1 ? { stitch: 'v', color: 2 } : null));
+    const cs = new Map();
+    for (let r = 0; r < gs.rows; r++) for (let c = 0; c < gs.cols; c++) { const m = marks[(r % R) * C + (c % C)]; if (m) cs.set(r * gs.cols + c, m); }
+    const legsS = (r, c) => [[r * Ws + 2 * c, (r + 1) * Ws + 2 * c + 1], [(r + 1) * Ws + 2 * c + 1, r * Ws + 2 * c + 2]];
+    // quante gambe hanno un numero di punti sbagliato (dentro: 1; fuori: le passate) e quante gambe dell'area ci sono
+    const sbagliate = (extra, p) => {
+      const base = extra.base;
+      const res = rg.csRouteAll(gs, cs, { ...rg.CS_DEFAULT_ROUTE, noVisible: true, relief, passesByColor: { 0: p, 1: p, 2: p }, ...extra });
+      const n = new Map();
+      for (const cr of res.colors) for (const sg of cr.segs) if (sg.kind === 'stitch') { const k = cr.color + '|' + key(sg.from, sg.to); n.set(k, (n.get(k) ?? 0) + 1); }
+      let male = 0, dentro = 0;
+      const attese = new Set();
+      for (let r = 0; r < gs.rows; r++) for (let c = 0; c < gs.cols; c++) {
+        const m = cs.get(r * gs.cols + c);
+        const fili = [...(base ? [base.color] : []), ...(m && !(base && m.color === base.color) ? [m.color] : [])];
+        for (const f of fili) for (const [a, b] of legsS(r, c)) {
+          const k = f + '|' + key(a, b), want = relief[r * gs.cols + c] ? 1 : p;
+          attese.add(k);
+          if (want === 1) dentro++;
+          if ((n.get(k) ?? 0) !== want) male++;
+        }
+      }
+      for (const k of n.keys()) if (!attese.has(k)) male++;
+      return [male, dentro];
+    };
+    const base = { base: { color: 0, stitch: 'v' } };
+    const mp = { modulePath: { cols: C, rows: R, marks, entryRow: {} } };
+    for (const p of [2, 3]) {
+      check(`scarico, ${p} passate, ricamo libero: dentro un punto per gamba, fuori ${p}`, sbagliate({}, p), [0, 30]);
+      check(`scarico, ${p} passate, libero con la base (righe: le passate prima dell'ultima passano sotto)`, sbagliate(base, p), [0, 120]);
+      check(`scarico, ${p} passate, a strisce con la base intera`, sbagliate({ ...base, strips: { rows: 4 } }, p), [0, 120]);
+      check(`scarico, ${p} passate, a strisce con la base per striscia`, sbagliate({ ...base, strips: { rows: 4 }, baseWhole: false }, p), [0, 120]);
+      check(`scarico, ${p} passate, modulo ripetuto (le copie toccate dall'area si rifanno)`, sbagliate(mp, p), [0, 30]);
+      check(`scarico, ${p} passate, modulo ripetuto con la base`, sbagliate({ ...mp, ...base }, p), [0, 120]);
+    }
+    // un filo a una passata è uguale dentro e fuori: l'area non deve cambiare neanche i passaggi
+    const uno = (rl, extra) => JSON.stringify(rg.csRouteAll(gs, cs, { ...rg.CS_DEFAULT_ROUTE, noVisible: true, relief: rl, passesByColor: { 0: 1, 1: 1, 2: 1 }, ...extra }).colors);
+    check('scarico con fili a una passata: il percorso è lo stesso di senza area (libero, con base, modulo)',
+      [{}, base, mp].every((ex) => uno(relief, ex) === uno(null, ex)), true);
+  }
 }
