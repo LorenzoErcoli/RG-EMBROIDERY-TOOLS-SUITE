@@ -307,4 +307,21 @@ export function provePuntoLino(rg, check) {
   check('tre colori: A B C B A, motivo di 2 linee, e il tartan pronto non taglia nessuna fascia', [t3.strati.length, t3.motivo, dice(t3, /motivo/), referto(t3).saltiStessoAgo], [5, 2, false, 0]);
   check('il progetto riporta andata e ritorno e ordine; un ordine che non c\'è torna a caso',
     (() => { const l = (weave) => rg.plLeggi({ rgProject: 'punto-lino', params: { roundTrip: true, weave } }).params; return [l('spina').roundTrip, l('spina').weave, l('raso').weave]; })(), [true, 'spina', 'caso']);
+
+  // la vista «Tessuto» (Lorenzo, 2026-12-03: «vedere un po' meglio come verrebbe, quindi ingrandire i tratti»): solo a schermo
+  const daVedere = quadri({ roundTrip: true, repeats: 2, weave: 'spina' }), primaDiVedere = JSON.stringify(daVedere.strati), visti = rg.plVista(daVedere.strati, 0.8);
+  check('la vista non tocca gli strati che si esportano', JSON.stringify(daVedere.strati) === primaDiVedere, true);
+  check('i tratti: si cambia a ogni curva e a ogni ritorno, i punti doppi non fanno tratti',
+    rg.plTratti([[0, 0], [3, 0], [6, 0], [6, 0], [6, 2], [6, 5], [6, 1], [8, -1]].map(([x, y]) => ({ x, y }))).map((t) => t.map((p) => `${p.x},${p.y}`).join(' ')), ['0,0 3,0 6,0', '6,0 6,2 6,5', '6,5 6,1', '6,1 8,-1']);
+  // ogni tratto prima l'orlo (più scuro, largo quanto il filo chiesto) poi il filo del suo colore, più stretto
+  const coppie = Array.from({ length: visti.length / 2 }, (_, i) => [visti[2 * i], visti[2 * i + 1]]);
+  check('ogni tratto è l\'orlo scuro largo quanto il filo chiesto e sopra il filo del suo colore, più stretto, sullo stesso posto',
+    coppie.every(([o, f]) => o.strokeMm === 0.8 && f.strokeMm < 0.8 && f.strokeMm > 0.4 && o.color < f.color && FILI.some((x) => x.colore === f.color) && JSON.stringify(o.polylines) === JSON.stringify(f.polylines)), true);
+  check('...tutto il filo e nell\'ordine di cucitura, coi colori al loro posto: l\'ultimo tratto cucito copre',
+    (() => {
+      const fili = coppie.map(([, f]) => f), veri = daVedere.strati.flatMap((s) => s.polylines.flatMap((pl) => rg.plTratti(pl).map((t) => [s.color, t[0], t[t.length - 1]])));
+      const lungo = (pl) => pl.slice(1).reduce((n, b, i) => n + Math.hypot(b.x - pl[i].x, b.y - pl[i].y), 0);
+      const cucito = daVedere.strati.flatMap((s) => s.polylines).reduce((n, pl) => n + lungo(pl), 0), visto = fili.reduce((n, f) => n + lungo(f.polylines[0]), 0);
+      return [fili.length === veri.length && fili.every((f, i) => f.color === veri[i][0] && JSON.stringify(f.polylines[0]) === JSON.stringify(veri[i].slice(1))), Math.abs(cucito - visto) < 1e-6 * cucito, new Set(visti.map((l) => l.id)).size === visti.length];
+    })(), [true, true, true]);
 }

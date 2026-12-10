@@ -158,9 +158,10 @@ export async function puntiAStilista(
 
 /**
  * Manda un DST a Stilista, che lo apre in un documento nuovo. I parametri vanno in coda al corpo: un plugin di
- * prima li scrive nel file dopo il DST, dove nessuno li legge, e il DST resta buono. Dice se li ha salvati.
+ * prima li scrive nel file dopo il DST, dove nessuno li legge, e il DST resta buono. Dice se li ha salvati e con che
+ * file Stilista apre il DST.
  */
-export async function dstAStilista(f: FinestraStilista, dst: Uint8Array, nome: string, parametri?: string): Promise<boolean> {
+export async function dstAStilista(f: FinestraStilista, dst: Uint8Array, nome: string, parametri?: string): Promise<{ salvati: boolean; file?: string }> {
   const coda = new TextEncoder().encode(parametri ?? '');
   const corpo = new Uint8Array(dst.length + coda.length);
   corpo.set(dst);
@@ -170,9 +171,43 @@ export async function dstAStilista(f: FinestraStilista, dst: Uint8Array, nome: s
     headers: { 'Content-Type': 'application/octet-stream', 'X-RG-Link': '1' },
     body: corpo as unknown as BodyInit,
   });
-  const esito = await r.json().catch(() => null) as { ok?: boolean; parametri_salvati?: boolean; errore?: string } | null;
+  const esito = await r.json().catch(() => null) as { ok?: boolean; parametri_salvati?: boolean; file?: string; errore?: string } | null;
   if (!r.ok || !esito?.ok) throw new Error(esito?.errore ?? `Stilista ha risposto ${r.status}`);
-  return !!esito.parametri_salvati;
+  return { salvati: !!esito.parametri_salvati, file: esito.file };
+}
+
+const senzaCartella = (percorso: string): string => (percorso.split(/[\\/]/).pop() ?? '').replace(/\.[^.]+$/, '').toLowerCase();
+
+/**
+ * Gli aghi del DST appena aperto. Un DST dice solo i cambi, e Stilista dà a ogni stop l'ago del suo numero (1, 2, 3…):
+ * qui ogni stop va sull'ago di `aghi`. La finestra è quella che ha aperto proprio quel file, e si scrive solo se i suoi
+ * aghi sono ancora tutti e soli quelli degli stop. Lancia se non si può; il ricamo resta com'è arrivato.
+ */
+export async function aghiDelDstAperto(file: string, aghi: number[], tempi = { attesaMs: 45000, ogniMs: 1000 }): Promise<void> {
+  const fine = Date.now() + tempi.attesaMs, inVista = aghi.map((_, i) => i + 1).join();
+  for (;;) {
+    const finestre = await Promise.all(Array.from({ length: QUANTE_PORTE }, (_, i) => stato(PRIMA_PORTA + i)));
+    const f = finestre.find((w) => !!w && w.oggetti > 0 && senzaCartella(nomeDocumento(w)) === senzaCartella(file));
+    if (f) {
+      const r = await fetch(`http://127.0.0.1:${f.porta}/selezione.json?oggetti=${Array.from({ length: f.oggetti }, (_, i) => i).join()}`);
+      const oggetti = (await r.json().catch(() => null) as { oggetti?: Array<{ needle: number }> } | null)?.oggetti ?? [];
+      const adesso = [...new Set(oggetti.map((o) => o.needle))].sort((a, b) => a - b).join();
+      if (oggetti.length === f.oggetti && adesso === inVista) {
+        for (const ago of new Set(aghi)) {
+          const suoi = oggetti.flatMap((o, i) => (aghi[o.needle - 1] === ago && o.needle !== ago ? [i] : []));
+          if (!suoi.length) continue;
+          const risposta = await fetch(`http://127.0.0.1:${f.porta}/ago`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json', 'X-RG-Link': '1' }, body: JSON.stringify({ oggetti: suoi, ago }),
+          });
+          const esito = await risposta.json().catch(() => null) as { ok?: boolean; oggetti?: Array<{ ago_dopo?: number | null }>; errore?: string } | null;
+          if (!esito?.ok || esito.oggetti?.length !== suoi.length || esito.oggetti.some((o) => o.ago_dopo !== ago)) throw new Error(esito?.errore ?? `l'ago ${ago} non si è applicato`);
+        }
+        return;
+      }
+    }
+    if (Date.now() >= fine) throw new Error(f ? 'gli stop del documento non sono quelli mandati' : 'non trovo la finestra del documento nuovo');
+    await new Promise((ok) => setTimeout(ok, tempi.ogniMs));
+  }
 }
 
 // ------------------------------------------------------------------------------------------------
@@ -294,6 +329,11 @@ export interface StratoPerStilista {
   /** Le polilinee cucite in mm, nel riferimento del cartamodello importato. Fra una e l'altra: salto. */
   polylines: Array<Array<{ x: number; y: number }>>;
   /**
+   * Il filo dello strato (il suo colore): gli strati con lo stesso filo tornano sullo stesso ago (Lorenzo, 2026-12-03,
+   * per il Punto lino). Senza, ogni strato prende un ago suo, come nel DST.
+   */
+  filo?: string;
+  /**
    * Al posto dei punti, riempimenti di Stilista (2026-10-29, Pattern a macchie): ogni forma torna come una copia del
    * riempimento selezionato in Stilista, con la direzione dei punti e l'ingresso e l'uscita dati qui, nell'ordine.
    */
@@ -365,7 +405,7 @@ export interface AggancioStilista {
   /** Gli strati cuciti, nell'ordine di macchina: ognuno torna in Stilista come un oggetto. */
   strati(): StratoPerStilista[];
   /** Il DST del tool, per quando il cartamodello non viene da Stilista. */
-  dst(): { bytes: Uint8Array; nome: string };
+  dst(): { bytes: Uint8Array; nome: string; /** L'ago di ogni stop, da 1. Senza, ogni stop il suo. */ aghi?: number[] };
   /** Un messaggio nella barra di stato del tool. */
   stato(testo: string): void;
 }
@@ -374,14 +414,27 @@ const NON_RISPONDE = 'non risponde: è aperto, con RG Stilista Link installato?'
 
 /**
  * Gli strati CUCITI di un export della suite (`ExportLayer[]`), come li cuce `dstFromExportLayers`: si
- * saltano quelli di sola forma (`shapeOnly`) e quelli vuoti; uno strato = un oggetto in Stilista.
+ * saltano quelli di sola forma (`shapeOnly`) e quelli vuoti; uno strato = un oggetto in Stilista. Con `stessoFilo`
+ * gli strati dello stesso colore tornano sullo stesso ago.
  */
 export function stratiCuciti(
-  layers: Array<{ id: string; shapeOnly?: boolean; polylines: Array<Array<{ x: number; y: number }>> }>,
+  layers: Array<{ id: string; color?: string; shapeOnly?: boolean; polylines: Array<Array<{ x: number; y: number }>> }>,
+  opzioni: { stessoFilo?: boolean } = {},
 ): StratoPerStilista[] {
   return layers
     .filter((l) => !l.shapeOnly && l.polylines.some((p) => p.length > 1))
-    .map((l) => ({ nome: l.id, polylines: l.polylines }));
+    .map((l) => ({ nome: l.id, polylines: l.polylines, ...(opzioni.stessoFilo && l.color ? { filo: l.color.toLowerCase() } : {}) }));
+}
+
+/** L'ago di ogni strato, da `base` in su: uno nuovo per strato, o quello già dato al suo filo. */
+export function aghiDegliStrati(strati: Array<Pick<StratoPerStilista, 'filo'>>, base: number): number[] {
+  const diFilo = new Map<string, number>();
+  let libero = base;
+  return strati.map(({ filo }) => {
+    const ago = (filo === undefined ? undefined : diFilo.get(filo)) ?? libero++;
+    if (filo !== undefined) diFilo.set(filo, ago);
+    return ago;
+  });
 }
 
 let osservaRiapertura: MutationObserver | null = null;
@@ -496,7 +549,7 @@ function notaParametri(progetto: { dati?: string; nota: string }, salvati: boole
  * GLI AGHI (Lorenzo, 2026-10-21: «tanti tools prevedono già la divisione in stop e aghi, i dst fanno questo
  * appunto»): come nel DST ogni strato è un cambio ago — anche gli stop dello stesso filo, «come cambi ago» —
  * e gli aghi sono CONSECUTIVI da quello dell'oggetto selezionato (7, 8, 9…), coi colori che hanno già nel
- * documento.
+ * documento. Uno strato che dice il suo `filo` torna sull'ago di quel filo.
  */
 export async function inviaAStilista(a: AggancioStilista): Promise<void> {
   a.stato('Invio a Stilista…');
@@ -508,7 +561,7 @@ export async function inviaAStilista(a: AggancioStilista): Promise<void> {
     if (origine) {
       const strati = a.strati().filter((s) => s.polylines.some((l) => l.length > 1) || s.riempimenti?.forme.length);
       if (!strati.length) throw new Error('non c\'è niente da cucire');
-      const agoBase = agoStilista(testo!);
+      const agoBase = agoStilista(testo!), aghiStrati = agoBase ? aghiDegliStrati(strati, agoBase) : null;
       // un plugin di prima non ha l'interruttore: le tracce le scrive, come sempre
       const accese = (await tracceStilista(finestra))?.accese ?? true;
       const progetto = accese ? await progettoDaInviare(a) : { nota: TRACCE_SPENTE };
@@ -517,7 +570,7 @@ export async function inviaAStilista(a: AggancioStilista): Promise<void> {
         a.stato(`Invio a Stilista… strato ${i + 1} di ${strati.length}`);
         if (s.riempimenti?.forme.length) {
           const esito = await riempimentiAStilista(finestra, origine, s.riempimenti, {
-            nome: s.nome ?? `RG ${i + 1}`, ...(agoBase ? { ago: agoBase + i } : {}), ...(progetto.dati ? { parametri: progetto.dati } : {}),
+            nome: s.nome ?? `RG ${i + 1}`, ...(aghiStrati ? { ago: aghiStrati[i] } : {}), ...(progetto.dati ? { parametri: progetto.dati } : {}),
           });
           punti += esito.punti; riempite += esito.macchie; nonRiempite += esito.chieste - esito.macchie;
           salvati &&= !!esito.parametri_salvati;
@@ -525,13 +578,13 @@ export async function inviaAStilista(a: AggancioStilista): Promise<void> {
         }
         const esito = await puntiAStilista(finestra, {
           origine_mm: origine, punti: puntiDaPolilinee(s.polylines), nome: s.nome ?? `RG ${i + 1}`,
-          ...(agoBase ? { ago: agoBase + i } : {}), ...(progetto.dati ? { parametri: progetto.dati } : {}),
+          ...(aghiStrati ? { ago: aghiStrati[i] } : {}), ...(progetto.dati ? { parametri: progetto.dati } : {}),
         });
         punti += esito.punti_letti; salti += esito.salti; ago = esito.ago;
         salvati &&= !!esito.parametri_salvati;
       }
       const quanti = strati.length > 1 ? `${strati.length} oggetti, ` : '';
-      const aghi = strati.length > 1 && agoBase ? `aghi ${agoBase}–${agoBase + strati.length - 1}` : ago;
+      const aghi = strati.length > 1 && aghiStrati ? (Math.max(...aghiStrati) > agoBase! ? `aghi ${agoBase}–${Math.max(...aghiStrati)}` : `ago ${agoBase}`) : ago;
       const piene = riempite || nonRiempite
         ? `, ${riempite} forme come riempimenti di Stilista${nonRiempite ? ` (${nonRiempite} non riuscite: vedi il log del plugin)` : ''}` : '';
       a.stato(`Tornato in Stilista al suo posto: ${quanti}${punti.toLocaleString('it-IT')} punti (${salti} salti)${piene}, ${aghi}${notaParametri(progetto, salvati)}`);
@@ -541,10 +594,16 @@ export async function inviaAStilista(a: AggancioStilista): Promise<void> {
     const accese = (await tracceStilista(finestra))?.accese ?? true;
     const progetto = accese ? await progettoDaInviare(a, dst) : { nota: TRACCE_SPENTE };
     // spente: il DST che Stilista apre non ha la busta, e il suo nome (che resta nel titolo) non dice niente
-    const salvati = accese
+    const { salvati, file } = accese
       ? await dstAStilista(finestra, dst.bytes, dst.nome, progetto.dati)
       : await dstAStilista(finestra, senzaDatiDiProgetto(dst.bytes), 'ricamo');
-    a.stato(`Inviato a Stilista (${(dst.bytes.length / 1024).toFixed(1)} KB): si apre in un documento nuovo${notaParametri(progetto, salvati)}`);
+    const inviato = `Inviato a Stilista (${(dst.bytes.length / 1024).toFixed(1)} KB): si apre in un documento nuovo`;
+    let nota = '';
+    if (file && dst.aghi?.some((ago, i) => ago !== i + 1)) {
+      a.stato(`${inviato}; aspetto che sia aperto per mettere gli aghi…`);
+      nota = await aghiDelDstAperto(file, dst.aghi).then(() => `, ${new Set(dst.aghi).size} aghi`, (e) => ` · aghi da sistemare a mano: ${(e as Error).message}`);
+    }
+    a.stato(inviato + nota + notaParametri(progetto, salvati));
   } catch (e) {
     a.stato('Stilista: ' + (e as Error).message);
   }

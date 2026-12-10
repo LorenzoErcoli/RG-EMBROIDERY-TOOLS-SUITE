@@ -95,8 +95,9 @@ export { anelliRadiali as rtsAnelli, formaSacca as rtsFormaSacca, raggioMinimo a
 export { creaSaccaAppesa as rtsAppesa, assesta as rtsAssesta, avanza as rtsAvanza, misureAppesa as rtsMisureAppesa } from ${JSON.stringify(posix('apps/rete-testa-speciale/src/sacca3d.ts'))};
 export { costruisciLino as plCostruisci, stratiPerDst as plStratiPerDst, quantiPunti as plQuantiPunti, progetto as plProgetto, leggiProgettoLino as plLeggi, ruoliDiPartenza as plRuoliDiPartenza, PARAMETRI_LINO as PL_PARAMETRI, FILI_LINO as PL_FILI } from ${JSON.stringify(posix('apps/punto-lino/src/motore.ts'))};
 export { coloriDelCheck as plColoriCheck, lineeIntere as plLineeIntere, rapportoIntero as plRapportoIntero, cellaSparsa as plCellaSparsa, cellaDi as plCella } from ${JSON.stringify(posix('apps/punto-lino/src/trama.ts'))};
+export { vistaTessuto as plVista, trattiDritti as plTratti } from ${JSON.stringify(posix('apps/punto-lino/src/vista.ts'))};
 export { senzaDatiDiProgetto } from ${JSON.stringify(posix('packages/ui/src/save.ts'))};
-export { origineStilista, coloreForiStilista, puntiDaPolilinee, svgForiAiLoroColori, primoColoreStilista, agoStilista, impacchettaProgetto, spacchettaProgetto, progettoDaInviare, inviaAStilista } from ${JSON.stringify(posix('packages/ui/src/stilista.ts'))};
+export { origineStilista, coloreForiStilista, puntiDaPolilinee, svgForiAiLoroColori, primoColoreStilista, agoStilista, impacchettaProgetto, spacchettaProgetto, progettoDaInviare, inviaAStilista, aghiDegliStrati, aghiDelDstAperto, stratiCuciti } from ${JSON.stringify(posix('packages/ui/src/stilista.ts'))};
 `);
 const bundle = join(outDir, 'bundle.mjs');
 const esbuild = await import('esbuild');
@@ -3635,7 +3636,8 @@ console.log('\noblique — dentro un vuoto non si cuce (R5): i raccordi ci giran
           /if \(!Tracce\.Accese\)[\s\S]{0,120}File\.Delete\(file\)/.test(plugin.find(([f]) => f === 'Collegamento.Parametri.cs')[1])], [true, true]);
       // il tool, contro un plugin finto: cosa parte verso Stilista con le tracce spente e accese
       const prima = { fetch: globalThis.fetch, location: globalThis.location };
-      const giro = async (accese, conCartamodello) => {
+      const unRaso = [{ nome: 'raso', polylines: [[{ x: 0, y: 0 }, { x: 5, y: 0 }, { x: 5, y: 5 }]] }];
+      const giro = async (accese, conCartamodello, strati = unRaso, agoBase = 1) => {
         const mandati = [];
         globalThis.location = { search: '?stilista=5370' };
         globalThis.fetch = async (url, opz = {}) => {
@@ -3650,8 +3652,8 @@ console.log('\noblique — dentro un vuoto non si cuce (R5): i raccordi ci giran
           return rispondi({ ok: false }, 404);
         };
         let stato = '';
-        const svg = '<svg xmlns="http://www.w3.org/2000/svg" data-rg-stilista-origine="0 0" data-rg-stilista-ago="1"></svg>';
-        await rg.inviaAStilista({ tool: 'net-45', sorgente: () => (conCartamodello ? svg : null), strati: () => [{ nome: 'raso', polylines: [[{ x: 0, y: 0 }, { x: 5, y: 0 }, { x: 5, y: 5 }]] }],
+        const svg = '<svg xmlns="http://www.w3.org/2000/svg" data-rg-stilista-origine="0 0" data-rg-stilista-ago="' + agoBase + '"></svg>';
+        await rg.inviaAStilista({ tool: 'net-45', sorgente: () => (conCartamodello ? svg : null), strati: () => strati,
           dst: () => ({ bytes: dstProva, nome: 'cliente-prova' }), carica() {}, stato: (t) => { stato = t; } });
         return { mandati, stato };
       };
@@ -3670,6 +3672,54 @@ console.log('\noblique — dentro un vuoto non si cuce (R5): i raccordi ci giran
           [false, false, false, true]);
         check('Tracce RG accese: il DST porta la busta e i parametri come prima',
           [coda(dstAcceso.mandati[0]).includes('RGPROJ01'), dstAcceso.mandati[0].strada.includes('parametri=')], [true, true]);
+        // gli aghi: uno nuovo per strato; col filo, lo stesso ago per lo stesso filo (Punto lino)
+        const passate = ['#AA0000', '#00aa00', '#aa0000', '#00AA00', '#aa0000'].map((color, i) => ({ id: `p${i}`, color, polylines: unRaso[0].polylines }));
+        const aghiMandati = async (strati) => { const g = await giro(false, true, strati, 2); return [g.mandati.map((m) => JSON.parse(m.corpo).ago), /aghi 2–\d+|ago \d+/.exec(g.stato)?.[0]]; };
+        check('Stilista Link: senza filo ogni strato prende un ago suo, come prima', await aghiMandati(rg.stratiCuciti(passate)), [[2, 3, 4, 5, 6], 'aghi 2–6']);
+        check('Stilista Link: col filo gli stop dello stesso filo tornano sullo stesso ago', await aghiMandati(rg.stratiCuciti(passate, { stessoFilo: true })), [[2, 3, 2, 3, 2], 'aghi 2–3']);
+        check('Stilista Link: un filo solo, un ago solo; uno strato senza filo prende il suo',
+          [(await aghiMandati(rg.stratiCuciti([passate[0], passate[2]], { stessoFilo: true })))[1], rg.aghiDegliStrati([{ filo: 'a' }, {}, { filo: 'a' }, {}, { filo: 'b' }], 7)], ['ago 2', [7, 8, 7, 9, 10]]);
+        check('Stilista Link: il Punto lino manda il filo, al suo posto e col DST', ((t) => [t.includes('strati: () => stratiCuciti(aggiornato().strati, { stessoFilo: true }),'), t.includes('aghi: aghiDegliStrati(stratiCuciti(aggiornato().strati, { stessoFilo: true }), 1)')])(readFileSync(join(root, 'apps/punto-lino/src/tool.ts'), 'utf8')), [true, true]);
+        // senza selezione arriva il DST: si aspetta la finestra che lo ha aperto, e gli stop dello stesso filo vanno sullo stesso ago
+        const dstAperto = async ({ aghi, stop = [1, 2, 3, 4, 5], titolo = 'ricamo-101112.EMG3', prontoDopo = 0, agoRifiutato = false, tempi }) => {
+          const mandati = [];
+          let giri = 0, testo = '', quanti = stop.slice();
+          globalThis.location = { search: '?stilista=5370' };
+          globalThis.fetch = async (url, opz = {}) => {
+            const u = new URL(url), rispondi = (j) => new Response(JSON.stringify(j));
+            if (u.pathname === '/stato') {
+              if (u.port === '5370') return rispondi({ documento: 'GMI Stilista 3 - C:\\prova\\finto.emg3', oggetti: 3, selezionati: 1, attiva_alle: 9 });
+              if (u.port === '5373' && giri++ >= prontoDopo) return rispondi({ documento: `GMI Stilista 3 - C:\\Temp\\rg-stilista-link\\${titolo}`, oggetti: quanti.length, selezionati: 0, attiva_alle: 1 });
+              throw new Error('nessuno');
+            }
+            if (u.pathname === '/tracce') return rispondi({ ok: true, accese: false, di_serie: false });
+            if (u.pathname === '/dst') return rispondi({ ok: true, file: 'C:\\Temp\\rg-stilista-link\\ricamo-101112.dst' });
+            if (u.pathname === '/selezione.json') return rispondi({ ok: true, oggetti: u.searchParams.get('oggetti').split(',').map((i) => ({ needle: quanti[i] })) });
+            if (u.pathname === '/ago') {
+              const c = JSON.parse(opz.body);
+              mandati.push([u.port, c.ago, c.oggetti, opz.headers['X-RG-Link']]);
+              if (!agoRifiutato) for (const i of c.oggetti) quanti[i] = c.ago;
+              return rispondi({ ok: true, oggetti: c.oggetti.map((i) => ({ indice: i, ago_dopo: quanti[i] })) });
+            }
+            return rispondi({ ok: false });
+          };
+          if (tempi) testo = await rg.aghiDelDstAperto('C:\\Temp\\rg-stilista-link\\ricamo-101112.dst', aghi, tempi).then(() => 'ok', (e) => e.message);
+          else await rg.inviaAStilista({ tool: 'punto-lino', sorgente: () => null, strati: () => [], dst: () => ({ bytes: dstProva, nome: 'x', aghi }), carica() {}, stato: (t) => { testo = t; } });
+          return { mandati, testo, quanti };
+        };
+        const diFila = await dstAperto({ aghi: [1, 2, 1, 2, 1] });
+        check('Stilista Link: il DST aperto in un documento nuovo prende gli aghi dei fili, solo in quella finestra',
+          [diFila.mandati, diFila.quanti, /documento nuovo, 2 aghi/.test(diFila.testo)], [[['5373', 1, [2, 4], '1'], ['5373', 2, [3], '1']], [1, 2, 1, 2, 1], true]);
+        check('Stilista Link: uno stop in più pezzi va tutto sul suo ago', (await dstAperto({ aghi: [1, 2, 1], stop: [1, 1, 2, 3, 3] })).quanti, [1, 1, 2, 1, 1]);
+        check('Stilista Link: senza aghi, o già di fila, non si aspetta e non si scrive niente',
+          [await dstAperto({}), await dstAperto({ aghi: [1, 2, 3, 4, 5] })].map((x) => [x.mandati, / aghi/.test(x.testo)]), [[[], false], [[], false]]);
+        const breve = { attesaMs: 25, ogniMs: 5 }, lungo = { attesaMs: 5000, ogniMs: 5 };
+        check('Stilista Link: si aspetta che il documento si apra', ((x) => [x.testo, x.quanti])(await dstAperto({ aghi: [1, 2, 1, 2, 1], prontoDopo: 3, tempi: lungo })), ['ok', [1, 2, 1, 2, 1]]);
+        check('Stilista Link: un altro documento, o stop che non tornano, non si toccano', await Promise.resolve([
+          await dstAperto({ aghi: [1, 2, 1, 2, 1], titolo: 'ricamo-101113.EMG3', tempi: breve }), await dstAperto({ aghi: [1, 2, 1, 2, 1], stop: [1, 2, 3, 4, 4], tempi: breve }),
+          await dstAperto({ aghi: [1, 2, 1], tempi: breve })].map((x) => [x.mandati.length, x.testo])),
+        [[0, 'non trovo la finestra del documento nuovo'], [0, 'gli stop del documento non sono quelli mandati'], [0, 'gli stop del documento non sono quelli mandati']]);
+        check('Stilista Link: un ago che non si applica si dice', (await dstAperto({ aghi: [1, 2, 1, 2, 1], agoRifiutato: true })).testo.includes('aghi da sistemare a mano: l\'ago 1 non si è applicato'), true);
       } finally {
         globalThis.fetch = prima.fetch;
         globalThis.location = prima.location;

@@ -42,6 +42,11 @@ Una striscia di 46,6 × 1396,5 mm, 13 oggetti a punti, due aghi. Il file resta f
   filo alla griglia. Rifare tutta la griglia sopra, sfalsata di mezzo passo, è stato mostrato e non scelto.
 - **Ogni colore ha la sua quota** di righe e colonne; di serie uguali. Per rifare l'esempio: 70 e 30.
 
+- **In Stilista lo stesso filo è lo stesso ago** (2026-12-03: *«quando invio su Stilista gli stop che sono dello stesso filo e
+  quindi stesso colore dovrebbero avere lo stesso stop appunto»*): A B A B A va sugli aghi 2 3 2 3 2. Anche senza selezione: il DST
+  si apre in un documento nuovo con un ago per stop, e poi il tool li cambia. Vale qui; la scelta di
+  un ago per strato resta per gli altri tool.
+
 ## Come è fatto
 1. **Le aree** (`aree.ts`): i contorni col ruolo *Perimetro* meno le *Aree vuote* (R5, R12), oppure il pannello a misure.
    Il vuoto vale anche senza perimetro: allora il pannello si centra sul disegno. Perimetro e vuoti possono accavallarsi,
@@ -113,6 +118,11 @@ passate: 100.000 punti in meno di un decimo di secondo.
 - Il punto di serie 3,2 ± 0,4 mm, diverso per ogni passata, preso dall'esempio.
 - Le passate di uno stesso colore hanno tutte lo stesso numero di linee; nell'esempio la prima ne ha di più.
 - La griglia è dritta (0° e 90°): niente rotazione, niente sfalsamento dei fori fra le righe.
+
+## La vista Tessuto (2026-12-03)
+Lorenzo: *«dammi la possibilità di vedere un po' meglio come verrebbe, quindi ingrandire i tratti»*. Nella vista Tessuto ogni
+tratto dritto è un orlo scuro e poi il filo, nell'ordine di cucitura, con lo spessore del cursore (0,1–2 mm, di partenza
+0,45): così l'incrocio si legge anche fra fili dello stesso colore. Solo a schermo (R15), non è un parametro e non va nei file.
 
 ## Manca
 Un campione cucito; il confronto col tessuto vero.
