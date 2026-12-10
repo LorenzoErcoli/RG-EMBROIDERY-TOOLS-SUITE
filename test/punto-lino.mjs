@@ -160,6 +160,21 @@ export function provePuntoLino(rg, check) {
     check('...le corsie non cambiano la griglia: stesse linee per colore, e il filo sul bordo cammina quanto prima',
       [uno.lineePerStrato.join(), Math.abs(uno.bordoMm - senza.bordoMm) < 1e-6], [senza.lineePerStrato.join(), true]);
   }
+  // il livello sopra (Lorenzo, 2026-12-10): un colore in più che prende a caso una parte di tutte le linee, al suo posto
+  // nella sequenza; di serie sotto di lui la griglia resta vuota
+  {
+    const nomi = (e) => e.strati.map((x) => x.id).join(' ');
+    const base = fai([]), ripassa = fai([], { overlayPct: 30, overlayEmptyUnder: false }), vuoto = fai([], { overlayPct: 30 });
+    check('livello sopra: di serie non c\'è; al 30% prende 30 righe e 30 colonne su 101 e si cuce in fondo, col suo colore',
+      [P.overlayPct, nomi(vuoto), ripassa.lineePerStrato.at(-1), ripassa.strati.at(-1).color], [0, 'colore-1 colore-2 livello-sopra', 60, P.overlayColor]);
+    check('...se ripassa sopra, la griglia sotto resta quella di prima; se il sotto resta vuoto, ogni linea si cuce una volta sola',
+      [JSON.stringify(ripassa.strati.slice(0, -1)) === JSON.stringify(base.strati), vuoto.lineePerStrato.reduce((a, b) => a + b, 0), base.lineePerStrato.reduce((a, b) => a + b, 0)], [true, 202, 202]);
+    check('...si cuce dove si dice: per primo, dopo la prima passata, in fondo',
+      [0, 1, 7].map((n) => nomi(fai([], { overlayPct: 20, overlayAfter: n }))), ['livello-sopra colore-1 colore-2', 'colore-1 livello-sopra colore-2', 'colore-1 colore-2 livello-sopra']);
+    const conBuco = fai(buco, { overlayPct: 25, colorCount: 3, overlayAfter: 1 }), r = referto(conBuco);
+    check('...in una forma col buco: un filo per passata, niente salti, niente punti sotto 1 mm, ogni incrocio cucito, e un ago in più',
+      [conBuco.strati.map((x) => x.polylines.length), r.saltiStessoAgo, r.sottoSoglia.punti, scoperti(conBuco, buco), conBuco.strati.length], [[1, 1, 1, 1], 0, 0, 0, 4]);
+  }
   check('...e se la griglia è più fitta del punto minimo si dice', fai([], { rowSpacingMm: 0.6 }).avvisi.some((a) => /sotto il punto minimo/.test(a)), true);
   // un pannello il cui centro cade a metà fra due decimi: centrandolo lì i punti si sposterebbero tutti
   const dispari = fai([], { panelWidthMm: 46.5, panelHeightMm: 30.3 }), blocchi = rg.readDst(dst(dispari)).blocks;

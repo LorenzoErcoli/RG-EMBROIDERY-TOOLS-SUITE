@@ -23,20 +23,21 @@ import { sampleContours } from './esempio';
 
 type CampoNum = { [K in keyof ParametriLino]: ParametriLino[K] extends number ? K : never }[keyof ParametriLino];
 interface Limiti { passo: number; min: number; max: number; intero?: boolean }
-const LIMITI: Record<Exclude<CampoNum, 'realWidthMm'>, Limiti> = {
+const LIMITI: Record<Exclude<CampoNum, 'realWidthMm' | 'overlayAfter'>, Limiti> = {
   panelWidthMm: { passo: 1, min: 5, max: 3000 }, panelHeightMm: { passo: 1, min: 5, max: 3000 },
   rowSpacingMm: { passo: 0.1, min: 0.3, max: 20 }, columnSpacingMm: { passo: 0.1, min: 0.3, max: 20 },
   stitchLengthMm: { passo: 0.1, min: 1, max: 8 }, stitchVariationMm: { passo: 0.1, min: 0, max: 2 }, minStitchMm: { passo: 0.1, min: 0.3, max: 3 },
   colorCount: { passo: 1, min: 1, max: COLORI_MAX, intero: true }, repeats: { passo: 1, min: 1, max: 10, intero: true }, alternations: { passo: 1, min: 1, max: 6, intero: true },
   randomnessPct: { passo: 5, min: 0, max: 100 }, disturbPct: { passo: 5, min: 0, max: 100 },
   borderLimit: { passo: 1, min: 0, max: 10, intero: true }, borderShiftMm: { passo: 0.1, min: 0, max: 3 },
+  overlayPct: { passo: 5, min: 0, max: 100 },
   checkOffsetXMm: { passo: 1, min: -3000, max: 3000 }, checkOffsetYMm: { passo: 1, min: -3000, max: 3000 }, seed: { passo: 1, min: 0, max: 99999, intero: true },
 };
 const ORDINI: Array<[ParametriLino['order'], string]> = [['righe', 'Prima le righe'], ['colonne', 'Prima le colonne'], ['vario', 'Vario: cambia a caso']];
 const DISEGNI: Array<[ParametriLino['design'], string]> = [['caso', 'A caso (lino)'], ['check', 'Check (quadri)']];
 const ORDINI_SOPRA: Array<[OrdineSopra, string]> = [['caso', 'A caso'], ['scala', 'A scala (tipo saia)'], ['spina', 'A spina (va e torna)'], ['sparsa', 'Sparsa (la più vicina alla tela)']];
 /** I sì/no del pannello, uno per casella. */
-const CASELLE = ['ties', 'roundTrip', 'sameColumns', 'mirror', 'wholeBands'] as const;
+const CASELLE = ['ties', 'roundTrip', 'sameColumns', 'mirror', 'wholeBands', 'overlayEmptyUnder'] as const;
 /** Rapporti pronti da cui partire: fasce (numero del filo, linee, multiple del motivo), se vanno a specchio, quanti cicli di colori. */
 const PRONTI: Array<{ id: string; nome: string; fasce: Array<[number, number]>; specchio: boolean; cicli: number }> = [
   { id: 'vichy', nome: 'Vichy', fasce: [[0, 12], [1, 12]], specchio: false, cicli: 3 },
@@ -130,7 +131,16 @@ export function mountPuntoLino(root: HTMLElement, opts: { backHref?: string } = 
     <div class="rg-cluster rg-param-grid__wide"><button id="varianteBtn" class="rg-button rg-button--ghost rg-button--small" type="button">Un’altra variante</button></div>
   </div>`,
       }),
-      sezioneProgetto({ indice: 8 }),
+      sezione({
+        indice: 8, titolo: 'Livello sopra', id: 'sopra', apribile: true, aperta: true,
+        contenuto: `<div class="rg-param-grid">
+    <label class="rg-field rg-param-grid__wide"><span class="rg-field__label">${esc(T('overlayColor').etichetta)}</span><span class="rg-cluster"><label class="rg-color-map__swatch" id="sopraCampione"><input type="color" class="rg-u-visually-hidden" id="c-overlayColor" aria-label="${esc(T('overlayColor').etichetta)}"></label><span class="rg-mono" id="sopraCodice"></span></span><span class="rg-field__help">${esc(T('overlayColor').aiuto ?? '')}</span></label>
+    ${campo('overlayPct')}
+    <label class="rg-field rg-param-grid__wide"><span class="rg-field__label">${esc(T('overlayAfter').etichetta)}</span><select class="rg-select" id="c-overlayAfter"></select><span class="rg-field__help">${esc(T('overlayAfter').aiuto ?? '')}</span></label>
+    ${casella('overlayEmptyUnder')}
+  </div>`,
+      }),
+      sezioneProgetto({ indice: 9 }),
     ],
     anteprima: {
       viste: `<div class="punto-lino-vista"><button type="button" id="tessutoBtn" class="rg-button rg-button--ghost rg-button--small" aria-pressed="false" title="Il filo grosso come cucito, per vedere come si intreccia: solo a schermo.">Tessuto</button>
@@ -153,7 +163,7 @@ export function mountPuntoLino(root: HTMLElement, opts: { backHref?: string } = 
   let nomeFile = '';
   let tipoFile: 'svg' | 'dxf' = 'svg';
   let svgStilista: string | null = null;
-  let esito: EsitoLino = { strati: [], aree: [], riquadro: { minX: 0, minY: 0, maxX: 1, maxY: 1 }, avvisi: [], righe: 0, colonne: 0, passoRighe: 1, passoColonne: 1, lineePerStrato: [], bordoMm: 0, passateBordo: 0, motivo: 0, bordoMassimo: 0, bordoSpostati: 0 };
+  let esito: EsitoLino = { strati: [], aree: [], riquadro: { minX: 0, minY: 0, maxX: 1, maxY: 1 }, avvisi: [], righe: 0, colonne: 0, passoRighe: 1, passoColonne: 1, lineePerStrato: [], bordoMm: 0, passateBordo: 0, motivo: 0, bordoMassimo: 0, bordoSpostati: 0, sequenza: [] };
   let vecchio = false;
   let tessuto = false;
   let filoVista = FILO_VISTA_MM;
@@ -186,6 +196,7 @@ export function mountPuntoLino(root: HTMLElement, opts: { backHref?: string } = 
     stato([`${esito.righe} righe ogni ${n1(esito.passoRighe)} mm, ${esito.colonne} colonne ogni ${n1(esito.passoColonne)} mm`, `sul bordo il filo ripassa in media ${n1(esito.passateBordo)} volte, al più ${esito.bordoMassimo} fili uno sopra l'altro${esito.bordoSpostati ? ` (${esito.bordoSpostati} passaggi spostati fuori)` : ''}`, ...esito.avvisi].join(' · '));
     mostraLinee();
     mostraRapporto();
+    mostraSopra();
   }
   let attesa = 0;
   function cambiato(): void {
@@ -223,6 +234,7 @@ export function mountPuntoLino(root: HTMLElement, opts: { backHref?: string } = 
     $<HTMLSelectElement>('c-design').value = par.design;
     $<HTMLSelectElement>('c-weave').value = par.weave;
     $<HTMLSelectElement>('c-order').value = par.order;
+    mostraSopra();
     impostaNumero($<HTMLInputElement>('realWidth'), par.realWidthMm);
   }
   for (const k of Object.keys(LIMITI) as Array<keyof typeof LIMITI>) {
@@ -240,6 +252,19 @@ export function mountPuntoLino(root: HTMLElement, opts: { backHref?: string } = 
   for (const k of CASELLE) $(`c-${k}`).addEventListener('change', () => { par[k] = $<HTMLInputElement>(`c-${k}`).checked; mostraCheck(); cambiato(); });
   $('c-weave').addEventListener('change', () => { par.weave = $<HTMLSelectElement>('c-weave').value as OrdineSopra; cambiato(); });
   $('c-design').addEventListener('change', () => { par.design = $<HTMLSelectElement>('c-design').value as ParametriLino['design']; mostraFili(); mostraCheck(); cambiato(); });
+  function mostraSopra(): void {
+    // dove si mette il livello: prima di tutte le passate, dopo una di loro, o in fondo
+    const sel = $<HTMLSelectElement>('c-overlayAfter'), seq = esito.sequenza, n = seq.length;
+    const nome = (id: string): string => id.replace(/^colore-(\d+)-giro-(\d+)$/, 'colore $1, giro $2').replace(/^colore-(\d+)$/, 'colore $1');
+    const voci: Array<[number, string]> = [[0, 'Per primo, sotto a tutti'], ...seq.slice(0, -1).map((id, k): [number, string] => [k + 1, `Dopo ${nome(id)}`]), [99, `In fondo, sopra a tutto${n ? ` (dopo ${nome(seq[n - 1])})` : ''}`]];
+    sel.innerHTML = voci.map(([v, l]) => `<option value="${v}">${esc(l)}</option>`).join('');
+    sel.value = String(par.overlayAfter >= n ? 99 : par.overlayAfter);
+    $<HTMLInputElement>('c-overlayColor').value = par.overlayColor;
+    $('sopraCampione').style.setProperty('--swatch', par.overlayColor);
+    $('sopraCodice').textContent = par.overlayColor.toUpperCase();
+  }
+  $('c-overlayAfter').addEventListener('change', () => { par.overlayAfter = Number($<HTMLSelectElement>('c-overlayAfter').value); cambiato(); });
+  $('c-overlayColor').addEventListener('input', () => { par.overlayColor = $<HTMLInputElement>('c-overlayColor').value.toLowerCase(); mostraSopra(); cambiato(); });
   $('c-order').addEventListener('change', () => { par.order = $<HTMLSelectElement>('c-order').value as ParametriLino['order']; cambiato(); });
   $('varianteBtn').addEventListener('click', () => { par.seed = (par.seed + 1) % 100000; impostaNumero($<HTMLInputElement>('c-seed'), par.seed); cambiato(); });
   $('realWidth').addEventListener('change', () => {

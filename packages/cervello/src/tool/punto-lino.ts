@@ -7,6 +7,7 @@ import type { SchedaParametri } from '../tipi';
 export const scheda: SchedaParametri = {
   concetti: [
     { id: 'trama-lino', descrizione: 'Come si intrecciano le passate del punto lino: quante volte si ripetono i colori, quante volte si alternano righe e colonne, a quale passata tocca ogni linea.' },
+    { id: 'livello-sopra', descrizione: 'Il livello sopra del punto lino: un colore in più che non si divide la griglia con gli altri, prende a caso una parte delle linee e si cuce al punto scelto della sequenza.' },
     { id: 'rapporto-check', descrizione: 'Il check del punto lino: un rapporto di fasce, in numero di linee, che si ripete nelle righe e nelle colonne.' },
   ],
   parametri: [
@@ -35,6 +36,10 @@ export const scheda: SchedaParametri = {
     { id: 'linenTies', nome: 'ties', etichetta: 'Fermatura a inizio e fine colore', aiuto: 'Tre punti avanti e indietro, lunghi come il punto minimo.', tipo: 'bool', unita: '', predefinito: true, regole: ['R8'], concetto: 'scarico-filo' },
     { id: 'linenBorderLimit', nome: 'borderLimit', etichetta: 'Fili uno sopra l’altro sul bordo', aiuto: 'Quando su un pezzo di contorno sono già passati tanti fili, il passaggio dopo va un po’ più fuori: dal terzo il filo non scorre e si rompe. 0 = tutto sul contorno.', tipo: 'int', unita: '', unitaTesto: 'fili', min: 0, max: 10, passo: 1, predefinito: 2, regole: ['R20'], concetto: 'trama-lino' },
     { id: 'linenBorderShift', nome: 'borderShiftMm', etichetta: 'Spostamento massimo dal contorno', aiuto: 'Quanto fuori possono andare quei passaggi, a corsie di 0,4 mm (in un’area vuota: dentro il vuoto). Le righe arrivano fino alla corsia.', tipo: 'num', unita: 'mm', min: 0, max: 3, passo: 0.1, predefinito: 1, regole: ['R20'], concetto: 'trama-lino' },
+    { id: 'linenOverlayColor', nome: 'overlayColor', etichetta: 'Colore del livello sopra', aiuto: 'Un ago in più, cucito sopra la griglia degli altri colori.', tipo: 'testo', unita: '', predefinito: '#b03a2e', concetto: 'livello-sopra' },
+    { id: 'linenOverlayPct', nome: 'overlayPct', etichetta: 'Linee del livello sopra', aiuto: 'Quante righe e colonne della griglia prende, scelte a caso fra tutte come per gli altri colori. 0 = non c’è.', tipo: 'num', unita: '%', min: 0, max: 100, passo: 5, predefinito: 0, concetto: 'livello-sopra' },
+    { id: 'linenOverlayAfter', nome: 'overlayAfter', etichetta: 'Dove si mette il livello', aiuto: 'In che punto della sequenza si cuce: sotto le passate che vengono dopo, sopra quelle prima. Di serie in fondo, sopra a tutto.', tipo: 'int', unita: '', unitaTesto: '#', min: 0, max: 99, passo: 1, predefinito: 99, concetto: 'livello-sopra' },
+    { id: 'linenOverlayEmptyUnder', nome: 'overlayEmptyUnder', etichetta: 'Sotto il livello la griglia resta vuota', aiuto: 'Le sue linee le cuce solo lui. Spenta, ripassa sopra le linee degli altri colori: più rilievo, più filo.', tipo: 'bool', unita: '', predefinito: true, concetto: 'livello-sopra' },
     { id: 'seed', nome: 'seed', etichetta: 'Variante', aiuto: 'Stessa variante = stesso identico disegno.', tipo: 'int', unita: '', min: 0, max: 99999, passo: 1, predefinito: 1, concetto: 'seme' },
   ],
 };

@@ -131,6 +131,21 @@ all'esterno? Ma di poco perchè il contorno deve comunque essere rispettato»*.
 - Un progetto salvato prima si riapre con tutto sul contorno (limite 0).
 - **Da confermare cucendo**: 2 fili e 0,4 mm.
 
+## Il livello sopra (2026-12-10)
+Lorenzo: *«la possibilità di inserire un livello di intreccio che fuoriesce dal riempimento griglia, cioè saranno gli altri
+colori a riempire la griglia, questo si poggia sopra ad uno di questi, e si può decidere dove inserirlo, che percentuale di
+riempimento»*. Fra tre disegni (sopra le linee di un colore, fra le linee, su linee a caso) ha scelto **su linee a caso**.
+
+- Un colore suo, un ago in più. Prende la percentuale di **tutte** le righe e di tutte le colonne, scelte con un caso suo:
+  la griglia degli altri non cambia.
+- Si cuce dopo la passata scelta (0 = per primo; di serie in fondo). Una passata di righe e una di colonne.
+- **Sotto resta vuoto** di serie, per la regola del 2026-12-04 (*«lasciare vuoto quando possibile il sotto se passa il
+  sopra»*): quelle linee gli altri non le cuciono. Spenta, ripassa sopra la griglia.
+- «Dove» è **il livello nella sequenza** (Lorenzo: *«no dove intendo il livello»*), non una zona del pezzo: un menu coi
+  nomi delle passate. Le linee sono **a caso nella percentuale**, come il resto (*«come il resto è casuale rispetto alla
+  percentuale»*).
+- **Scelto da me**: la percentuale si conta su tutta la griglia.
+
 ## Ipotesi, non dette da Lorenzo
 - Due alternanze righe/colonne per colore, di serie (è quello che fa l'esempio).
 - Il punto di serie 3,2 ± 0,4 mm, diverso per ogni passata, preso dall'esempio.
