@@ -8,7 +8,8 @@ export function provePuntoLino(rg, check) {
   const rett = (x, y, w, h) => [{ x, y }, { x: x + w, y }, { x: x + w, y: y + h }, { x, y: y + h }];
   const tondo = (x, y, r, n = 72) => Array.from({ length: n }, (_, k) => ({ x: x + r * Math.cos((k / n) * 2 * Math.PI), y: y + r * Math.sin((k / n) * 2 * Math.PI) }));
   const c = (points, color) => ({ points, color, closed: true });
-  const fai = (contorni, p = {}, fili = FILI, ruoli = RUOLI, rapporto = undefined) => rg.plCostruisci(contorni, ruoli, fili, { ...P, ...p }, rapporto);
+  // le prove della griglia guardano il filo sul contorno: le corsie del bordo (di serie accese) hanno le loro prove sotto
+  const fai = (contorni, p = {}, fili = FILI, ruoli = RUOLI, rapporto = undefined) => rg.plCostruisci(contorni, ruoli, fili, { ...P, borderLimit: 0, ...p }, rapporto);
   const dst = (e) => rg.dstFromExportLayers(rg.plStratiPerDst(e.strati), { center: false });
   const referto = (e, sogliaMm = 1) => rg.misuraDst(dst(e), { sogliaMm });
   // le linee cucite da una parte all'altra di un pannello: quota → in quali strati
@@ -142,6 +143,38 @@ export function provePuntoLino(rg, check) {
     const e = fai([c(tondo(50, 50, 40), M)], { rowSpacingMm, columnSpacingMm: rowSpacingMm, minStitchMm, colorCount: 3 });
     check(`griglia a ${rowSpacingMm} mm col punto minimo a ${minStitchMm}: nel DST nessun punto sotto, e nessun salto`, [referto(e, minStitchMm).sottoSoglia.punti, referto(e).saltiStessoAgo], [0, 0]);
   }
+  // le corsie del bordo (Lorenzo, 2026-12-10): dal terzo filo uno sopra l'altro il filo non scorre e si rompe; i passaggi in
+  // più vanno un po' fuori dal contorno, ma di poco
+  check('le corsie sono accese di serie: al più 2 fili uno sopra l\'altro, fino a 1 mm fuori', [P.borderLimit, P.borderShiftMm], [2, 1]);
+  for (const [nome, contorni] of Object.entries(forme)) {
+    const e = fai(contorni, { colorCount: 3, repeats: 2, borderLimit: 2, borderShiftMm: 1 }), r = referto(e), f = fuoriDi(e, contorni);
+    check(`${nome}, con le corsie: un filo per passata senza salti, niente punti sotto 1 mm, fuori dal contorno (o nel vuoto) al più 1 mm, ogni incrocio cucito`,
+      [e.strati.map((s) => s.polylines.length), r.saltiStessoAgo, r.sottoSoglia.punti, f <= 1.01 ? 'entro 1 mm' : f, f > 0.3, scoperti(e, contorni)], [Array(6).fill(1), 0, 0, 'entro 1 mm', true, 0]);
+  }
+  {
+    const pannello = (p) => fai([], { panelWidthMm: 150, panelHeightMm: 100, colorCount: 3, repeats: 3, ...p });
+    const senza = pannello({}), uno = pannello({ borderLimit: 2, borderShiftMm: 1 }), due = pannello({ borderLimit: 2, borderShiftMm: 2 }), poco = fai([], { borderLimit: 2 });
+    check('le corsie: 3 colori ×3 sul contorno fanno 16 fili uno sopra l\'altro; con 1 mm di corsie al più 6 (e si avvisa), con 2 mm al più 3; con 2 colori bastano: 2, e niente avviso',
+      [senza.bordoMassimo, senza.bordoSpostati, uno.bordoMassimo <= 6, uno.avvisi.some((a) => /corsie non bastano/.test(a)), due.bordoMassimo <= 3, poco.bordoMassimo, poco.bordoSpostati > 0, poco.avvisi.length],
+      [16, 0, true, true, true, 2, true, 0]);
+    check('...le corsie non cambiano la griglia: stesse linee per colore, e il filo sul bordo cammina quanto prima',
+      [uno.lineePerStrato.join(), Math.abs(uno.bordoMm - senza.bordoMm) < 1e-6], [senza.lineePerStrato.join(), true]);
+  }
+  // il livello sopra (Lorenzo, 2026-12-10): un colore in più che prende a caso una parte di tutte le linee, al suo posto
+  // nella sequenza; di serie sotto di lui la griglia resta vuota
+  {
+    const nomi = (e) => e.strati.map((x) => x.id).join(' ');
+    const base = fai([]), ripassa = fai([], { overlayPct: 30, overlayEmptyUnder: false }), vuoto = fai([], { overlayPct: 30 });
+    check('livello sopra: di serie non c\'è; al 30% prende 30 righe e 30 colonne su 101 e si cuce in fondo, col suo colore',
+      [P.overlayPct, nomi(vuoto), ripassa.lineePerStrato.at(-1), ripassa.strati.at(-1).color], [0, 'colore-1 colore-2 livello-sopra', 60, P.overlayColor]);
+    check('...se ripassa sopra, la griglia sotto resta quella di prima; se il sotto resta vuoto, ogni linea si cuce una volta sola',
+      [JSON.stringify(ripassa.strati.slice(0, -1)) === JSON.stringify(base.strati), vuoto.lineePerStrato.reduce((a, b) => a + b, 0), base.lineePerStrato.reduce((a, b) => a + b, 0)], [true, 202, 202]);
+    check('...si cuce dove si dice: per primo, dopo la prima passata, in fondo',
+      [0, 1, 7].map((n) => nomi(fai([], { overlayPct: 20, overlayAfter: n }))), ['livello-sopra colore-1 colore-2', 'colore-1 livello-sopra colore-2', 'colore-1 colore-2 livello-sopra']);
+    const conBuco = fai(buco, { overlayPct: 25, colorCount: 3, overlayAfter: 1 }), r = referto(conBuco);
+    check('...in una forma col buco: un filo per passata, niente salti, niente punti sotto 1 mm, ogni incrocio cucito, e un ago in più',
+      [conBuco.strati.map((x) => x.polylines.length), r.saltiStessoAgo, r.sottoSoglia.punti, scoperti(conBuco, buco), conBuco.strati.length], [[1, 1, 1, 1], 0, 0, 0, 4]);
+  }
   check('...e se la griglia è più fitta del punto minimo si dice', fai([], { rowSpacingMm: 0.6 }).avvisi.some((a) => /sotto il punto minimo/.test(a)), true);
   // un pannello il cui centro cade a metà fra due decimi: centrandolo lì i punti si sposterebbero tutti
   const dispari = fai([], { panelWidthMm: 46.5, panelHeightMm: 30.3 }), blocchi = rg.readDst(dst(dispari)).blocks;
@@ -165,6 +198,8 @@ export function provePuntoLino(rg, check) {
     [nelDst.tool, di.params.seed, di.fili[0], stesso(rg.plCostruisci(di.sagoma, di.ruoli, di.fili, di.params), e1)], ['punto-lino', 42, { colore: '#111111', quota: 70 }, true]);
   check('...e le fasce del check', di.rapporto, { righe: [{ colore: 1, linee: 4 }], colonne: [{ colore: 0, linee: 3 }, { colore: 2, linee: 5 }] });
   const strano = rg.plLeggi({ rgProject: 'punto-lino', params: { colorCount: 99, minStitchMm: -3, repeats: 'due' } });
+  check('un progetto di prima delle corsie si riapre con tutto sul contorno, uno nuovo con le sue corsie',
+    [rg.plLeggi({ rgProject: 'punto-lino', params: { colorCount: 3 } }).params.borderLimit, rg.plLeggi({ rgProject: 'punto-lino', params: { borderLimit: 3, borderShiftMm: 0.8 } }).params.borderLimit], [0, 3]);
   check('un progetto d\'altri non si apre, e valori fuori misura tornano nei limiti', [rg.plLeggi({ rgProject: 'net-45' }), strano.params.colorCount, strano.params.minStitchMm, strano.params.repeats], [null, 12, 0.3, 1]);
 
   // il check: un rapporto di fasce, in numero di linee, che si ripete (Lorenzo, 2026-12-03: «sì i quadri, fasce in numero di linee»)
@@ -181,7 +216,7 @@ export function provePuntoLino(rg, check) {
     [colori(vichy, 'riga', 100) === fila(F([0, 10], [1, 10]), 81, 5 - 40), colori(vichy, 'colonna', 80) === fila(F([0, 10], [1, 10]), 101, 5 - 50), colori(vichy, 'riga', 100).length], [true, true, 79]);
   check('...ogni linea una volta sola, nessun salto, nessun punto sotto 1 mm, un ago per colore',
     [vichy.lineePerStrato.reduce((a, b) => a + b, 0), referto(vichy).saltiStessoAgo, referto(vichy).sottoSoglia.punti, vichy.strati.length], [182, 0, 0, 2]);
-  check('...e le quote non contano', stesso(vichy, rg.plCostruisci([], {}, FILI.map((f, i) => ({ ...f, quota: i ? 5 : 95 })), { ...P, panelWidthMm: 100, panelHeightMm: 80, design: 'check', alternations: 1 }, { righe: F([0, 10], [1, 10]), colonne: F([0, 10], [1, 10]) })), true);
+  check('...e le quote non contano', stesso(vichy, rg.plCostruisci([], {}, FILI.map((f, i) => ({ ...f, quota: i ? 5 : 95 })), { ...P, borderLimit: 0, panelWidthMm: 100, panelHeightMm: 80, design: 'check', alternations: 1 }, { righe: F([0, 10], [1, 10]), colonne: F([0, 10], [1, 10]) })), true);
   const misto = quadri({ repeats: 2, alternations: 2 });
   check('ripetizioni e alternanze non cambiano i quadri: solo chi passa sopra', [colori(misto, 'riga', 100) === colori(vichy, 'riga', 100), colori(misto, 'colonna', 80) === colori(vichy, 'colonna', 80), misto.strati.length, stesso(misto, vichy)], [true, true, 4, false]);
   check('colonne diverse: il loro rapporto, e le righe restano le loro',

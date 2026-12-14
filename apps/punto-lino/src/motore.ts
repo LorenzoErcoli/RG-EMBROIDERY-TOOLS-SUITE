@@ -11,6 +11,7 @@ import {
 } from '@rg/core';
 import type { Ingresso, Motore } from '@rg/cervello';
 import { areeDaRicamare, piuVicino, puntoSuAnello, tagliaLinea, type Area, type SulBordo, type Verso } from './aree';
+import { corsieDelBordo } from './corsie';
 import { percorri, type Tratto } from './percorso';
 import {
   assegna, assegnaCheck, caso, cellaDi, coloriDelCheck, inizioCentrato, lineeDelMotivo, lineeGriglia, lineeIntere, postiNellaFascia, rapportoIntero,
@@ -55,6 +56,18 @@ export interface ParametriLino {
   order: 'righe' | 'colonne' | 'vario';
   ties: boolean;
   seed: number;
+  /** Quanti fili uno sopra l'altro al più su ogni corsia del bordo (0 = senza limite, tutto sul contorno). */
+  borderLimit: number;
+  /** Quanto fuori dal contorno possono andare le corsie, mm. */
+  borderShiftMm: number;
+  /** Il livello sopra (Lorenzo, 2026-12-10): un colore in più che non si divide la griglia con gli altri, ma prende questa
+   *  parte delle righe e delle colonne, scelte a caso. 0 = non c'è. */
+  overlayPct: number;
+  /** Il livello sopra si cuce dopo tante passate (0 = per primo; oltre l'ultima = in fondo, sopra a tutto). */
+  overlayAfter: number;
+  /** Sotto il livello la griglia resta vuota: quelle linee le cuce solo lui (2026-12-04: «lasciare vuoto il sotto»). */
+  overlayEmptyUnder: boolean;
+  overlayColor: string;
 }
 
 export const PARAMETRI_LINO: ParametriLino = {
@@ -64,6 +77,8 @@ export const PARAMETRI_LINO: ParametriLino = {
   colorCount: 2, repeats: 1, roundTrip: false, alternations: 2, randomnessPct: 100,
   design: 'caso', sameColumns: true, mirror: false, wholeBands: false, checkOffsetXMm: 0, checkOffsetYMm: 0, disturbPct: 0, weave: 'caso',
   order: 'righe', ties: true, seed: 1,
+  borderLimit: 2, borderShiftMm: 1,
+  overlayPct: 0, overlayAfter: 99, overlayEmptyUnder: true, overlayColor: '#b03a2e',
 };
 
 /** Un filo: il colore e la sua quota di righe e colonne (conta la proporzione, non la somma). */
@@ -109,6 +124,12 @@ export interface EsitoLino {
   passateBordo: number;
   /** Check ordinato: ogni quante linee ricomincia il motivo sopra-sotto (0 = non c'è). */
   motivo: number;
+  /** Quanti fili al più uno sopra l'altro nello stesso posto del bordo, su una corsia. */
+  bordoMassimo: number;
+  /** Quanti pezzi di bordo sono andati su una corsia più fuori dal contorno. */
+  bordoSpostati: number;
+  /** I nomi delle passate dei colori, in ordine di cucitura (senza il livello sopra): dove il livello si può mettere. */
+  sequenza: string[];
 }
 
 const tra = (v: number, min: number, max: number): number => Math.min(max, Math.max(min, Number.isFinite(v) ? v : min));
@@ -128,6 +149,9 @@ export function parametriPuliti(p: ParametriLino): ParametriLino {
     checkOffsetXMm: tra(p.checkOffsetXMm, -3000, 3000), checkOffsetYMm: tra(p.checkOffsetYMm, -3000, 3000), disturbPct: tra(p.disturbPct, 0, 100),
     order: p.order === 'colonne' || p.order === 'vario' ? p.order : 'righe',
     ties: Boolean(p.ties), seed: Math.round(tra(p.seed, 0, 99999)),
+    borderLimit: Math.round(tra(p.borderLimit, 0, 10)), borderShiftMm: tra(p.borderShiftMm, 0, 3),
+    overlayPct: tra(p.overlayPct, 0, 100), overlayAfter: Math.round(tra(p.overlayAfter, 0, 99)), overlayEmptyUnder: p.overlayEmptyUnder !== false,
+    overlayColor: /^#[0-9a-f]{6}$/i.test(String(p.overlayColor)) ? String(p.overlayColor).toLowerCase() : PARAMETRI_LINO.overlayColor,
   };
 }
 
@@ -245,7 +269,7 @@ function avvisiMotivo(motivo: number, passate: boolean, fasce: Fascia[]): string
 export function costruisciLino(contorni: Contour[], ruoli: RuoliLino, fili: Filo[], parametri: ParametriLino, rapporto: Rapporto = RAPPORTO_LINO): EsitoLino {
   const par = parametriPuliti(parametri);
   const { aree, avvisi } = areeLino(contorni, ruoli, par);
-  const vuoto: EsitoLino = { strati: [], aree, riquadro: { minX: 0, minY: 0, maxX: par.panelWidthMm, maxY: par.panelHeightMm }, avvisi, righe: 0, colonne: 0, passoRighe: par.rowSpacingMm, passoColonne: par.columnSpacingMm, lineePerStrato: [], bordoMm: 0, passateBordo: 0, motivo: 0 };
+  const vuoto: EsitoLino = { strati: [], aree, riquadro: { minX: 0, minY: 0, maxX: par.panelWidthMm, maxY: par.panelHeightMm }, avvisi, righe: 0, colonne: 0, passoRighe: par.rowSpacingMm, passoColonne: par.columnSpacingMm, lineePerStrato: [], bordoMm: 0, passateBordo: 0, motivo: 0, bordoMassimo: 0, bordoSpostati: 0, sequenza: [] };
   if (!aree.length) return vuoto;
   const riquadro = ingombro(aree.flatMap((a) => a.anelli[0].punti));
   const check = par.design === 'check';
@@ -290,6 +314,18 @@ export function costruisciLino(contorni: Contour[], ruoli: RuoliLino, fili: Filo
   const turniRighe = turni(righe, fasceRighe, par.checkOffsetYMm);
   const turniColonne = turni(colonne, fasceColonne, par.checkOffsetXMm);
 
+  // ---- il livello sopra: le sue linee a caso, con un caso suo (la griglia degli altri non cambia); se il sotto resta
+  // vuoto, quelle linee gli altri non le cuciono
+  const rndSopra = caso(par.seed * 7919 + 17);
+  const scegli = (n: number): Set<number> => {
+    const tutte = Array.from({ length: n }, (_, i) => i);
+    for (let i = n - 1; i > 0; i--) { const j = Math.floor(rndSopra() * (i + 1)); [tutte[i], tutte[j]] = [tutte[j], tutte[i]]; }
+    return new Set(tutte.slice(0, Math.round((n * par.overlayPct) / 100)));
+  };
+  const sopraRighe = par.overlayPct > 0 ? scegli(righe.quote.length) : new Set<number>();
+  const sopraColonne = par.overlayPct > 0 ? scegli(colonne.quote.length) : new Set<number>();
+  if (par.overlayEmptyUnder) { for (const i of sopraRighe) turniRighe[i] = -1; for (const i of sopraColonne) turniColonne[i] = -1; }
+
   const motivo = check && par.weave !== 'caso' ? lineeDelMotivo(par.weave, cellaDi(passateDi(primo)).length) : 0;
   if (motivo) avvisi.push(...avvisiMotivo(motivo, strati.length > usati.length || alterne > 1, [...fasceRighe, ...fasceColonne]));
 
@@ -298,20 +334,36 @@ export function costruisciLino(contorni: Contour[], ruoli: RuoliLino, fili: Filo
   const uscita: ExportLayer[] = [];
   const lineePerStrato: number[] = [];
   let bordoMm = 0;
-  strati.forEach((strato, is) => {
+  // le corsie del bordo valgono per tutte le passate: contano i fili di tutti i colori
+  const corsie = aree.map((a) => {
+    const c = corsieDelBordo(a, par.borderLimit, par.borderShiftMm);
+    c.riserva([...righe.quote.flatMap((q) => tagliaLinea(a, 'riga', q)), ...colonne.quote.flatMap((q) => tagliaLinea(a, 'colonna', q))]);
+    return c;
+  });
+  // la sequenza da cucire: le passate dei colori, e il livello sopra al suo posto
+  type DaCucire = { nome: string; colore: string; is: number };
+  const fila: DaCucire[] = strati.map((st, is) => ({ nome: st.nome, colore: st.filo.colore, is }));
+  if (sopraRighe.size || sopraColonne.size) fila.splice(Math.min(par.overlayAfter, fila.length), 0, { nome: 'livello-sopra', colore: par.overlayColor, is: -1 });
+  fila.forEach((strato, pos) => {
+    const is = strato.is;
+    const punto = (): number => Math.round((par.stitchLengthMm + (rnd() * 2 - 1) * par.stitchVariationMm) * 10) / 10;
     // la lunghezza del punto e l'ordine dei due versi si scelgono prima, uguali per tutte le aree
-    const blocchi = Array.from({ length: alterne }, (_, al) => {
+    const blocchi = is < 0 ? (() => {
+      const riga = { verso: 'riga' as Verso, quote: righe.quote.filter((_, i) => sopraRighe.has(i)), punto: punto() };
+      const colonna = { verso: 'colonna' as Verso, quote: colonne.quote.filter((_, i) => sopraColonne.has(i)), punto: punto() };
+      return par.order === 'colonne' ? [colonna, riga] : [riga, colonna];
+    })() : Array.from({ length: alterne }, (_, al) => {
       // nel ritorno si invertono anche righe e colonne: nessuno dei due versi resta sempre sopra
       const ritorno = andataRitorno && is > (strati.length - 1) / 2;
       const primaRighe = par.order === 'vario' ? rnd() < 0.5 : (par.order === 'righe') !== ritorno;
-      const punto = (): number => Math.round((par.stitchLengthMm + (rnd() * 2 - 1) * par.stitchVariationMm) * 10) / 10;
       const turno = is * alterne + al;
       const riga = { verso: 'riga' as Verso, quote: righe.quote.filter((_, i) => turniRighe[i] === turno), punto: punto() };
       const colonna = { verso: 'colonna' as Verso, quote: colonne.quote.filter((_, i) => turniColonne[i] === turno), punto: punto() };
       return primaRighe ? [riga, colonna] : [colonna, riga];
     }).flat();
     // i pezzi al contrario una passata sì e una no: il colore dopo comincia dove finisce quello prima
-    const perArea = (is % 2 ? [...aree].reverse() : aree).map((area): Polyline => {
+    const perArea = (pos % 2 ? [...aree].reverse() : aree).map((area): Polyline => {
+      const corsia = corsie[aree.indexOf(area)];
       const cuciti: Cucito[] = [];
       const s0 = piuVicino(area.anelli[0], qui);
       let penna: SulBordo = { anello: 0, s: s0, p: puntoSuAnello(area.anelli[0], s0) };
@@ -323,7 +375,7 @@ export function costruisciLino(contorni: Contour[], ruoli: RuoliLino, fili: Filo
         const giro = percorri(area, corse, penna);
         penna = giro.fine;
         bordoMm += giro.bordoMm;
-        for (const t of giro.tratti) cuciti.push(...puntiDelTratto(t, b.punto, par.minStitchMm));
+        for (const t of corsia.metti(giro.tratti)) cuciti.push(...puntiDelTratto(t, b.punto, par.minStitchMm));
       }
       if (cuciti.length) qui = penna.p;
       const filo = conPuntoMinimo(cuciti, par.minStitchMm).map(({ x, y }) => ({ x, y }));
@@ -331,13 +383,15 @@ export function costruisciLino(contorni: Contour[], ruoli: RuoliLino, fili: Filo
     });
     const polylines = perArea.filter((p) => p.length >= 2);
     if (!polylines.length) { avvisi.push(`${strato.nome}: con questa quota non ha righe né colonne, non si cuce.`); return; }
-    uscita.push({ id: strato.nome, color: strato.filo.colore, polylines, strokeMm: THREAD_STROKE_MM });
+    uscita.push({ id: strato.nome, color: strato.colore, polylines, strokeMm: THREAD_STROKE_MM });
     lineePerStrato.push(blocchi.reduce((n, b) => n + b.quote.length, 0));
   });
   if (Math.min(righe.passo, colonne.passo) < par.minStitchMm - 1e-6) avvisi.push('Il passo della griglia è sotto il punto minimo: dove una passata cuce due linee vicine, i loro capi si uniscono.');
   const passateBordo = bordoMm / aree.reduce((s, a) => s + a.anelli.reduce((k, x) => k + x.lunghezza, 0), 0);
   if (passateBordo > BORDO_MAX) avvisi.push(`Sul bordo il filo ripassa in media ${Math.round(passateBordo)} volte: meno colori, meno ripetizioni o meno alternanze lo alleggeriscono.`);
-  return { strati: uscita, aree, riquadro, avvisi, righe: righe.quote.length, colonne: colonne.quote.length, passoRighe: righe.passo, passoColonne: colonne.passo, lineePerStrato, bordoMm, passateBordo, motivo };
+  const bordoMassimo = Math.max(0, ...corsie.map((c) => c.massimo())), bordoSpostati = corsie.reduce((n, c) => n + c.spostati(), 0);
+  if (par.borderLimit && bordoMassimo > par.borderLimit) avvisi.push(`Sul bordo restano fino a ${bordoMassimo} fili uno sopra l'altro: le corsie non bastano. Più spostamento dal contorno, o meno colori, ripetizioni o alternanze.`);
+  return { strati: uscita, aree, riquadro, avvisi, righe: righe.quote.length, colonne: colonne.quote.length, passoRighe: righe.passo, passoColonne: colonne.passo, lineePerStrato, bordoMm, passateBordo, motivo, bordoMassimo, bordoSpostati, sequenza: strati.map((st) => st.nome) };
 }
 
 // ---------------------------------------------------------------- i file
@@ -370,6 +424,8 @@ export function leggiProgettoLino(meta: Record<string, unknown>): ProgettoLino |
   const params = { ...PARAMETRI_LINO };
   const scritti = (meta.params ?? {}) as Record<string, unknown>;
   for (const k of Object.keys(params) as Array<keyof ParametriLino>) if (typeof scritti[k] === typeof params[k]) (params as unknown as Record<string, unknown>)[k] = scritti[k];
+  // un progetto di prima delle corsie (2026-12-10) si riapre uguale: tutto sul contorno
+  if (typeof scritti.borderLimit !== 'number') params.borderLimit = 0;
   const fili = FILI_LINO.map((f) => ({ ...f }));
   if (Array.isArray(meta.colori)) (meta.colori as Filo[]).slice(0, COLORI_MAX).forEach((f, i) => {
     if (/^#[0-9a-f]{6}$/i.test(String(f?.colore))) fili[i] = { colore: f.colore.toLowerCase(), quota: tra(Number(f.quota), 0, 100) };
