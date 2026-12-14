@@ -760,8 +760,9 @@ rientra, il filo salta. La forma va e torna col file del progetto. *Togli forma*
 chiusi) e, nella riga di quel colore, scegli **Area di scarico (1 passata)**. Dentro, ogni V si cuce **una volta sola**,
 per tutti i fili e anche per la base; fuori restano le passate di ogni filo. L'area non ritaglia niente, e vale anche
 senza perimetro. Si vede sulla tela col colore del file, a trattini fitti; sotto la forma la riga di stato dice quante
-celle sono a una passata. Nella base, le passate prima dell'ultima attraversano l'area nascoste sotto le V, dritte a
-metà altezza, e l'ultima passata le cuce. Col modulo ripetuto, le copie che toccano un'area si rifanno da sole, con le
+celle sono a una passata. Nella base, una riga tutta dentro l'area si cuce con una passata sola e la serpentina cambia
+lato: la riga dopo parte da dove questa finisce, senza tornare indietro. In una riga solo in parte dentro, le passate
+prima dell'ultima attraversano l'area nascoste sotto le V, dritte a metà altezza, e l'ultima passata le cuce. Col modulo ripetuto, le copie che toccano un'area si rifanno da sole, con le
 stesse fasce e gli stessi ingressi; le altre restano il modulo. Quando il filo deve attraversare un'area già cucita, a
 volte ci ripassa sopra invece di andare a vista sopra un altro colore.
 
