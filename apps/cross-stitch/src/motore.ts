@@ -7,7 +7,7 @@ import { refertoDaStrati } from '@rg/core';
 import type { Ingresso, Motore } from '@rg/cervello';
 import { gridHeight, type Cells, type GridSpec, type Thread } from './model';
 import { colorPolylinesTrim, type RouteParams, type RouteResult, type StitchParams } from './routing';
-import { cellMask, subMask, type PieceShape } from './shape';
+import { cellMask, reliefMask, subMask, type PieceShape } from './shape';
 import { entryRows, routeAll, type ModulePath } from './strips';
 import { tileDiff, tileModule, type KnitModule } from './module';
 import { clampArea, subGrid, type TestArea } from './area';
@@ -68,7 +68,8 @@ export const designIsModule = (s: Pick<StatoCross, 'grid' | 'cells' | 'module'>)
  * in mm, si spostano con lei). `maskFor` è la maschera delle celle della forma (il tool ne tiene una in memoria;
  * senza, si calcola qui).
  */
-export function ingressoPassaggi(s: StatoCross, cells: Cells = s.cells, maskFor: (g: GridSpec) => Uint8Array | null = (g) => (s.shape ? cellMask(g, s.shape) : null)) {
+export function ingressoPassaggi(s: StatoCross, cells: Cells = s.cells, maskFor: (g: GridSpec) => Uint8Array | null = (g) => (s.shape ? cellMask(g, s.shape) : null),
+  reliefFor: (g: GridSpec) => Uint8Array | null = (g) => (s.shape ? reliefMask(g, s.shape) : null)) {
   const params = paramsRoute(s);
   // IL PERCORSO DEL MODULO RIPETUTO (strips.ts): con un modulo, senza gruppi a mano e senza area di
   // prova, ogni filo si calcola una volta sul modulo (ingresso a sinistra, uscita a destra alla stessa
@@ -96,8 +97,11 @@ export function ingressoPassaggi(s: StatoCross, cells: Cells = s.cells, maskFor:
     params.forced =s.forced.map((q) => ({ from: ix(...q.from), to: ix(...q.to), via: q.via.map((v) => ix(...v)) })).filter((q) => q.from >= 0 && q.to >= 0 && q.via.every((v) => v >= 0));
   };
   const mask = maskFor(s.grid);
-  if (!a) { withCuts(s.grid, 0, 0); params.mask = mask; return { grid: s.grid, cells, params, dx: 0, dy: 0 }; }
+  // le aree di scarico (shape.ts, reliefMask): una passata sola dentro, per tutti i fili
+  const relief = reliefFor(s.grid);
+  if (!a) { withCuts(s.grid, 0, 0); params.mask = mask; params.relief = relief; return { grid: s.grid, cells, params, dx: 0, dy: 0 }; }
   if (mask) params.mask = subMask(mask, s.grid.cols, a.r0, a.r1, a.c0, a.c1);
+  params.relief = relief ? subMask(relief, s.grid.cols, a.r0, a.r1, a.c0, a.c1) : null;
   const sub = subGrid(s.grid, cells, a);
   if (params.groups) params.groups = params.groups.map((q) => shiftGroup(q, sub.dx, sub.dy));
   if (params.areas) params.areas = params.areas.map((q) => shiftGroup(q, sub.dx, sub.dy));
@@ -109,10 +113,10 @@ export function ingressoPassaggi(s: StatoCross, cells: Cells = s.cells, maskFor:
  * Le tracce da esportare (SVG e DST), in ordine d'ago: solo gli stop accesi (Vedi). Uno stop spento non esiste nel
  * file, e i passaggi degli altri si ricalcolano come se non ci fosse: quello che copriva non copre più.
  */
-export function stratiCross(s: StatoCross, maskFor?: (g: GridSpec) => Uint8Array | null, ready?: RouteResult | null): ExportLayer[] {
+export function stratiCross(s: StatoCross, maskFor?: (g: GridSpec) => Uint8Array | null, ready?: RouteResult | null, reliefFor?: (g: GridSpec) => Uint8Array | null): ExportLayer[] {
   const on = (color: number) => !s.threads[color]?.hidden;
   const cells: Cells = new Map([...s.cells].filter(([, m]) => on(m.color)));
-  const inp = ingressoPassaggi(s, cells, maskFor);
+  const inp = ingressoPassaggi(s, cells, maskFor, reliefFor);
   if (inp.params.base && !on(inp.params.base.color)) inp.params.base = null;
   // `ready`: i passaggi già calcolati sugli stessi dati (il tool li ha dal worker; con «Ottimizza l'ordine» rifarli
   // qui bloccherebbe la pagina per decine di secondi)

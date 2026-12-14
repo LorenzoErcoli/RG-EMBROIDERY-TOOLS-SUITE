@@ -20,7 +20,7 @@ import {
   type RouteParams, type RouteResult, type RouteSeg, type SegKind, type StitchParams,
   DEFAULT_ROUTE, DEFAULT_STITCH, RETRACE_PRESETS, colorPolylines, colorPolylinesTrim, routeCells, straightHiddenRuns, type RetracePreset,
 } from './routing';
-import { autoRoles, cellMask, normalizeContours, subMask, type PieceShape, type ShapeRole } from './shape';
+import { autoRoles, cellMask, normalizeContours, reliefMask, subMask, type PieceShape, type ShapeRole } from './shape';
 import { applyForced, entryRows, routeAll, routeModuleBands, stripRanges, type BandRoute, type ModulePath } from './strips';
 import type { OrderInput, OrderResult } from './ordine';
 import { bandsOf, cellStep, editsOnAllCopies, findModule, keepBandWhole, setBandJoin, moduleMarkAt, tileDiff, isBand, parseKnitModule, moduleFile, readModuleFile, type ModuleFile, moveBandBreak, moveShapeBand, toggleBandBreak, movePiece, piecesOf, resizeModule, seamShift, shiftModule, tileModule, type KnitModule } from './module';
@@ -999,6 +999,14 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
     if (maskCache?.key !== key) maskCache = { key, mask: cellMask(g, pieceShape) };
     return maskCache.mask;
   };
+  // le aree di scarico (una passata sola dentro), rifatte come la maschera
+  let reliefCache: { key: string; mask: Uint8Array | null } | null = null;
+  const reliefFor = (g: GridSpec): Uint8Array | null => {
+    if (!pieceShape || moduleView) return null;
+    const key = [g.cols, g.rows, g.cellW, g.cellH, g.overlapPct ?? 0, shapeVersion].join(':');
+    if (reliefCache?.key !== key) reliefCache = { key, mask: reliefMask(g, pieceShape) };
+    return reliefCache.mask;
+  };
   /** Il pezzo che si sta disegnando (editor), e quanti pezzi si sono già messi in ordine (strumento Ordine pezzi). */
   let currentPiece = 0;
   let orderClicks = 0;
@@ -1048,7 +1056,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
   /** Lo stato da cui nascono i passaggi (motore.ts): i campi di `st` e la forma del pezzo. */
   const statoCross = (): StatoCross => ({ ...st, shape: pieceShape });
   /** Cosa si passa al motore (motore.ts `ingressoPassaggi`): tutto il disegno, o solo l'area di prova. */
-  const routeInput = (cells: Cells = st.cells) => ingressoPassaggi(statoCross(), cells, maskFor);
+  const routeInput = (cells: Cells = st.cells) => ingressoPassaggi(statoCross(), cells, maskFor, reliefFor);
 
   // ---- L'anteprima --------------------------------------------------------------
   //
@@ -1424,6 +1432,8 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
       for (const c of pieceShape.contours) {
         const role = pieceShape.roles[c.color];
         if (!role || !c.closed) continue;
+        // le aree di scarico col colore del file, a trattini fitti: stanno sopra il ricamo, non lo ritagliano
+        if (role === 'relief') { overlay.insertAdjacentHTML('beforeend', `<path d="${d(c.points)}" fill="none" stroke="${c.color}" stroke-width="1.5" stroke-dasharray="2 3" vector-effect="non-scaling-stroke" pointer-events="none"/>`); continue; }
         overlay.insertAdjacentHTML('beforeend', `<path d="${d(c.points)}" fill="none" style="stroke:var(--rg-color-focus)" stroke-width="${role === 'outline' ? 2 : 1.5}" ${role === 'void' ? 'stroke-dasharray="5 4"' : ''} vector-effect="non-scaling-stroke" pointer-events="none"/>`);
       }
     }
@@ -1709,11 +1719,15 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
     const outlines = pieceShape.contours.filter((c) => c.closed && pieceShape!.roles[c.color] === 'outline').length;
     const holes = pieceShape.contours.filter((c) => c.closed && pieceShape!.roles[c.color] === 'void').length;
     const m = maskFor(st.grid), inside = m ? m.reduce((a, v) => a + v, 0) : 0;
+    const reliefs = pieceShape.contours.filter((c) => c.closed && pieceShape!.roles[c.color] === 'relief').length;
+    const rl = reliefFor(st.grid), light = rl ? rl.reduce((a, v, i) => a + (v && (!m || m[i]) ? 1 : 0), 0) : 0;
+    const scarico = reliefs ? ` Scarico: ${reliefs} are${reliefs === 1 ? 'a' : 'e'}, ${light} celle a una passata.` : '';
     $('shapeStatus').textContent = outlines
-      ? `${pieceShape.name}: ${fmtNum(Math.round(shapeDims.w))} × ${fmtNum(Math.round(shapeDims.h))} mm, ${outlines} perimetr${outlines === 1 ? 'o' : 'i'}${holes ? `, ${holes} aree vuote` : ''}; ${inside} celle su ${st.grid.cols * st.grid.rows} dentro.`
+      ? `${pieceShape.name}: ${fmtNum(Math.round(shapeDims.w))} × ${fmtNum(Math.round(shapeDims.h))} mm, ${outlines} perimetr${outlines === 1 ? 'o' : 'i'}${holes ? `, ${holes} aree vuote` : ''}; ${inside} celle su ${st.grid.cols * st.grid.rows} dentro.${scarico}`
+      : reliefs ? `${pieceShape.name}: nessun perimetro, si ricama tutta la griglia.${scarico}`
       : `${pieceShape.name}: nessun perimetro chiuso. Scegli «Perimetro» per un colore qui sotto.`;
   }
-  const ROLE_NAMES: Array<[ShapeRole | '', string]> = [['', '— (ignora)'], ['outline', 'Perimetro'], ['void', 'Area vuota']];
+  const ROLE_NAMES: Array<[ShapeRole | '', string]> = [['', '— (ignora)'], ['outline', 'Perimetro'], ['void', 'Area vuota'], ['relief', 'Area di scarico (1 passata)']];
   function buildShapeRoles(): void {
     const host = $('shapeRoles');
     host.innerHTML = '';
@@ -5187,7 +5201,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
     if (moduleView) exitModuleView(); // si esporta sempre il ricamo, non la vista del modulo
     // i passaggi già pronti dal worker, se valgono per tutto il ricamo (nessuno stop spento) e non sono in calcolo
     const ready = !routing && !editorOpen && result && !st.threads.some((t) => t.hidden) ? result : null;
-    return stratiCross(statoCross(), maskFor, ready);
+    return stratiCross(statoCross(), maskFor, ready, reliefFor);
   }
 
   /** K2: da cosa è partito il ricamo (la forma del pezzo, o l'immagine); nulla se la griglia è disegnata da zero. */

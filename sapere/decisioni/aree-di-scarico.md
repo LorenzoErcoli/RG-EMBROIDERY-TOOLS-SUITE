@@ -1,7 +1,7 @@
 ---
 titolo: Aree di scarico — meno passate, netto sul contorno, una percentuale, in due tool
 tipo: decisione
-tool: [pattern-grammar, zone-pattern, cannage-rafia]
+tool: [pattern-grammar, zone-pattern, cannage-rafia, cross-stitch]
 data: 2026-09-14
 ---
 
@@ -30,3 +30,6 @@ rettangoli di SOLO TRATTO sopra le zone piene (lui le chiamava "verde", il file 
   incontra il contorno (altrimenti il confine slitta fino a mezzo modulo).
 - In zone-pattern le aree sono escluse dal bordo esterno e dal grafo dei passaggi (stanno sopra le
   zone, non accanto).
+- Nel **Punto croce** (2026-12-10) lo stesso ruolo di colore sta nella forma del pezzo, ma lo scarico è una passata
+  sola per ogni V (non una percentuale) e vale per tutti i fili, base compresa: vedi
+  [il Punto croce](../tool/cross-stitch.md).
