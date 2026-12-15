@@ -17,18 +17,18 @@ import {
   type Button, type CellEdit, type Cells, type GridSpec, type Leg, type Stitch, type Thread, type Tool,
   type Pixels, type BrushStitch, type KnitStitch, DEFAULT_GRID, applyEdits, brushArea, brushEdits, fillEdits, knitFromImage, gridForSize, refinePalette, paletteShares, DEFAULT_KNIT, cellIndex, cellsFromJson, cellsToJson, editsFor, fromThreadRoute, fromTwoColumnV, stitchLegs, halfEdits, isHalfStitch,
   resizeCells, pointInRow, segmentPoints, knitVertex, rowPitch, gridHeight, freePoint,
-} from './model';
+} from '@rg/punto-croce';
 import {
   type RouteParams, type RouteResult, type RouteSeg, type SegKind, type StitchParams,
   DEFAULT_ROUTE, DEFAULT_STITCH, RETRACE_PRESETS, colorPolylines, colorPolylinesTrim, routeCells, straightHiddenRuns, type RetracePreset,
-} from './routing';
-import { autoRoles, cellMask, normalizeContours, reliefMask, subMask, type PieceShape, type ShapeRole } from './shape';
-import { applyForced, entryRows, routeAll, routeModuleBands, stripRanges, type BandRoute, type ModulePath } from './strips';
+} from '@rg/punto-croce';
+import { autoRoles, cellMask, normalizeContours, reliefMask, subMask, type PieceShape, type ShapeRole } from '@rg/punto-croce';
+import { applyForced, entryRows, routeAll, routeModuleBands, stripRanges, type BandRoute, type ModulePath } from '@rg/punto-croce';
 import type { OrderInput, OrderResult } from './ordine';
-import { bandsOf, cellStep, editsOnAllCopies, findModule, keepBandWhole, setBandJoin, moduleMarkAt, tileDiff, isBand, parseKnitModule, moduleFile, readModuleFile, type ModuleFile, moveBandBreak, moveShapeBand, toggleBandBreak, movePiece, piecesOf, resizeModule, seamShift, shiftModule, tileModule, type KnitModule } from './module';
-import { DEFAULT_ZONES, inGroup, shiftGroup, snapToVGrid, type ZoneGroup } from './zones';
+import { bandsOf, cellStep, editsOnAllCopies, findModule, keepBandWhole, setBandJoin, moduleMarkAt, tileDiff, isBand, parseKnitModule, moduleFile, readModuleFile, type ModuleFile, moveBandBreak, moveShapeBand, toggleBandBreak, movePiece, piecesOf, resizeModule, seamShift, shiftModule, tileModule, type KnitModule } from '@rg/punto-croce';
+import { DEFAULT_ZONES, inGroup, shiftGroup, snapToVGrid, type ZoneGroup } from '@rg/punto-croce';
 import { extractStamp, fitStamp, flipStamp, proposeColorMap, stampColors, stampEdits, type Stamp } from './stamp';
-import { areaFromMm, clampArea, subGrid, type TestArea } from './area';
+import { areaFromMm, clampArea, subGrid, type TestArea } from '@rg/punto-croce';
 import { passesDi, larghezzaFilo, paramsRoute, modulePathOf, ingressoPassaggi, stratiCross, type StatoCross } from './motore';
 
 // 0.4.0: un punto per colonna (la V dentro la sua cella). I progetti di prima si convertono.

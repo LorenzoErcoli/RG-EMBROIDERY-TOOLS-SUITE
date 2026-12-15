@@ -58,21 +58,21 @@ export { DEBITO_SIMULA, DEBITO_ESEMPIO } from ${JSON.stringify(posix('packages/u
 export { DEBITO_ETICHETTE, DEBITO_TESTI_A_MANO } from ${JSON.stringify(posix('packages/ui/src/debito-etichette.ts'))};
 export { datiDaStrati } from ${JSON.stringify(posix('packages/ui/src/simulatore.ts'))};
 export { TOOLS as ToolsDati } from ${JSON.stringify(posix('packages/ui/src/tools-dati.ts'))};
-export { routeCells as csRouteCells, colorPolylines as csColorPolylines, colorPolylinesTrim as csColorPolylinesTrim, DEFAULT_ROUTE as CS_DEFAULT_ROUTE, RETRACE_PRESETS as CS_RETRACE_PRESETS } from ${JSON.stringify(posix('apps/cross-stitch/src/routing.ts'))};
-export { editsFor as csEditsFor, cellsToJson as csCellsToJson, cellsFromJson as csCellsFromJson, fromThreadRoute as csFromThreadRoute, gridForSize as csGridForSize, gridHeight as csGridHeight, knitFromImage as csKnitFromImage, refinePalette as csRefinePalette, brushEdits as csBrushEdits, fillEdits as csFillEdits, applyEdits as csApplyEdits, fromTwoColumnV as csFromTwoColumnV } from ${JSON.stringify(posix('apps/cross-stitch/src/model.ts'))};
-export { subGrid as csSubGrid, areaFromMm as csAreaFromMm, clampArea as csClampArea } from ${JSON.stringify(posix('apps/cross-stitch/src/area.ts'))};
-export { segmentPoints as csSegmentPoints } from ${JSON.stringify(posix('apps/cross-stitch/src/model.ts'))};
-export { routeAll as csRouteAll, stripRanges as csStripRanges, routeModule as csRouteModule, entryRows as csEntryRows, routeBands as csRouteBands } from ${JSON.stringify(posix('apps/cross-stitch/src/strips.ts'))};
+export { routeCells as csRouteCells, colorPolylines as csColorPolylines, colorPolylinesTrim as csColorPolylinesTrim, DEFAULT_ROUTE as CS_DEFAULT_ROUTE, RETRACE_PRESETS as CS_RETRACE_PRESETS } from ${JSON.stringify(posix('packages/punto-croce/src/routing.ts'))};
+export { editsFor as csEditsFor, cellsToJson as csCellsToJson, cellsFromJson as csCellsFromJson, fromThreadRoute as csFromThreadRoute, gridForSize as csGridForSize, gridHeight as csGridHeight, knitFromImage as csKnitFromImage, refinePalette as csRefinePalette, brushEdits as csBrushEdits, fillEdits as csFillEdits, applyEdits as csApplyEdits, fromTwoColumnV as csFromTwoColumnV } from ${JSON.stringify(posix('packages/punto-croce/src/model.ts'))};
+export { subGrid as csSubGrid, areaFromMm as csAreaFromMm, clampArea as csClampArea } from ${JSON.stringify(posix('packages/punto-croce/src/area.ts'))};
+export { segmentPoints as csSegmentPoints } from ${JSON.stringify(posix('packages/punto-croce/src/model.ts'))};
+export { routeAll as csRouteAll, stripRanges as csStripRanges, routeModule as csRouteModule, entryRows as csEntryRows, routeBands as csRouteBands } from ${JSON.stringify(posix('packages/punto-croce/src/strips.ts'))};
 export { extractStamp as csExtractStamp, fitStamp as csFitStamp, flipStamp as csFlipStamp, proposeColorMap as csProposeColorMap, stampEdits as csStampEdits } from ${JSON.stringify(posix('apps/cross-stitch/src/stamp.ts'))};
-export { findModule as csFindModule, tileModule as csTileModule, editsOnAllCopies as csEditsOnAllCopies, shiftModule as csShiftModule, seamShift as csSeamShift, resizeModule as csResizeModule, movePiece as csMovePiece, piecesOf as csPiecesOf, cellStep as csCellStep, bandsOf as csBandsOf, toggleBandBreak as csToggleBandBreak, moveBandBreak as csMoveBandBreak, bandCells as csBandCells, moveShapeBand as csMoveShapeBand, keepBandWhole as csKeepBandWhole, setBandJoin as csSetBandJoin, parseKnitModule as csParseKnitModuleW } from ${JSON.stringify(posix('apps/cross-stitch/src/module.ts'))};
-export { zonesOf as csZonesOf, groupOfCell as csGroupOfCell, snapToVGrid as csSnapToVGrid } from ${JSON.stringify(posix('apps/cross-stitch/src/zones.ts'))};
-export { cellMask as csCellMask, reliefMask as csReliefMask, autoRoles as csAutoRoles, normalizeContours as csNormalizeContours } from ${JSON.stringify(posix('apps/cross-stitch/src/shape.ts'))};
-export { overSewnMm as csOverSewnMm } from ${JSON.stringify(posix('apps/cross-stitch/src/routing.ts'))};
-export { DEFAULT_STITCH as CS_DEFAULT_STITCH } from ${JSON.stringify(posix('apps/cross-stitch/src/routing.ts'))};
-export { moduleFile as csModuleFile, readModuleFile as csReadModuleFile } from ${JSON.stringify(posix('apps/cross-stitch/src/module.ts'))};
+export { findModule as csFindModule, tileModule as csTileModule, editsOnAllCopies as csEditsOnAllCopies, shiftModule as csShiftModule, seamShift as csSeamShift, resizeModule as csResizeModule, movePiece as csMovePiece, piecesOf as csPiecesOf, cellStep as csCellStep, bandsOf as csBandsOf, toggleBandBreak as csToggleBandBreak, moveBandBreak as csMoveBandBreak, bandCells as csBandCells, moveShapeBand as csMoveShapeBand, keepBandWhole as csKeepBandWhole, setBandJoin as csSetBandJoin, parseKnitModule as csParseKnitModuleW } from ${JSON.stringify(posix('packages/punto-croce/src/module.ts'))};
+export { zonesOf as csZonesOf, groupOfCell as csGroupOfCell, snapToVGrid as csSnapToVGrid } from ${JSON.stringify(posix('packages/punto-croce/src/zones.ts'))};
+export { cellMask as csCellMask, reliefMask as csReliefMask, autoRoles as csAutoRoles, normalizeContours as csNormalizeContours } from ${JSON.stringify(posix('packages/punto-croce/src/shape.ts'))};
+export { overSewnMm as csOverSewnMm } from ${JSON.stringify(posix('packages/punto-croce/src/routing.ts'))};
+export { DEFAULT_STITCH as CS_DEFAULT_STITCH } from ${JSON.stringify(posix('packages/punto-croce/src/routing.ts'))};
+export { moduleFile as csModuleFile, readModuleFile as csReadModuleFile } from ${JSON.stringify(posix('packages/punto-croce/src/module.ts'))};
 export { stratiCross as csStratiCross, modulePathOf as csModulePathOf, designIsModule as csDesignIsModule } from ${JSON.stringify(posix('apps/cross-stitch/src/motore.ts'))};
-export { tileDiff as csTileDiff, moduleMarkAt as csModuleMarkAt } from ${JSON.stringify(posix('apps/cross-stitch/src/module.ts'))};
-export { halfEdits as csHalfEdits, stitchLegs as csStitchLegs, freePoint as csFreePoint } from ${JSON.stringify(posix('apps/cross-stitch/src/model.ts'))};
+export { tileDiff as csTileDiff, moduleMarkAt as csModuleMarkAt } from ${JSON.stringify(posix('packages/punto-croce/src/module.ts'))};
+export { halfEdits as csHalfEdits, stitchLegs as csStitchLegs, freePoint as csFreePoint } from ${JSON.stringify(posix('packages/punto-croce/src/model.ts'))};
 export { lumaOf as csLumaOf, evalOrder as csEvalOrder, suggestOrders as csSuggestOrders } from ${JSON.stringify(posix('apps/cross-stitch/src/ordine.ts'))};
 export { costruisciPettine, parametriPettineDefault } from ${JSON.stringify(posix('apps/pettine/src/motore.ts'))};
 export { generaLinee, programmaLinee, pezzoPiuLungo, PARAMETRI_DAVANTI, PARAMETRI_LATO, ROMBO_RIFERIMENTO } from ${JSON.stringify(posix('apps/cannage-rafia/src/linee.ts'))};
@@ -106,7 +106,7 @@ const bundle = join(outDir, 'bundle.mjs');
 const esbuild = await import('esbuild');
 await esbuild.build({
   entryPoints: [entry], bundle: true, format: 'esm', platform: 'neutral', outfile: bundle,
-  alias: { '@rg/core': posix('packages/core/src/index.ts'), '@rg/pattern-grammar': posix('packages/pattern-grammar/src/index.ts') },
+  alias: { '@rg/core': posix('packages/core/src/index.ts'), '@rg/pattern-grammar': posix('packages/pattern-grammar/src/index.ts'), '@rg/punto-croce': posix('packages/punto-croce/src/index.ts') },
   logLevel: 'error',
 });
 

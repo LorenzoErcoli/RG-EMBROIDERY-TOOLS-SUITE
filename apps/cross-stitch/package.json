@@ -11,7 +11,8 @@
   },
   "dependencies": {
     "@rg/core": "*",
-    "@rg/cervello": "*"
+    "@rg/cervello": "*",
+    "@rg/punto-croce": "*"
   },
   "devDependencies": {
     "@types/node": "^26.1.1",

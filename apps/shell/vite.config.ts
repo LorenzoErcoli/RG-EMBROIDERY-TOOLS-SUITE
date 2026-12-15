@@ -31,6 +31,7 @@ export default defineConfig(({ command }) => ({
       '@app/compositore': fileURLToPath(new URL('../compositore/src/tool.ts', import.meta.url)),
       '@app/doppi-passaggi': fileURLToPath(new URL('../doppi-passaggi/src/tool.ts', import.meta.url)),
       '@app/rete-catenella': fileURLToPath(new URL('../rete-catenella/src/tool.ts', import.meta.url)),
+      '@rg/punto-croce': fileURLToPath(new URL('../../packages/punto-croce/src/index.ts', import.meta.url)),
       '@rg/pattern-grammar': fileURLToPath(new URL('../../packages/pattern-grammar/src/index.ts', import.meta.url)),
     },
   },

@@ -6,8 +6,8 @@
 //
 // Nessun DOM.
 
-import type { CellEdit, CellMark, Cells, GridSpec, Stitch, Thread } from './model';
-import { labOf, rowPitch } from './model';
+import type { CellEdit, CellMark, Cells, GridSpec, Stitch, Thread } from '@rg/punto-croce';
+import { labOf, rowPitch } from '@rg/punto-croce';
 
 /** Il pezzo: le sue celle (riga per riga, null = vuota), la sua V e i fili da cui viene. */
 export interface Stamp {

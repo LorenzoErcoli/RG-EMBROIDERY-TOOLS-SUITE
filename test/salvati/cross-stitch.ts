@@ -1,7 +1,7 @@
 import type { Valore } from '../../packages/cervello/src/tipi';
-import { DEFAULT_GRID, DEFAULT_KNIT } from '../../apps/cross-stitch/src/model';
-import { DEFAULT_ROUTE, DEFAULT_STITCH, RETRACE_PRESETS } from '../../apps/cross-stitch/src/routing';
-import { DEFAULT_ZONES } from '../../apps/cross-stitch/src/zones';
+import { DEFAULT_GRID, DEFAULT_KNIT } from '../../packages/punto-croce/src/model';
+import { DEFAULT_ROUTE, DEFAULT_STITCH, RETRACE_PRESETS } from '../../packages/punto-croce/src/routing';
+import { DEFAULT_ZONES } from '../../packages/punto-croce/src/zones';
 
 // Cosa salva il Punto croce nel progetto (metadata `rgProject: 'cross-stitch'`), dai suoi default:
 // grid, route (+ zones, strips, costs.retrace che il pannello scrive), stitch, knit.

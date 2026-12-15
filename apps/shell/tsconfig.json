@@ -29,6 +29,7 @@
       "@app/compositore": ["../compositore/src/tool.ts"],
       "@app/doppi-passaggi": ["../doppi-passaggi/src/tool.ts"],
       "@app/rete-catenella": ["../rete-catenella/src/tool.ts"],
+      "@rg/punto-croce": ["../../packages/punto-croce/src/index.ts"],
       "@rg/pattern-grammar": ["../../packages/pattern-grammar/src/index.ts"]
     }
   },
