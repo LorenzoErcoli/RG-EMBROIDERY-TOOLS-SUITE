@@ -1,0 +1,48 @@
+---
+titolo: Riempimento punto croce — una base piena e sopra i colori in percentuale, sparsi o ad agglomerati
+tipo: tool
+tool: [riempimento-croce]
+data: 2026-12-15
+---
+
+**Stato: tool nuovo, in «In sviluppo». Non è ancora stato cucito su macchina.** Codice in `apps/riempimento-croce/`; il
+motore dei passaggi è quello del Punto croce, in `packages/punto-croce`.
+
+## Da dove nasce
+Lorenzo, 2026-12-15: *«creare un'interfaccia a partire da questo che crei un riempimento di punto croce con percentuale di
+colore. L'obiettivo è come sempre a partire da un dxf o svg di contorni, indicare i colori necessari, selezionare quale di
+questi è base e quindi riempie tutto, poi indicare la percentuale di presenza dei colori sovrastanti, indicare se creare
+più agglomerati o più spartizione omogenea, come sempre il numero di passaggi. Indicare anche se uno o più colori può
+andare sopra ai colori già messi, esempio un colore finale che può ricamarsi ovunque senza tenere in considerazione sotto
+c'è altro ricamo o meno. Inoltre su tutti indicare se si vuole una percentuale di sovrapposizione generale oppure se si
+preferisce che i colori siano di partenza separati. Ovviamente rimane la gestione delle grandezze dei riquadri, la
+possibilità di scegliere il tipo di punto e disegnare con pennello o eliminare con gomma.»*
+
+## Come sono state lette le sue parole (scelte mie, da confermare)
+- **La percentuale è sui punti della forma**: 20% = un riquadro su cinque, contati e non tirati a sorte. La base non ne ha
+  una: sta sotto a tutto, anche sotto i colori.
+- **La sovrapposizione generale** dice quanti punti *di ogni colore* vanno sopra i colori già messi (20 = uno su cinque);
+  0 = separati, ed è il valore di partenza. La quota del colore resta esatta in tutti e due i casi.
+- **«Sopra tutto»** è per singolo colore e non guarda cosa c'è sotto; la sovrapposizione generale per lui non conta.
+- **Se i colori separati non ci stanno** (somma oltre il 100%) l'ultimo prende quello che resta, e il tool lo dice.
+- **La gomma toglie i colori e lascia la base**; il pennello col colore di base fa lo stesso. Un buco nella base si fa con
+  un'area vuota nel disegno.
+- **I ritocchi restano** cambiando percentuali, variante o riquadri: stanno nello stesso posto del pezzo, in mm.
+
+## Come si scelgono i punti
+Ogni colore dà un punteggio ai riquadri e prende i più alti, quindi la quota è sempre esatta. Agglomerati = rumore sfumato
+(macchie larghe circa quanto chiesto). Omogenei = si parte dal caso e si corregge: il punto più stretto si sposta nel vuoto
+più largo finché conviene. In mezzo, la media dei due. La prima versione solo corretta a giri lasciava coppie attaccate e
+vuoti; la seconda ammucchiava i punti sui bordi, perché lì di vicini ce n'è meno: oltre il bordo ora si conta la densità
+media. Al 10% nessun punto ne tocca un altro di lato.
+
+## I passaggi: cosa si è misurato (pezzo demo 160 × 110, riquadri di 3 mm, 30 + 20 + 8%)
+- **Più i colori sono sparsi, più salti**: coi passaggi mai in vista, 533 salti omogenei, 296 misti, 46 ad agglomerati.
+  Coi passaggi in vista i salti vanno a zero, ma restano in vista 3,6, 1,9 e 0,7 metri di filo. Di serie vale la regola di
+  Lorenzo del Punto croce (mai in vista); la barra di stato dice quanti salti costa. **Da vedere con lui a macchina.**
+- **Dentro una croce isolata il motore saltava** fra una diagonale e l'altra (sul demo 1702 salti omogenei e 1102 misti): qui il filo torna
+  al centro sulla diagonale cucita e va all'altro angolo sotto quella che viene. È la regola di Lorenzo del 2026-10-07 (*«i
+  passaggi del punto croce devono passare sulle stanghette della X»*). Nel Punto croce non è stato cambiato.
+- **Cercare passaggi nascosti lunghissimi non conviene**: su 11.000 riquadri di 1,2 mm 50 secondi di calcolo. Da qui «Passaggio più lungo» (60 mm di serie).
+- **La base a croci con «mai in vista» saltava** da un lato all'altro a ogni fascia: la base passa sul suo stesso filo, quindi
+  per lei la regola non vale. Ora è un filo solo.

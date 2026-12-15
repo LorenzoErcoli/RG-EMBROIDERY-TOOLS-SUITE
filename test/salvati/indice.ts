@@ -20,6 +20,7 @@ import { salvati as reteTestaSpeciale } from './rete-testa-speciale';
 import { salvati as reteCatenella } from './rete-catenella';
 import { salvati as puntoMaglia } from './punto-maglia';
 import { salvati as puntoLino } from './punto-lino';
+import { salvati as riempimentoCroce } from './riempimento-croce';
 
 export const SALVATI: Record<string, () => Record<string, Valore>> = {
   'net-45': net45,
@@ -41,4 +42,5 @@ export const SALVATI: Record<string, () => Record<string, Valore>> = {
   'rete-catenella': reteCatenella,
   'punto-maglia': puntoMaglia,
   'punto-lino': puntoLino,
+  'riempimento-croce': riempimentoCroce,
 };

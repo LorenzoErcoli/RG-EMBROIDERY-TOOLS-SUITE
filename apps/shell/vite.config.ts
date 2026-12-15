@@ -25,6 +25,7 @@ export default defineConfig(({ command }) => ({
       '@app/razza': fileURLToPath(new URL('../razza/src/tool.ts', import.meta.url)),
       '@app/punto-maglia': fileURLToPath(new URL('../punto-maglia/src/tool.ts', import.meta.url)),
       '@app/punto-lino': fileURLToPath(new URL('../punto-lino/src/tool.ts', import.meta.url)),
+      '@app/riempimento-croce': fileURLToPath(new URL('../riempimento-croce/src/tool.ts', import.meta.url)),
       '@app/cannage-rafia': fileURLToPath(new URL('../cannage-rafia/src/tool.ts', import.meta.url)),
       '@app/pattern-macchie': fileURLToPath(new URL('../pattern-macchie/src/tool.ts', import.meta.url)),
       '@app/rete-testa-speciale': fileURLToPath(new URL('../rete-testa-speciale/src/tool.ts', import.meta.url)),

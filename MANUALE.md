@@ -1225,6 +1225,31 @@ si prendono solo i punti: gruppi, blocchi, salti e passaggi ridisegnati no.
 
 **Esportare.** **Esporta SVG**, **Esporta DST** o **Invia a Stilista** (un oggetto per passata, al suo posto; le passate dello stesso colore stanno sullo stesso ago, a partire da quello dell'oggetto selezionato. Senza una selezione di Stilista si apre un documento nuovo, e qualche secondo dopo il tool mette gli aghi, a partire dall'1). Il DST esportato resta con uno stop per passata. I due file si riaprono con **Apri progetto o DST…** e riportano parametri, colori, fasce, ruoli e disegno.
 
+## Riempimento punto croce (`riempimento-croce`)
+
+**A cosa serve.** Riempie un contorno a punto croce (o a V) con più colori **in percentuale**: un colore di **base** copre tutto, gli altri ci vanno sopra, sparsi o a macchie. Poi si ritocca a mano con pennello e gomma.
+
+**Come si usa.**
+1. **Cartamodello** — carica un **DXF o SVG**, oppure **Prendi la selezione da Stilista**, oppure **Cartamodello demo**. Senza file si riempie un **pannello a misure**.
+2. **Area da riempire** — per ogni colore del disegno scegli **Perimetro**, **Area vuota** (non si ricama) o **Area di scarico** (ogni punto si cuce una volta sola). Le misure del pannello contano solo senza un perimetro.
+3. **Riquadri** — **larghezza** e **altezza** di un punto, e il **sormonto righe** (con le V, di solito 30–40%).
+4. **Colori** — una riga per filo, **nell'ordine di cucitura**:
+   - **Base**: il colore scelto riempie tutto e si cuce per primo. Scegliendone un altro, quello di prima diventa un colore come gli altri.
+   - **%**: quanti punti della forma prende. Accanto al nome c'è la percentuale che ha davvero, ritocchi compresi.
+   - il **punto** (Croce, V, Λ, diagonali) e le **passate**, per ogni colore.
+   - **Sopra tutto**: quel colore si ricama ovunque, anche sopra gli altri. Serve per un colore finale.
+   - **Acceso**: spento non si vede e non si esporta. Le frecce cambiano l'ordine, × toglie il colore.
+   - **Sovrapposizione fra i colori**: `0` = colori separati, mai due nello stesso riquadro (oltre alla base). `20` = di ogni colore, un punto su cinque va sopra i colori già messi. Se i colori separati non ci stanno tutti, il tool lo dice.
+5. **Distribuzione** — **Omogenei** (punti sparsi, lontani fra loro), **Misti** o **Agglomerati** (macchie di colore); il numero sotto va da 0 a 100. **Grandezza degli agglomerati** = circa quanto è larga una macchia. **Un'altra variante** rifà il disegno con gli stessi numeri; stessa variante, stesso disegno.
+6. **Passaggi e macchina** — **Mai passaggi in vista** (di serie): il filo passa solo nascosto e dove non può salta col taglio. Spento: pochissimi salti, ma fra un punto e l'altro il filo si vede. **Passaggio più lungo**: oltre, il filo salta. Poi il punto massimo e quello dei passaggi.
+7. **Progetto** — i preset salvano colori e numeri, non il pezzo.
+
+**Ritoccare a mano.** Nella barra sopra il disegno: **Sposta** (H), **Pennello** (B) e **Gomma** (E), con la grandezza in punti (1, 2, 4, 8). Il **pennello** mette il colore e il punto scelti al posto di quello che c'è; con **Aggiungi sopra** lo mette sopra senza togliere l'altro. La **gomma** toglie i colori e lascia la base. **Annulla** (Ctrl+Z), **Rifai** (Ctrl+Y), **Togli i ritocchi**. I ritocchi restano anche se cambi percentuali, variante, distribuzione o grandezza dei riquadri.
+
+**Salti e distribuzione.** Più i colori sono sparsi, più salti ci sono: un punto da solo si raggiunge solo saltando, o con un filo in vista. La barra di stato dice quanti sono. Per averne meno: più **Agglomerati**, riquadri più grandi, oppure togli **Mai passaggi in vista**.
+
+**Esportare.** **Esporta SVG**, **Esporta DST** (uno stop per colore, la base per prima, il taglio a ogni salto) o **Invia a Stilista**. I due file si riaprono con **Apri progetto o DST…** e riportano colori, numeri, disegno e ritocchi. **Simula** cuce il ricamo punto per punto.
+
 ## Compositore (`compositore`)
 
 **A cosa serve.** A mettere in fila, in un documento solo, i ricami che arrivano dai tool e da Stilista:

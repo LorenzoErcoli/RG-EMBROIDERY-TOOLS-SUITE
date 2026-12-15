@@ -1,0 +1,22 @@
+{
+  "name": "riempimento-croce",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Riempimento a punto croce con percentuali di colore: una base piena e sopra i colori, sparsi o ad agglomerati. Output SVG e DST.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@rg/core": "*",
+    "@rg/cervello": "*",
+    "@rg/punto-croce": "*"
+  },
+  "devDependencies": {
+    "@types/node": "^26.1.1",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.7"
+  }
+}

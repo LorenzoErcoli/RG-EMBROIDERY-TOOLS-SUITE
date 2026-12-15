@@ -28,6 +28,7 @@ import { scheda as pittorico } from './tool/pittorico';
 import { scheda as reteTestaSpeciale } from './tool/rete-testa-speciale';
 import { scheda as puntoMaglia } from './tool/punto-maglia';
 import { scheda as puntoLino } from './tool/punto-lino';
+import { scheda as riempimentoCroce } from './tool/riempimento-croce';
 
 /** Le schede dei tool, nell'ordine della suite (`TOOLS` in `packages/ui/src/tools.ts`). */
 export const SCHEDE: Record<string, SchedaParametri> = {
@@ -50,6 +51,7 @@ export const SCHEDE: Record<string, SchedaParametri> = {
   'rete-testa-speciale': reteTestaSpeciale,
   'punto-maglia': puntoMaglia,
   'punto-lino': puntoLino,
+  'riempimento-croce': riempimentoCroce,
 };
 
 export const ORDINE_TOOL = Object.keys(SCHEDE);

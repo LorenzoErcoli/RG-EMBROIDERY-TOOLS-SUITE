@@ -17,6 +17,7 @@ import { mountCrossStitch } from '@app/cross-stitch';
 import { mountRazza } from '@app/razza';
 import { mountPuntoMaglia } from '@app/punto-maglia';
 import { mountPuntoLino } from '@app/punto-lino';
+import { mountRiempimentoCroce } from '@app/riempimento-croce';
 import { mountPatternMacchie } from '@app/pattern-macchie';
 import { mountReteTestaSpeciale } from '@app/rete-testa-speciale';
 import { mountCompositore } from '@app/compositore';
@@ -43,6 +44,7 @@ function route(): void {
   else if (hash === '#/razza') mountRazza(app, { backHref: '#/' });
   else if (hash === '#/punto-maglia') mountPuntoMaglia(app, { backHref: '#/' });
   else if (hash === '#/punto-lino') mountPuntoLino(app, { backHref: '#/' });
+  else if (hash === '#/riempimento-croce') mountRiempimentoCroce(app, { backHref: '#/' });
   else if (hash === '#/pattern-macchie') mountPatternMacchie(app, { backHref: '#/' });
   else if (hash === '#/rete-testa-speciale') mountReteTestaSpeciale(app, { backHref: '#/' });
   else if (hash === '#/compositore') mountCompositore(app, { backHref: '#/' });

@@ -99,6 +99,8 @@ export { creaSaccaAppesa as rtsAppesa, assesta as rtsAssesta, avanza as rtsAvanz
 export { costruisciLino as plCostruisci, stratiPerDst as plStratiPerDst, quantiPunti as plQuantiPunti, progetto as plProgetto, leggiProgettoLino as plLeggi, ruoliDiPartenza as plRuoliDiPartenza, PARAMETRI_LINO as PL_PARAMETRI, FILI_LINO as PL_FILI } from ${JSON.stringify(posix('apps/punto-lino/src/motore.ts'))};
 export { coloriDelCheck as plColoriCheck, lineeIntere as plLineeIntere, rapportoIntero as plRapportoIntero, cellaSparsa as plCellaSparsa, cellaDi as plCella } from ${JSON.stringify(posix('apps/punto-lino/src/trama.ts'))};
 export { vistaTessuto as plVista, trattiDritti as plTratti } from ${JSON.stringify(posix('apps/punto-lino/src/vista.ts'))};
+export { costruisci as rcrCostruisci, campoDi as rcrCampo, progetto as rcrProgetto, leggiProgetto as rcrLeggi, PARAMETRI_RIEMPIMENTO as RCR_PARAMETRI } from ${JSON.stringify(posix('apps/riempimento-croce/src/motore.ts'))};
+export { chiave as rcrChiave, riportaRitocchi as rcrRiporta, rinumeraRitocchi as rcrRinumera } from ${JSON.stringify(posix('apps/riempimento-croce/src/celle.ts'))};
 export { senzaDatiDiProgetto } from ${JSON.stringify(posix('packages/ui/src/save.ts'))};
 export { origineStilista, coloreForiStilista, puntiDaPolilinee, svgForiAiLoroColori, primoColoreStilista, agoStilista, impacchettaProgetto, spacchettaProgetto, progettoDaInviare, inviaAStilista, aghiDegliStrati, aghiDelDstAperto, stratiCuciti } from ${JSON.stringify(posix('packages/ui/src/stilista.ts'))};
 `);
@@ -1367,7 +1369,7 @@ check('S/s: stessa area della C esplicita', Math.round(Math.abs(rg.polygonArea(p
 console.log('\nsuite — ogni tool scrive i parametri nel .dst e li sa rileggere (R27)');
 for (const [tool, id] of [['net-45', 'net-45'], ['pattern-grammar', 'pattern-grammar'],
   ['interlace', 'interlace'], ['striatura', 'striatura'], ['oblique', 'oblique'],
-  ['bitmap', 'bitmap'], ['zone-pattern', 'zone-pattern'], ['cannage-rafia', 'cannage-rafia'], ['cross-stitch', 'cross-stitch'], ['pattern-macchie', 'pattern-macchie'], ['rete-testa-speciale', 'rete-testa-speciale'], ['rete-catenella', 'rete-catenella'], ['punto-lino', 'punto-lino']]) {
+  ['bitmap', 'bitmap'], ['zone-pattern', 'zone-pattern'], ['cannage-rafia', 'cannage-rafia'], ['cross-stitch', 'cross-stitch'], ['pattern-macchie', 'pattern-macchie'], ['rete-testa-speciale', 'rete-testa-speciale'], ['rete-catenella', 'rete-catenella'], ['punto-lino', 'punto-lino'], ['riempimento-croce', 'riempimento-croce']]) {
   const src = readFileSync(join(root, `apps/${tool}/src/tool.ts`), 'utf8');
   const call = src.indexOf('dstFromExportLayers(');
   const blocco = call >= 0 ? src.slice(call, call + 600) : '';
@@ -9254,6 +9256,12 @@ console.log('\nrete-testa-speciale — travetta della testa speciale: compensazi
 {
   const { provePuntoLino } = await import('./punto-lino.mjs');
   provePuntoLino(rg, check);
+}
+
+// RIEMPIMENTO PUNTO CROCE: i colori in percentuale (prove nel file suo)
+{
+  const { proveRiempimentoCroce } = await import('./riempimento-croce.mjs');
+  proveRiempimentoCroce(rg, check);
 }
 
 // CANNAGE RAFIA: le aree vuote (prove nel file suo)
