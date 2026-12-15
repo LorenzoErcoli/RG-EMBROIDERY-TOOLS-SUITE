@@ -136,6 +136,8 @@ export type ZonePlanParams = {
    * al vuoto senza attraversarlo (Cannage rafia, 2026-12-15). Sul taglio il margine esterno non deborda.
    */
   voids?: Point[][];
+  /** La fila di una zona, se chi chiama la conosce: senza, si ricava dall'altezza (`rowHeightMm`). */
+  rowOf?: (zone: Zone) => number;
 };
 
 export type ZoneStitch = {
@@ -324,7 +326,7 @@ export function buildZonePlan(disegno: Zone[], params: ZonePlanParams): ZonePlan
   for (const key of order) {
     // un buco della sua tinta non si ricama: buca la zona che lo contiene
     const ofPattern = zones.filter((zone) => params.roles[zone.color]?.pattern === key && !eBuco(zone));
-    for (const zone of orderZonesRaster(ofPattern, params.rowHeightMm)) {
+    for (const zone of orderZonesRaster(ofPattern, params.rowHeightMm, params.rowOf)) {
       // L'angolo è quello scritto a mano per la tinta; l'inclinazione misurata della zona non
       // entra più nel ricamo (decisione di Lorenzo del 14/09, vedi `ZoneRole`).
       const angleDeg = params.roles[zone.color]?.angleDeg ?? 0;

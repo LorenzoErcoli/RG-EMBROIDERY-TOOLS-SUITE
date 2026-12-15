@@ -17,9 +17,16 @@ import { generaBordatura, type LineaBordo, type ParametriBordatura, type Risulta
 import { sagomaDaAnello, type Sagoma } from './sagoma';
 import { anelliIdeali, mappaBlocchi, sagomaIdeale, type Warp } from './curvo';
 import { dentroBordo, fuoriDaiVuoti, unGiroPerParte, vuotiIdeali, type Vuoti } from './vuoti';
+import { raggruppaRighe, trattiDelleRighe, unaRigaPerTratto, type Divisibile, type Riga } from './spoline';
 import type { Zona } from './reticolo';
 
-export type Stop = { numero: number; nome: string; blocchi: Punto[][]; punti: number };
+export type Stop = {
+  numero: number; nome: string; blocchi: Punto[][]; punti: number;
+  /** Le righe dello stop, per interromperlo al cambio spolina. Parla dei tratti appena generati, non di quelli già puliti. */
+  divisibile?: Divisibile;
+  /** Il pezzo di uno stop diviso: il secondo di cinque. Uno stop intero non ce l'ha. */
+  parte?: { indice: number; su: number };
+};
 
 const conta = (blocchi: Punto[][]) => blocchi.reduce((s, b) => s + Math.max(0, b.length - 1), 0);
 
@@ -69,7 +76,11 @@ export type Scarico = { colori: string[]; percento: number };
  * stesso ruolo e lo stesso motore, non una copia. Le AREE VUOTE (`vuoti`) sono buchi del ritaglio, come nel
  * Generatore pattern: il motivo si ferma sul loro bordo e i raccordi ci camminano sopra.
  */
-export function stopBase(numero: 3 | 4, zone: Zona[], colore: string, config: PatternConfig, scarico?: Scarico, vuoti: Vuoti | null = null): Stop & { zone: number } {
+export function stopBase(
+  numero: 3 | 4, zone: Zona[], colore: string, config: PatternConfig, scarico?: Scarico, vuoti: Vuoti | null = null,
+  /** La fila di rombi di un punto: con questa la base si cuce fila per fila e si può dividere per il cambio spolina. */
+  filaDi?: (p: Punto) => number,
+): Stop & { zone: number } {
   const nome = numero === 3 ? 'Base pattern 1' : 'Base pattern 2';
   if (!colore) return { numero, nome, blocchi: [], punti: 0, zone: 0 };
   const zz = zone.map((z, i) => makeZone({ id: `z${i}`, color: z.color ?? '', points: z.points }));
@@ -86,30 +97,53 @@ export function stopBase(numero: 3 | 4, zone: Zona[], colore: string, config: Pa
     cleanupMinStitchMm: 0,
     outerMarginMm: 0,
     ...(vuoti ? { voids: vuoti.bordi.map((b) => b.punti) } : {}),
+    ...(filaDi ? { rowOf: (z) => filaDi(z.centroid) } : {}),
   });
   const blocchi = (piano.layers[0]?.polylines ?? []).map((pl) => pl.map((p) => ({ x: p.x, y: p.y })));
-  return { numero, nome, blocchi, punti: conta(blocchi), zone: piano.stitches.length };
+  if (!filaDi) return { numero, nome, blocchi, punti: conta(blocchi), zone: piano.stitches.length };
+  // le righe: i pezzi della sequenza dal primo all'ultimo rombo di ogni fila. Il passaggio alla fila dopo resta fuori
+  const pezzi = new Map(piano.sequence.map((s) => [s, s.polylines.map((pl): Punto[] => pl.map((p) => ({ x: p.x, y: p.y })))]));
+  const file: { n: number; da: number; a: number }[] = [];
+  let k = 0;
+  piano.sequence.forEach((pezzo, i) => {
+    if (pezzo.kind !== 'zona') return;
+    const n = filaDi(piano.stitches[k++].zone.centroid), ultima = file[file.length - 1];
+    if (ultima?.n === n) ultima.a = i; else file.push({ n, da: i, a: i });
+  });
+  const divisibile: Divisibile = {
+    righe: file.length,
+    parte: (da, a) => piano.sequence.slice(file[da].da, file[a].a + 1).flatMap((s) => pezzi.get(s)!),
+  };
+  return { numero, nome, blocchi, punti: conta(blocchi), zone: piano.stitches.length, divisibile };
 }
+
+/** Le righe di linee e cornice: si tagliano dove nascono, sul reticolo ideale, e poi si portano sul pezzo vero. */
+const aRighe = (ris: { blocchi: Punto[][]; righe: Riga[] }, warp?: Warp): Divisibile => ({
+  righe: ris.righe.length,
+  parte: (da, a) => { const t = trattiDelleRighe(ris.blocchi, ris.righe, da, a); return warp ? mappaBlocchi(t, warp) : t; },
+});
 
 export function stopLinee(
   ret: Reticolo, contorno: Punto[] | Sagoma, par: ParametriLinee,
   scarico: Punto[][] = [], contornoTermogarze: Punto[][] = [], warp?: Warp, vuoti: Vuoti | null = null,
 ): Stop & { risultato: RisultatoLinee } {
   const ideali = (aree: Punto[][]) => (warp ? anelliIdeali(aree, warp) : aree);
-  let risultato = generaLinee(ret, sulIdeale(contorno, warp), par, ideali(scarico), ideali(contornoTermogarze), vuoti && warp ? vuotiIdeali(vuoti, warp) : vuoti);
+  const ideale = generaLinee(ret, sulIdeale(contorno, warp), par, ideali(scarico), ideali(contornoTermogarze), vuoti && warp ? vuotiIdeali(vuoti, warp) : vuoti);
+  let risultato = ideale;
   // Sul cartamodello curvo i tratti nascono sul reticolo ideale e si portano sul disegno vero; gli ingombri
   // di fermi e barre restano ideali, perché la cornice (che lavora lì) li vuole lì.
   if (warp) risultato = { ...risultato, blocchi: mappaBlocchi(risultato.blocchi, warp) };
-  return { numero: 5, nome: 'Linee orizzontali e verticali', blocchi: risultato.blocchi, punti: risultato.conteggi.punti, risultato };
+  return { numero: 5, nome: 'Linee orizzontali e verticali', blocchi: risultato.blocchi, punti: risultato.conteggi.punti, risultato, divisibile: aRighe(ideale, warp) };
 }
 
 /** Lo stop 6. `ingombri` sono fermi e barre dello stop 5: la cornice non ci passa sopra. */
 export function stopCornice(
   ret: Reticolo, contorno: Punto[] | Sagoma, par: ParametriCornice, ingombri: Ingombro[] = [], scarico: Punto[][] = [], warp?: Warp, vuoti: Vuoti | null = null,
 ): Stop & { risultato: RisultatoCornice } {
-  let risultato = generaCornice(ret, sulIdeale(contorno, warp), par, ingombri, warp ? anelliIdeali(scarico, warp) : scarico, vuoti && warp ? vuotiIdeali(vuoti, warp) : vuoti);
+  const ideale = generaCornice(ret, sulIdeale(contorno, warp), par, ingombri, warp ? anelliIdeali(scarico, warp) : scarico, vuoti && warp ? vuotiIdeali(vuoti, warp) : vuoti);
+  let risultato = ideale;
   if (warp) risultato = { ...risultato, blocchi: mappaBlocchi(risultato.blocchi, warp) };
-  return { numero: 6, nome: 'Cornice nei rombi', blocchi: risultato.blocchi, punti: risultato.conteggi.punti, risultato };
+  return { numero: 6, nome: 'Cornice nei rombi', blocchi: risultato.blocchi, punti: risultato.conteggi.punti, risultato, divisibile: aRighe(ideale, warp) };
 }
 
 /** I nomi degli stop della bordatura, nell'ordine in cui si cuciono. */
@@ -129,7 +163,7 @@ export function stopBordatura(
 ): { stop: Stop[]; risultato: RisultatoBordatura } {
   const risultato = generaBordatura(linee, par, sagoma, passoFermiStop5);
   const parti = [risultato.obliquo, risultato.dritto, risultato.cordoncino, risultato.linee];
-  const stop = parti.map((blocchi, i) => ({ numero: 7 + i, nome: NOMI_BORDATURA[7 + i], blocchi, punti: conta(blocchi) }));
+  const stop = parti.map((blocchi, i) => ({ numero: 7 + i, nome: NOMI_BORDATURA[7 + i], blocchi, punti: conta(blocchi), divisibile: unaRigaPerTratto(blocchi) }));
   return { stop, risultato };
 }
 
@@ -173,6 +207,31 @@ export function unisciTratti(s: Stop, tolleranzaMm = 0.05): Stop {
   return { ...s, blocchi, punti: conta(blocchi) };
 }
 
+/**
+ * Lo stop diviso per il cambio spolina: ogni pezzo finisce alla fine di una riga e non supera `massimo`, se non è una riga
+ * sola. `finisci` è la pulizia di sempre (tratti uniti, punto minimo, aree vuote), che vale per ogni pezzo come per uno
+ * stop intero. `rigaPiuLunga` sono i punti della riga più lunga, quando supera il massimo.
+ */
+export function dividiStop(s: Stop, massimo: number, finisci: (s: Stop) => Stop): { stop: Stop[]; rigaPiuLunga: number } {
+  const d = s.divisibile;
+  if (!d || d.righe < 2 || s.punti <= massimo) {
+    const intero = finisci(s);
+    if (intero.punti <= massimo) return { stop: [intero], rigaPiuLunga: 0 };
+    if (!d || d.righe < 2) return { stop: [intero], rigaPiuLunga: intero.punti };
+  }
+  const grezzo = (da: number, a: number): Stop => { const blocchi = d.parte(da, a); return { numero: s.numero, nome: s.nome, blocchi, punti: conta(blocchi) }; };
+  const sole = Array.from({ length: d.righe }, (_, i) => grezzo(i, i)), righe = sole.map(finisci), grezzi = sole.map((r) => r.punti);
+  const passaggi = grezzi.slice(1).map((n, i) => Math.max(0, conta(d.parte(i, i + 1)) - grezzi[i] - n));
+  const gruppi = raggruppaRighe(righe.map((r) => r.punti), passaggi, massimo);
+  return {
+    stop: gruppi.map(([da, a], i) => ({ ...(da === a ? righe[da] : finisci(grezzo(da, a))), ...(gruppi.length > 1 ? { parte: { indice: i + 1, su: gruppi.length } } : {}) })),
+    rigaPiuLunga: Math.max(0, ...righe.map((r) => r.punti).filter((n) => n > massimo)),
+  };
+}
+
+/** Il nome corto di uno stop: 4, o 4.2 se è il secondo pezzo del quarto. */
+export const siglaStop = (s: Stop) => (s.parte ? `${s.numero}.${s.parte.indice}` : `${s.numero}`);
+
 /** Colore d'anteprima e d'export dello stop: la palette categoriale del DS, uno per stop. */
 export const coloreStop = (numero: number) => PATTERN_INKS[(numero - 1) % PATTERN_INKS.length];
 
@@ -182,5 +241,5 @@ export function stratiProgramma(stop: Stop[]): ExportLayer[] {
     .slice()
     .sort((a, b) => a.numero - b.numero)
     .filter((s) => s.blocchi.some((b) => b.length > 1))
-    .map((s) => ({ id: `stop-${s.numero}`, color: coloreStop(s.numero), polylines: s.blocchi }));
+    .map((s) => ({ id: `stop-${siglaStop(s).replace('.', '-')}`, color: coloreStop(s.numero), polylines: s.blocchi }));
 }

@@ -9,7 +9,7 @@ import { PARAMETRI_CORNICE, type ParametriCornice } from './cornice';
 import { PARAMETRI_BORDATURA, type ParametriBordatura } from './bordatura';
 
 export type NumField = { kind: 'num'; name: string; label: string; unit?: string; min?: number; step: number; help?: string };
-export type CheckField = { kind: 'check'; name: string; label: string };
+export type CheckField = { kind: 'check'; name: string; label: string; help?: string };
 export type Field = NumField | CheckField;
 
 export type Valori = Record<string, number | boolean>;
@@ -43,13 +43,17 @@ export const LINEE_FIELDS: Field[] = [
 export const PROGRAMMA_FIELDS: Field[] = [
   { kind: 'num', name: 'puntoMinimo', label: 'Punto minimo', unit: 'mm', min: 0, step: 0.1, help: 'vale per tutti gli stop: i punti più corti di così si tolgono; 0 = niente' },
   { kind: 'num', name: 'distanzaVuoti', label: 'Distanza dalle aree vuote', unit: 'mm', min: 0, step: 0.1, help: 'dentro le tinte marcate «Area vuota» non si ricama; il ricamo si ferma, e i passaggi camminano, a questa distanza dal loro bordo; 0 = fino al bordo' },
+  { kind: 'check', name: 'dividiSpolina', label: 'Dividi gli stop per il cambio spolina', help: 'ogni stop si interrompe solo alla fine di una riga, sul lato del pannello, mai in mezzo' },
+  { kind: 'num', name: 'puntiSpolina', label: 'Punti per spolina', min: 1000, step: 1000, help: 'conta solo se la divisione è accesa; il conto riparte a ogni stop' },
+  { kind: 'num', name: 'tolleranzaSpolina', label: 'Tolleranza sui punti', unit: '%', min: 0, step: 5, help: 'di quanto uno stop può superare i punti per spolina per finire un’altra riga' },
 ];
 
 /**
  * I valori di partenza di quello che vale per tutto il programma: il punto minimo e la distanza dalle aree vuote
- * (0: il ricamo arriva al bordo; Lorenzo, 2026-12-15).
+ * (0: il ricamo arriva al bordo; Lorenzo, 2026-12-15). La divisione per il cambio spolina è spenta; i 20.000 punti sono
+ * la sua misura (*«lo farei intorno ai 20000 punti»*), la tolleranza è l'«intorno».
  */
-export const PROGRAMMA_VALORI: Valori = { puntoMinimo: 0.5, distanzaVuoti: 0 };
+export const PROGRAMMA_VALORI: Valori = { puntoMinimo: 0.5, distanzaVuoti: 0, dividiSpolina: false, puntiSpolina: 20000, tolleranzaSpolina: 10 };
 
 /** I parametri degli stop 1 (contorno a impunture) e 2 (griglia che blocca i materiali). */
 export const STOP_FIELDS: Field[] = [

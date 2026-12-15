@@ -14,7 +14,7 @@ import { PARAMETRI_DAVANTI, type Punto } from './linee';
 import { PARAMETRI_STOP } from './stop';
 import { PARAMETRI_CORNICE } from './cornice';
 import { PARAMETRI_BORDATURA, stessoLato, type LatoContorno, type Passaggio } from './bordatura';
-import { coloreStop, stratiProgramma, type Stop } from './programma';
+import { coloreStop, siglaStop, stratiProgramma, type Stop } from './programma';
 // Il programma a stop (la sequenza che costruisce gli strati) sta in motore.ts, senza DOM: qui lo si chiama.
 import {
   programmaCannage, nuovaMemoria, passaggioDi, NOMI_STOP, conRuolo as conRuoloDi,
@@ -131,6 +131,17 @@ export function mountCannageRafia(root: HTMLElement, opts: { backHref?: string }
       inp.checked = Boolean(store[f.name]);
       inp.addEventListener('change', () => { store[f.name] = inp.checked; onChange(); });
       lab.append(inp, document.createTextNode(' ' + f.label));
+      if (f.help) {
+        const aiuto = document.createElement('small');
+        aiuto.className = 'rg-field__help cannage-aiuto';
+        aiuto.id = inp.id + '-aiuto';
+        aiuto.textContent = f.help;
+        inp.setAttribute('aria-describedby', aiuto.id);
+        const wrap = document.createElement('div');
+        wrap.className = 'rg-param-grid__wide';
+        wrap.append(lab, aiuto);
+        return wrap;
+      }
       return lab;
     }
     const tpl = document.createElement('template');
@@ -241,6 +252,9 @@ export function mountCannageRafia(root: HTMLElement, opts: { backHref?: string }
     }
   }
 
+  /** Metri cuciti da uno stop: a parità di punti il filo cambia molto fra basi e cornice. */
+  const metri = (s: Stop) => s.blocchi.reduce((t, b) => { for (let i = 1; i < b.length; i++) t += Math.hypot(b[i].x - b[i - 1].x, b[i].y - b[i - 1].y); return t; }, 0) / 1000;
+
   // ---- 03 Programma: gli stop, coi punti, e cosa si vede in anteprima ----
   function programmaGrid(): HTMLElement {
     const wrap = document.createElement('div');
@@ -257,7 +271,7 @@ export function mountCannageRafia(root: HTMLElement, opts: { backHref?: string }
     if (!box) return;
     box.innerHTML = '';
     for (const n of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) {
-      const s = stop.find((x) => x.numero === n);
+      const pezzi = stop.filter((x) => x.numero === n), punti = pezzi.reduce((t, s) => t + s.punti, 0);
       const lab = document.createElement('label');
       lab.className = 'rg-choice rg-param-grid__wide';
       const inp = document.createElement('input');
@@ -268,15 +282,25 @@ export function mountCannageRafia(root: HTMLElement, opts: { backHref?: string }
       const ink = document.createElement('span');
       ink.className = 'cannage-stop-ink';
       ink.style.setProperty('--ink', coloreStop(n));
-      const testo = s && s.punti
-        ? ` Stop ${n} — ${NOMI_STOP[n]} · ${s.punti.toLocaleString('it-IT')} punti`
+      const testo = punti
+        ? ` Stop ${n} — ${NOMI_STOP[n]} · ${punti.toLocaleString('it-IT')} punti${pezzi.length > 1 ? ` · diviso in ${pezzi.length}` : ''}`
         : ` Stop ${n} — ${NOMI_STOP[n]} · ${!zone.length ? 'in attesa del disegno' : n > 6 ? 'niente da cucire (scegli i lati da bordare)' : 'niente da cucire (controlla i ruoli)'}`;
       lab.append(inp, ink, document.createTextNode(testo));
       box.appendChild(lab);
+      if (pezzi.length > 1) {
+        const lista = document.createElement('ul');
+        lista.className = 'cannage-spoline rg-param-grid__wide';
+        for (const s of pezzi) {
+          const li = document.createElement('li');
+          li.textContent = `${siglaStop(s)} · ${s.punti.toLocaleString('it-IT')} punti · ${Math.round(metri(s))} m`;
+          lista.appendChild(li);
+        }
+        box.appendChild(lista);
+      }
     }
     const help = document.createElement('small');
     help.className = 'rg-field__help rg-param-grid__wide';
-    help.textContent = 'Nel DST escono tutti, in quest’ordine, uno stop per ago. Le caselle cambiano solo l’anteprima.';
+    help.textContent = 'Nel DST escono tutti, in quest’ordine, uno stop per ago. Le caselle cambiano solo l’anteprima. I pezzi di uno stop diviso hanno lo stesso colore: in macchina si dà loro lo stesso ago.';
     box.appendChild(help);
   }
 
@@ -461,7 +485,9 @@ export function mountCannageRafia(root: HTMLElement, opts: { backHref?: string }
       return n ? ` · ${n} ${n === 1 ? una : tante}` : '';
     };
     const previsti = pieni.some((s) => s.numero > 6) ? 10 : 6;
-    $('status').textContent = `${pieni.length} stop su ${previsti}` + conta('scarico', 'area di scarico', 'aree di scarico') + conta('vuoto', 'area vuota', 'aree vuote') + (avviso ? ` · ${avviso}` : '');
+    const fatti = new Set(pieni.map((s) => s.numero)).size;
+    const cambi = pieni.length > fatti ? `, ${pieni.length} coi cambi spolina` : '';
+    $('status').textContent = `${fatti} stop su ${previsti}${cambi}` + conta('scarico', 'area di scarico', 'aree di scarico') + conta('vuoto', 'area vuota', 'aree vuote') + (avviso ? ` · ${avviso}` : '');
     $('misure').textContent = `${totale.toLocaleString('it-IT')} punti`;
   }
 
@@ -485,13 +511,18 @@ export function mountCannageRafia(root: HTMLElement, opts: { backHref?: string }
       .join('');
     // le aree di scarico stanno SOPRA le zone: col riempimento nasconderebbero proprio il ricamo che alleggeriscono
     const aree = zone.filter((z) => scarico(z) || vuota(z)).map((z) => `<polygon points="${d(z.points)}" fill="none" stroke="${z.color}" ${vuota(z) ? 'stroke-width="0.3"' : 'stroke-width="0.6" stroke-dasharray="3 1.5"'}/>`).join('');
+    // dove la macchina si ferma per il cambio spolina: la fine di ogni pezzo di uno stop diviso, tranne l'ultimo
+    const cambi = stop.filter((s) => visibili[s.numero] && s.parte && s.parte.indice < s.parte.su).map((s) => {
+      const b = s.blocchi[s.blocchi.length - 1], p = b[b.length - 1];
+      return `<circle cx="${p.x.toFixed(2)}" cy="${p.y.toFixed(2)}" r="2" fill="#fff" stroke="${coloreStop(s.numero)}" stroke-width="1"><title>Cambio spolina: fine dello stop ${siglaStop(s)}</title></circle>`;
+    }).join('');
     // i lati del contorno: quelli scelti sempre, gli altri solo mentre si sceglie
     const lati = latiScelti.length || scegliLati
       ? latiContorno().map((l) => sceltaDi(l)
         ? `<polyline points="${d(l.punti)}" fill="none" stroke="${sceltaDi(l) === 'doppia' ? '#c0392b' : '#d68910'}" stroke-opacity="0.5" stroke-width="${sceltaDi(l) === 'doppia' ? 1.6 : 1}" stroke-linejoin="round"/>`
         : scegliLati ? `<polyline points="${d(l.punti)}" fill="none" stroke="#5a6b7a" stroke-opacity="0.5" stroke-width="0.8" stroke-dasharray="2 1"/>` : '').join('')
       : '';
-    $('layer').innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="${w.toFixed(2)}mm" height="${h.toFixed(2)}mm" viewBox="${x0.toFixed(2)} ${y0.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)}">${zs}${lati}${fili}${aree}</svg>`;
+    $('layer').innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="${w.toFixed(2)}mm" height="${h.toFixed(2)}mm" viewBox="${x0.toFixed(2)} ${y0.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)}">${zs}${lati}${fili}${aree}${cambi}</svg>`;
     if (adatta) pz.fit();
   }
 

@@ -100,6 +100,11 @@ Lorenzo: *«nel tool del cannage va inserita la possibilità di gestire le aree 
 aree»*. Ruolo «Area vuota» per tinta, in tutti gli stop, dritto e curvo: com'è fatto e le scelte
 in [aree vuote nel cannage](../decisioni/cannage-aree-vuote.md).
 
+## Il cambio spolina (2026-12-15)
+
+Gli stop si possono dividere in base ai punti di una spolina (casella, spenta di serie): si interrompono solo alla fine di
+una riga, sui lati del pannello, mai in mezzo. Le scelte in [cambio spolina](../decisioni/cannage-cambio-spolina.md).
+
 ## Il cartamodello curvo (14/10)
 
 Lorenzo, 14/10: sul cartamodello della borsa curva (`test/fixtures/cannage-rafia-curvo.svg`) i rombi non stanno
