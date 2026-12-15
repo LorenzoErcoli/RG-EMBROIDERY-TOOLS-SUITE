@@ -39,8 +39,15 @@
 // fermi: un'orizzontale che ne tocca uno si accorcia dalle due parti (il centro resta sul lato) e la sua
 // verticale si sposta con lei; una verticale si accorcia dal capo lontano. Quello che neanche così ci sta
 // non si cuce. Le orizzontali dei vertici incrociano la barra del vertice anche nel DST: lì non si tocca.
+//
+// AREE VUOTE (Lorenzo, 2026-12-15): gli uncini si fermano davanti a un'area vuota come davanti al bordo del
+// pezzo, e il suo bordo entra nella rete dei lati come una strada in più: un lato interrotto dal vuoto continua
+// sul bordo, dalla parte più corta. Vale solo per le aree vuote: sul contorno del pezzo non si cammina (16/09).
 import { Percorso, ROMBO_RIFERIMENTO, type Ingombro, type Punto, type Reticolo } from './linee';
+import { segmentPolygonIntersections } from '@rg/core';
 import { sagomaDaAnello, type Sagoma } from './sagoma';
+import { ascissa, puntoAd } from './stop';
+import { attraversa, dentroBordo, sagomaMenoVuoti, type Vuoti } from './vuoti';
 
 export type ParametriCornice = {
   /** Passate di ogni orizzontale (dispari: finisce dall'altra parte). */
@@ -265,7 +272,10 @@ export function latoDelReticolo(ret: Reticolo, p: Punto, tolleranza = 0.02): str
   return es <= ed ? `s${ks}:${Math.floor(u)}` : `d${kd}:${Math.floor(u)}`;
 }
 
-type Arco = { chiave: string; n0: number; n1: number; q0: Punto; q1: Punto; len: number };
+/** Un pezzo di strada: un lato di rombo, o (con `bordo`) un tratto del bordo di un'area vuota fra `u0` e `u0 + len`. */
+type Arco = { chiave: string; n0: number; n1: number; q0: Punto; q1: Punto; len: number; bordo?: { k: number; u0: number } };
+/** La chiave dei tratti di bordo: non sono lati, nessun uncino li copre e nessuno li ha già coperti. */
+const BORDO_VUOTO = 'vuoto';
 type Aggancio = { arco: number; t: number; punto: Punto; d: number };
 type Strada = { costo: number; punti: Punto[]; sopra: number };
 
@@ -273,14 +283,16 @@ class Rete {
   readonly nodi: Punto[] = [];
   readonly archi: Arco[] = [];
   private readonly vicini: number[][] = [];
-  private readonly perChiave = new Map<string, number>();
+  /** I lati per chiave: uno solo, o più pezzi se un'area vuota lo interrompe. */
+  private readonly perChiave = new Map<string, number[]>();
 
-  constructor(private readonly ret: Reticolo, sagoma: Sagoma, private readonly salto: number) {
+  constructor(private readonly ret: Reticolo, sagoma: Sagoma, private readonly salto: number, private readonly vuoti: Vuoti | null = null) {
     const g = sagoma.ingombro;
     const u0 = Math.floor((g.x0 - ret.cx) / ret.a) - 1, u1 = Math.ceil((g.x1 - ret.cx) / ret.a) + 1;
     const v0 = Math.floor((g.y0 - ret.cy) / ret.b) - 1, v1 = Math.ceil((g.y1 - ret.cy) / ret.b) + 1;
     const dentro = (p: Punto) => sagoma.distanza(p) >= MARGINE_PASSAGGI;
     const idVertice = new Map<string, number>();
+    const sulBordo: { u: number; n: number }[][] = (vuoti?.bordi ?? []).map(() => []);
     const nodo = (p: Punto, chiave?: string) => {
       if (chiave !== undefined) { const k = idVertice.get(chiave); if (k !== undefined) return k; }
       this.nodi.push(p); this.vicini.push([]);
@@ -313,11 +325,55 @@ class Rete {
           n0 = nodo(q0); n1 = nodo(p1, `${u + 1},${v + dv}`);
         }
         const chiave = `${fam}${k}:${u}`;
-        this.perChiave.set(chiave, this.archi.length);
-        this.vicini[n0].push(this.archi.length); this.vicini[n1].push(this.archi.length);
-        this.archi.push({ chiave, n0, n1, q0, q1, len: dist(q0, q1) });
+        const pezzi: Omit<Arco, 'chiave' | 'len'>[] = [];
+        if (!vuoti) pezzi.push({ n0, n1, q0, q1 });
+        else {
+          // i pezzi di lato fuori dalle aree vuote: dove il vuoto li taglia si passa sul suo bordo
+          const tagli = vuoti.bordi.flatMap((b, k) => segmentPolygonIntersections(q0, q1, b.punti).map((h) => ({ t: h.t, k, punto: h.point }))).sort((i, j) => i.t - j.t);
+          const nodi = [{ t: 0, n: n0, q: q0 }, ...tagli.map((g) => {
+            const n = nodo(g.punto);
+            sulBordo[g.k].push({ u: ascissa(vuoti.bordi[g.k].punti, vuoti.bordi[g.k].cum, g.punto), n });
+            return { t: g.t, n, q: g.punto };
+          }), { t: 1, n: n1, q: q1 }];
+          for (let i = 1; i < nodi.length; i++) {
+            const a = nodi[i - 1], b = nodi[i];
+            if (b.t - a.t < 1e-9 || vuoti.bordi.some((v) => dentroBordo(v, lerp(q0, q1, (a.t + b.t) / 2)))) continue;
+            pezzi.push({ n0: a.n, n1: b.n, q0: a.q, q1: b.q });
+          }
+        }
+        this.perChiave.set(chiave, pezzi.map((z) => this.aggiungi({ ...z, chiave, len: dist(z.q0, z.q1) })));
       }
     }
+    // il bordo di ogni area vuota, a tratti fra un lato interrotto e il successivo
+    vuoti?.bordi.forEach((b, k) => {
+      const capi = sulBordo[k].sort((i, j) => i.u - j.u);
+      capi.forEach((c, i) => {
+        const d = capi[(i + 1) % capi.length];
+        const len = capi.length === 1 ? b.L : (((d.u - c.u) % b.L) + b.L) % b.L;
+        if (len > 1e-9) this.aggiungi({ chiave: BORDO_VUOTO, n0: c.n, n1: d.n, q0: this.nodi[c.n], q1: this.nodi[d.n], len, bordo: { k, u0: c.u } });
+      });
+    });
+  }
+
+  private aggiungi(a: Arco): number {
+    this.archi.push(a);
+    this.vicini[a.n0].push(this.archi.length - 1); this.vicini[a.n1].push(this.archi.length - 1);
+    return this.archi.length - 1;
+  }
+
+  /** Da che capo dell'arco sta il nodo: 0 o 1. Un bordo tagliato in un punto solo ha i due capi uguali: il più vicino. */
+  private capo(i: number, nodo: number, t: number): 0 | 1 {
+    const A = this.archi[i];
+    return A.n0 === A.n1 ? (t <= 0.5 ? 0 : 1) : nodo === A.n0 ? 0 : 1;
+  }
+
+  /** I punti da passare in mezzo a un arco, da `t0` a `t1`: nessuno su un lato, i vertici del bordo su un'area vuota. */
+  private lungo(i: number, t0: number, t1: number): Punto[] {
+    const A = this.archi[i];
+    if (!A.bordo || Math.abs(t1 - t0) * A.len < 1e-6) return [];
+    const b = this.vuoti!.bordi[A.bordo.k], avanti = t1 > t0, corsa = Math.abs(t1 - t0) * A.len, u = A.bordo.u0 + t0 * A.len;
+    return b.punti.map((p, j) => ({ p, d: ((((avanti ? b.cum[j] - u : u - b.cum[j]) % b.L) + b.L) % b.L) }))
+      .filter((v) => v.d > 1e-6 && v.d < corsa - 1e-6).sort((v, w) => v.d - w.d).map((v) => v.p);
   }
 
   /** I lati più vicini a un punto (uno per famiglia), con la proiezione sul tratto percorribile. */
@@ -328,24 +384,34 @@ class Rete {
     for (const [fam, k] of [['s', dispari(u + v)], ['d', dispari(u - v)]] as [string, number][]) {
       let best: Aggancio | null = null;
       for (let du = -1; du <= 1; du++) {
-        const i = this.perChiave.get(`${fam}${k}:${Math.floor(u) + du}`);
-        if (i === undefined) continue;
-        const A = this.archi[i];
-        const dx = A.q1.x - A.q0.x, dy = A.q1.y - A.q0.y;
-        const t = Math.max(0, Math.min(1, ((p.x - A.q0.x) * dx + (p.y - A.q0.y) * dy) / (A.len * A.len)));
-        const punto = lerp(A.q0, A.q1, t), d = dist(p, punto);
-        if (!best || d < best.d) best = { arco: i, t, punto, d };
+        for (const i of this.perChiave.get(`${fam}${k}:${Math.floor(u) + du}`) ?? []) {
+          const A = this.archi[i];
+          const dx = A.q1.x - A.q0.x, dy = A.q1.y - A.q0.y;
+          const t = Math.max(0, Math.min(1, ((p.x - A.q0.x) * dx + (p.y - A.q0.y) * dy) / (A.len * A.len)));
+          const punto = lerp(A.q0, A.q1, t), d = dist(p, punto);
+          if (this.vuoti && attraversa(this.vuoti, p, punto)) continue;
+          if (!best || d < best.d) best = { arco: i, t, punto, d };
+        }
       }
       // ci si aggancia solo a un lato vicino: un lato lontano vorrebbe dire un salto dritto a vista
       if (best && best.d <= this.salto * 0.6) out.push(best);
     }
+    // vicino a un'area vuota ci si aggancia anche al suo bordo
+    this.archi.forEach((A, i) => {
+      if (!A.bordo) return;
+      const b = this.vuoti!.bordi[A.bordo.k];
+      const s = (((ascissa(b.punti, b.cum, p) - A.bordo.u0) % b.L) + b.L) % b.L;
+      if (s > A.len) return;
+      const punto = puntoAd(b.punti, b.cum, b.L, A.bordo.u0 + s), d = dist(p, punto);
+      if (d <= this.salto * 0.6 && !attraversa(this.vuoti!, p, punto)) out.push({ arco: i, t: s / A.len, punto, d });
+    });
     return out;
   }
 
   /** La strada più corta da p a q: dritta se è corta, se no sui lati, coi pesi dati per lato. */
   strada(p: Punto, q: Punto, peso: (chiave: string) => number): Strada {
     const diretta = dist(p, q);
-    let best: Strada = diretta <= this.salto ? { costo: diretta, punti: [q], sopra: 0 } : { costo: Infinity, punti: [q], sopra: 0 };
+    let best: Strada = diretta <= this.salto && !(this.vuoti && attraversa(this.vuoti, p, q)) ? { costo: diretta, punti: [q], sopra: 0 } : { costo: Infinity, punti: [q], sopra: 0 };
     const da = this.agganci(p), a = this.agganci(q);
     if (!da.length || !a.length) return best.costo < Infinity ? best : { costo: diretta * PESO_SOPRA * 2, punti: [q], sopra: 0 };
     const sopraDi = (i: number, l: number) => (peso(this.archi[i].chiave) === PESO_SOPRA ? l : 0);
@@ -353,7 +419,7 @@ class Rete {
     for (const s of da) for (const t of a) if (s.arco === t.arco) {
       const A = this.archi[s.arco], l = Math.abs(s.t - t.t) * A.len;
       const c = s.d + l * peso(A.chiave) + t.d;
-      if (c < best.costo) best = { costo: c, punti: [s.punto, t.punto, q], sopra: sopraDi(s.arco, l) };
+      if (c < best.costo) best = { costo: c, punti: [s.punto, ...this.lungo(s.arco, s.t, t.t), t.punto, q], sopra: sopraDi(s.arco, l) };
     }
     // Dijkstra sui nodi
     const N = this.nodi.length;
@@ -405,19 +471,22 @@ class Rete {
       }
     }
     if (!arrivo) return best.costo < Infinity ? best : { costo: diretta * PESO_SOPRA * 2, punti: [q], sopra: 0 };
-    const nodi: number[] = [];
+    // si torna indietro dall'arrivo: `giro` raccoglie i punti dall'ultimo al primo
+    const giro: Punto[] = this.lungo(arrivo.t.arco, this.capo(arrivo.t.arco, arrivo.n, arrivo.t.t), arrivo.t.t).reverse();
     let sopra = 0;
     const At = this.archi[arrivo.t.arco];
     sopra += sopraDi(arrivo.t.arco, (arrivo.n === At.n0 ? arrivo.t.t : 1 - arrivo.t.t) * At.len);
     for (let n = arrivo.n; ;) {
-      nodi.push(n);
+      giro.push(this.nodi[n]);
       if (prima[n] === -1) {
         const s = da[partenza[n]], As = this.archi[s.arco];
         sopra += sopraDi(s.arco, (n === As.n0 ? s.t : 1 - s.t) * As.len);
-        nodi.reverse();
-        return { costo: arrivoCosto, punti: [s.punto, ...nodi.map((k) => this.nodi[k]), arrivo.t.punto, q], sopra };
+        giro.push(...this.lungo(s.arco, s.t, this.capo(s.arco, n, s.t)).reverse());
+        giro.reverse();
+        return { costo: arrivoCosto, punti: [s.punto, ...giro, arrivo.t.punto, q], sopra };
       }
       sopra += sopraDi(primaArco[n], this.archi[primaArco[n]].len);
+      giro.push(...this.lungo(primaArco[n], prima[n] === this.archi[primaArco[n]].n0 ? 0 : 1, prima[n] === this.archi[primaArco[n]].n0 ? 1 : 0).reverse());
       n = prima[n];
     }
   }
@@ -437,11 +506,13 @@ const fineDi = (v: Voce) => (v.torna ? v.a : v.b);
  */
 export function generaCornice(
   ret: Reticolo, pezzo: Punto[] | Sagoma, par: ParametriCornice = PARAMETRI_CORNICE,
-  ingombri: Ingombro[] = [], scarico: Punto[][] = [],
+  ingombri: Ingombro[] = [], scarico: Punto[][] = [], vuoti: Vuoti | null = null,
 ): RisultatoCornice {
   if (!(ret.a > 0 && ret.b > 0)) throw new Error('Reticolo non valido: le mezze diagonali devono essere positive.');
   if (Array.isArray(pezzo) && pezzo.length < 3) throw new Error('Serve il contorno del pezzo (almeno tre punti).');
-  const sagoma = Array.isArray(pezzo) ? sagomaDaAnello(pezzo) : pezzo;
+  const intero = Array.isArray(pezzo) ? sagomaDaAnello(pezzo) : pezzo;
+  // dove si cuce: il pezzo, meno le aree vuote (R5)
+  const sagoma = vuoti ? sagomaMenoVuoti(intero, vuoti) : intero;
   const normale = moduloGiro(ret.a, ret.b, par), specchio = specchia(normale);
   const f = ret.b / divisioniCornice(ret.b, par.sogliaUncini) / PASSO_RIFERIMENTO;
   const salto = MODULO.saltoDiretto * f;
@@ -553,10 +624,10 @@ export function generaCornice(
     verso = -verso;
   }
 
-  const rete = new Rete(ret, sagoma, salto);
+  const rete = new Rete(ret, intero, salto, vuoti);
   const coperti = new Set<string>();
   for (const g of giri) for (const k of g.lati) coperti.add(k);
-  const pesoCon = (cuciti: Set<string>) => (k: string) => (cuciti.has(k) ? PESO_SOPRA : coperti.has(k) ? 1 : PESO_SCOPERTO);
+  const pesoCon = (cuciti: Set<string>) => (k: string) => (cuciti.has(k) ? PESO_SOPRA : coperti.has(k) || k === BORDO_VUOTO ? 1 : PESO_SCOPERTO);
   const latiDi = (voci: Voce[]) => {
     const s = new Set<string>();
     for (const v of voci) if (v.tipo === 'H' && v.lato >= 0) { const k = latoDelReticolo(ret, lerp(v.a, v.b, 0.5)); if (k) s.add(k); }

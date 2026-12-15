@@ -7,19 +7,21 @@ import { refertoDaStrati } from '@rg/core';
 import type { Ingresso, Motore } from '@rg/cervello';
 import { pezzoPiuLungo, type Ingombro, type Punto } from './linee';
 import { latiDelContorno, lineeDaLati, stessoLato, type LatoContorno, type LineaBordo, type Passaggio } from './bordatura';
-import { conPuntoMinimo, unisciTratti, stopBase, stopBordatura, stopContorno, stopCornice, stopGriglia, stopLinee, stratiProgramma, NOMI_BORDATURA, type Stop } from './programma';
+import { conPuntoMinimo, conVuoti, PASSO_PASSAGGI_BASE, unisciTratti, stopBase, stopBordatura, stopContorno, stopCornice, stopGriglia, stopLinee, stratiProgramma, NOMI_BORDATURA, type Stop } from './programma';
 import { leggiReticolo } from './curvo';
 import { type LetturaReticolo, type LineaAperta, type Zona } from './reticolo';
 import { sagomaDaAnelli, sagomaDaZone, type Sagoma } from './sagoma';
-import { parametriBordaturaDa, parametriCorniceDa, parametriDa, parametriStopDa, type Valori } from './fields';
+import { creaVuoti, senzaForiCoperti, type Vuoti } from './vuoti';
+import { parametriBordaturaDa, parametriCorniceDa, parametriDa, parametriStopDa, PROGRAMMA_VALORI, type Valori } from './fields';
 
 /**
  * Cosa fa una tinta del disegno: il pattern 1 comanda griglia e linee e fa lo stop 3, il pattern 2 lo
  * stop 4; le aree di scarico (anche più di una tinta) alleggeriscono basi, linee e cornice dentro i loro
- * contorni; il contorno del pezzo è la linea che seguono bordo, griglia e termogarze; le due bordature sono
+ * contorni; nelle aree vuote (anche loro più d'una) non si ricama niente e il filo ci gira attorno sul bordo; il
+ * contorno del pezzo è la linea che seguono bordo, griglia e termogarze; le due bordature sono
  * il lato esterno da bordare (una linea aperta o chiusa), doppia o singola.
  */
-export type Ruolo = '' | 'pattern1' | 'pattern2' | 'scarico' | 'contorno' | 'bordaturaDoppia' | 'bordaturaSingola';
+export type Ruolo = '' | 'pattern1' | 'pattern2' | 'scarico' | 'vuoto' | 'contorno' | 'bordaturaDoppia' | 'bordaturaSingola';
 
 /** Il passaggio di una tinta di bordatura, o null se la tinta non borda. */
 export const passaggioDi = (r: Ruolo | undefined): Passaggio | null => (r === 'bordaturaDoppia' ? 'doppia' : r === 'bordaturaSingola' ? 'singola' : null);
@@ -71,25 +73,28 @@ export interface Memoria {
   basi: Map<string, Stop>;
   sagoma: { chiave: string; sagoma: Sagoma } | null;
   lati: { chiave: string; lati: LatoContorno[] } | null;
+  vuoti: { chiave: string; vuoti: Vuoti | null } | null;
 }
-export const nuovaMemoria = (): Memoria => ({ zone: null, basi: new Map(), sagoma: null, lati: null });
+export const nuovaMemoria = (): Memoria => ({ zone: null, basi: new Map(), sagoma: null, lati: null, vuoti: null });
 const sveglia = (m: Memoria, zone: Zona[]) => {
-  if (m.zone !== zone) { m.zone = zone; m.basi.clear(); m.sagoma = null; m.lati = null; }
+  if (m.zone !== zone) { m.zone = zone; m.basi.clear(); m.sagoma = null; m.lati = null; m.vuoti = null; }
 };
 
 export const conRuolo = (ruoli: Record<string, Ruolo>, r: Ruolo) => Object.keys(ruoli).find((c) => ruoli[c] === r) ?? '';
 export const areeScarico = (ruoli: Record<string, Ruolo>) => Object.keys(ruoli).filter((c) => ruoli[c] === 'scarico').sort();
 /** I contorni delle aree di scarico, per alleggerire linee e cornice dentro di loro. */
 export const poligoniScarico = (ing: IngressoCannage) => ing.zone.filter((z) => ing.ruoli[z.color ?? ''] === 'scarico').map((z) => z.points);
+/** I contorni delle aree vuote: lì non si ricama, e i passaggi camminano sul loro bordo. */
+export const poligoniVuoti = (ing: IngressoCannage) => ing.zone.filter((z) => ing.ruoli[z.color ?? ''] === 'vuoto').map((z) => z.points);
 /** La linea di contorno scelta nel disegno: la seguono bordo, griglia e termogarze. */
 export const anelliContorno = (ing: IngressoCannage) => ing.zone.filter((z) => ing.ruoli[z.color ?? ''] === 'contorno').map((z) => z.points);
 
-/** La sagoma del pezzo: l'unione delle zone dei due pattern (finché non sono scelti, tutte tranne scarico/contorno/bordature). */
+/** La sagoma del pezzo: l'unione delle zone dei due pattern (finché non sono scelti, tutte tranne scarico/vuoti/contorno/bordature). */
 export function sagomaPezzo(ing: IngressoCannage, memo: Memoria = nuovaMemoria()): Sagoma {
   sveglia(memo, ing.zone);
   const { ruoli } = ing;
   const pattern = [conRuolo(ruoli, 'pattern1'), conRuolo(ruoli, 'pattern2')].filter(Boolean);
-  const fuoriPezzo = Object.keys(ruoli).filter((c) => ruoli[c] === 'scarico' || ruoli[c] === 'contorno' || passaggioDi(ruoli[c]) !== null).sort();
+  const fuoriPezzo = Object.keys(ruoli).filter((c) => ruoli[c] === 'scarico' || ruoli[c] === 'vuoto' || ruoli[c] === 'contorno' || passaggioDi(ruoli[c]) !== null).sort();
   const tinte = [...new Set([...ing.zone.map((z) => z.color ?? ''), ...(ing.linee ?? []).map((l) => l.color)])];
   const escludi = pattern.length === 2 ? tinte.filter((c) => !pattern.includes(c)) : fuoriPezzo;
   const chiave = escludi.join(',');
@@ -135,7 +140,14 @@ export interface Programma {
 /** Il programma a stop di adesso: la sequenza che tool.ts faceva in `aggiorna()`, senza il DOM. */
 export function programmaCannage(ing: IngressoCannage, par: ParamsCannage, memo: Memoria = nuovaMemoria()): Programma {
   sveglia(memo, ing.zone);
-  const { zone, ruoli } = ing;
+  const { ruoli } = ing;
+  // le AREE VUOTE (Lorenzo, 2026-12-15): si tolgono dalle zone — non sono rombi — e diventano bordi da percorrere
+  const aree = poligoniVuoti(ing);
+  const distanzaVuoti = Number(par.programma.distanzaVuoti ?? PROGRAMMA_VALORI.distanzaVuoti) || 0;
+  const chiaveVuoti = aree.length ? `${Object.keys(ruoli).filter((c) => ruoli[c] === 'vuoto').sort().join(',')}|${distanzaVuoti}` : '';
+  if (memo.vuoti?.chiave !== chiaveVuoti) memo.vuoti = { chiave: chiaveVuoti, vuoti: creaVuoti(aree, distanzaVuoti) };
+  const vuoti = memo.vuoti.vuoti;
+  const zone = vuoti ? ing.zone.filter((z) => ruoli[z.color ?? ''] !== 'vuoto') : ing.zone;
   const avvisi: string[] = [];
   let lettura: LetturaReticolo | null = null;
   let stop: Stop[] = [];
@@ -143,12 +155,12 @@ export function programmaCannage(ing: IngressoCannage, par: ParamsCannage, memo:
   const base = (numero: 3 | 4, colore: string, preset: string): Stop => {
     const colori = areeScarico(ruoli);
     const percento = Number(par.basiParams.reliefPercent) || 0;
-    const chiave = `${numero}|${colore}|${preset}|${colori.join(',')}|${percento}`;
+    const chiave = `${numero}|${colore}|${preset}|${colori.join(',')}|${percento}${chiaveVuoti && `|${chiaveVuoti}`}`;
     let s = memo.basi.get(chiave);
     if (!s) {
       const config = ing.presets[preset];
       try {
-        s = colore && config ? stopBase(numero, zone, colore, config, { colori, percento }) : { numero, nome: NOMI_STOP[numero], blocchi: [], punti: 0 };
+        s = colore && config ? stopBase(numero, zone, colore, config, { colori, percento }, vuoti) : { numero, nome: NOMI_STOP[numero], blocchi: [], punti: 0 };
       } catch (e) {
         avvisi.push(`Stop ${numero}: ${(e as Error).message}`);
         s = { numero, nome: NOMI_STOP[numero], blocchi: [], punti: 0 };
@@ -158,17 +170,20 @@ export function programmaCannage(ing: IngressoCannage, par: ParamsCannage, memo:
     return s;
   };
 
+  // un foro del disegno che un'area vuota copre non è più un bordo del pezzo: ci pensa l'area
+  const pezzo = (s: Sagoma) => (vuoti ? senzaForiCoperti(s, aree) : s);
   if (zone.length) {
     const parStop = parametriStopDa(par.stop);
+    const bordo = pezzo(sagomaBordo(ing, memo));
     // contorno e griglia seguono la sagoma vera del pezzo, non il rettangolo (Lorenzo, 16/09)
-    stop.push(stopContorno(sagomaBordo(ing, memo), parStop));
+    stop.push(stopContorno(bordo, parStop));
     const p1 = conRuolo(ruoli, 'pattern1');
     if (!p1) avvisi.push('Scegli la tinta del pattern 1: griglia e linee seguono i suoi rombi.');
     else {
       try {
         lettura = leggiReticolo(zone, p1);
         if (lettura.fuoriReticolo) avvisi.push(`${lettura.fuoriReticolo} rombi non stanno sul reticolo: controlla il disegno.`);
-        stop.push(stopGriglia(lettura.reticolo, sagomaBordo(ing, memo), parStop, lettura.warp));
+        stop.push(stopGriglia(lettura.reticolo, bordo, parStop, lettura.warp, vuoti));
       } catch (e) {
         avvisi.push((e as Error).message);
       }
@@ -177,14 +192,14 @@ export function programmaCannage(ing: IngressoCannage, par: ParamsCannage, memo:
     if (lettura) {
       // la cornice non passa sopra fermi e barre delle linee: glieli passa lo stop 5
       let ingombri: Ingombro[] = [];
-      const sagoma = sagomaPezzo(ing, memo);
+      const sagoma = pezzo(sagomaPezzo(ing, memo));
       const scarico = poligoniScarico(ing);
       try {
-        const s5 = stopLinee(lettura.reticolo, sagoma, parametriDa(par.params), scarico, anelliContorno(ing), lettura.warp);
+        const s5 = stopLinee(lettura.reticolo, sagoma, parametriDa(par.params), scarico, anelliContorno(ing), lettura.warp, vuoti);
         ingombri = s5.risultato.ingombri;
         stop.push(s5);
       } catch (e) { avvisi.push((e as Error).message); }
-      try { stop.push(stopCornice(lettura.reticolo, sagoma, parametriCorniceDa(par.cornice), ingombri, scarico, lettura.warp)); } catch (e) { avvisi.push((e as Error).message); }
+      try { stop.push(stopCornice(lettura.reticolo, sagoma, parametriCorniceDa(par.cornice), ingombri, scarico, lettura.warp, vuoti)); } catch (e) { avvisi.push((e as Error).message); }
     }
     // la bordatura, sui lati scelti: il passo dei fermi parte dal pezzo più lungo delle linee (stop 5)
     const daBordare = lineeBordatura(ing, memo);
@@ -198,6 +213,16 @@ export function programmaCannage(ing: IngressoCannage, par: ParamsCannage, memo:
   // i tratti che si toccano diventano uno (niente salti da 0 mm nel DST), poi il punto minimo per tutti
   const minimo = Number(par.programma.puntoMinimo) || 0;
   stop = stop.map((s) => conPuntoMinimo(unisciTratti(s), minimo));
+  if (vuoti) {
+    // l'ultima parola è delle aree vuote: quello che ci passa ancora sopra (griglia, contorno, bordatura, i passaggi
+    // sui lati dei rombi) si ferma sul bordo e lo percorre, col punto dei passaggi del suo stop
+    const bordo = pezzo(sagomaBordo(ing, memo));
+    const passo: Record<number, number> = {
+      1: parametriStopDa(par.stop).puntoContorno, 2: parametriStopDa(par.stop).puntoGriglia, 3: PASSO_PASSAGGI_BASE, 4: PASSO_PASSAGGI_BASE,
+      5: parametriDa(par.params).puntoPassaggioBordo, 6: parametriCorniceDa(par.cornice).puntoPassaggio,
+    };
+    stop = stop.map((s) => conVuoti(s, vuoti, passo[s.numero] ?? PASSO_PASSAGGI_BASE, minimo, (p) => bordo.distanza(p) < 0));
+  }
   return { stop, lettura, avvisi };
 }
 

@@ -8,8 +8,8 @@
 // continuano a valere come sempre. È il "prendo il pattern e ruoto tutto il blocco".
 import { generateFinalPatternPoints } from '../generator/generatePattern.ts';
 import type { GeneratedPoint, ImportedBoundary, PatternConfig, Point } from '../grammar/types.ts';
-import { enforceMinStitch, type ExportLayer } from '@rg/core';
-import { boundsOfPoints, expandOuterEdges, orderZonesRaster, outerEdgeFlags, pointInPolygon, rotatePoints, type Zone } from './engine.ts';
+import { enforceMinStitch, polygonDifference, type ExportLayer } from '@rg/core';
+import { boundsOfPoints, expandOuterEdges, orderZonesRaster, outerEdgeFlags, pointInPolygon, polygonArea, rotatePoints, type Zone } from './engine.ts';
 import { buildEdgeGraph, travelAlongEdges } from './travel.ts';
 
 /**
@@ -130,6 +130,12 @@ export type ZonePlanParams = {
   cleanupMinStitchMm: number;
   /** Margine sul BORDO ESTERNO del disegno: il ricamo deborda di tanto, e solo lì. */
   outerMarginMm: number;
+  /**
+   * AREE VUOTE (R5) che possono stare a cavallo di più zone, staccate fra loro: ogni zona si riempie solo fuori, col
+   * motivo in fase come se fosse intera. Il bordo del taglio entra nella rete dei passaggi, che così girano attorno
+   * al vuoto senza attraversarlo (Cannage rafia, 2026-12-15). Sul taglio il margine esterno non deborda.
+   */
+  voids?: Point[][];
 };
 
 export type ZoneStitch = {
@@ -189,9 +195,11 @@ export function fillZone(
   reliefAreas: Point[][] = [],
   /** I BUCHI della zona: le zone spente che ci stanno dentro (vedi `buildZonePlan`). Dentro non si ricama (R5). */
   holes: Point[][] = [],
+  /** La zona INTERA, se `polygon` ne è solo un pezzo: il motivo si appoggia su di lei e resta in fase coi vicini. */
+  intera: Point[] = polygon,
 ): Point[][] {
   const local = rotatePoints(polygon, -angleDeg, zone.centroid);
-  const bounds = boundsOfPoints(local);
+  const bounds = boundsOfPoints(intera === polygon ? local : rotatePoints(intera, -angleDeg, zone.centroid));
   const shift = { x: marginMm - bounds.minX, y: marginMm - bounds.minY };
   const toLocal = (points: Point[]) => rotatePoints(points, -angleDeg, zone.centroid)
     .map((point) => ({ x: point.x + shift.x, y: point.y + shift.y }));
@@ -233,12 +241,38 @@ export function fillZone(
   });
 }
 
+/** Di che zona è un pezzo, e i vuoti che ci stanno tutti dentro. */
+type ZonaTagliata = { intera: Zone; buchi: Point[][] };
+/** Sotto quest'area un ritaglio di zona è una scheggia: non ci sta un modulo. */
+const SCHEGGIA_MM2 = 1;
+
+/** Le zone senza quello che cade nei vuoti: un pezzo per parte, e i vuoti interi come buchi. Le aree di scarico no. */
+function zoneFuoriDaiVuoti(zones: Zone[], voids: Point[][], salta: (z: Zone) => boolean) {
+  const tagliate = new Map<Zone, ZonaTagliata>();
+  const out = zones.flatMap((zona) => {
+    const vicini = salta(zona) ? [] : voids.filter((ring) => ring.length >= 3 && boxesOverlap(ring, zona.points));
+    if (!vicini.length) return [zona];
+    const pezzi = vicini.reduce<Point[][]>((resto, ring) => resto.flatMap((p) => polygonDifference(p, ring)), [zona.points]);
+    const pronti = pezzi.map((points) => ({ points, buchi: vicini.filter((ring) => ring.every((p) => pointInPolygon(p, points))) }));
+    if (pronti.length === 1 && !pronti[0].buchi.length && Math.abs(Math.abs(polygonArea(chiuso(pronti[0].points))) - zona.areaMm2) < 1e-6) return [zona];
+    return pronti.filter(({ points }) => Math.abs(polygonArea(chiuso(points))) >= SCHEGGIA_MM2).map(({ points, buchi }, i) => {
+      const pezzo: Zone = { ...zona, id: pronti.length > 1 ? `${zona.id}-${i + 1}` : zona.id, points: chiuso(points), areaMm2: Math.abs(polygonArea(chiuso(points))) };
+      tagliate.set(pezzo, { intera: zona, buchi });
+      return pezzo;
+    });
+  });
+  return { zones: out, tagliate };
+}
+
 /**
  * Il piano completo: ogni zona riempita col pattern della sua tinta, tutte le zone di uno
  * stesso pattern in SEQUENZA CONTINUA (un ago solo, a righe da sinistra a destra), e il
  * cambio pattern come cambio ago — tanti aghi quante lettere in uso.
  */
-export function buildZonePlan(zones: Zone[], params: ZonePlanParams): ZonePlan {
+export function buildZonePlan(disegno: Zone[], params: ZonePlanParams): ZonePlan {
+  const { zones, tagliate } = params.voids?.length
+    ? zoneFuoriDaiVuoti(disegno, params.voids, (z) => params.roles[z.color]?.pattern === RELIEF_ROLE)
+    : { zones: disegno, tagliate: new Map<Zone, ZonaTagliata>() };
   const warnings: string[] = [];
   const stitches: ZoneStitch[] = [];
   const order = patternKeysInUse(params.roles);
@@ -282,6 +316,7 @@ export function buildZonePlan(zones: Zone[], params: ZonePlanParams): ZonePlan {
   const fillPolygon = new Map<string, Point[]>();
   if (outer) {
     solid.forEach((zone, i) => {
+      if (tagliate.has(zone)) return;
       fillPolygon.set(zone.id, expandOuterEdges(zone.points, outer[i], params.outerMarginMm));
     });
   }
@@ -300,7 +335,7 @@ export function buildZonePlan(zones: Zone[], params: ZonePlanParams): ZonePlan {
       }
       try {
         polylines = fillZone(zone, params.patterns[key] ?? {}, angleDeg, params.marginMm,
-          polygon, reliefRings, buchiDi(zone)).filter((p) => p.length > 1);
+          polygon, reliefRings, [...buchiDi(zone), ...(tagliate.get(zone)?.buchi ?? [])], tagliate.get(zone)?.intera.points).filter((p) => p.length > 1);
       } catch (error) {
         warnings.push(`Zona ${zone.id}: ${(error as Error).message}`);
       }
@@ -387,6 +422,11 @@ export function buildZonePlan(zones: Zone[], params: ZonePlanParams): ZonePlan {
     width: bounds.maxX, height: bounds.maxY, skipped, warnings,
   };
 }
+
+const chiuso = (points: Point[]): Point[] => {
+  const a = points[0], z = points[points.length - 1];
+  return Math.hypot(a.x - z.x, a.y - z.y) < 1e-9 ? points : [...points, a];
+};
 
 /** Due forme si toccano, a grandi linee: bastano i rettangoli d'ingombro per scartare le lontane. */
 function boxesOverlap(a: Point[], b: Point[]): boolean {

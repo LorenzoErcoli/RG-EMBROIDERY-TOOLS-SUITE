@@ -37,15 +37,19 @@ export const LINEE_FIELDS: Field[] = [
 ];
 
 /**
- * Il vincolo di tutto il programma (Lorenzo, 16/09): nessun punto sotto questa misura, in nessuno stop.
+ * Quello che vale per tutto il programma. Il punto minimo (Lorenzo, 16/09): nessun punto sotto questa misura, in nessuno stop.
  * Stesso nome ed etichetta dei preset del Generatore pattern: è la stessa domanda.
  */
 export const PROGRAMMA_FIELDS: Field[] = [
   { kind: 'num', name: 'puntoMinimo', label: 'Punto minimo', unit: 'mm', min: 0, step: 0.1, help: 'vale per tutti gli stop: i punti più corti di così si tolgono; 0 = niente' },
+  { kind: 'num', name: 'distanzaVuoti', label: 'Distanza dalle aree vuote', unit: 'mm', min: 0, step: 0.1, help: 'dentro le tinte marcate «Area vuota» non si ricama; il ricamo si ferma, e i passaggi camminano, a questa distanza dal loro bordo' },
 ];
 
-/** I valori di partenza del vincolo globale (il punto minimo di tutto il programma). */
-export const PROGRAMMA_VALORI: Valori = { puntoMinimo: 0.5 };
+/**
+ * I valori di partenza di quello che vale per tutto il programma: il punto minimo e la distanza dalle aree vuote
+ * (0,5 mm come nella striatura, che fa la stessa domanda).
+ */
+export const PROGRAMMA_VALORI: Valori = { puntoMinimo: 0.5, distanzaVuoti: 0.5 };
 
 /** I parametri degli stop 1 (contorno a impunture) e 2 (griglia che blocca i materiali). */
 export const STOP_FIELDS: Field[] = [

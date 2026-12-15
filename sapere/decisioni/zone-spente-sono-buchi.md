@@ -17,7 +17,8 @@ punti col foro pieno, 19.980 col foro vuoto).
 un buco di quella: il pattern non ci entra (`fillZone` la passa al ritaglio del Generatore come `hole: true`, e
 i raccordi ci girano attorno). In Pattern a zone ogni tinta senza pattern è spenta di serie, quindi vale
 per tutte quelle. Una tinta **senza ruolo** resta com'era: Cannage rafia passa al motore solo la tinta della
-sua base (e le aree di scarico), le altre non hanno ruolo e non cambiano niente.
+sua base (e le aree di scarico), le altre non hanno ruolo e non cambiano niente. Le sue aree vuote (2026-12-15)
+passano da un'altra porta, `voids`: vedi [aree vuote nel cannage](cannage-aree-vuote.md).
 
 **Il resto della regola** (Lorenzo, 2026-10-21, lo stesso giorno, guardando i due casi disegnati: *«se ha lo
 stesso colore è buco se è diverso è un secondo pattern. Importante però che il primo possa essere

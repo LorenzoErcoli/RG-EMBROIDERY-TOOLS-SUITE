@@ -34,6 +34,7 @@ const RUOLI: [Ruolo, string][] = [
   ['pattern1', 'Pattern 1 — griglia e linee seguono questi rombi'],
   ['pattern2', 'Pattern 2'],
   ['scarico', 'Area di scarico (meno passate)'],
+  ['vuoto', 'Area vuota (non ricamare)'],
   ['contorno', 'Contorno del pezzo (bordo, griglia e termogarze)'],
   ['bordaturaDoppia', 'Bordatura doppia — la linea è il lato esterno'],
   ['bordaturaSingola', 'Bordatura singola — la linea è il lato esterno'],
@@ -229,7 +230,7 @@ export function mountCannageRafia(root: HTMLElement, opts: { backHref?: string }
       sel.addEventListener('change', () => {
         const v = sel.value as Ruolo;
         // un solo pattern 1 e un solo pattern 2: scegliendolo qui si toglie dall'altra tinta.
-        // Le aree di scarico invece possono essere più d'una.
+        // Le aree di scarico e quelle vuote invece possono essere più d'una.
         if (v === 'pattern1' || v === 'pattern2') for (const c of Object.keys(ruoli)) if (ruoli[c] === v) ruoli[c] = '';
         ruoli[t.color] = v;
         renderColorMap();
@@ -292,7 +293,7 @@ export function mountCannageRafia(root: HTMLElement, opts: { backHref?: string }
     for (const f of BASI_FIELDS) box.appendChild(fieldEl(f, cfgBasi, () => aggiorna()));
     const help = document.createElement('small');
     help.className = 'rg-field__help rg-param-grid__wide';
-    help.textContent = 'Le basi riempiono le zone della loro tinta, a righe da sinistra, coi passaggi sui bordi dei rombi: lo stesso motore di Pattern a zone. I pattern vengono dalla libreria condivisa del Generatore pattern. Le aree di scarico si marcano in 02 Colori e ruoli.';
+    help.textContent = 'Le basi riempiono le zone della loro tinta, a righe da sinistra, coi passaggi sui bordi dei rombi: lo stesso motore di Pattern a zone. I pattern vengono dalla libreria condivisa del Generatore pattern. Le aree di scarico e le aree vuote si marcano in 02 Colori e ruoli.';
     box.appendChild(help);
     return box;
   }
@@ -455,13 +456,16 @@ export function mountCannageRafia(root: HTMLElement, opts: { backHref?: string }
     }
     const pieni = stop.filter((s) => s.punti > 0);
     const totale = pieni.reduce((t, s) => t + s.punti, 0);
-    const aree = zone.filter((z) => ruoli[z.color ?? ''] === 'scarico').length;
+    const conta = (r: Ruolo, una: string, tante: string) => {
+      const n = zone.filter((z) => ruoli[z.color ?? ''] === r).length;
+      return n ? ` · ${n} ${n === 1 ? una : tante}` : '';
+    };
     const previsti = pieni.some((s) => s.numero > 6) ? 10 : 6;
-    $('status').textContent = `${pieni.length} stop su ${previsti}` + (aree ? ` · ${aree} aree di scarico` : '') + (avviso ? ` · ${avviso}` : '');
+    $('status').textContent = `${pieni.length} stop su ${previsti}` + conta('scarico', 'area di scarico', 'aree di scarico') + conta('vuoto', 'area vuota', 'aree vuote') + (avviso ? ` · ${avviso}` : '');
     $('misure').textContent = `${totale.toLocaleString('it-IT')} punti`;
   }
 
-  // ---- anteprima: le zone chiare sotto, gli stop coi loro colori, le aree di scarico tratteggiate sopra ----
+  // ---- anteprima: le zone chiare sotto, gli stop coi loro colori, sopra le aree di scarico (tratteggiate) e quelle vuote (linea intera) ----
   const d = (pl: Punto[]) => pl.map((p) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(' ');
 
   function disegna(adatta = false) {
@@ -472,14 +476,15 @@ export function mountCannageRafia(root: HTMLElement, opts: { backHref?: string }
     const x0 = c[0].x - 6, y0 = c[0].y - 6, w = c[2].x - c[0].x + 12, h = c[2].y - c[0].y + 12;
     const p1 = conRuolo('pattern1');
     const scarico = (z: Zona) => ruoli[z.color ?? ''] === 'scarico';
-    const zs = zone.filter((z) => !scarico(z)).map((z) => `<polygon points="${d(z.points)}" fill="${z.color}" fill-opacity="${z.color === p1 ? 0.14 : 0.06}" stroke="none"/>`).join('');
+    const vuota = (z: Zona) => ruoli[z.color ?? ''] === 'vuoto';
+    const zs = zone.filter((z) => !scarico(z) && !vuota(z)).map((z) => `<polygon points="${d(z.points)}" fill="${z.color}" fill-opacity="${z.color === p1 ? 0.14 : 0.06}" stroke="none"/>`).join('');
     const fili = stop
       .filter((s) => visibili[s.numero])
       .sort((a, b) => a.numero - b.numero)
       .map((s) => s.blocchi.map((b) => `<polyline points="${d(b)}" fill="none" stroke="${coloreStop(s.numero)}" stroke-width="${s.numero >= 5 ? 0.15 : 0.12}"/>`).join(''))
       .join('');
     // le aree di scarico stanno SOPRA le zone: col riempimento nasconderebbero proprio il ricamo che alleggeriscono
-    const aree = zone.filter(scarico).map((z) => `<polygon points="${d(z.points)}" fill="none" stroke="${z.color}" stroke-width="0.6" stroke-dasharray="3 1.5"/>`).join('');
+    const aree = zone.filter((z) => scarico(z) || vuota(z)).map((z) => `<polygon points="${d(z.points)}" fill="none" stroke="${z.color}" ${vuota(z) ? 'stroke-width="0.3"' : 'stroke-width="0.6" stroke-dasharray="3 1.5"'}/>`).join('');
     // i lati del contorno: quelli scelti sempre, gli altri solo mentre si sceglie
     const lati = latiScelti.length || scegliLati
       ? latiContorno().map((l) => sceltaDi(l)
@@ -593,13 +598,12 @@ export function mountCannageRafia(root: HTMLElement, opts: { backHref?: string }
     dstFromExportLayers(strati, { label: nomeBase().toUpperCase().slice(0, 16), metadata: conBusta(progetto(), { strati, sorgente: sorgenteBusta() }) });
 
   // ---- Stilista (RG Stilista Link, @rg/ui/stilista): la selezione è il disegno a zone, letto come un file
-  // (le tinte coi rombi interi diventano i pattern 1 e 2, come sempre). Cannage non ha aree vuote: i fori
-  // restano fuori. Ogni stop torna come un oggetto a sé, nell'ordine.
+  // (le tinte coi rombi interi diventano i pattern 1 e 2, come sempre). I fori diventano aree vuote, come
+  // negli altri tool. Ogni stop torna come un oggetto a sé, nell'ordine.
   const aggancio: AggancioStilista = {
     tool: 'cannage-rafia',
     // il cartamodello c'è già: il disegno del progetto lo sostituirebbe e il ritorno perderebbe il suo posto
     riapri: (meta) => restore(source?.text ? { ...meta, drawing: undefined } : meta),
-    fori: 'esclusi',
     carica(svg, nome) {
       for (const k of Object.keys(ruoli)) delete ruoli[k];
       importa.scaleMode = 'auto'; // l'SVG del plugin dichiara width/height in mm (Illustrator 72 dpi lo scalerebbe)
@@ -610,7 +614,7 @@ export function mountCannageRafia(root: HTMLElement, opts: { backHref?: string }
     },
     ruoli(fori) {
       if (!fori || !(fori in ruoli)) return;
-      ruoli[fori] = '';
+      ruoli[fori] = 'vuoto';
       renderColorMap();
       aggiorna();
     },

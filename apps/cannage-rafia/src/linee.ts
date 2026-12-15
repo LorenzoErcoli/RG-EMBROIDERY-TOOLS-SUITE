@@ -25,6 +25,7 @@
 import type { DstProgram } from '@rg/core';
 import { sagomaDaAnello, type Sagoma } from './sagoma';
 import { camminoSulBordo } from './stop';
+import { dentroBordo, giroSulBordo, sagomaMenoVuoti, vuotiSullaRiga, type Vuoti } from './vuoti';
 
 export type Punto = { x: number; y: number };
 
@@ -260,6 +261,15 @@ function dividi(p0: number, p1: number, lunghezza: number, soglia: number): numb
 
 type Pezzo = { x0: number; x1: number; finestra: boolean };
 type Tipo = 'esterna' | 'interna';
+type Linea = { y: number; tipo: Tipo; segno: -1 | 1; nome: 'A' | 'B' | 'C' | 'D'; idx: number };
+/** Un tratto di linea da cucire: dove comincia e dove finisce, e se a quei capi c'è un'area vuota invece del bordo del pezzo. */
+type Tratto = { xa: number; xb: number; dopoVuoto: boolean; primaDiVuoto: boolean };
+/**
+ * Una linea da un bordo all'altro del pezzo: un tratto solo, oppure più tratti con le aree vuote in mezzo.
+ * `vuoti[k]` dice quale vuoto (e quale passaggio dentro lo stesso vuoto) c'è fra il tratto k e il k+1;
+ * `passati` quanti la linea ne ha già girati.
+ */
+type Catena = { linea: Linea; ordine: number; tratti: Tratto[]; vuoti: { chiave: string; bordo: number }[]; passati: number };
 
 /** I pezzi di una linea in un periodo (da vertice a vertice), in coordinate locali già scalate. */
 function pezziPeriodo(tipo: Tipo, a: number, sx: number, par: ParametriLinee): Pezzo[] {
@@ -386,11 +396,13 @@ function barra(perc: Percorso, x: number, yLinea: number, riga: number, lo: numb
  */
 export function generaLinee(
   ret: Reticolo, pezzo: Punto[] | Sagoma, par: ParametriLinee = PARAMETRI_DAVANTI,
-  scarico: Punto[][] = [], contornoTermogarze: Punto[][] = [],
+  scarico: Punto[][] = [], contornoTermogarze: Punto[][] = [], vuoti: Vuoti | null = null,
 ): RisultatoLinee {
   if (!(ret.a > 0 && ret.b > 0)) throw new Error('Reticolo non valido: le mezze diagonali devono essere positive.');
   if (Array.isArray(pezzo) && pezzo.length < 3) throw new Error('Serve il contorno del pezzo (almeno tre punti).');
-  const sagoma = Array.isArray(pezzo) ? sagomaDaAnello(pezzo) : pezzo;
+  const intero = Array.isArray(pezzo) ? sagomaDaAnello(pezzo) : pezzo;
+  // dove si cuce: il pezzo, meno le aree vuote (R5)
+  const sagoma = vuoti ? sagomaMenoVuoti(intero, vuoti) : intero;
   const sx = ret.a / ROMBO_RIFERIMENTO.a, sy = ret.b / ROMBO_RIFERIMENTO.b;
   // i fermi rimpiccioliscono coi rombi più piccoli del riferimento, non crescono con quelli più grandi
   const fermoAlto = FERMO_ALTO * Math.min(1, sy), fermoLargo = FERMO_LARGO * Math.min(1, sx);
@@ -450,7 +462,7 @@ export function generaLinee(
   const j0 = Math.floor((ymin - e - ret.cy) / (2 * ret.b)), j1 = Math.ceil((ymax + e - ret.cy) / (2 * ret.b));
   for (let j = j0; j <= j1; j++) {
     const riga = ret.cy + 2 * j * ret.b;
-    const linee: { y: number; tipo: Tipo; segno: -1 | 1; nome: 'A' | 'B' | 'C' | 'D'; idx: number }[] = ([
+    const linee: Linea[] = ([
       { y: riga - e, tipo: 'esterna', segno: -1, nome: 'A' },
       { y: riga - i, tipo: 'interna', segno: -1, nome: 'B' },
       { y: riga + e, tipo: 'esterna', segno: 1, nome: 'D' },
@@ -470,29 +482,23 @@ export function generaLinee(
       if (!suoi) continue;
       for (const x of posizioni(sagoma.ingombro.x0 - 1, sagoma.ingombro.x1 + 1, [-xVert, xVert])) {
         if (copre(L.y, x)) continue; // la sua linea c'è: ci pensa lei
-        if (!pezziVerticali(x, suoi.voci, suoi.aY, sagoma, par, riga).length) continue; // e non ci starebbe
+        if (!vuoti && !pezziVerticali(x, suoi.voci, suoi.aY, sagoma, par, riga).length) continue; // e non ci starebbe
         let linea = -1, vicino = Infinity;
-        for (const M of linee) { if (!copre(M.y, x)) continue; const d = Math.abs(M.y - L.y); if (d < vicino) { vicino = d; linea = M.idx; } }
+        for (const M of linee) {
+          if (!copre(M.y, x)) continue;
+          // con le aree vuote la linea deve anche poterci arrivare: il vuoto può stare in mezzo
+          if (vuoti && !pezziVerticali(x, suoi.voci, suoi.aY, sagoma, par, M.y).length) continue;
+          const d = Math.abs(M.y - L.y); if (d < vicino) { vicino = d; linea = M.idx; }
+        }
         if (linea >= 0) orfani.push({ x, voci: suoi.voci, aY: suoi.aY, scaletta: suoi.scaletta, linea });
       }
     }
     let cucite = 0;
-    // Il pezzo può essere tagliato — il davanti dell'M3641 ha il bordo alto curvo e un incavo in basso —
-    // e allora su una riga ci sono più tratti: la linea si ferma dove finisce il cannage (Lorenzo, 16/09:
-    // «se il rombo non è completo anche le linee non lo devono essere») e fra un tratto e l'altro il filo
-    // si stacca invece di attraversare il vuoto.
-    const tratti = linee.flatMap((L) => sagoma.estensioniX(L.y).map(([xa, xb]) => ({ ...L, xa, xb })));
-    for (const L of tratti) {
-      const xStart = L.xa - par.sporgenzaSinistra;
-      const limite = L.xb + par.sporgenzaDestra;
-      // il passaggio da una linea all'altra cammina sul bordo sinistro: va bene finché i due tratti si
-      // sovrappongono. Se no attraverserebbe il vuoto (l'incavo del davanti): prima il filo si staccava,
-      // con salti fino a 360 mm; ora cammina sul BORDO del pezzo, a impunture (Lorenzo, 16/09)
-      const ultimo = perc.ultimo;
-      if (precedente && ultimo && (L.xb < precedente.xa || L.xa > precedente.xb) && sagoma.anelli.length) {
-        for (const p of camminoSulBordo(sagoma.anelli[0], ultimo, { x: xStart, y: L.y })) perc.vai(p, par.puntoPassaggioBordo);
-      }
-      precedente = { xa: L.xa, xb: L.xb };
+    /** Dove si controlla se un pezzo verticale sta dalla parte giusta: la fila, o — con le aree vuote — la linea che lo cuce. */
+    const daDove = (L: Linea) => (vuoti ? L.y : riga);
+
+    /** I pezzi di una linea fra due quote. Davanti a un'area vuota un moncone più corto di un millimetro resta filo singolo. */
+    const pezziDi = (L: Linea, xStart: number, limite: number, t: Tratto): Pezzo[] => {
       const base = pezziPeriodo(L.tipo, ret.a, sx, par);
       const pezzi: Pezzo[] = [];
       const k0 = Math.floor((xStart - ret.cx) / P) - 1, k1 = Math.ceil((limite - ret.cx) / P) + 1;
@@ -506,27 +512,20 @@ export function generaLinee(
         }
       }
       const pz = pezzi.filter((p) => p.x1 - p.x0 > 0.05);
-      if (!pz.length) continue;
-      const xEnd = pz[pz.length - 1].x1;
+      const corto = (p: Pezzo | undefined) => { if (p && p.x1 - p.x0 < 1) p.finestra = true; };
+      if (t.dopoVuoto) corto(pz[0]);
+      if (t.primaDiVuoto) corto(pz[pz.length - 1]);
+      return pz;
+    };
 
-      // ---- passaggio sul bordo sinistro dalla linea di prima a questa
-      const u = perc.ultimo;
-      if (u) {
-        const bordo = Math.min(u.x, xStart);
-        perc.vai({ x: bordo, y: u.y }, par.puntoMaxCorsa);
-        perc.vai({ x: bordo, y: L.y }, par.puntoPassaggioBordo);
-        perc.vai({ x: xStart, y: L.y }, par.puntoMaxCorsa);
-      } else {
-        perc.salta({ x: xStart, y: L.y });
-      }
-
-      // ---- ANDATA: cordoncini; sulle esterne le scalette verso fuori
+    /** ANDATA: i cordoncini; sulle esterne le scalette verso fuori. Il filo è già sul capo sinistro. */
+    const andata = (L: Linea, pz: Pezzo[], xStart: number, xEnd: number) => {
       const scalette = L.tipo === 'esterna' ? posizioni(xStart, xEnd, [-xVert, xVert]) : [];
       const yBase = riga + L.segno * MODULO.baseScaletta * sy;
       for (const p of pz) {
         if (p.finestra) { perc.vai({ x: p.x1, y: L.y }, par.puntoMaxCorsa); continue; }
         for (const xs of scalette.filter((x) => x >= p.x0 - 1e-6 && x < p.x1 - 1e-6)) {
-          const pezziV = pezziVerticali(xs, MODULO.scaletta, (d) => riga + L.segno * (MODULO.baseScaletta + d) * sy, sagoma, par, riga);
+          const pezziV = pezziVerticali(xs, MODULO.scaletta, (d) => riga + L.segno * (MODULO.baseScaletta + d) * sy, sagoma, par, daDove(L));
           if (!pezziV.length) continue;
           cuciVerticali(perc, pezziV, par, [{ x: pezziV[pezziV.length - 1].x, y: yBase }], (x, y) => passate(par.passateVerticali, x, y));
           conteggi.scalette++;
@@ -534,18 +533,23 @@ export function generaLinee(
         perc.cordoncino({ x: p.x0, y: L.y }, { x: p.x1, y: L.y }, passate(par.passateCordoncino, (p.x0 + p.x1) / 2, L.y), par.puntoMaxCordoncino);
         conteggi.cordoncini++;
       }
+    };
 
-      // ---- RITORNO: fermi sui giunti; sulle interne le barre ai vertici; sulla C i meandri
+    /** RITORNO: fermi sui giunti; sulle interne le barre ai vertici; sulla C i meandri. Finisce sul capo sinistro. */
+    const ritorno = (L: Linea, pz: Pezzo[], xStart: number, xEnd: number, limite: number) => {
       const eventi: { x: number; fai: () => void }[] = [];
       const meandri = L.nome === 'C' ? posizioni(xStart, xEnd, [-xVert, xVert]) : [];
       const vicinoAMeandro = (x: number) => L.tipo === 'interna' && posizioni(xStart - P, xEnd + P, [-xVert, xVert]).some((m) => Math.abs(m - x) < 1);
       for (let k = 1; k < pz.length; k++) {
         const x = pz[k].x0;
         if (eVertice(x) || vicinoAMeandro(x) || x <= xStart + 0.3) continue;
+        const rett = { x0: x - fermoLargo / 2, y0: L.y - fermoAlto / 2, x1: x + fermoLargo / 2, y1: L.y + fermoAlto / 2 };
+        // un fermo che toccherebbe un'area vuota non si cuce
+        if (vuoti && [[rett.x0, rett.y0], [rett.x1, rett.y0], [rett.x0, rett.y1], [rett.x1, rett.y1]].some(([x, y]) => vuoti.bordi.some((b) => dentroBordo(b, { x, y })))) continue;
         eventi.push({ x, fai: () => {
           fermo(perc, x, L.y, fermoAlto, fermoLargo, passate(PASSATE_FERMO, x, L.y));
           conteggi.fermi++;
-          ingombri.push({ tipo: 'fermo', x0: x - fermoLargo / 2, y0: L.y - fermoAlto / 2, x1: x + fermoLargo / 2, y1: L.y + fermoAlto / 2 });
+          ingombri.push({ tipo: 'fermo', ...rett });
         } });
       }
       if (L.tipo === 'interna') {
@@ -558,7 +562,7 @@ export function generaLinee(
           ? [riga - e - hf, riga + MODULO.barraVersoDiagonale.sopra * sy]
           : [riga + MODULO.barraVersoDiagonale.sotto * sy, riga + e + hf];
         for (const xv of posizioni(xStart, xEnd, [ret.a])) {
-          const ext2 = tratto(sagoma.estensioniY(xv), riga);
+          const ext2 = tratto(sagoma.estensioniY(xv), daDove(L));
           if (!ext2) continue;
           const lo = Math.max(b0, ext2[0] + par.margineVerticale);
           const hi = Math.min(b1, ext2[1] - par.margineVerticale);
@@ -572,7 +576,7 @@ export function generaLinee(
       }
       for (const o of orfani.filter((o) => o.linea === L.idx && o.x > xStart + 0.5 && o.x < limite - 0.5)) {
         eventi.push({ x: o.x, fai: () => {
-          const pezziV = pezziVerticali(o.x, o.voci, o.aY, sagoma, par, riga);
+          const pezziV = pezziVerticali(o.x, o.voci, o.aY, sagoma, par, daDove(L));
           if (!pezziV.length) return;
           cuciVerticali(perc, pezziV, par, [{ x: o.x, y: L.y }], (x, y) => passate(par.passateVerticali, x, y));
           if (o.scaletta) conteggi.scalette++; else conteggi.meandri++;
@@ -582,7 +586,7 @@ export function generaLinee(
         eventi.push({
           x: xm,
           fai: () => {
-            const pezziV = pezziVerticali(xm, MODULO.meandro, (d) => riga + d * sy, sagoma, par, riga);
+            const pezziV = pezziVerticali(xm, MODULO.meandro, (d) => riga + d * sy, sagoma, par, daDove(L));
             if (!pezziV.length) return;
             cuciVerticali(perc, pezziV, par, [{ x: xm, y: riga + MODULO.uscitaMeandro * sy }, { x: xm, y: L.y }], (x, y) => passate(par.passateVerticali, x, y));
             conteggi.meandri++;
@@ -592,6 +596,88 @@ export function generaLinee(
       eventi.sort((p, q) => q.x - p.x);
       for (const ev of eventi) { perc.vai({ x: ev.x, y: L.y }, par.puntoMaxCorsa); ev.fai(); }
       perc.vai({ x: xStart, y: L.y }, par.puntoMaxCorsa);
+    };
+
+    // Il pezzo può essere tagliato — il davanti dell'M3641 ha il bordo alto curvo e un incavo in basso —
+    // e allora su una riga ci sono più tratti: la linea si ferma dove finisce il cannage (Lorenzo, 16/09:
+    // «se il rombo non è completo anche le linee non lo devono essere») e fra un tratto e l'altro il filo
+    // si stacca invece di attraversare il vuoto.
+    // Un'AREA VUOTA invece non stacca la linea: i suoi tratti restano una catena sola, e fra l'uno e l'altro il
+    // filo gira sul bordo dell'area (Lorenzo, 2026-12-15).
+    const catene: Catena[] = linee.flatMap((L) => {
+      const buchi = vuoti ? vuotiSullaRiga(vuoti, L.y) : [];
+      return intero.estensioniX(L.y).flatMap(([xa, xb]): Omit<Catena, 'ordine'>[] => {
+        const tratti: Tratto[] = [], mezzo: Catena['vuoti'] = [];
+        const quante = new Map<number, number>();
+        let da = xa, dopoVuoto = false;
+        for (const v of buchi) {
+          if (v.x1 <= xa || v.x0 >= xb) continue;
+          const n = (quante.get(v.bordo) ?? 0) + 1;
+          quante.set(v.bordo, n);
+          if (v.x0 > da + 0.05) { tratti.push({ xa: da, xb: v.x0, dopoVuoto, primaDiVuoto: true }); mezzo.push({ chiave: `${v.bordo}:${n}`, bordo: v.bordo }); }
+          da = v.x1; dopoVuoto = true;
+        }
+        if (da < xb - 0.05) tratti.push({ xa: da, xb, dopoVuoto, primaDiVuoto: false });
+        else mezzo.pop(); // il vuoto arriva fino al bordo destro: di là non c'è niente
+        return tratti.length ? [{ linea: L, tratti, vuoti: mezzo, passati: 0 }] : [];
+      });
+    }).map((c, ordine) => ({ ...c, ordine }));
+
+    /**
+     * Le parti di linea OLTRE un'area vuota si cuciono tutte insieme: le quattro linee di un gruppo attraversano
+     * quasi sempre lo stesso vuoto, e girarci attorno una alla volta metterebbe otto passaggi sul suo bordo. La
+     * prima che ci arriva lascia il resto in sospeso; l'ultima gira una volta, cuce di là anche quello delle altre
+     * — i cambi di linea camminano sul bordo del vuoto, come di qua su quello del pezzo — e torna indietro.
+     */
+    const inSospeso = new Map<string, { c: Catena; k: number }[]>();
+    const gira = (bordo: number, a: Punto) => {
+      for (const p of giroSulBordo(vuoti!.bordi[bordo], perc.ultimo!, a, par.puntoPassaggioBordo, vuoti!.corda, 0.5, (q) => intero.distanza(q) < 0).punti) perc.vai(p, par.puntoPassaggioBordo);
+      perc.vai(a, par.puntoPassaggioBordo);
+    };
+    const capiDi = (t: Tratto) => ({ xStart: t.dopoVuoto ? t.xa : t.xa - par.sporgenzaSinistra, limite: t.primaDiVuoto ? t.xb : t.xb + par.sporgenzaDestra });
+    const cuciDa = (c: Catena, k: number): void => {
+      const L = c.linea, t = c.tratti[k], { xStart, limite } = capiDi(t);
+      const pz = pezziDi(L, xStart, limite, t);
+      const xEnd = pz.length ? pz[pz.length - 1].x1 : xStart;
+      andata(L, pz, xStart, xEnd);
+      const v = c.vuoti[k];
+      if (v) {
+        c.passati = k + 1;
+        const resto = [...(inSospeso.get(v.chiave) ?? []), { c, k: k + 1 }];
+        if (catene.some((o) => o.ordine > c.ordine && o.vuoti.some((w, h) => h >= o.passati && w.chiave === v.chiave))) inSospeso.set(v.chiave, resto);
+        else {
+          inSospeso.delete(v.chiave);
+          for (const r of resto) { gira(v.bordo, { x: capiDi(r.c.tratti[r.k]).xStart, y: r.c.linea.y }); cuciDa(r.c, r.k); }
+          gira(v.bordo, { x: xEnd, y: L.y });
+        }
+      }
+      ritorno(L, pz, xStart, xEnd, limite);
+    };
+
+    for (const c of catene) {
+      const L = c.linea, xa = c.tratti[0].xa, xb = c.tratti[c.tratti.length - 1].xb;
+      const { xStart, limite } = capiDi(c.tratti[0]);
+      // il passaggio da una linea all'altra cammina sul bordo sinistro: va bene finché i due tratti si
+      // sovrappongono. Se no attraverserebbe il vuoto (l'incavo del davanti): prima il filo si staccava,
+      // con salti fino a 360 mm; ora cammina sul BORDO del pezzo, a impunture (Lorenzo, 16/09)
+      const ultimo = perc.ultimo;
+      if (precedente && ultimo && (xb < precedente.xa || xa > precedente.xb) && sagoma.anelli.length) {
+        for (const p of camminoSulBordo(sagoma.anelli[0], ultimo, { x: xStart, y: L.y })) perc.vai(p, par.puntoPassaggioBordo);
+      }
+      precedente = { xa, xb };
+      if (c.tratti.length === 1 && !pezziDi(L, xStart, limite, c.tratti[0]).length) continue;
+
+      // ---- passaggio sul bordo sinistro dalla linea di prima a questa
+      const u = perc.ultimo;
+      if (u) {
+        const bordo = Math.min(u.x, xStart);
+        perc.vai({ x: bordo, y: u.y }, par.puntoMaxCorsa);
+        perc.vai({ x: bordo, y: L.y }, par.puntoPassaggioBordo);
+        perc.vai({ x: xStart, y: L.y }, par.puntoMaxCorsa);
+      } else {
+        perc.salta({ x: xStart, y: L.y });
+      }
+      cuciDa(c, 0);
       conteggi.linee++;
       cucite++;
     }

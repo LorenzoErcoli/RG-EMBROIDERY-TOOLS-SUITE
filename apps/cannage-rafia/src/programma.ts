@@ -16,6 +16,7 @@ import { generaCornice, type ParametriCornice, type RisultatoCornice } from './c
 import { generaBordatura, type LineaBordo, type ParametriBordatura, type RisultatoBordatura } from './bordatura';
 import { sagomaDaAnello, type Sagoma } from './sagoma';
 import { anelliIdeali, mappaBlocchi, sagomaIdeale, type Warp } from './curvo';
+import { dentroBordo, fuoriDaiVuoti, unGiroPerParte, vuotiIdeali, type Vuoti } from './vuoti';
 import type { Zona } from './reticolo';
 
 export type Stop = { numero: number; nome: string; blocchi: Punto[][]; punti: number };
@@ -36,8 +37,9 @@ function sulIdeale(contorno: Punto[] | Sagoma, warp: Warp | undefined): Punto[] 
   return sagomaIdeale(Array.isArray(contorno) ? sagomaDaAnello(contorno) : contorno, warp);
 }
 
-export function stopGriglia(ret: Reticolo, contorno: Punto[] | Sagoma, par: ParametriStop, warp?: Warp): Stop & { linee: number } {
-  const g = grigliaBloccaggio(ret, sulIdeale(contorno, warp), par);
+export function stopGriglia(ret: Reticolo, contorno: Punto[] | Sagoma, par: ParametriStop, warp?: Warp, vuoti: Vuoti | null = null): Stop & { linee: number } {
+  const v = vuoti && warp ? vuotiIdeali(vuoti, warp) : vuoti;
+  const g = grigliaBloccaggio(ret, sulIdeale(contorno, warp), par, v ? (p) => v.bordi.some((b) => dentroBordo(b, p)) : undefined);
   if (warp) {
     g.contorno = mappaBlocchi(g.contorno, warp);
     g.griglia = mappaBlocchi([g.griglia], warp)[0] ?? [];
@@ -54,6 +56,9 @@ export function stopGriglia(ret: Reticolo, contorno: Punto[] | Sagoma, par: Para
   return { numero: 2, nome: 'Griglia che blocca i materiali', blocchi, punti: conta(blocchi), linee: g.linee };
 }
 
+/** Il punto dei passaggi fra un rombo e l'altro nelle basi, mm. */
+export const PASSO_PASSAGGI_BASE = 3;
+
 /** Le aree di scarico: le tinte che le segnano e quanto alleggerire (50 = metà delle passate). */
 export type Scarico = { colori: string[]; percento: number };
 
@@ -61,9 +66,10 @@ export type Scarico = { colori: string[]; percento: number };
  * Una base: le zone di una tinta riempite col suo pattern, a righe da sinistra, coi passaggi sui bordi
  * dei rombi — esattamente come Pattern a zone con quella tinta su un ago solo. Con le AREE DI SCARICO
  * (Lorenzo, 15/09: «come in Pattern a zone») dentro i loro contorni i zig-zag hanno meno passate: è lo
- * stesso ruolo e lo stesso motore, non una copia.
+ * stesso ruolo e lo stesso motore, non una copia. Le AREE VUOTE (`vuoti`) sono buchi del ritaglio, come nel
+ * Generatore pattern: il motivo si ferma sul loro bordo e i raccordi ci camminano sopra.
  */
-export function stopBase(numero: 3 | 4, zone: Zona[], colore: string, config: PatternConfig, scarico?: Scarico): Stop & { zone: number } {
+export function stopBase(numero: 3 | 4, zone: Zona[], colore: string, config: PatternConfig, scarico?: Scarico, vuoti: Vuoti | null = null): Stop & { zone: number } {
   const nome = numero === 3 ? 'Base pattern 1' : 'Base pattern 2';
   if (!colore) return { numero, nome, blocchi: [], punti: 0, zone: 0 };
   const zz = zone.map((z, i) => makeZone({ id: `z${i}`, color: z.color ?? '', points: z.points }));
@@ -76,9 +82,10 @@ export function stopBase(numero: 3 | 4, zone: Zona[], colore: string, config: Pa
     marginMm: 2,
     rowHeightMm: 0,
     travelMode: 'edges',
-    travelStitchMm: 3,
+    travelStitchMm: PASSO_PASSAGGI_BASE,
     cleanupMinStitchMm: 0,
     outerMarginMm: 0,
+    ...(vuoti ? { voids: vuoti.bordi.map((b) => b.punti) } : {}),
   });
   const blocchi = (piano.layers[0]?.polylines ?? []).map((pl) => pl.map((p) => ({ x: p.x, y: p.y })));
   return { numero, nome, blocchi, punti: conta(blocchi), zone: piano.stitches.length };
@@ -86,10 +93,10 @@ export function stopBase(numero: 3 | 4, zone: Zona[], colore: string, config: Pa
 
 export function stopLinee(
   ret: Reticolo, contorno: Punto[] | Sagoma, par: ParametriLinee,
-  scarico: Punto[][] = [], contornoTermogarze: Punto[][] = [], warp?: Warp,
+  scarico: Punto[][] = [], contornoTermogarze: Punto[][] = [], warp?: Warp, vuoti: Vuoti | null = null,
 ): Stop & { risultato: RisultatoLinee } {
   const ideali = (aree: Punto[][]) => (warp ? anelliIdeali(aree, warp) : aree);
-  let risultato = generaLinee(ret, sulIdeale(contorno, warp), par, ideali(scarico), ideali(contornoTermogarze));
+  let risultato = generaLinee(ret, sulIdeale(contorno, warp), par, ideali(scarico), ideali(contornoTermogarze), vuoti && warp ? vuotiIdeali(vuoti, warp) : vuoti);
   // Sul cartamodello curvo i tratti nascono sul reticolo ideale e si portano sul disegno vero; gli ingombri
   // di fermi e barre restano ideali, perché la cornice (che lavora lì) li vuole lì.
   if (warp) risultato = { ...risultato, blocchi: mappaBlocchi(risultato.blocchi, warp) };
@@ -98,9 +105,9 @@ export function stopLinee(
 
 /** Lo stop 6. `ingombri` sono fermi e barre dello stop 5: la cornice non ci passa sopra. */
 export function stopCornice(
-  ret: Reticolo, contorno: Punto[] | Sagoma, par: ParametriCornice, ingombri: Ingombro[] = [], scarico: Punto[][] = [], warp?: Warp,
+  ret: Reticolo, contorno: Punto[] | Sagoma, par: ParametriCornice, ingombri: Ingombro[] = [], scarico: Punto[][] = [], warp?: Warp, vuoti: Vuoti | null = null,
 ): Stop & { risultato: RisultatoCornice } {
-  let risultato = generaCornice(ret, sulIdeale(contorno, warp), par, ingombri, warp ? anelliIdeali(scarico, warp) : scarico);
+  let risultato = generaCornice(ret, sulIdeale(contorno, warp), par, ingombri, warp ? anelliIdeali(scarico, warp) : scarico, vuoti && warp ? vuotiIdeali(vuoti, warp) : vuoti);
   if (warp) risultato = { ...risultato, blocchi: mappaBlocchi(risultato.blocchi, warp) };
   return { numero: 6, nome: 'Cornice nei rombi', blocchi: risultato.blocchi, punti: risultato.conteggi.punti, risultato };
 }
@@ -134,6 +141,18 @@ export function stopBordatura(
 export function conPuntoMinimo(s: Stop, minimoMm: number): Stop {
   if (!(minimoMm > 0)) return s;
   const blocchi = s.blocchi.map((b) => enforceMinStitch(b, minimoMm) as Punto[]);
+  return { ...s, blocchi, punti: conta(blocchi) };
+}
+
+/**
+ * Lo stop senza il filo che cade nelle aree vuote: dove il filo le attraversava ora cammina sul loro bordo, dalla
+ * parte più corta (Lorenzo, 2026-12-15). `evita` dice dove non conviene passare (fuori dal pezzo).
+ */
+export function conVuoti(s: Stop, vuoti: Vuoti | null, passoMm: number, minimoMm: number, evita?: (p: Punto) => boolean): Stop {
+  if (!vuoti) return s;
+  // le basi (stop 3 e 4) si cuciono a colonne: attorno alla punta di un vuoto un giro per parte, non uno per colonna
+  const base = s.numero === 3 || s.numero === 4;
+  const { blocchi } = fuoriDaiVuoti(base ? s.blocchi.map((b) => unGiroPerParte(b, vuoti, passoMm, minimoMm)) : s.blocchi, vuoti, passoMm, minimoMm, evita);
   return { ...s, blocchi, punti: conta(blocchi) };
 }
 
