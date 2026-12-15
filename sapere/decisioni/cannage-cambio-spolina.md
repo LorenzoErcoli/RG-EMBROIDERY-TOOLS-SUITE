@@ -20,6 +20,8 @@ ognuno finisce alla fine di una **riga**. Spenta, il programma è identico a pri
 - **25.000 punti** (*«facciamo 25»*), con una tolleranza del 10%. La prima misura era *«intorno ai 20000 punti»*: la
   tolleranza è la traduzione di «intorno», non un numero suo. Con 20.000 una fila della base 2 del davanti di prova non
   stava in una spolina; con 25.000 ci sta.
+- **Solo l'automatico** (*«basta l'automatico»*, 2026-12-15): la scelta a mano di dove interrompere, proposta da noi, non
+  si fa.
 
 ## Cos'è una riga, stop per stop
 
@@ -49,8 +51,3 @@ sinistra sui lati dei rombi, circa mezzo metro di filo per taglio.
 **Misurato** sul davanti di prova con 25.000 punti: da 6 a 21 stop (1, 1, 6, 7, 3, 3). Il ricamo è lo stesso: cambia solo
 il filo dei passaggi. A parità di punti il filo no: 1.000 punti di base 1 sono 2,2 metri, 1.000 di cornice 3,4; per questo
 la lista degli stop mostra anche i metri.
-
-## Aperto
-
-Lorenzo ha parlato di due soluzioni e ha descritto la prima, l'automatica. La seconda (scegliere a mano dove interrompere,
-proposta nostra) non è fatta: si aspetta che dica se serve.
