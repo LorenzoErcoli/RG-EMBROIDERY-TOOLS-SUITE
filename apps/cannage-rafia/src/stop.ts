@@ -77,7 +77,7 @@ export function contornoImpunture(pezzo: Punto[] | Sagoma, punto: number): Punto
 }
 
 /** Posizione lungo l'anello (in mm dall'inizio) del punto dell'anello più vicino a `p`. */
-function ascissa(anello: Punto[], cum: number[], p: Punto): number {
+export function ascissa(anello: Punto[], cum: number[], p: Punto): number {
   let best = Infinity, u = 0;
   for (let i = 0; i < anello.length; i++) {
     const a = anello[i], b = anello[(i + 1) % anello.length];
@@ -103,7 +103,7 @@ function camminaAnello(anello: Punto[], cum: number[], L: number, u0: number, u1
   return vertici.sort((a, b) => a.d - b.d).map((v) => v.p);
 }
 
-function puntoAd(anello: Punto[], cum: number[], L: number, u: number): Punto {
+export function puntoAd(anello: Punto[], cum: number[], L: number, u: number): Punto {
   const v = ((u % L) + L) % L;
   for (let i = 0; i < anello.length; i++) {
     const a = anello[i], b = anello[(i + 1) % anello.length];
@@ -125,7 +125,12 @@ export function anelloRientrato(contorno: Punto[], rientro: number): Anello | nu
   // il rientro: `insetPolygon` rientra verso l'interno a seconda del verso; se l'area cresce, era il verso sbagliato
   let interno = insetPolygon(esterno, rientro) as Punto[];
   if (Math.abs(area(interno)) > Math.abs(area(esterno))) interno = insetPolygon(esterno.slice().reverse(), rientro) as Punto[];
-  const punti = anelloOrario(interno);
+  return anelloPercorribile(interno);
+}
+
+/** Un anello chiuso pronto da percorrere, o null se è troppo piccolo. */
+export function anelloPercorribile(anello: Punto[]): Anello | null {
+  const punti = anelloOrario(anello);
   if (punti.length < 3 || Math.abs(area(punti)) < 1) return null;
   const cum: number[] = [0];
   for (let i = 1; i < punti.length; i++) cum.push(cum[i - 1] + Math.hypot(punti[i].x - punti[i - 1].x, punti[i].y - punti[i - 1].y));
@@ -155,8 +160,12 @@ export type Griglia = { contorno: Punto[][]; griglia: Punto[]; linee: number };
  * (le rette per i vertici, pendenza ±b/a, una ogni 2b in verticale), tagliate sul contorno rientrato.
  * L'ordine: si parte dal capo più in alto a sinistra e, finita una linea, si va lungo il contorno
  * rientrato al capo libero più vicino. Ogni linea si cuce una volta sola.
+ * `vuoto` dice se un punto sta in un'area vuota: qui serve solo a contare quanto resta di una linea. Il giro
+ * attorno all'area lo mette `fuoriDaiVuoti` (vuoti.ts) sul filo finito.
  */
-export function grigliaBloccaggio(ret: Reticolo, pezzo: Punto[] | Sagoma, par: ParametriStop): Griglia {
+export function grigliaBloccaggio(
+  ret: Reticolo, pezzo: Punto[] | Sagoma, par: ParametriStop, vuoto: (p: Punto) => boolean = () => false,
+): Griglia {
   const bordo = contornoImpunture(pezzo, par.puntoContorno);
   const esterno = anelliDi(pezzo)[0] ?? [];
   const rientrato = esterno.length >= 3 ? anelloRientrato(esterno, par.rientroGriglia) : null;
@@ -184,7 +193,14 @@ export function grigliaBloccaggio(ret: Reticolo, pezzo: Punto[] | Sagoma, par: P
       ts.sort((p, r) => p - r);
       for (let j = 0; j + 1 < ts.length; j += 2) {
         const pa = { x: ts[j], y: y0(ts[j]) + q }, pb = { x: ts[j + 1], y: y0(ts[j + 1]) + q };
-        if (Math.hypot(pb.x - pa.x, pb.y - pa.y) > Math.max(1, par.lineaMinima)) segmenti.push([pa, pb]);
+        const lunga = Math.hypot(pb.x - pa.x, pb.y - pa.y);
+        if (lunga <= Math.max(1, par.lineaMinima)) continue;
+        // con le aree vuote conta quello che resta fuori da loro: a passi di un millimetro
+        const n = Math.ceil(lunga);
+        let dentro = 0;
+        for (let i = 0; i < n; i++) if (vuoto({ x: pa.x + ((pb.x - pa.x) * (i + 0.5)) / n, y: pa.y + ((pb.y - pa.y) * (i + 0.5)) / n })) dentro++;
+        if (dentro && lunga * (1 - dentro / n) <= Math.max(1, par.lineaMinima)) continue;
+        segmenti.push([pa, pb]);
       }
     }
   }

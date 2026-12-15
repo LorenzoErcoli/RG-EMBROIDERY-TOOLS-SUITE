@@ -34,6 +34,7 @@ const basi: DichiarazioneParametro[] = [
 
 const programma: DichiarazioneParametro[] = [
   { id: 'minStitch', nome: 'puntoMinimo', dove: 'programma', etichetta: 'Punto minimo', aiuto: 'Vale per tutti gli stop: i punti più corti di così si tolgono; 0 = niente.', tipo: 'num', unita: 'mm', min: 0, passo: 0.1, predefinito: 0.5, regole: ['R3'], concetto: 'punto-minimo' },
+  { id: 'voidClearance', nome: 'distanzaVuoti', dove: 'programma', etichetta: 'Distanza dalle aree vuote', aiuto: 'Dentro le tinte marcate «Area vuota» non si ricama; il ricamo si ferma, e i passaggi camminano, a questa distanza dal loro bordo; 0 = fino al bordo.', tipo: 'num', unita: 'mm', min: 0, passo: 0.1, predefinito: 0, regole: ['R5'], concetto: 'aree-vuote' },
 ];
 
 const cornice: DichiarazioneParametro[] = [

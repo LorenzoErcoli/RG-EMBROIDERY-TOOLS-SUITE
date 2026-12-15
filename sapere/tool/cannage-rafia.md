@@ -94,6 +94,12 @@ tutte negli stessi stop 7–10. In `bordatura.ts` (commit `6c1b724`).
 **Vincolo architetturale:** le app non si importano fra loro (P2); per riusare il motore di Pattern a
 zone lo si è portato in `@rg/pattern-grammar/src/zone`.
 
+## Le aree vuote (2026-12-15)
+
+Lorenzo: *«nel tool del cannage va inserita la possibilità di gestire le aree vuote con i passaggi sul bordo delle
+aree»*. Ruolo «Area vuota» per tinta, in tutti gli stop, dritto e curvo: com'è fatto e le scelte
+in [aree vuote nel cannage](../decisioni/cannage-aree-vuote.md).
+
 ## Il cartamodello curvo (14/10)
 
 Lorenzo, 14/10: sul cartamodello della borsa curva (`test/fixtures/cannage-rafia-curvo.svg`) i rombi non stanno
