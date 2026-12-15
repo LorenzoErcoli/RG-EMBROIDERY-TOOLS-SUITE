@@ -2832,6 +2832,96 @@
           "x-id": "linenOverlayEmptyUnder"
         }
       }
+    },
+    "riempimento-croce": {
+      "type": "object",
+      "properties": {
+        "realWidthMm": {
+          "$ref": "#/$defs/realWidth",
+          "default": 0,
+          "title": "Larghezza reale",
+          "x-id": "realWidth"
+        },
+        "seed": {
+          "$ref": "#/$defs/seed",
+          "default": 1,
+          "description": "Stesso numero, stesso disegno.",
+          "minimum": 0,
+          "maximum": 99999
+        },
+        "panelWidthMm": {
+          "$ref": "#/$defs/panelWidth",
+          "default": 120,
+          "title": "Larghezza del pannello",
+          "description": "Conta quando nessun colore del disegno è il perimetro.",
+          "minimum": 5,
+          "maximum": 3000,
+          "x-id": "panelWidth"
+        },
+        "panelHeightMm": {
+          "$ref": "#/$defs/panelHeight",
+          "default": 80,
+          "title": "Altezza del pannello",
+          "description": "Conta quando nessun colore del disegno è il perimetro.",
+          "minimum": 5,
+          "maximum": 3000,
+          "x-id": "panelHeight"
+        },
+        "cellWidthMm": {
+          "$ref": "#/$defs/cellWidthMm",
+          "default": 3,
+          "title": "Larghezza riquadro",
+          "description": "Larghezza di un punto.",
+          "minimum": 0.8,
+          "maximum": 30
+        },
+        "cellHeightMm": {
+          "$ref": "#/$defs/cellHeightMm",
+          "default": 3,
+          "title": "Altezza riquadro",
+          "description": "Altezza di un punto.",
+          "minimum": 0.8,
+          "maximum": 30
+        },
+        "rowOverlapPct": {
+          "$ref": "#/$defs/rowOverlapPct",
+          "default": 0,
+          "description": "0 = le righe si toccano; 40 = ogni riga sale del 40% in quella sopra. Serve soprattutto con le V."
+        },
+        "maxStitchMm": {
+          "$ref": "#/$defs/maxStitchMm",
+          "default": 7,
+          "description": "Oltre, la diagonale si spezza in punti uguali."
+        },
+        "travelStitchMm": {
+          "$ref": "#/$defs/travelStitchMm",
+          "default": 2.5,
+          "description": "La lunghezza dei punti quando il filo si sposta."
+        },
+        "clusterPct": {
+          "$ref": "#/$defs/colorClusterPct",
+          "default": 50,
+          "x-id": "colorClusterPct"
+        },
+        "clusterMm": {
+          "$ref": "#/$defs/colorClusterSize",
+          "default": 15,
+          "x-id": "colorClusterSize"
+        },
+        "colorOverlapPct": {
+          "$ref": "#/$defs/colorOverlapPct",
+          "default": 0
+        },
+        "noVisible": {
+          "$ref": "#/$defs/noVisibleTravel",
+          "default": true,
+          "x-id": "noVisibleTravel"
+        },
+        "maxTravelMm": {
+          "$ref": "#/$defs/maxTravelMm",
+          "default": 60
+        }
+      }
     }
   },
   "$defs": {
@@ -7171,6 +7261,55 @@
       "title": "Sotto il livello la griglia resta vuota",
       "description": "Le sue linee le cuce solo lui. Spenta, ripassa sopra le linee degli altri colori: più rilievo, più filo.",
       "x-concetto": "livello-sopra"
+    },
+    "colorClusterPct": {
+      "type": "number",
+      "title": "Agglomerati",
+      "description": "0 = punti sparsi in modo omogeneo; 100 = macchie di colore.",
+      "x-unita": "%",
+      "minimum": 0,
+      "maximum": 100,
+      "x-passo": 10,
+      "x-concetto": "colori-sparsi"
+    },
+    "colorClusterSize": {
+      "type": "number",
+      "title": "Grandezza degli agglomerati",
+      "description": "Circa quanto è larga una macchia. Con Agglomerati a 0 non conta.",
+      "x-unita": "mm",
+      "minimum": 2,
+      "maximum": 300,
+      "x-passo": 1,
+      "x-concetto": "colori-sparsi"
+    },
+    "colorOverlapPct": {
+      "type": "number",
+      "title": "Sovrapposizione fra i colori",
+      "description": "0 = colori separati. 20 = di ogni colore, un punto su cinque va sopra i colori già messi.",
+      "x-unita": "%",
+      "minimum": 0,
+      "maximum": 100,
+      "x-passo": 5,
+      "x-concetto": "colori-sparsi"
+    },
+    "noVisibleTravel": {
+      "type": "boolean",
+      "title": "Mai passaggi in vista",
+      "description": "Il filo passa solo nascosto; dove non può, salta e taglia. Spento: meno salti, ma fra un punto e l’altro il filo si vede.",
+      "x-regole": [
+        "R16"
+      ],
+      "x-concetto": "passaggi-nascosti"
+    },
+    "maxTravelMm": {
+      "type": "number",
+      "title": "Passaggio più lungo",
+      "description": "Circa. Oltre questa distanza il filo salta.",
+      "x-unita": "mm",
+      "minimum": 0,
+      "maximum": 300,
+      "x-passo": 5,
+      "x-concetto": "ordine-cucitura"
     }
   },
   "x-concetti": {
@@ -7449,7 +7588,8 @@
         "maxVisibleTravel",
         "maxVisibleTravelLastNeedle",
         "travelRoute",
-        "sewTravel"
+        "sewTravel",
+        "noVisibleTravel"
       ]
     },
     "scarico-filo": {
@@ -7605,7 +7745,8 @@
         "entryTail",
         "spool",
         "spoolMargin",
-        "linenOrder"
+        "linenOrder",
+        "maxTravelMm"
       ]
     },
     "modulo": {
@@ -7907,6 +8048,14 @@
         "linenCheckSameColumns",
         "linenCheckMirror",
         "linenCheckWhole"
+      ]
+    },
+    "colori-sparsi": {
+      "descrizione": "Come si spargono su una base i colori in percentuale: omogenei o ad agglomerati, separati o sovrapposti.",
+      "parametri": [
+        "colorClusterPct",
+        "colorClusterSize",
+        "colorOverlapPct"
       ]
     }
   }

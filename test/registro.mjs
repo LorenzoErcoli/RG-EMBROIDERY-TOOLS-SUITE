@@ -20,7 +20,7 @@ export async function caricaRegistro(nome = 'registro-' + process.pid) {
       resolveDir: root, loader: 'ts',
     },
     bundle: true, format: 'esm', platform: 'neutral', outfile, logLevel: 'error',
-    alias: { '@rg/core': join(root, 'packages/core/src/index.ts').replace(/\\/g, '/'), '@rg/pattern-grammar': join(root, 'packages/pattern-grammar/src/index.ts').replace(/\\/g, '/') },
+    alias: { '@rg/core': join(root, 'packages/core/src/index.ts').replace(/\\/g, '/'), '@rg/pattern-grammar': join(root, 'packages/pattern-grammar/src/index.ts').replace(/\\/g, '/'), '@rg/punto-croce': join(root, 'packages/punto-croce/src/index.ts').replace(/\\/g, '/') },
   });
   return import(pathToFileURL(outfile).href + `?t=${Date.now()}`);
 }

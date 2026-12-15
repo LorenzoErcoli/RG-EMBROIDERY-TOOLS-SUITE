@@ -1,0 +1,13 @@
+{
+  "name": "@rg/punto-croce",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Motore del punto croce e della maglia a V: griglia di celle, base, passaggi nascosti, strisce, modulo, forma. Promosso da apps/cross-stitch: lo usano il Punto croce e il Riempimento punto croce.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@rg/core": "*"
+  }
+}

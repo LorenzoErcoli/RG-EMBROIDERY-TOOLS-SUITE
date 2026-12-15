@@ -89,6 +89,10 @@ const ICONS: Record<string, string> = {
   'punto-lino':
     '<path d="M4 7h24M4 11h6M14 11h14M4 19h10M18 19h10M4 25h24"/><path d="M8 4v24M12 4v5M12 13v15M20 4v13M20 21v7M25 4v24"/>',
 
+  // Riempimento punto croce: croci sparse su una base di puntini.
+  'riempimento-croce':
+    '<path d="M5 5l6 6M11 5l-6 6M21 5l6 6M27 5l-6 6M13 13l6 6M19 13l-6 6M5 21l6 6M11 21l-6 6"/><path d="M16 7v2M7 16h2M24 15v2M16 23v2M23 24h2"/>',
+
   // Punto croce: la griglia con le croci.
   'cross-stitch':
     '<path d="M4 4h24v24H4Z"/><path d="M16 4v24M4 16h24"/><path d="M7 7l6 6M13 7l-6 6M19 19l6 6M25 19l-6 6"/>',

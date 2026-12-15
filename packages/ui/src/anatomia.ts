@@ -379,7 +379,8 @@ export function attivaCampiNumero(root: HTMLElement): void {
 
   root.addEventListener('focusin', (e) => {
     const el = campo(e.target);
-    if (el && el.dataset.ultimo === undefined) el.dataset.ultimo = el.value;
+    // a ogni ingresso: un tool può aver riscritto il campo intanto, e quello che si legge adesso è l'ultimo valore buono
+    if (el) el.dataset.ultimo = el.value;
   });
 
   root.addEventListener('keydown', (e) => {

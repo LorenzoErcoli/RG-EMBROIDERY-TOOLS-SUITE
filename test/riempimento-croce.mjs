@@ -1,0 +1,112 @@
+// IL RIEMPIMENTO A PUNTO CROCE (Lorenzo, 2026-12-15): «un riempimento di punto croce con percentuale di colore». Una base
+// che riempie tutto e sopra i colori in percentuale, sparsi o ad agglomerati, separati o sovrapposti. Le scelte sono in
+// sapere/tool/riempimento-croce.md. Dati costruiti qui. smoke.mjs lo chiama con il suo bundle (`rg`) e il suo `check`.
+export function proveRiempimentoCroce(rg, check) {
+  console.log('\nRiempimento punto croce — quote esatte, separati o sovrapposti, agglomerati, ritocchi, passaggi');
+  const P = rg.RCR_PARAMETRI;
+  const col = (colore, quota, altro = {}) => ({ colore, quota, punto: 'cross', passate: 1, sopra: false, ...altro });
+  const BASE = col('#eeeeee', 100), A = col('#111111', 30), B = col('#222222', 20), C = col('#333333', 10);
+  const fai = (colori, p = {}, altro = {}) => rg.rcrCostruisci({ contorni: [], ruoli: {}, colori, base: 0, ritocchi: new Map(), params: { ...P, panelWidthMm: 120, panelHeightMm: 90, ...p }, ...altro });
+  const comuni = (a, b) => [...a.keys()].filter((k) => b.has(k)).length;
+
+  const e0 = fai([BASE, A, B, C]);
+  check('pannello 120 × 90 a riquadri di 3 mm: 40 × 30 = 1200 punti; 30, 20 e 10% sono 360, 240 e 120, esatti',
+    [e0.celle, e0.strati.map((s) => s.size)], [1200, [0, 360, 240, 120]]);
+  check('gli aghi nell\'ordine della lista, la base per prima', e0.tracce.map((s) => [s.id, s.color]), [['base', '#eeeeee'], ['colore-2', '#111111'], ['colore-3', '#222222'], ['colore-4', '#333333']]);
+
+  // separati, sovrapposti, sopra a tutto
+  check('sovrapposizione 0: nessun punto ha due colori', [comuni(e0.strati[1], e0.strati[2]), comuni(e0.strati[1], e0.strati[3]), comuni(e0.strati[2], e0.strati[3])], [0, 0, 0]);
+  for (const clusterPct of [0, 50, 100]) {
+    const e = fai([BASE, A, B], { colorOverlapPct: 25, clusterPct });
+    check(`sovrapposizione 25% (agglomerati ${clusterPct}): un quarto del secondo colore sta sopra il primo, e le quote restano esatte`, [comuni(e.strati[1], e.strati[2]), e.strati[2].size], [60, 240]);
+  }
+  const sopra = fai([BASE, col('#111111', 50), col('#333333', 20, { sopra: true })], { clusterPct: 0 });
+  const addosso = comuni(sopra.strati[1], sopra.strati[2]);
+  check('«sopra tutto» non guarda cosa c\'è sotto: con metà pezzo già pieno, circa metà dei suoi punti ci va sopra', [sopra.strati[2].size, addosso > 80 && addosso < 160], [240, true]);
+  const pieno = fai([BASE, col('#111111', 70), col('#222222', 60)]);
+  check('se non c\'è posto si riempie quello che c\'è e si dice', [pieno.strati[2].size, pieno.avvisi.some((a) => /ci sta solo il 30%/.test(a))], [360, true]);
+
+  // omogenei o ad agglomerati: quanti vicini dello stesso colore ha in media un punto
+  const vicini = (e, i) => { const s = e.strati[i], n = e.campo.grid.cols; let v = 0; for (const k of s.keys()) for (const d of [1, -1, n, -n]) if (s.has(k + d)) v++; return v / s.size; };
+  const sparsi = [0, 50, 100].map((clusterPct) => vicini(fai([BASE, C], { clusterPct }), 1));
+  check('omogenei: al 10% nessun punto tocca di lato un altro del suo colore; agglomerati: in media più di 2,5 vicini su 4; misti in mezzo',
+    [sparsi[0] < 0.02, sparsi[1] > sparsi[0] + 0.1 && sparsi[1] < sparsi[2], sparsi[2] > 2.5], [true, true, true]);
+  const quadranti = (e, i) => { const { cols, rows } = e.campo.grid, q = [0, 0, 0, 0]; for (const k of e.strati[i].keys()) q[(k % cols >= cols / 2 ? 1 : 0) + (Math.floor(k / cols) >= rows / 2 ? 2 : 0)]++; return q; };
+  check('...omogenei vuol dire dappertutto: ogni quarto del pannello ha la sua parte, entro il 15%', quadranti(fai([BASE, C], { clusterPct: 0 }), 1).every((v) => Math.abs(v - 30) <= 4.5), true);
+  const isole = (clusterMm) => { const e = fai([BASE, B], { clusterPct: 100, clusterMm }), s = e.strati[1], n = e.campo.grid.cols, visti = new Set(); let q = 0; for (const k of s.keys()) { if (visti.has(k)) continue; q++; const coda = [k]; visti.add(k); while (coda.length) { const x = coda.pop(); for (const d of [1, -1, n, -n]) if (s.has(x + d) && !visti.has(x + d)) { visti.add(x + d); coda.push(x + d); } } } return q; };
+  check('agglomerati più grandi = meno macchie', isole(8) > isole(40), true);
+
+  const chiavi = (e, i) => JSON.stringify([...e.strati[i].keys()].sort((a, b) => a - b));
+  check('stessa variante = stesso disegno, un\'altra variante no; cambiare un colore non muove quelli prima',
+    [chiavi(fai([BASE, A, B, C]), 2) === chiavi(e0, 2), chiavi(fai([BASE, A, B, C], { seed: 2 }), 1) === chiavi(e0, 1), chiavi(fai([BASE, A, B, { ...C, quota: 25 }]), 1) === chiavi(e0, 1), chiavi(fai([BASE, A, B, { ...C, quota: 25 }]), 2) === chiavi(e0, 2)], [true, false, true, true]);
+
+  // ogni punto chiesto è cucito davvero: le due diagonali di ogni croce, a un quarto e a tre quarti, hanno filo sopra
+  const distanza = (p, a, b) => { const dx = b.x - a.x, dy = b.y - a.y, l = dx * dx + dy * dy, t = l ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l)) : 0; return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy); };
+  const mancanti = (e, i, strato) => {
+    const g = e.campo.grid, passo = g.cellH * (1 - (g.overlapPct ?? 0) / 100), tratti = new Map();
+    const metti = (a, b) => { const k = Math.floor((a.x + b.x) / 2 / 10) + ',' + Math.floor((a.y + b.y) / 2 / 10); tratti.set(k, [...(tratti.get(k) ?? []), [a, b]]); };
+    for (const pl of strato.polylines) for (let k = 1; k < pl.length; k++) metti(pl[k - 1], pl[k]);
+    const vicino = (p) => { const cx = Math.floor(p.x / 10), cy = Math.floor(p.y / 10); for (let x = cx - 1; x <= cx + 1; x++) for (let y = cy - 1; y <= cy + 1; y++) for (const [a, b] of tratti.get(x + ',' + y) ?? []) if (distanza(p, a, b) < 0.02) return true; return false; };
+    const celle = i === 0 ? Array.from({ length: g.cols * g.rows }, (_, k) => k).filter((k) => !e.campo.mask || e.campo.mask[k]) : [...e.strati[i].keys()];
+    let manca = 0;
+    for (const k of celle) { const x = e.campo.x0 + (k % g.cols) * g.cellW, y = e.campo.y0 + Math.floor(k / g.cols) * passo; for (const [u, v] of [[0.25, 0.25], [0.75, 0.75], [0.25, 0.75], [0.75, 0.25]]) if (!vicino({ x: x + u * g.cellW, y: y + v * g.cellH })) manca++; }
+    return manca;
+  };
+  for (const [nome, p] of [['di serie', {}], ['omogenei, sovrapposti, righe sormontate del 30%', { clusterPct: 0, colorOverlapPct: 40, rowOverlapPct: 30 }], ['coi passaggi in vista', { clusterPct: 0, noVisible: false }]]) {
+    const e = fai([BASE, A, B, C], { panelWidthMm: 60, panelHeightMm: 45, ...p });
+    check(`tutte le croci sono cucite intere, base compresa (${nome})`, e.tracce.map((s, i) => mancanti(e, i, s)), [0, 0, 0, 0]);
+  }
+
+  // i passaggi
+  const una = fai([BASE, A], { panelWidthMm: 30, panelHeightMm: 30 }, { colori: [BASE, col('#111111', 0)], ritocchi: new Map([[rg.rcrChiave(4, 5), [{ stitch: 'cross', color: 1 }]]]) });
+  const X = una.tracce[1].polylines;
+  check('una croce da sola è un filo solo: fra le due diagonali passa dal centro, sulle stanghette, senza salto e senza filo in vista',
+    [X.length, X[0].length, X[0].every((p) => Math.abs(Math.abs(p.x - 16.5) - Math.abs(p.y - 13.5)) < 1e-6), una.salti, una.inVistaMm], [1, 5, true, 0, 0]);
+  const vista = fai([BASE, A, B], { noVisible: false });
+  check('mai passaggi in vista: 0 mm; spento, i salti quasi spariscono e il filo in vista si conta', [e0.inVistaMm, vista.inVistaMm > 100, vista.salti < e0.salti / 10], [0, true, true]);
+  check('la base a croci è un filo solo, dall\'alto in basso senza salti', fai([BASE]).tracce.map((s) => s.polylines.length), [1]);
+  check('ogni salto porta il taglio', e0.tracce.every((s) => s.trims.length === s.polylines.length && s.trims.slice(1).every(Boolean)), true);
+  const lungo = (s) => s.polylines.reduce((n, pl) => n + pl.slice(1).reduce((m, p, k) => m + Math.hypot(p.x - pl[k].x, p.y - pl[k].y), 0), 0);
+  const tre = fai([BASE, { ...A, passate: 3 }]);
+  const soloCroci = 360 * 2 * Math.hypot(3, 3);
+  check('le passate si scelgono per colore: con 3 passate ogni diagonale ha 3 fili (più i passaggi), e la base non cambia', [lungo(tre.tracce[1]) > 3 * soloCroci && lungo(tre.tracce[1]) < 4.5 * soloCroci, Math.abs(lungo(tre.tracce[0]) - lungo(fai([BASE, A]).tracce[0])) < 1e-6], [true, true]);
+  check('un colore spento non si esporta, anche se è la base', [fai([BASE, { ...A, spento: true }, B]).tracce.map((s) => s.id), fai([{ ...BASE, spento: true }, A]).tracce.map((s) => s.id)], [['base', 'colore-3'], ['colore-2']]);
+
+  // la forma
+  const rett = (x, y, w, h, color) => ({ color, closed: true, points: [{ x, y }, { x: x + w, y }, { x: x + w, y: y + h }, { x, y: y + h }] });
+  const contorni = [rett(10, 20, 90, 60, '#000000'), rett(40, 35, 30, 30, '#ff0000'), rett(10, 65, 90, 15, '#0000ff')];
+  const pezzo = fai([{ ...BASE, passate: 2 }, { ...A, passate: 2 }], {}, { contorni, ruoli: { '#000000': 'outline', '#ff0000': 'void', '#0000ff': 'relief' } });
+  const punti = pezzo.tracce.flatMap((s) => s.polylines.flat());
+  check('sul contorno: 600 riquadri meno i 100 dell\'area vuota, nelle coordinate del file, niente dentro il vuoto',
+    [pezzo.celle, pezzo.strati[1].size, Math.min(...punti.map((p) => p.x)) >= 10 - 1e-6, Math.max(...punti.map((p) => p.y)) <= 80 + 1e-6, punti.some((p) => p.x > 41 && p.x < 69 && p.y > 36 && p.y < 64)], [500, 150, true, true, false]);
+  const soloVuoto = fai([BASE], { panelWidthMm: 60, panelHeightMm: 60 }, { contorni: [contorni[1]], ruoli: { '#ff0000': 'void' } });
+  check('senza perimetro: il pannello centrato sul disegno, meno l\'area vuota', [soloVuoto.celle, soloVuoto.campo.x0, soloVuoto.campo.y0], [300, 25, 20]);
+  const aperto = { ...contorni[0], closed: false, points: [...contorni[0].points, contorni[0].points[0]] };
+  check('un contorno che il DXF lascia «aperto» col capo sopra l\'inizio vale come chiuso', fai([BASE], {}, { contorni: [aperto], ruoli: { '#000000': 'outline' } }).celle, 600);
+
+  // i ritocchi
+  const g = e0.campo.grid, libera = [...Array(1200).keys()].find((k) => !e0.strati.some((s) => s.has(k))), presa = [...e0.strati[1].keys()][0];
+  const k = (q) => rg.rcrChiave(Math.floor(q / g.cols), q % g.cols);
+  const rit = new Map([[k(libera), [{ stitch: 'v', color: 2 }]], [k(presa), []]]);
+  const conRit = fai([BASE, A, B, C], {}, { ritocchi: rit });
+  check('pennello e gomma: il punto messo c\'è, quello tolto no, gli altri restano', [conRit.strati[2].get(libera), conRit.strati[1].has(presa), conRit.strati.map((s) => s.size)], [{ stitch: 'v', color: 2 }, false, [0, 359, 241, 120]]);
+  const altra = fai([BASE, A, B, C], { seed: 9 }, { ritocchi: rit });
+  check('...e restano anche con un\'altra variante', [altra.strati[2].has(libera), altra.strati.some((s) => s.has(presa))], [true, false]);
+  const due = fai([BASE, A, B, C], {}, { ritocchi: new Map([[k(libera), [{ stitch: 'cross', color: 1 }, { stitch: 'v', color: 3 }]]]) });
+  check('...«aggiungi sopra»: due colori nello stesso riquadro, ognuno nel suo ago', [due.strati[1].has(libera), due.strati[3].get(libera).stitch], [true, 'v']);
+  const fine = rg.rcrCampo({ contorni: [], ruoli: {}, params: { ...P, panelWidthMm: 120, panelHeightMm: 90, cellWidthMm: 1.5, cellHeightMm: 1.5 } });
+  const r5 = new Map([[rg.rcrChiave(4, 7), [{ stitch: 'cross', color: 1 }]]]);
+  const portati = rg.rcrRiporta(e0.campo, fine, r5);
+  check('riquadri a metà: un ritocco diventa i 4 riquadri che stanno nello stesso posto', [...portati.keys()].sort((a, b) => a - b), [rg.rcrChiave(8, 14), rg.rcrChiave(8, 15), rg.rcrChiave(9, 14), rg.rcrChiave(9, 15)]);
+  check('tolto un colore, i suoi ritocchi lasciano la base e gli altri seguono il posto nuovo',
+    [...rg.rcrRinumera(new Map([[1, [{ stitch: 'v', color: 1 }, { stitch: 'v', color: 2 }]], [2, [{ stitch: 'v', color: 1 }]]]), (i) => [0, -1, 1][i])], [[1, [{ stitch: 'v', color: 1 }]], [2, []]]);
+
+  // i file
+  const lavoro = { contorni, ruoli: { '#000000': 'outline', '#ff0000': 'void', '#0000ff': '' }, colori: [BASE, { ...A, spento: true }, { ...B, sopra: true, passate: 2 }], base: 0, ritocchi: rit, params: { ...P, clusterPct: 80, noVisible: false, cellWidthMm: 2.5 } };
+  const e1 = rg.rcrCostruisci(lavoro);
+  const letto = rg.rcrLeggi(rg.readDstMetadata(rg.dstFromExportLayers(e1.tracce, { metadata: rg.rcrProgetto(lavoro) })));
+  check('un DST si riapre com\'era: colori, forma, ritocchi e lo stesso ricamo', [letto.colori, [...letto.ritocchi], letto.params, JSON.stringify(rg.rcrCostruisci(letto).tracce) === JSON.stringify(e1.tracce)], [lavoro.colori, [...rit], lavoro.params, true]);
+  const strano = rg.rcrLeggi({ rgProject: 'riempimento-croce', params: { cellWidthMm: -4, clusterPct: 900, seed: 'tre' }, colori: [{ colore: 'rosso' }, { colore: '#ABCDEF', quota: 500, punto: 'boh', passate: 0 }], base: 7 });
+  check('un file strano si riporta nei limiti; quello di un altro tool non si apre', [strano.params.cellWidthMm, strano.params.clusterPct, strano.params.seed, strano.colori, strano.base, rg.rcrLeggi({ rgProject: 'cross-stitch' })],
+    [0.8, 100, 1, [{ colore: '#abcdef', quota: 100, punto: 'cross', passate: 1, sopra: false }], 0, null]);
+}

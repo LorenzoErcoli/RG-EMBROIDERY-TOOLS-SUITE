@@ -28,7 +28,7 @@ export { dstFromExportLayers, readDst, misuraDst } from ${JSON.stringify(posix('
       resolveDir: root, loader: 'ts',
     },
     bundle: true, format: 'esm', platform: 'neutral', outfile, logLevel: 'silent',
-    alias: { '@rg/core': posix('packages/core/src/index.ts'), '@rg/pattern-grammar': posix('packages/pattern-grammar/src/index.ts'), '@rg/cervello': posix('packages/cervello/src/index.ts') },
+    alias: { '@rg/core': posix('packages/core/src/index.ts'), '@rg/pattern-grammar': posix('packages/pattern-grammar/src/index.ts'), '@rg/punto-croce': posix('packages/punto-croce/src/index.ts'), '@rg/cervello': posix('packages/cervello/src/index.ts') },
   });
   const { pathToFileURL: u } = await import('node:url');
   return import(u(outfile).href + `?t=${Date.now()}`);

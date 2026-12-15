@@ -1,8 +1,8 @@
 import type { ExportLayer } from '@rg/core';
-import type { Cells } from '../../apps/cross-stitch/src/model';
-import { DEFAULT_GRID } from '../../apps/cross-stitch/src/model';
-import { DEFAULT_ROUTE, DEFAULT_STITCH, colorPolylinesTrim } from '../../apps/cross-stitch/src/routing';
-import { routeAll } from '../../apps/cross-stitch/src/strips';
+import type { Cells } from '../../packages/punto-croce/src/model';
+import { DEFAULT_GRID } from '../../packages/punto-croce/src/model';
+import { DEFAULT_ROUTE, DEFAULT_STITCH, colorPolylinesTrim } from '../../packages/punto-croce/src/routing';
+import { routeAll } from '../../packages/punto-croce/src/strips';
 
 // Un campo piccolo di V a due fili sopra una base, a strisce, con un filo a due passate e un salto a mano:
 // celle da 2,4 mm e punto massimo 7 mm, così nessun punto supera il massimo del DST (~12,1 mm) e il DST

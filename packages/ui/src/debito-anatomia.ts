@@ -11,15 +11,12 @@
 //   sezione-01      '<span class="rg-param-section__index">01</span>'  → sezioneSorgente()   (non vede le sezioni costruite da una funzione)
 //   barra-stato     'rg-workspace__statusbar'      → barraStato() / scheletro()
 // La migrazione (U2) porta un tool alla volta e svuota la sua riga.
-export const DEBITO_ANATOMIA: Record<string, string[]> = {
-  'cross-stitch': ['intestazione', 'campo-numerico', 'sezione-01', 'barra-stato'],
-};
+// Vuota dal 2026-12-15: il Punto croce era l'ultimo.
+export const DEBITO_ANATOMIA: Record<string, string[]> = {};
 
 // Quanti campi numerici scritti a mano (le volte che 'rg-input--numeric' compare in tool.ts) ha ancora ogni tool
 // del debito. La lista sopra dice solo SE un tool ne scrive, non QUANTI: così un tool già nel debito poteva
 // aggiungerne di nuovi senza che nessun test se ne accorgesse, ed è successo (pulizia del 2026-11-24). Il
 // cricchetto in test/smoke.mjs vuole il numero esatto: se sale, il test fallisce (usa campoNumero di anatomia.ts);
 // se scende, abbassa il numero qui.
-export const DEBITO_CAMPI_A_MANO: Record<string, number> = {
-  'cross-stitch': 27,
-};
+export const DEBITO_CAMPI_A_MANO: Record<string, number> = {};

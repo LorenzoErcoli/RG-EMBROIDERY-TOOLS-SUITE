@@ -6,7 +6,7 @@
 // Un tool che ce l'ha e sta qui → il test FALLISCE: la voce va tolta (la lista può solo scendere). Un tool che non ce l'ha e non sta qui → FALLISCE: un tool nuovo nasce con Simula e con un esempio.
 // Lorenzo ha chiesto Simula ovunque il 2026-09-10 (P1) e un esempio in ogni tool il 2026-10-13.
 export const DEBITO_SIMULA: string[] = [
-  'cross-stitch', 'interlace', 'net-45', 'oblique', 'pattern-grammar', 'punto-maglia', 'razza', 'striatura', 'zone-pattern',
+  'interlace', 'net-45', 'oblique', 'pattern-grammar', 'punto-maglia', 'razza', 'striatura', 'zone-pattern',
 ];
 
 export const DEBITO_ESEMPIO: string[] = [
