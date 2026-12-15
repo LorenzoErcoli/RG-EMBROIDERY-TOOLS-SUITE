@@ -19,9 +19,9 @@ lo prende quando accorcia la strada. Nelle prove le due regole non si sono mai s
 ## Cosa succedeva prima
 
 Misurato con quattro rombi tolti dal disegno a zone del cartamodello dritto di prova e nessun ruolo: contorno e
-griglia giravano attorno al buco, ma basi, linee e cornice ci passavano sopra (225 e 111 mm di filo nelle basi, 66
-nelle linee, 53 nella cornice). Un buco **senza** ruolo si comporta ancora così: i progetti salvati si riaprono
-uguali.
+griglia si staccavano con un salto, il filo delle basi girava sul bordo dei rombi, ma linee e cornice ci passavano
+sopra (56 e 53 mm di filo in mezzo al buco). Un buco **senza** ruolo si comporta ancora così: i progetti salvati si
+riaprono uguali.
 
 ## Come si applica (`apps/cannage-rafia/src/vuoti.ts`)
 
@@ -34,14 +34,19 @@ uguali.
   il giro di tutto il vuoto, anche fuori dal rombo, con punti da 40-50 mm.
 - **Linee**: quello che sta oltre il vuoto si cuce insieme, dall'ultima linea del gruppo che lo attraversa: due giri
   per gruppo invece di otto.
+- **Linee e cornice arrivano al bordo del vuoto.** Lorenzo, 2026-12-15, provandolo: *«distanza 0 […] Va però sistemata la
+  distanza che lasci dal bordo sugli stop 5 e 6. anche a zero la cornice dei rombi rimane davvero troppo distante»*.
+  Alla distanza si sommavano i margini pensati per il bordo del **pezzo** (rientro della cornice 1 mm, margine verticale
+  delle linee 3 mm), e un uncino che non ci stava spariva intero. Ora verso un vuoto conta solo la distanza scelta, e
+  quello che non ci sta si **taglia** sul bordo finché supera il punto minimo. Scalette, meandri e barre si cuciono a
+  parti: quella oltre il vuoto la prende la linea che ci passa in mezzo, o ci si arriva camminando sul bordo. Ricamo che
+  mancava entro 8 mm dal bordo, linee e cornice: tondo 26 e 61 mm, C 69 e 146, tondo sul curvo 6 e 46, C sul curvo 42
+  e 99; ora al massimo 1 mm in tutti gli otto casi. Verso il bordo del pezzo i margini restano.
 - **Punta di un vuoto dentro un rombo**: ogni colonna della base sta metà di qua e metà di là, e il filo girava attorno
   alla punta a ogni colonna (24 passate sullo stesso filo). Ora si cuce una parte, un giro, l'altra
   (`unGiroPerParte`): al massimo 5.
 - **I fori del disegno coperti da un'area vuota si richiudono** (`senzaForiCoperti`): comanda l'area.
-- **Il contorno a impunture** non si cuce attorno al vuoto.
-
-## Da confermare con Lorenzo
-
-- La **distanza dal bordo**: 0,5 mm di serie, come nella striatura (broccato 0,3, interlace 0,6, Generatore sul
-  bordo). È un campo del pannello.
-- Il **contorno a impunture** (stop 1) solo attorno al pezzo: serve anche attorno al vuoto, per il piazzamento?
+- **Il contorno a impunture** (stop 1) resta solo attorno al pezzo, non attorno all'area vuota (Lorenzo, 2026-12-15,
+  alla domanda se serviva anche lì per il piazzamento: *«no, lascia com'è»*).
+- **La distanza dal bordo** di serie è **0** (Lorenzo, 2026-12-15; la proposta era 0,5 come nella striatura). Il filo
+  cammina 0,1 mm fuori; agli spigoli può sfiorare l'area di un decimo, meno del suo spessore.

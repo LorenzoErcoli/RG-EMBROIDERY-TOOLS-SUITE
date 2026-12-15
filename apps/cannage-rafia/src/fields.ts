@@ -42,14 +42,14 @@ export const LINEE_FIELDS: Field[] = [
  */
 export const PROGRAMMA_FIELDS: Field[] = [
   { kind: 'num', name: 'puntoMinimo', label: 'Punto minimo', unit: 'mm', min: 0, step: 0.1, help: 'vale per tutti gli stop: i punti più corti di così si tolgono; 0 = niente' },
-  { kind: 'num', name: 'distanzaVuoti', label: 'Distanza dalle aree vuote', unit: 'mm', min: 0, step: 0.1, help: 'dentro le tinte marcate «Area vuota» non si ricama; il ricamo si ferma, e i passaggi camminano, a questa distanza dal loro bordo' },
+  { kind: 'num', name: 'distanzaVuoti', label: 'Distanza dalle aree vuote', unit: 'mm', min: 0, step: 0.1, help: 'dentro le tinte marcate «Area vuota» non si ricama; il ricamo si ferma, e i passaggi camminano, a questa distanza dal loro bordo; 0 = fino al bordo' },
 ];
 
 /**
  * I valori di partenza di quello che vale per tutto il programma: il punto minimo e la distanza dalle aree vuote
- * (0,5 mm come nella striatura, che fa la stessa domanda).
+ * (0: il ricamo arriva al bordo; Lorenzo, 2026-12-15).
  */
-export const PROGRAMMA_VALORI: Valori = { puntoMinimo: 0.5, distanzaVuoti: 0.5 };
+export const PROGRAMMA_VALORI: Valori = { puntoMinimo: 0.5, distanzaVuoti: 0 };
 
 /** I parametri degli stop 1 (contorno a impunture) e 2 (griglia che blocca i materiali). */
 export const STOP_FIELDS: Field[] = [

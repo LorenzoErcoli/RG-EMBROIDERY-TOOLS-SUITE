@@ -40,14 +40,14 @@
 // verticale si sposta con lei; una verticale si accorcia dal capo lontano. Quello che neanche così ci sta
 // non si cuce. Le orizzontali dei vertici incrociano la barra del vertice anche nel DST: lì non si tocca.
 //
-// AREE VUOTE (Lorenzo, 2026-12-15): gli uncini si fermano davanti a un'area vuota come davanti al bordo del
-// pezzo, e il suo bordo entra nella rete dei lati come una strada in più: un lato interrotto dal vuoto continua
+// AREE VUOTE (Lorenzo, 2026-12-15): gli uncini arrivano fino al bordo di un'area vuota — orizzontali e verticali
+// si tagliano lì, il rientro dal bordo del pezzo non c'entra — e quel bordo entra nella rete dei lati come una strada in più: un lato interrotto dal vuoto continua
 // sul bordo, dalla parte più corta. Vale solo per le aree vuote: sul contorno del pezzo non si cammina (16/09).
 import { Percorso, ROMBO_RIFERIMENTO, type Ingombro, type Punto, type Reticolo } from './linee';
 import { segmentPolygonIntersections } from '@rg/core';
 import { sagomaDaAnello, type Sagoma } from './sagoma';
 import { ascissa, puntoAd } from './stop';
-import { attraversa, dentroBordo, sagomaMenoVuoti, type Vuoti } from './vuoti';
+import { attraversa, dentroBordo, fuoriDalBordo, type Vuoti } from './vuoti';
 
 export type ParametriCornice = {
   /** Passate di ogni orizzontale (dispari: finisce dall'altra parte). */
@@ -510,9 +510,7 @@ export function generaCornice(
 ): RisultatoCornice {
   if (!(ret.a > 0 && ret.b > 0)) throw new Error('Reticolo non valido: le mezze diagonali devono essere positive.');
   if (Array.isArray(pezzo) && pezzo.length < 3) throw new Error('Serve il contorno del pezzo (almeno tre punti).');
-  const intero = Array.isArray(pezzo) ? sagomaDaAnello(pezzo) : pezzo;
-  // dove si cuce: il pezzo, meno le aree vuote (R5)
-  const sagoma = vuoti ? sagomaMenoVuoti(intero, vuoti) : intero;
+  const sagoma = Array.isArray(pezzo) ? sagomaDaAnello(pezzo) : pezzo;
   const normale = moduloGiro(ret.a, ret.b, par), specchio = specchia(normale);
   const f = ret.b / divisioniCornice(ret.b, par.sogliaUncini) / PASSO_RIFERIMENTO;
   const salto = MODULO.saltoDiretto * f;
@@ -583,6 +581,21 @@ export function generaCornice(
     return out;
   };
 
+  /**
+   * Gli uncini tagliati sul bordo delle aree vuote: di ogni pezzo resta tutto quello che sta fuori, anche due pezzi se
+   * il vuoto è più stretto dell'uncino. Dei due viene prima quello dalla parte da cui il filo arriva.
+   */
+  const sulBordoDeiVuoti = (voci: Voce[], v: Vuoti): Voce[] => {
+    const out: Voce[] = [];
+    for (const z of voci) {
+      const pezzi = fuoriDalBordo(v, z.a, z.b).map(([a, b]) => ({ ...z, a, b }));
+      const prima = out[out.length - 1];
+      if (pezzi.length > 1 && prima && attraversa(v, fineDi(prima), pezzi[0].a) && !attraversa(v, fineDi(prima), pezzi[pezzi.length - 1].a)) pezzi.reverse();
+      out.push(...pezzi);
+    }
+    return out;
+  };
+
   const tieni = (lista: Voce[], X: number, Y: number): Voce[] => {
     const spostate = evita(lista.map((v) => ({ ...v, a: { x: v.a.x + X, y: v.a.y + Y }, b: { x: v.b.x + X, y: v.b.y + Y } })));
     const senzaH = new Set(spostate.filter((v) => v.tipo === 'H' && !(dentro(v.a) && dentro(v.b))).map((v) => v.gruppo));
@@ -597,7 +610,7 @@ export function generaCornice(
       const corta = okA ? { ...v, b: q } : { ...v, a: q };
       if (dist(corta.a, corta.b) >= Math.max(MODULO.verticaleMinima * f, 0.35 * dist(v.a, v.b))) out.push(corta);
     }
-    return out;
+    return vuoti ? sulBordoDeiVuoti(out, vuoti) : out;
   };
 
   // ---- i giri, righe a serpentina: da sinistra, poi da destra (a specchio), poi di nuovo da sinistra
@@ -624,7 +637,7 @@ export function generaCornice(
     verso = -verso;
   }
 
-  const rete = new Rete(ret, intero, salto, vuoti);
+  const rete = new Rete(ret, sagoma, salto, vuoti);
   const coperti = new Set<string>();
   for (const g of giri) for (const k of g.lati) coperti.add(k);
   const pesoCon = (cuciti: Set<string>) => (k: string) => (cuciti.has(k) ? PESO_SOPRA : coperti.has(k) || k === BORDO_VUOTO ? 1 : PESO_SCOPERTO);
@@ -659,7 +672,7 @@ export function generaCornice(
     for (let k = 0; k < n && n > 1; k++) {
       const a = g.voci[k], b = g.voci[(k + 1) % n];
       const seguito = b.indice === a.indice + 1 || (a.indice === g.ultimo && b.indice === 0);
-      if (!seguito && dist(fineDi(a), b.a) > salto / 2) buchi.push((k + 1) % n);
+      if ((!seguito && dist(fineDi(a), b.a) > salto / 2) || (vuoti && attraversa(vuoti, fineDi(a), b.a))) buchi.push((k + 1) % n);
     }
     const vertici = [...new Set(g.inizi.map((s) => g.voci.findIndex((v) => v.indice === s)).filter((k) => k >= 0))];
     if (!buchi.length) {

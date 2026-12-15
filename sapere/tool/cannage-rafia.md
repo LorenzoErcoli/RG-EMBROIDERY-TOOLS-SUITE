@@ -97,7 +97,7 @@ zone lo si è portato in `@rg/pattern-grammar/src/zone`.
 ## Le aree vuote (2026-12-15)
 
 Lorenzo: *«nel tool del cannage va inserita la possibilità di gestire le aree vuote con i passaggi sul bordo delle
-aree»*. Ruolo «Area vuota» per tinta, in tutti gli stop, dritto e curvo: com'è fatto, le scelte e le domande aperte
+aree»*. Ruolo «Area vuota» per tinta, in tutti gli stop, dritto e curvo: com'è fatto e le scelte
 in [aree vuote nel cannage](../decisioni/cannage-aree-vuote.md).
 
 ## Il cartamodello curvo (14/10)

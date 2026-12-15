@@ -1247,9 +1247,9 @@
         },
         "programma.distanzaVuoti": {
           "$ref": "#/$defs/voidClearance",
-          "default": 0.5,
+          "default": 0,
           "title": "Distanza dalle aree vuote",
-          "description": "Dentro le tinte marcate «Area vuota» non si ricama; il ricamo si ferma, e i passaggi camminano, a questa distanza dal loro bordo.",
+          "description": "Dentro le tinte marcate «Area vuota» non si ricama; il ricamo si ferma, e i passaggi camminano, a questa distanza dal loro bordo; 0 = fino al bordo.",
           "minimum": 0,
           "x-id": "voidClearance"
         },

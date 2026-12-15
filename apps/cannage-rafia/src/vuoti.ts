@@ -38,14 +38,21 @@ export type Vuoti = {
   corda: number;
   /** La distanza chiesta fra il filo e l'area, mm. */
   distanza: number;
+  /** Il pezzo di ricamo più corto che si cuce davanti a un'area vuota, mm: un soffio più del punto minimo. */
+  pezzoMinimo: number;
 };
 
 /** Anche con la distanza a zero il bordo si tiene di un soffio fuori: agli spigoli la corda taglia di tanto. */
 const DISTANZA_MINIMA = 0.1;
 /** Sotto questa svolta, in gradi, un vertice è curva e non spigolo. */
 const SPIGOLO_GRADI = 25;
+/** Quanto è lungo al massimo uno smusso nato dalla griglia, mm. */
+const SMUSSO = 0.6;
 /** Il passo della griglia su cui si disegna il bordo allargato, mm, e il numero di celle oltre cui si allarga. */
 const CELLA = 0.25, CELLE_MAX = 3_000_000;
+
+/** Dal punto minimo del programma al pezzo più corto: il decimo in più copre la deformazione del cartamodello curvo. */
+export const pezzoMinimoDa = (puntoMinimo: number) => Math.max(0.5, puntoMinimo || 0) + 0.1;
 
 const dist = (p: Punto, q: Punto) => Math.hypot(q.x - p.x, q.y - p.y);
 const lerp = (p: Punto, q: Punto, t: number): Punto => ({ x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t });
@@ -72,11 +79,39 @@ function bordo(punti: Punto[]): BordoVuoto | null {
 }
 
 /**
+ * Gli spigoli tornano vivi. La curva di livello li smussa di una cella (due o tre latucci in mezzo millimetro): il
+ * filo ci metterebbe punti troppo corti e taglierebbe l'angolo. Lo smusso si toglie prolungando i due lati lunghi che
+ * ha accanto fino a dove si incontrano.
+ */
+function spigoliVivi(anello: Punto[]): Punto[] {
+  const n = anello.length, lungo = (i: number) => dist(anello[i % n], anello[(i + 1) % n]);
+  const grandi = anello.map((_, i) => i).filter((i) => lungo(i) > 2 * SMUSSO);
+  if (grandi.length < 3) return anello;
+  const out: Punto[] = [];
+  grandi.forEach((i, k) => {
+    const j = grandi[(k + 1) % grandi.length] + (k + 1 === grandi.length ? n : 0);
+    // dal capo del lato i (p) all'inizio del lato j (q): quello che c'è in mezzo, se è corto, era uno spigolo
+    const a = anello[i], p = anello[(i + 1) % n], q = anello[j % n], b = anello[(j + 1) % n];
+    const mezzo = Array.from({ length: j - i }, (_, h) => anello[(i + 1 + h) % n]);
+    const u = { x: p.x - a.x, y: p.y - a.y }, w = { x: q.x - b.x, y: q.y - b.y }, m = { x: q.x - p.x, y: q.y - p.y };
+    const croce = u.x * w.y - u.y * w.x;
+    const corsa = mezzo.slice(1).reduce((t, z, h) => t + dist(mezzo[h], z), 0);
+    if (corsa > 0 && corsa < SMUSSO && Math.abs(croce) > 1e-9) {
+      const t = (m.x * w.y - m.y * w.x) / croce, r = (m.x * u.y - m.y * u.x) / croce; // p + t·u = q + r·w
+      const punta = { x: p.x + t * u.x, y: p.y + t * u.y };
+      if (t > 0 && r > 0 && dist(punta, p) < SMUSSO && dist(punta, q) < SMUSSO) { out.push(punta); return; }
+    }
+    out.push(...mezzo);
+  });
+  return out;
+}
+
+/**
  * Le aree vuote pronte da usare, o null se non ce ne sono. Il bordo allargato si legge come curva di livello
  * della distanza dalle aree (le primitive del core: `livello`, `incatena`): così più aree vicine, accavallate
  * o concave danno da sole l'anello giusto, senza incroci.
  */
-export function creaVuoti(aree: Punto[][], distanzaMm: number): Vuoti | null {
+export function creaVuoti(aree: Punto[][], distanzaMm: number, puntoMinimo = 0.5): Vuoti | null {
   const buone = aree.filter((r) => r.length >= 3);
   if (!buone.length) return null;
   const distanza = Math.max(DISTANZA_MINIMA, Number.isFinite(distanzaMm) ? distanzaMm : 0);
@@ -117,13 +152,13 @@ export function creaVuoti(aree: Punto[][], distanzaMm: number): Vuoti | null {
   }
   const tutto = new Uint8Array(cols * rows).fill(1);
   const anelli = (quota: number): BordoVuoto[] => incatena(livello(campo, tutto, cols, rows, x0, y0, cella, quota), cella * 0.2)
-    .map((c) => bordo(simplifyPolyline(c, 0.02))).filter((b): b is BordoVuoto => !!b);
+    .map((c) => bordo(spigoliVivi(simplifyPolyline(c, 0.02)))).filter((b): b is BordoVuoto => !!b);
   // un anello dentro un altro è un'isola chiusa in mezzo a un'area fatta a ciambella: il filo non ci arriva senza
   // attraversarla, quindi è vuota anche lei
   const esterni = (tutti: BordoVuoto[]) => tutti.filter((b) => !tutti.some((o) => o !== b && o.L > b.L && pointInPolygon(b.punti[0], o.punti)));
   const bordi = esterni(anelli(distanza));
   if (!bordi.length) return null;
-  return { bordi, limiti: esterni(anelli(dentro)), corda: distanza - dentro - 0.02, distanza };
+  return { bordi, limiti: esterni(anelli(dentro)), corda: distanza - dentro - 0.02, distanza, pezzoMinimo: pezzoMinimoDa(puntoMinimo) };
 }
 
 /** Gli stessi bordi sul reticolo ideale di un cartamodello curvo: linee e cornice lavorano lì (curvo.ts). */
@@ -194,11 +229,18 @@ export function giroSulBordo(
   const min = Math.max(0.1, minimo), max = Math.max(min, passo);
   const punti: Punto[] = [];
   for (let s = 0; s < fine - 1e-6;) {
-    const spigolo = via.find((v) => v.spigolo && v.s >= s + min - 1e-9)?.s ?? fine;
-    let t = Math.min(s + max, spigolo);
-    while (t > s + min && !tiene(s, t)) t = Math.max(s + min, s + (t - s) * 0.85);
+    // il punto più corto: a cavallo di uno spigolo la strada fa angolo, e quello che conta è il punto dritto
+    let primo = s + min;
+    while (primo < fine && dist(puntoA(s), puntoA(primo)) < min) primo += 0.05;
+    const spigolo = via.find((v) => v.spigolo && v.s >= primo - 1e-9)?.s ?? fine;
+    let t = Math.min(Math.max(s + max, primo), spigolo);
+    while (t > primo && !tiene(s, t)) t = Math.max(primo, s + (t - s) * 0.85);
     // l'ultimo pezzo non resta più corto del minimo: si divide con quello prima
-    if (fine - t < min && t < fine) t = fine - s <= max && tiene(s, fine) ? fine : fine - s >= 2 * min ? s + (fine - s) / 2 : fine;
+    if (t < fine && dist(puntoA(t), puntoA(fine)) < min) {
+      const corto = (z: number) => Math.min(dist(puntoA(s), puntoA(z)), dist(puntoA(z), puntoA(fine)));
+      const meglio = Array.from({ length: 19 }, (_, k) => s + ((fine - s) * (k + 1)) / 20).reduce((p, z) => (corto(z) > corto(p) ? z : p), s + (fine - s) / 2);
+      t = (fine - s <= max && tiene(s, fine)) || corto(meglio) < min ? fine : meglio;
+    }
     punti.push(t >= fine ? via[via.length - 1].p : puntoA(t));
     s = t;
   }
@@ -230,7 +272,26 @@ export function senzaForiCoperti(sagoma: Sagoma, aree: Punto[][]): Sagoma {
   return via.size ? sagomaDaLati(sagoma.lati.filter((l) => !via.has(l))) : sagoma;
 }
 
-/** Il pezzo con le aree vuote tolte: le stesse tre domande di `Sagoma`, con in più dove comincia un vuoto. */
+/**
+ * Quello che resta di un segmento fuori dalle aree vuote: i pezzi da `a` a `b`, nell'ordine, senza quelli più corti
+ * del minimo. Davanti a un'area vuota il ricamo arriva fino al suo bordo (Lorenzo, 2026-12-15: «anche a zero la
+ * cornice dei rombi rimane davvero troppo distante»): un pezzo che non ci sta si accorcia, non si toglie.
+ */
+export function fuoriDalBordo(v: Vuoti, a: Punto, b: Punto): [Punto, Punto][] {
+  const tagli = v.bordi.flatMap((o) => (nelRiquadro(o, a, b) ? segmentPolygonIntersections(a, b, o.punti).map((h) => h.t) : [])).sort((p, q) => p - q);
+  if (!tagli.length) return v.bordi.some((o) => dentroBordo(o, a)) ? [] : [[a, b]];
+  const out: [number, number][] = [];
+  [...tagli, 1].forEach((t1, i) => {
+    const t0 = i ? tagli[i - 1] : 0;
+    if (t1 - t0 < 1e-9 || v.bordi.some((o) => dentroBordo(o, lerp(a, b, (t0 + t1) / 2)))) return;
+    const ultimo = out[out.length - 1];
+    if (ultimo && t0 - ultimo[1] < 1e-9) ultimo[1] = t1; else out.push([t0, t1]);
+  });
+  return out.filter(([t0, t1]) => (t1 - t0) * dist(a, b) >= v.pezzoMinimo).map(([t0, t1]) => [lerp(a, b, t0), lerp(a, b, t1)]);
+}
+
+/** Il pezzo con le aree vuote tolte dai tagli delle rette. `distanza` resta quella dal bordo del pezzo: i margini
+ *  pensati per lui (rientro della cornice, margine verticale delle linee) verso un'area vuota non valgono. */
 export function sagomaMenoVuoti(sagoma: Sagoma, v: Vuoti): Sagoma {
   const buchi = v.bordi.map((b) => sagomaDaAnello(b.punti));
   const meno = (tratti: [number, number][], via: [number, number][]) => {
@@ -242,12 +303,6 @@ export function sagomaMenoVuoti(sagoma: Sagoma, v: Vuoti): Sagoma {
     ...sagoma,
     estensioniX: (y) => meno(sagoma.estensioniX(y), buchi.flatMap((b) => b.estensioniX(y))),
     estensioniY: (x) => meno(sagoma.estensioniY(x), buchi.flatMap((b) => b.estensioniY(x))),
-    // il bordo percorribile sta già `distanza` fuori dall'area: un rientro si misura dall'area, come dal bordo del pezzo
-    distanza(p) {
-      let d = sagoma.distanza(p);
-      for (const b of buchi) d = Math.min(d, -b.distanza(p) + v.distanza);
-      return d;
-    },
   };
 }
 
@@ -342,15 +397,28 @@ export function fuoriDaiVuoti(
   return { blocchi: uscita, ...conto };
 }
 
+/** Su uno spigolo un punto troppo corto vale più di un angolo tagliato di così poco (un quarto del filo), mm. */
+const ANGOLO = 0.12;
+/** Quanto un segmento entra nei limiti, mm (0 = resta fuori). */
+function affondo(v: Vuoti, p: Punto, q: Punto): number {
+  let fondo = 0;
+  const n = Math.max(2, Math.ceil(dist(p, q) / 0.1));
+  for (const b of v.limiti) if (nelRiquadro(b, p, q)) for (let k = 0; k <= n; k++) {
+    const z = lerp(p, q, k / n);
+    if (dentroBordo(b, z)) fondo = Math.max(fondo, dist(z, puntoAd(b.punti, b.cum, b.L, ascissa(b.punti, b.cum, z))));
+  }
+  return fondo;
+}
+
 /**
  * Il punto minimo, dopo i giri: dove il filo riprende dal bordo può nascere un punto corto. Si toglie solo se quello
- * che resta non taglia il vuoto.
+ * che resta non taglia il vuoto (a uno spigolo può sfiorarlo).
  */
 function senzaCorti(punti: Punto[], v: Vuoti, minimo: number): Punto[] {
   const netto: Punto[] = [];
   punti.forEach((p, i) => {
     const u = netto[netto.length - 1];
-    if (u && i < punti.length - 1 && dist(u, p) < minimo && !attraversa(v, u, punti[i + 1])) return;
+    if (u && i < punti.length - 1 && dist(u, p) < minimo && affondo(v, u, punti[i + 1]) <= ANGOLO) return;
     netto.push(p);
   });
   return netto;

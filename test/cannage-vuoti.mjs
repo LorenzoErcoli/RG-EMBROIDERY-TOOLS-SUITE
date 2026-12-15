@@ -41,11 +41,27 @@ export function proveCannageVuoti(rg, check) {
     const [x0, x1, y0, y1] = [Math.min(...xs) - aria, Math.max(...xs) + aria, Math.min(...ys) - aria, Math.max(...ys) + aria];
     return pezzi.filter(([p, q]) => Math.max(p.x, q.x) >= x0 && Math.min(p.x, q.x) <= x1 && Math.max(p.y, q.y) >= y0 && Math.min(p.y, q.y) <= y1);
   };
-  /** mm di filo dentro le aree, coi salti. */
-  const filoDentro = (s, aree) => vicini([...segmenti(s), ...salti(s)], aree).reduce((t, pq) => t + campioni(pq).filter((p) => aree.some((r) => dentro(p, r))).length * 0.1, 0);
+  /** mm di filo dentro le aree, coi salti. Con la distanza a 0 il filo sta sul bordo: conta da 0,15 mm in dentro, meno di mezzo filo. */
+  const filoDentro = (s, aree) => vicini([...segmenti(s), ...salti(s)], aree).reduce((t, pq) => t + campioni(pq).filter((p) => aree.some((r) => dentro(p, r) && dalBordo(p, r) > 0.15)).length * 0.1, 0);
   /** mm di filo che camminano SUL bordo: a meno di 0,25 mm dalla distanza scelta, e non di traverso. */
-  const sulBordo = (s, aree, d = 0.5) => vicini(segmenti(s), aree).filter(([p, q]) => [p, { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }, q]
+  const sulBordo = (s, aree, d = 0.1) => vicini(segmenti(s), aree).filter(([p, q]) => [p, { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }, q]
     .every((m) => Math.abs(Math.min(...aree.map((r) => dalBordo(m, r))) - d) < 0.25)).reduce((t, [p, q]) => t + dist(p, q), 0);
+  /** I pezzi ripassati (cordoncini, uncini, barre: non i passaggi), ognuno una volta sola. */
+  const ripassati = (s) => {
+    const m = new Map();
+    for (const [p, q] of segmenti(s)) {
+      const k = [p, q].map((z) => `${z.x.toFixed(2)},${z.y.toFixed(2)}`).sort().join(' '), v = m.get(k);
+      if (v) v.n++; else m.set(k, { pq: [p, q], n: 1 });
+    }
+    return [...m.values()].filter((v) => v.n >= 3).map((v) => v.pq);
+  };
+  /** IL VARCO: mm di pezzi ripassati che senza l'area vuota c'erano, fuori dall'area ed entro 8 mm dal suo bordo, e ora non ci sono più. */
+  const varco = (prima, ora, aree) => {
+    const nuovi = vicini(ripassati(ora), aree, 12);
+    return vicini(ripassati(prima), aree, 8).flatMap(campioni)
+      .filter((p) => !aree.some((r) => dentro(p, r)) && Math.abs(Math.min(...aree.map((r) => dalBordo(p, r))) - 4.05) < 3.95)
+      .filter((p) => !nuovi.some(([a, b]) => dalLato(p, a, b) <= 0.6)).length * 0.1;
+  };
   const corti = (s) => segmenti(s).filter(([p, q]) => dist(p, q) < 0.499).length;
   const massimo = (s) => segmenti(s).reduce((m, [p, q]) => Math.max(m, dist(p, q)), 0);
   // l'impronta di uno stop: quanti tratti, quanti punti, quanto filo e dove sta (la somma delle coordinate)
@@ -77,20 +93,23 @@ export function proveCannageVuoti(rg, check) {
     check(`${nome}: filo dentro l'area, stop per stop (mm; prima ${p0.map((x) => Math.round(filoDentro(x, aree))).join(' · ')})`, s.map((x) => Math.round(filoDentro(x, aree) * 10) / 10), [0, 0, 0, 0, 0, 0]);
     check(`...nessuno stacco in più, nessun punto corto in più, nessun punto oltre i 10 mm che prima non c'era`,
       [s.map((x) => x.blocchi.length), s.filter((x, i) => corti(x) > corti(p0[i])).length, s.filter((x, i) => massimo(x) > Math.max(10, massimo(p0[i])) + 0.01).length], [p0.map((x) => x.blocchi.length), 0, 0]);
+    // Lorenzo, 2026-12-15: «anche a zero la cornice dei rombi rimane davvero troppo distante»
+    const v = [4, 5].map((i) => varco(p0[i], s[i], aree));
+    check(`...linee e cornice arrivano al bordo dell'area (varco ${v.map((x) => x.toFixed(1)).join(' e ')} mm; prima della correzione ${VARCO_PRIMA[nome].join(' e ')})`, v.map((x) => x <= 3), [true, true]);
   }
 
   // ---- il giro
-  const T = [tondo(98, 82, 30)], giroT = 2 * Math.PI * 30.5;
+  const T = [tondo(98, 82, 30)], giroT = 2 * Math.PI * 30.1;
   const t = esiti['un tondo in mezzo'];
   console.log(`   (filo sul bordo del tondo, giro intero ${giroT.toFixed(0)} mm: ${t.map((x) => `${x.numero}) ${sulBordo(x, T).toFixed(0)}`).join(' · ')})`);
-  check('la griglia gira sul bordo a 0,5 mm, dalla parte più corta: 8 passaggi, mai mezzo giro', [sulBordo(t[1], T) > 150, sulBordo(t[1], T) < 8 * giroT / 2 * 0.6], [true, true]);
+  check('la griglia gira sul bordo, dalla parte più corta: 8 passaggi, mai mezzo giro', [sulBordo(t[1], T) > 150, sulBordo(t[1], T) < 8 * giroT / 2 * 0.6], [true, true]);
   check('le linee girano attorno al tondo due volte in tutto, non una per linea: quello che sta oltre si cuce insieme',
     [sulBordo(t[4], T) > giroT * 0.4, sulBordo(t[4], T) < giroT * 1.6], [true, true]);
   check('la cornice passa sul bordo dove le accorcia la strada, mai avanti e indietro a ogni uncino', sulBordo(t[5], T) < giroT * 0.5, true);
 
   // dove un braccio del vuoto finisce in mezzo a un rombo: quante volte il filo gli passa davanti alla punta
   const inPunta = (s, x, y) => segmenti(s).filter(([p, q]) => (p.y < y) !== (q.y < y) && Math.abs(p.x + ((q.x - p.x) * (y - p.y)) / (q.y - p.y) - x) < 0.2).length;
-  const punte = (nome, dx, dy) => esiti[nome].flatMap((s) => [inPunta(s, 130.5 + dx, 60 + dy), inPunta(s, 130.5 + dx, 105 + dy)]);
+  const punte = (nome, dx, dy) => esiti[nome].flatMap((s) => [inPunta(s, 130.1 + dx, 60 + dy), inPunta(s, 130.1 + dx, 105 + dy)]);
   const passate = [...punte('una C (concava)', 0, 0), ...punte('una C sul cartamodello curvo', 60, 10)];
   console.log(`   (passate davanti alle punte della C, stop per stop: ${passate.join(' ')}; con un giro per colonna la base ne faceva 24)`);
   check('attorno alla punta di un vuoto il filo passa poche volte anche nelle basi: prima una parte, poi un giro, poi l’altra', Math.max(...passate) <= 5, true);
@@ -106,6 +125,7 @@ export function proveCannageVuoti(rg, check) {
     [2, 3].map((i) => uguali(prima[M][i], t[i], T, 4) > 0.97), [true, true]);
 
   // ---- la distanza dal bordo
+  check('la distanza dalle aree vuote di serie è 0 (Lorenzo, 2026-12-15)', rg.crProgrammaValori.distanzaVuoti, 0);
   const vicinissimo = (s, aree) => Math.min(...vicini(segmenti(s), aree).flatMap(campioni).map((p) => Math.min(...aree.map((r) => (dentro(p, r) ? -1 : 1) * dalBordo(p, r)))));
   const conDistanza = (d) => fai(carica(M, T), params({ distanzaVuoti: d })).slice(1).map((s) => vicinissimo(s, T));
   check('distanza 2 mm: nessuno stop si avvicina più di 1,2 mm (una corda può tagliare la curva); 0 mm: si sta sul filo del bordo, mai dentro',
@@ -122,7 +142,8 @@ export function proveCannageVuoti(rg, check) {
   const r = fai(rombi.vuoti), f = fai(rombi.foro);
   check('quattro rombi colorati «Area vuota»: il pezzo resta uno, un tratto per stop, contorno come prima e niente filo dentro',
     [rombi.aree.length, r.map((s) => s.blocchi.length), impronta(r[0]), r.map((s) => Math.round(filoDentro(s, rombi.aree)))], [4, [1, 1, 1, 1, 1, 1], impronta(prima[M][0]), [0, 0, 0, 0, 0, 0]]);
-  check('gli stessi quattro rombi solo tolti dal disegno, senza ruolo: come prima il filo ci passa sopra (il ruolo serve)', f.slice(2).map((s) => filoDentro(s, rombi.aree) > 20), [true, true, true, true]);
+  console.log(`   (gli stessi rombi solo tolti dal disegno, senza ruolo: filo dentro ${f.map((s) => filoDentro(s, rombi.aree).toFixed(0)).join(' · ')} mm)`);
+  check('gli stessi quattro rombi solo tolti dal disegno, senza ruolo: come prima linee e cornice ci passano sopra (il ruolo serve)', f.slice(4).map((s) => filoDentro(s, rombi.aree) > 20), [true, true]);
 
   // ---- la bordatura e le termogarze: si fermano sul vuoto
   const B = [tondo(4, 82, 25)];
@@ -147,6 +168,11 @@ export function proveCannageVuoti(rg, check) {
     [tool.includes("['vuoto', 'Area vuota (non ricamare)']"), leggi('../apps/pattern-grammar/src/tool.ts').includes("['vuoto', 'Area vuota (non ricamare)']"), tool.includes("ruoli[fori] = 'vuoto'"), tool.includes("fori: 'esclusi'")], [true, true, true, false]);
 }
 
+// mm di linee e di cornice che mancavano vicino al bordo prima che il ricamo ci arrivasse (commit 3f88715, distanza 0)
+const VARCO_PRIMA = {
+  'un tondo in mezzo': [26, 61], 'una C (concava)': [69, 146], 'a cavallo del bordo del pezzo': [1, 81], 'due accavallate e una piccola': [4, 82],
+  'una striscia larga 2,5 mm': [47, 38], 'due piccole dentro i rombi': [3, 25], 'un tondo sul cartamodello curvo': [6, 46], 'una C sul cartamodello curvo': [42, 99],
+};
 // per stop: tratti, punti, mm di filo, somma delle x e delle y dei punti (in cm)
 const IMPRONTE_DRITTO = ['1 178 706 1758 1468', '1 796 2818 7470 6412', '1 30686 66745 302366 254201', '1 41519 105711 411099 342931', '1 18310 61612 180199 151375', '1 19316 66056 191203 159533'];
 const IMPRONTE_CURVO = ['2 428 1165 6404 4389', '1 934 2964 14485 9069', '1 54552 119807 871360 489643', '1 60420 155739 971780 533359', '1 12893 66690 201718 122420', '1 11167 61418 179023 101762'];

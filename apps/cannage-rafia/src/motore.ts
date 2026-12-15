@@ -11,7 +11,7 @@ import { conPuntoMinimo, conVuoti, PASSO_PASSAGGI_BASE, unisciTratti, stopBase, 
 import { leggiReticolo } from './curvo';
 import { type LetturaReticolo, type LineaAperta, type Zona } from './reticolo';
 import { sagomaDaAnelli, sagomaDaZone, type Sagoma } from './sagoma';
-import { creaVuoti, senzaForiCoperti, type Vuoti } from './vuoti';
+import { creaVuoti, pezzoMinimoDa, senzaForiCoperti, type Vuoti } from './vuoti';
 import { parametriBordaturaDa, parametriCorniceDa, parametriDa, parametriStopDa, PROGRAMMA_VALORI, type Valori } from './fields';
 
 /**
@@ -146,7 +146,8 @@ export function programmaCannage(ing: IngressoCannage, par: ParamsCannage, memo:
   const distanzaVuoti = Number(par.programma.distanzaVuoti ?? PROGRAMMA_VALORI.distanzaVuoti) || 0;
   const chiaveVuoti = aree.length ? `${Object.keys(ruoli).filter((c) => ruoli[c] === 'vuoto').sort().join(',')}|${distanzaVuoti}` : '';
   if (memo.vuoti?.chiave !== chiaveVuoti) memo.vuoti = { chiave: chiaveVuoti, vuoti: creaVuoti(aree, distanzaVuoti) };
-  const vuoti = memo.vuoti.vuoti;
+  const minimo = Number(par.programma.puntoMinimo) || 0;
+  const vuoti = memo.vuoti.vuoti && { ...memo.vuoti.vuoti, pezzoMinimo: pezzoMinimoDa(minimo) };
   const zone = vuoti ? ing.zone.filter((z) => ruoli[z.color ?? ''] !== 'vuoto') : ing.zone;
   const avvisi: string[] = [];
   let lettura: LetturaReticolo | null = null;
@@ -211,7 +212,6 @@ export function programmaCannage(ing: IngressoCannage, par: ParamsCannage, memo:
     }
   }
   // i tratti che si toccano diventano uno (niente salti da 0 mm nel DST), poi il punto minimo per tutti
-  const minimo = Number(par.programma.puntoMinimo) || 0;
   stop = stop.map((s) => conPuntoMinimo(unisciTratti(s), minimo));
   if (vuoti) {
     // l'ultima parola è delle aree vuote: quello che ci passa ancora sopra (griglia, contorno, bordatura, i passaggi
