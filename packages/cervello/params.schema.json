@@ -1245,6 +1245,14 @@
           "default": 50,
           "description": "Dentro le tinte marcate «Area di scarico» le basi hanno meno passate: 50 = metà; 0 = niente."
         },
+        "programma.distanzaVuoti": {
+          "$ref": "#/$defs/voidClearance",
+          "default": 0,
+          "title": "Distanza dalle aree vuote",
+          "description": "Dentro le tinte marcate «Area vuota» non si ricama; il ricamo si ferma, e i passaggi camminano, a questa distanza dal loro bordo; 0 = fino al bordo.",
+          "minimum": 0,
+          "x-id": "voidClearance"
+        },
         "passateCordoncino": {
           "$ref": "#/$defs/cordedPasses",
           "default": 9,

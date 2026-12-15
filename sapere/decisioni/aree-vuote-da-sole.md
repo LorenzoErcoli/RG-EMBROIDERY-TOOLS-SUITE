@@ -34,6 +34,8 @@ l'ingombro del pattern non cambia.
   → 198,3 mm di altezza).
 - Restano valide le due strade di prima: **due tinte** (confine + vuoto) o **una tinta con due anelli**
   chiusi, dove vale la convenzione di Illustrator (il più grande è il perimetro, gli altri sono buchi).
+- Nel Cannage rafia le aree vuote ci sono dal 2026-12-15, e il filo ci gira attorno: [aree vuote nel
+  cannage](cannage-aree-vuote.md).
 - Vedi anche [aree di scarico](aree-di-scarico.md): sono un'altra cosa — lì si ricama con meno
   passate, qui non si ricama affatto.
 
