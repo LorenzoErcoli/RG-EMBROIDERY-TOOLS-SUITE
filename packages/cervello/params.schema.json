@@ -1348,6 +1348,21 @@
           "default": 45,
           "x-id": "gridMinLine"
         },
+        "programma.dividiSpolina": {
+          "$ref": "#/$defs/bobbinSplit",
+          "default": false,
+          "x-id": "bobbinSplit"
+        },
+        "programma.puntiSpolina": {
+          "$ref": "#/$defs/bobbinStitches",
+          "default": 25000,
+          "x-id": "bobbinStitches"
+        },
+        "programma.tolleranzaSpolina": {
+          "$ref": "#/$defs/bobbinTolerance",
+          "default": 10,
+          "x-id": "bobbinTolerance"
+        },
         "cornice.passateOrizzontale": {
           "$ref": "#/$defs/hookHorizontalPasses",
           "default": 11,
@@ -5052,6 +5067,29 @@
       "x-passo": 1,
       "x-concetto": "altro"
     },
+    "bobbinSplit": {
+      "type": "boolean",
+      "title": "Dividi gli stop per il cambio spolina",
+      "description": "Ogni stop si interrompe solo alla fine di una riga, sul lato del pannello, mai in mezzo.",
+      "x-concetto": "cambio-spolina"
+    },
+    "bobbinStitches": {
+      "type": "integer",
+      "title": "Punti per spolina",
+      "description": "Conta solo se la divisione è accesa; il conto riparte a ogni stop.",
+      "minimum": 1000,
+      "x-passo": 1000,
+      "x-concetto": "cambio-spolina"
+    },
+    "bobbinTolerance": {
+      "type": "number",
+      "title": "Tolleranza sui punti",
+      "description": "Di quanto uno stop può superare i punti per spolina per finire un’altra riga.",
+      "x-unita": "%",
+      "minimum": 0,
+      "x-passo": 5,
+      "x-concetto": "cambio-spolina"
+    },
     "hookHorizontalPasses": {
       "type": "integer",
       "title": "Passate dell’orizzontale",
@@ -7914,6 +7952,14 @@
         "reliefPercent",
         "linesReliefPasses",
         "frameReliefPasses"
+      ]
+    },
+    "cambio-spolina": {
+      "descrizione": "Dividere gli stop in base ai punti di una spolina, alla fine di una riga.",
+      "parametri": [
+        "bobbinSplit",
+        "bobbinStitches",
+        "bobbinTolerance"
       ]
     },
     "lunghezza-dente": {

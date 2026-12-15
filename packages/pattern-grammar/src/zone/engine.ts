@@ -263,10 +263,11 @@ export function readZones(model: ImportedBoundaryModel, minAreaMm2 = 0): Zone[] 
  * orizzontale. L'altezza della fascia è `rowHeightMm`; se non la si dà, si usa la
  * mediana delle altezze delle zone — la misura del disegno stesso, non un numero fisso.
  */
-export function orderZonesRaster(zones: Zone[], rowHeightMm?: number): Zone[] {
+export function orderZonesRaster(zones: Zone[], rowHeightMm?: number, rowOf?: (zone: Zone) => number): Zone[] {
   if (zones.length <= 1) return zones.slice();
   const band = rowHeightMm && rowHeightMm > 0 ? rowHeightMm : medianZoneHeight(zones);
-  const row = (zone: Zone) => Math.round(zone.centroid.y / band);
+  // chi conosce le file vere (il reticolo dei rombi, anche curvo) le dice: la banda d'altezza le indovina soltanto
+  const row = rowOf ?? ((zone: Zone) => Math.round(zone.centroid.y / band));
   return zones
     .slice()
     .sort((a, b) => (row(a) - row(b)) || (a.centroid.x - b.centroid.x) || (a.centroid.y - b.centroid.y));

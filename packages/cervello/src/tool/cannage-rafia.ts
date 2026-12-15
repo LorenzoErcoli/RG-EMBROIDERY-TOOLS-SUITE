@@ -35,6 +35,9 @@ const basi: DichiarazioneParametro[] = [
 const programma: DichiarazioneParametro[] = [
   { id: 'minStitch', nome: 'puntoMinimo', dove: 'programma', etichetta: 'Punto minimo', aiuto: 'Vale per tutti gli stop: i punti più corti di così si tolgono; 0 = niente.', tipo: 'num', unita: 'mm', min: 0, passo: 0.1, predefinito: 0.5, regole: ['R3'], concetto: 'punto-minimo' },
   { id: 'voidClearance', nome: 'distanzaVuoti', dove: 'programma', etichetta: 'Distanza dalle aree vuote', aiuto: 'Dentro le tinte marcate «Area vuota» non si ricama; il ricamo si ferma, e i passaggi camminano, a questa distanza dal loro bordo; 0 = fino al bordo.', tipo: 'num', unita: 'mm', min: 0, passo: 0.1, predefinito: 0, regole: ['R5'], concetto: 'aree-vuote' },
+  { id: 'bobbinSplit', nome: 'dividiSpolina', dove: 'programma', etichetta: 'Dividi gli stop per il cambio spolina', aiuto: 'Ogni stop si interrompe solo alla fine di una riga, sul lato del pannello, mai in mezzo.', tipo: 'bool', unita: '', predefinito: false, concetto: 'cambio-spolina' },
+  { id: 'bobbinStitches', nome: 'puntiSpolina', dove: 'programma', etichetta: 'Punti per spolina', aiuto: 'Conta solo se la divisione è accesa; il conto riparte a ogni stop.', tipo: 'int', unita: '', min: 1000, passo: 1000, predefinito: 25000, concetto: 'cambio-spolina' },
+  { id: 'bobbinTolerance', nome: 'tolleranzaSpolina', dove: 'programma', etichetta: 'Tolleranza sui punti', aiuto: 'Di quanto uno stop può superare i punti per spolina per finire un’altra riga.', tipo: 'num', unita: '%', min: 0, passo: 5, predefinito: 10, concetto: 'cambio-spolina' },
 ];
 
 const cornice: DichiarazioneParametro[] = [
@@ -73,5 +76,6 @@ export const scheda: SchedaParametri = {
     { id: 'soglia-divisione', descrizione: 'Di quanto un oggetto può allungarsi col rombo prima di dividersi o di aumentare di numero.' },
     { id: 'sporgenza', descrizione: 'Di quanto un elemento esce oltre il bordo o i capi del pezzo o della linea.' },
     { id: 'aree-di-scarico', descrizione: 'Aree di scarico: dentro le tinte marcate le passate si riducono (R28).' },
+    { id: 'cambio-spolina', descrizione: 'Dividere gli stop in base ai punti di una spolina, alla fine di una riga.' },
   ],
 };

@@ -84,6 +84,7 @@ export { stopContorno, stopGriglia, stopBase, stopLinee, stopCornice, stopBordat
 export { generaCornice, divisioniCornice, latoDelReticolo, PARAMETRI_CORNICE } from ${JSON.stringify(posix('apps/cannage-rafia/src/cornice.ts'))};
 export { generaBordatura, latiDelContorno, lineeDaLati, stessoLato, PARAMETRI_BORDATURA } from ${JSON.stringify(posix('apps/cannage-rafia/src/bordatura.ts'))};
 export { programmaCannage as crProgramma, latiContorno as crLati } from ${JSON.stringify(posix('apps/cannage-rafia/src/motore.ts'))};
+export { raggruppaRighe } from ${JSON.stringify(posix('apps/cannage-rafia/src/spoline.ts'))};
 export { contaRombi as crContaRombi } from ${JSON.stringify(posix('apps/cannage-rafia/src/curvo.ts'))};
 export { valoriDa as crValoriDa, valoriCorniceDa as crValoriCornice, BASI_PREDEFINITE as crBasiPredefinite, BASI_VALORI as crBasiValori, PROGRAMMA_VALORI as crProgrammaValori } from ${JSON.stringify(posix('apps/cannage-rafia/src/fields.ts'))};
 export { costruisciMacchie as pmCostruisci, reteDelPunto as pmRete, restringi as pmRestringi, ordinaMacchie as pmOrdina, PARAMETRI_MACCHIE as PM_DI_SERIE, fermaSottoIlSecondo as pmFerma, macchiePerStilista as pmPerStilista, tagliDeiSalti as pmTagli, rigaSfrangiata as pmSfrangiata, nelRiquadro as pmNelRiquadro } from ${JSON.stringify(posix('apps/pattern-macchie/src/motore.ts'))};
@@ -9268,6 +9269,12 @@ console.log('\nrete-testa-speciale — travetta della testa speciale: compensazi
 {
   const { proveCannageVuoti } = await import('./cannage-vuoti.mjs');
   proveCannageVuoti(rg, check);
+}
+
+// CANNAGE RAFIA: gli stop divisi per il cambio spolina (prove nel file suo)
+{
+  const { proveCannageSpoline } = await import('./cannage-spoline.mjs');
+  proveCannageSpoline(rg, check);
 }
 
 // La chiusura sta SEMPRE in fondo: un blocco scritto dopo process.exit non gira (è successo col cartamodello curvo del cannage, 2026-10-14).

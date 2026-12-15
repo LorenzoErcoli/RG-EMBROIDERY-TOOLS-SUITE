@@ -48,6 +48,7 @@ import { segmentPolygonIntersections } from '@rg/core';
 import { sagomaDaAnello, type Sagoma } from './sagoma';
 import { ascissa, puntoAd } from './stop';
 import { attraversa, dentroBordo, fuoriDalBordo, type Vuoti } from './vuoti';
+import type { Riga } from './spoline';
 
 export type ParametriCornice = {
   /** Passate di ogni orizzontale (dispari: finisce dall'altra parte). */
@@ -128,6 +129,8 @@ export type ElementoCornice = { tipo: 'H' | 'V'; a: Punto; b: Punto; passate: nu
 export type RisultatoCornice = {
   /** Tratti continui di cucitura, nell'ordine. */
   blocchi: Punto[][];
+  /** Le righe di giri, in ordine: a serpentina, quindi finiscono una a destra e una a sinistra. */
+  righe: Riga[];
   /** Orizzontali e verticali cucite, nell'ordine, coi capi di partenza e arrivo. */
   elementi: ElementoCornice[];
   /** I giri cuciti, in ordine: il centro del rombo del pattern 2 e quanti tratti ripassati ci sono. */
@@ -820,11 +823,18 @@ export function generaCornice(
     for (const p of s.punti) { conteggi.passaggi += dist(da, p); perc.vai(p, par.puntoPassaggio); da = p; }
     conteggi.passaggiSopra += s.sopra;
   };
+  // una riga finisce quando tutto quello che resta da cucire sta nelle righe dopo: i mezzi rombi in fondo, cuciti
+  // insieme ai giri sopra, fanno una riga sola con loro
+  const righeDi = blocchi.map((b) => b.map((i) => giri[i].riga));
+  const rigaNuova = (k: number) => k === 0 || Math.max(...righeDi.slice(0, k).flat()) < Math.min(...righeDi.slice(k).flat());
   blocchi.forEach((_, k) => {
     const pl = tabelle[k][scelta[k]];
+    let daAprire = rigaNuova(k);
+    if (daAprire) perc.chiudiRiga();
     for (const passo of pl.passi) {
       for (const v of passo) {
         vaiA(v.a);
+        if (daAprire) { perc.apriRiga(); daAprire = false; }
         const quante = nelloScarico(lerp(v.a, v.b, 0.5)) ? par.passateScarico + (v.torna ? 1 : 0) : v.passate;
         perc.cordoncino(v.a, v.b, quante, 0, v.torna);
         elementi.push({ tipo: v.tipo, a: v.a, b: v.b, passate: quante });
@@ -839,7 +849,8 @@ export function generaCornice(
       riassunto.push({ centro: giri[i].centro, elementi: giri[i].voci.length });
     }
   });
+  perc.chiudiRiga();
   perc.chiudi();
   conteggi.punti = perc.blocchi.reduce((s, b) => s + b.length - 1, 0);
-  return { blocchi: perc.blocchi, elementi, giri: riassunto, conteggi };
+  return { blocchi: perc.blocchi, righe: perc.righe, elementi, giri: riassunto, conteggi };
 }

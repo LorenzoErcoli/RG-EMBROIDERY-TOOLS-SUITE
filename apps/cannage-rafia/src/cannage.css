@@ -27,3 +27,16 @@ body {
 
 /* Mentre si scelgono i lati da bordare il clic sull'anteprima prende un lato: il cursore lo dice. */
 .cannage-scegli-lati { cursor: crosshair; }
+
+/* I pezzi di uno stop diviso per il cambio spolina, sotto il suo nome. */
+.cannage-spoline {
+  margin: 0 0 0.25em;
+  padding-inline-start: 2.6em;
+  list-style: none;
+  font-size: 0.85em;
+  font-variant-numeric: tabular-nums;
+  color: var(--rg-color-text-secondary);
+}
+
+/* L'aiuto di una casella va a capo sotto il suo testo, come quello dei campi. */
+.cannage-aiuto { display: block; margin-block-start: 0.25em; }

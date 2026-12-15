@@ -26,6 +26,7 @@ import { segmentPolygonIntersections, type DstProgram } from '@rg/core';
 import { sagomaDaAnello, type Sagoma } from './sagoma';
 import { ascissa, camminoSulBordo, puntoAd } from './stop';
 import { giroSulBordo, sagomaMenoVuoti, vuotiSullaRiga, type Vuoti } from './vuoti';
+import type { Posto, Riga } from './spoline';
 
 export type Punto = { x: number; y: number };
 
@@ -182,6 +183,8 @@ export type Ingombro = { tipo: 'fermo' | 'barra'; x0: number; y0: number; x1: nu
 export type RisultatoLinee = {
   /** Tratti continui di cucitura, nell'ordine; fra un tratto e il successivo c'è un salto. */
   blocchi: Punto[][];
+  /** Le righe cucite, una per gruppo di quattro linee: ognuna finisce sul lato sinistro. */
+  righe: Riga[];
   /**
    * Dove stanno fermi e barre, come rettangoli (mm): la cornice, cucita dopo, non ci deve passare
    * sopra (Lorenzo, 16/09: «altrimenti sbatte contro»).
@@ -195,7 +198,24 @@ export type RisultatoLinee = {
 
 export class Percorso {
   readonly blocchi: Punto[][] = [];
+  /** Dove comincia e finisce ogni riga cucita: lì lo stop si può interrompere per il cambio spolina. */
+  readonly righe: Riga[] = [];
   private cur: Punto[] | null = null;
+  private inizioRiga: Posto | null = null;
+
+  private get qui(): Posto {
+    return { tratto: this.blocchi.length, punto: Math.max(0, (this.cur?.length ?? 1) - 1) };
+  }
+
+  /** Da qui si cuce una riga nuova: il filo fatto dopo l'ultima `chiudiRiga` è solo il passaggio per arrivarci. */
+  apriRiga(): void {
+    this.inizioRiga = this.qui;
+  }
+
+  chiudiRiga(): void {
+    if (this.inizioRiga) this.righe.push({ inizio: this.inizioRiga, fine: this.qui });
+    this.inizioRiga = null;
+  }
 
   get ultimo(): Punto | null {
     return this.cur ? this.cur[this.cur.length - 1] : null;
@@ -828,15 +848,16 @@ export function generaLinee(
       } else {
         perc.salta({ x: xStart, y: L.y });
       }
+      if (!cucite) perc.apriRiga();
       cuciDa(c, 0);
       conteggi.linee++;
       cucite++;
     }
-    if (cucite) conteggi.gruppi++;
+    if (cucite) { conteggi.gruppi++; perc.chiudiRiga(); }
   }
   perc.chiudi();
   conteggi.punti = perc.blocchi.reduce((s, b) => s + b.length - 1, 0);
-  return { blocchi: perc.blocchi, ingombri, conteggi };
+  return { blocchi: perc.blocchi, righe: perc.righe, ingombri, conteggi };
 }
 
 /** Il programma DST della fase: un ago, un tratto per blocco (fra i blocchi un salto). */

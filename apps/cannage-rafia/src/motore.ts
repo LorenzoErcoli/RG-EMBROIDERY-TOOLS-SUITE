@@ -7,7 +7,7 @@ import { refertoDaStrati } from '@rg/core';
 import type { Ingresso, Motore } from '@rg/cervello';
 import { pezzoPiuLungo, type Ingombro, type Punto } from './linee';
 import { latiDelContorno, lineeDaLati, stessoLato, type LatoContorno, type LineaBordo, type Passaggio } from './bordatura';
-import { conPuntoMinimo, conVuoti, PASSO_PASSAGGI_BASE, unisciTratti, stopBase, stopBordatura, stopContorno, stopCornice, stopGriglia, stopLinee, stratiProgramma, NOMI_BORDATURA, type Stop } from './programma';
+import { conPuntoMinimo, conVuoti, dividiStop, PASSO_PASSAGGI_BASE, unisciTratti, stopBase, stopBordatura, stopContorno, stopCornice, stopGriglia, stopLinee, stratiProgramma, NOMI_BORDATURA, type Stop } from './programma';
 import { leggiReticolo } from './curvo';
 import { type LetturaReticolo, type LineaAperta, type Zona } from './reticolo';
 import { sagomaDaAnelli, sagomaDaZone, type Sagoma } from './sagoma';
@@ -153,15 +153,22 @@ export function programmaCannage(ing: IngressoCannage, par: ParamsCannage, memo:
   let lettura: LetturaReticolo | null = null;
   let stop: Stop[] = [];
 
-  const base = (numero: 3 | 4, colore: string, preset: string): Stop => {
+  // GLI STOP DIVISI PER IL CAMBIO SPOLINA (Lorenzo, 2026-12-15), se accesi: vedi spoline.ts
+  const perSpolina = par.programma.dividiSpolina === true ? Number(par.programma.puntiSpolina ?? PROGRAMMA_VALORI.puntiSpolina) || 0 : 0;
+  const massimo = perSpolina * (1 + (Number(par.programma.tolleranzaSpolina ?? PROGRAMMA_VALORI.tolleranzaSpolina) || 0) / 100);
+  /** La fila di rombi di un punto, letta sul reticolo (anche curvo): il pattern 2 sta mezzo rombo più giù. */
+  const filaDi = (numero: 3 | 4, { reticolo: r, warp }: LetturaReticolo) => (p: Punto) =>
+    Math.round(((warp ? warp.indietro(p) : p).y - r.cy - (numero === 4 ? r.b : 0)) / (2 * r.b));
+
+  const base = (numero: 3 | 4, colore: string, preset: string, aFile = false): Stop => {
     const colori = areeScarico(ruoli);
     const percento = Number(par.basiParams.reliefPercent) || 0;
-    const chiave = `${numero}|${colore}|${preset}|${colori.join(',')}|${percento}${chiaveVuoti && `|${chiaveVuoti}`}`;
+    const chiave = `${numero}|${colore}|${preset}|${colori.join(',')}|${percento}${chiaveVuoti && `|${chiaveVuoti}`}${aFile ? `|file ${conRuolo(ruoli, 'pattern1')}` : ''}`;
     let s = memo.basi.get(chiave);
     if (!s) {
       const config = ing.presets[preset];
       try {
-        s = colore && config ? stopBase(numero, zone, colore, config, { colori, percento }, vuoti) : { numero, nome: NOMI_STOP[numero], blocchi: [], punti: 0 };
+        s = colore && config ? stopBase(numero, zone, colore, config, { colori, percento }, vuoti, aFile && lettura ? filaDi(numero, lettura) : undefined) : { numero, nome: NOMI_STOP[numero], blocchi: [], punti: 0 };
       } catch (e) {
         avvisi.push(`Stop ${numero}: ${(e as Error).message}`);
         s = { numero, nome: NOMI_STOP[numero], blocchi: [], punti: 0 };
@@ -212,7 +219,7 @@ export function programmaCannage(ing: IngressoCannage, par: ParamsCannage, memo:
     }
   }
   // i tratti che si toccano diventano uno (niente salti da 0 mm nel DST), poi il punto minimo per tutti
-  stop = stop.map((s) => conPuntoMinimo(unisciTratti(s), minimo));
+  let finisci = (s: Stop): Stop => conPuntoMinimo(unisciTratti(s), minimo);
   if (vuoti) {
     // l'ultima parola è delle aree vuote: quello che ci passa ancora sopra (griglia, contorno, bordatura, i passaggi
     // sui lati dei rombi) si ferma sul bordo e lo percorre, col punto dei passaggi del suo stop
@@ -221,8 +228,21 @@ export function programmaCannage(ing: IngressoCannage, par: ParamsCannage, memo:
       1: parametriStopDa(par.stop).puntoContorno, 2: parametriStopDa(par.stop).puntoGriglia, 3: PASSO_PASSAGGI_BASE, 4: PASSO_PASSAGGI_BASE,
       5: parametriDa(par.params).puntoPassaggioBordo, 6: parametriCorniceDa(par.cornice).puntoPassaggio,
     };
-    stop = stop.map((s) => conVuoti(s, vuoti, passo[s.numero] ?? PASSO_PASSAGGI_BASE, minimo, (p) => bordo.distanza(p) < 0));
+    const senzaVuoti = finisci;
+    finisci = (s) => conVuoti(senzaVuoti(s), vuoti, passo[s.numero] ?? PASSO_PASSAGGI_BASE, minimo, (p) => bordo.distanza(p) < 0);
   }
+  if (!(massimo > 0)) return { stop: stop.map(finisci), lettura, avvisi };
+
+  const lunghe: string[] = [];
+  stop = stop.flatMap((s) => {
+    // le basi si rifanno fila per fila solo se c'è da dividerle: sul cartamodello curvo l'ordine dei rombi cambia
+    const daDividere = (s.numero === 3 || s.numero === 4) && lettura && s.punti > massimo
+      ? base(s.numero, conRuolo(ruoli, s.numero === 3 ? 'pattern1' : 'pattern2'), s.numero === 3 ? ing.basi.p1 : ing.basi.p2, true) : s;
+    const r = dividiStop(daDividere, massimo, finisci);
+    if (r.rigaPiuLunga) lunghe.push(`stop ${s.numero}: ${r.rigaPiuLunga.toLocaleString('it-IT')} punti`);
+    return r.stop;
+  });
+  if (lunghe.length) avvisi.push(`Righe più lunghe di una spolina, lasciate intere (${lunghe.join('; ')}).`);
   return { stop, lettura, avvisi };
 }
 
