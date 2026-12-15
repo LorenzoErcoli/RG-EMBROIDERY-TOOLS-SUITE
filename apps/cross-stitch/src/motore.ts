@@ -5,13 +5,13 @@
 import type { ExportLayer } from '@rg/core';
 import { refertoDaStrati } from '@rg/core';
 import type { Ingresso, Motore } from '@rg/cervello';
-import { gridHeight, type Cells, type GridSpec, type Thread } from './model';
-import { colorPolylinesTrim, type RouteParams, type RouteResult, type StitchParams } from './routing';
-import { cellMask, reliefMask, subMask, type PieceShape } from './shape';
-import { entryRows, routeAll, type ModulePath } from './strips';
-import { tileDiff, tileModule, type KnitModule } from './module';
-import { clampArea, subGrid, type TestArea } from './area';
-import { shiftGroup } from './zones';
+import { gridHeight, type Cells, type GridSpec, type Thread } from '@rg/punto-croce';
+import { colorPolylinesTrim, type RouteParams, type RouteResult, type StitchParams } from '@rg/punto-croce';
+import { cellMask, reliefMask, subMask, type PieceShape } from '@rg/punto-croce';
+import { entryRows, routeAll, type ModulePath } from '@rg/punto-croce';
+import { tileDiff, tileModule, type KnitModule } from '@rg/punto-croce';
+import { clampArea, subGrid, type TestArea } from '@rg/punto-croce';
+import { shiftGroup } from '@rg/punto-croce';
 
 /** Lo stato da cui nascono i passaggi: gli stessi campi dello `st` del tool, più la forma del pezzo. */
 export interface StatoCross {

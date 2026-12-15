@@ -58,21 +58,21 @@ export { DEBITO_SIMULA, DEBITO_ESEMPIO } from ${JSON.stringify(posix('packages/u
 export { DEBITO_ETICHETTE, DEBITO_TESTI_A_MANO } from ${JSON.stringify(posix('packages/ui/src/debito-etichette.ts'))};
 export { datiDaStrati } from ${JSON.stringify(posix('packages/ui/src/simulatore.ts'))};
 export { TOOLS as ToolsDati } from ${JSON.stringify(posix('packages/ui/src/tools-dati.ts'))};
-export { routeCells as csRouteCells, colorPolylines as csColorPolylines, colorPolylinesTrim as csColorPolylinesTrim, DEFAULT_ROUTE as CS_DEFAULT_ROUTE, RETRACE_PRESETS as CS_RETRACE_PRESETS } from ${JSON.stringify(posix('apps/cross-stitch/src/routing.ts'))};
-export { editsFor as csEditsFor, cellsToJson as csCellsToJson, cellsFromJson as csCellsFromJson, fromThreadRoute as csFromThreadRoute, gridForSize as csGridForSize, gridHeight as csGridHeight, knitFromImage as csKnitFromImage, refinePalette as csRefinePalette, brushEdits as csBrushEdits, fillEdits as csFillEdits, applyEdits as csApplyEdits, fromTwoColumnV as csFromTwoColumnV } from ${JSON.stringify(posix('apps/cross-stitch/src/model.ts'))};
-export { subGrid as csSubGrid, areaFromMm as csAreaFromMm, clampArea as csClampArea } from ${JSON.stringify(posix('apps/cross-stitch/src/area.ts'))};
-export { segmentPoints as csSegmentPoints } from ${JSON.stringify(posix('apps/cross-stitch/src/model.ts'))};
-export { routeAll as csRouteAll, stripRanges as csStripRanges, routeModule as csRouteModule, entryRows as csEntryRows, routeBands as csRouteBands } from ${JSON.stringify(posix('apps/cross-stitch/src/strips.ts'))};
+export { routeCells as csRouteCells, colorPolylines as csColorPolylines, colorPolylinesTrim as csColorPolylinesTrim, DEFAULT_ROUTE as CS_DEFAULT_ROUTE, RETRACE_PRESETS as CS_RETRACE_PRESETS } from ${JSON.stringify(posix('packages/punto-croce/src/routing.ts'))};
+export { editsFor as csEditsFor, cellsToJson as csCellsToJson, cellsFromJson as csCellsFromJson, fromThreadRoute as csFromThreadRoute, gridForSize as csGridForSize, gridHeight as csGridHeight, knitFromImage as csKnitFromImage, refinePalette as csRefinePalette, brushEdits as csBrushEdits, fillEdits as csFillEdits, applyEdits as csApplyEdits, fromTwoColumnV as csFromTwoColumnV } from ${JSON.stringify(posix('packages/punto-croce/src/model.ts'))};
+export { subGrid as csSubGrid, areaFromMm as csAreaFromMm, clampArea as csClampArea } from ${JSON.stringify(posix('packages/punto-croce/src/area.ts'))};
+export { segmentPoints as csSegmentPoints } from ${JSON.stringify(posix('packages/punto-croce/src/model.ts'))};
+export { routeAll as csRouteAll, stripRanges as csStripRanges, routeModule as csRouteModule, entryRows as csEntryRows, routeBands as csRouteBands } from ${JSON.stringify(posix('packages/punto-croce/src/strips.ts'))};
 export { extractStamp as csExtractStamp, fitStamp as csFitStamp, flipStamp as csFlipStamp, proposeColorMap as csProposeColorMap, stampEdits as csStampEdits } from ${JSON.stringify(posix('apps/cross-stitch/src/stamp.ts'))};
-export { findModule as csFindModule, tileModule as csTileModule, editsOnAllCopies as csEditsOnAllCopies, shiftModule as csShiftModule, seamShift as csSeamShift, resizeModule as csResizeModule, movePiece as csMovePiece, piecesOf as csPiecesOf, cellStep as csCellStep, bandsOf as csBandsOf, toggleBandBreak as csToggleBandBreak, moveBandBreak as csMoveBandBreak, bandCells as csBandCells, moveShapeBand as csMoveShapeBand, keepBandWhole as csKeepBandWhole, setBandJoin as csSetBandJoin, parseKnitModule as csParseKnitModuleW } from ${JSON.stringify(posix('apps/cross-stitch/src/module.ts'))};
-export { zonesOf as csZonesOf, groupOfCell as csGroupOfCell, snapToVGrid as csSnapToVGrid } from ${JSON.stringify(posix('apps/cross-stitch/src/zones.ts'))};
-export { cellMask as csCellMask, reliefMask as csReliefMask, autoRoles as csAutoRoles, normalizeContours as csNormalizeContours } from ${JSON.stringify(posix('apps/cross-stitch/src/shape.ts'))};
-export { overSewnMm as csOverSewnMm } from ${JSON.stringify(posix('apps/cross-stitch/src/routing.ts'))};
-export { DEFAULT_STITCH as CS_DEFAULT_STITCH } from ${JSON.stringify(posix('apps/cross-stitch/src/routing.ts'))};
-export { moduleFile as csModuleFile, readModuleFile as csReadModuleFile } from ${JSON.stringify(posix('apps/cross-stitch/src/module.ts'))};
+export { findModule as csFindModule, tileModule as csTileModule, editsOnAllCopies as csEditsOnAllCopies, shiftModule as csShiftModule, seamShift as csSeamShift, resizeModule as csResizeModule, movePiece as csMovePiece, piecesOf as csPiecesOf, cellStep as csCellStep, bandsOf as csBandsOf, toggleBandBreak as csToggleBandBreak, moveBandBreak as csMoveBandBreak, bandCells as csBandCells, moveShapeBand as csMoveShapeBand, keepBandWhole as csKeepBandWhole, setBandJoin as csSetBandJoin, parseKnitModule as csParseKnitModuleW } from ${JSON.stringify(posix('packages/punto-croce/src/module.ts'))};
+export { zonesOf as csZonesOf, groupOfCell as csGroupOfCell, snapToVGrid as csSnapToVGrid } from ${JSON.stringify(posix('packages/punto-croce/src/zones.ts'))};
+export { cellMask as csCellMask, reliefMask as csReliefMask, autoRoles as csAutoRoles, normalizeContours as csNormalizeContours } from ${JSON.stringify(posix('packages/punto-croce/src/shape.ts'))};
+export { overSewnMm as csOverSewnMm } from ${JSON.stringify(posix('packages/punto-croce/src/routing.ts'))};
+export { DEFAULT_STITCH as CS_DEFAULT_STITCH } from ${JSON.stringify(posix('packages/punto-croce/src/routing.ts'))};
+export { moduleFile as csModuleFile, readModuleFile as csReadModuleFile } from ${JSON.stringify(posix('packages/punto-croce/src/module.ts'))};
 export { stratiCross as csStratiCross, modulePathOf as csModulePathOf, designIsModule as csDesignIsModule } from ${JSON.stringify(posix('apps/cross-stitch/src/motore.ts'))};
-export { tileDiff as csTileDiff, moduleMarkAt as csModuleMarkAt } from ${JSON.stringify(posix('apps/cross-stitch/src/module.ts'))};
-export { halfEdits as csHalfEdits, stitchLegs as csStitchLegs, freePoint as csFreePoint } from ${JSON.stringify(posix('apps/cross-stitch/src/model.ts'))};
+export { tileDiff as csTileDiff, moduleMarkAt as csModuleMarkAt } from ${JSON.stringify(posix('packages/punto-croce/src/module.ts'))};
+export { halfEdits as csHalfEdits, stitchLegs as csStitchLegs, freePoint as csFreePoint } from ${JSON.stringify(posix('packages/punto-croce/src/model.ts'))};
 export { lumaOf as csLumaOf, evalOrder as csEvalOrder, suggestOrders as csSuggestOrders } from ${JSON.stringify(posix('apps/cross-stitch/src/ordine.ts'))};
 export { costruisciPettine, parametriPettineDefault } from ${JSON.stringify(posix('apps/pettine/src/motore.ts'))};
 export { generaLinee, programmaLinee, pezzoPiuLungo, PARAMETRI_DAVANTI, PARAMETRI_LATO, ROMBO_RIFERIMENTO } from ${JSON.stringify(posix('apps/cannage-rafia/src/linee.ts'))};
@@ -100,6 +100,8 @@ export { creaSaccaAppesa as rtsAppesa, assesta as rtsAssesta, avanza as rtsAvanz
 export { costruisciLino as plCostruisci, stratiPerDst as plStratiPerDst, quantiPunti as plQuantiPunti, progetto as plProgetto, leggiProgettoLino as plLeggi, ruoliDiPartenza as plRuoliDiPartenza, PARAMETRI_LINO as PL_PARAMETRI, FILI_LINO as PL_FILI } from ${JSON.stringify(posix('apps/punto-lino/src/motore.ts'))};
 export { coloriDelCheck as plColoriCheck, lineeIntere as plLineeIntere, rapportoIntero as plRapportoIntero, cellaSparsa as plCellaSparsa, cellaDi as plCella } from ${JSON.stringify(posix('apps/punto-lino/src/trama.ts'))};
 export { vistaTessuto as plVista, trattiDritti as plTratti } from ${JSON.stringify(posix('apps/punto-lino/src/vista.ts'))};
+export { costruisci as rcrCostruisci, campoDi as rcrCampo, progetto as rcrProgetto, leggiProgetto as rcrLeggi, PARAMETRI_RIEMPIMENTO as RCR_PARAMETRI } from ${JSON.stringify(posix('apps/riempimento-croce/src/motore.ts'))};
+export { chiave as rcrChiave, riportaRitocchi as rcrRiporta, rinumeraRitocchi as rcrRinumera } from ${JSON.stringify(posix('apps/riempimento-croce/src/celle.ts'))};
 export { senzaDatiDiProgetto } from ${JSON.stringify(posix('packages/ui/src/save.ts'))};
 export { origineStilista, coloreForiStilista, puntiDaPolilinee, svgForiAiLoroColori, primoColoreStilista, agoStilista, impacchettaProgetto, spacchettaProgetto, progettoDaInviare, inviaAStilista, aghiDegliStrati, aghiDelDstAperto, stratiCuciti } from ${JSON.stringify(posix('packages/ui/src/stilista.ts'))};
 `);
@@ -107,7 +109,7 @@ const bundle = join(outDir, 'bundle.mjs');
 const esbuild = await import('esbuild');
 await esbuild.build({
   entryPoints: [entry], bundle: true, format: 'esm', platform: 'neutral', outfile: bundle,
-  alias: { '@rg/core': posix('packages/core/src/index.ts'), '@rg/pattern-grammar': posix('packages/pattern-grammar/src/index.ts') },
+  alias: { '@rg/core': posix('packages/core/src/index.ts'), '@rg/pattern-grammar': posix('packages/pattern-grammar/src/index.ts'), '@rg/punto-croce': posix('packages/punto-croce/src/index.ts') },
   logLevel: 'error',
 });
 
@@ -1368,7 +1370,7 @@ check('S/s: stessa area della C esplicita', Math.round(Math.abs(rg.polygonArea(p
 console.log('\nsuite — ogni tool scrive i parametri nel .dst e li sa rileggere (R27)');
 for (const [tool, id] of [['net-45', 'net-45'], ['pattern-grammar', 'pattern-grammar'],
   ['interlace', 'interlace'], ['striatura', 'striatura'], ['oblique', 'oblique'],
-  ['bitmap', 'bitmap'], ['zone-pattern', 'zone-pattern'], ['cannage-rafia', 'cannage-rafia'], ['cross-stitch', 'cross-stitch'], ['pattern-macchie', 'pattern-macchie'], ['rete-testa-speciale', 'rete-testa-speciale'], ['rete-catenella', 'rete-catenella'], ['punto-lino', 'punto-lino']]) {
+  ['bitmap', 'bitmap'], ['zone-pattern', 'zone-pattern'], ['cannage-rafia', 'cannage-rafia'], ['cross-stitch', 'cross-stitch'], ['pattern-macchie', 'pattern-macchie'], ['rete-testa-speciale', 'rete-testa-speciale'], ['rete-catenella', 'rete-catenella'], ['punto-lino', 'punto-lino'], ['riempimento-croce', 'riempimento-croce']]) {
   const src = readFileSync(join(root, `apps/${tool}/src/tool.ts`), 'utf8');
   const call = src.indexOf('dstFromExportLayers(');
   const blocco = call >= 0 ? src.slice(call, call + 600) : '';
@@ -8710,7 +8712,7 @@ console.log('\npunto-maglia — il cordoncino del campione, mai spezzato, con gl
   };
   const tools = readdirSync(join(radice, 'apps')).filter((d) => d !== 'shell' && existsSync(join(radice, 'apps', d, 'src/tool.ts'))).sort();
   const aMano = Object.fromEntries(tools.map((t) => { const s = readFileSync(join(radice, 'apps', t, 'src/tool.ts'), 'utf8'); return [t, Object.entries(COSE).filter(([, f]) => f(s)).map(([n]) => n)]; }));
-  const DEBITO_ANATOMIA_ATTUALE = 4;
+  const DEBITO_ANATOMIA_ATTUALE = 0;
   const debito = rg.DEBITO_ANATOMIA;
   check(`il debito dell'interfaccia è ${DEBITO_ANATOMIA_ATTUALE} voci (può solo scendere: se è sceso, abbassa DEBITO_ANATOMIA_ATTUALE)`, Object.values(debito).reduce((n, v) => n + v.length, 0), DEBITO_ANATOMIA_ATTUALE);
   check('nessun tool scrive a mano un pezzo che ha un componente, se non è nel debito (un tool nuovo deve usare anatomia.ts)',
@@ -8727,7 +8729,7 @@ console.log('\npunto-maglia — il cordoncino del campione, mai spezzato, con gl
   const sorgenteDi = (t) => readFileSync(join(radice, 'apps', t, 'src/tool.ts'), 'utf8');
   const haSimula = (t) => /collegaSimula\(|montaSimulatore\(/.test(sorgenteDi(t));
   const haEsempio = (t) => /\bdemo:\s*'|sampleContours|sampleImage|ESEMPIO_SVG|id="(demoBtn|sampleBtn|esempioBtn)"/.test(sorgenteDi(t));
-  const DEBITO_SIMULA_ATTUALE = 9;
+  const DEBITO_SIMULA_ATTUALE = 8;
   const DEBITO_ESEMPIO_ATTUALE = 7;
   check(`il debito di Simula è ${DEBITO_SIMULA_ATTUALE} tool su ${tools.length} (può solo scendere: se è sceso, abbassa DEBITO_SIMULA_ATTUALE)`, rg.DEBITO_SIMULA.length, DEBITO_SIMULA_ATTUALE);
   check('chi non ha Simula è nel debito (un tool nuovo nasce con Simula), e chi ce l\'ha ne è fuori (la voce va tolta)',
@@ -8774,7 +8776,7 @@ console.log('\npunto-maglia — il cordoncino del campione, mai spezzato, con gl
     [...Object.entries(debitoEt).flatMap(([t, v]) => v.filter((e) => !(fuoriRegistro[t] ?? []).includes(e)).map((e) => `${t}: «${e}»`)), ...Object.keys(debitoEt).filter((t) => !toolsU5.includes(t))], []);
 
   // ---- U5: i pannelli prendono i testi dal registro (testiCampo), non li scrivono a mano ---------------------------------
-  const DEBITO_TESTI_ATTUALE = 11;
+  const DEBITO_TESTI_ATTUALE = 10;
   const aManoSuRegistro = (t) => etichetteDi(sorgenteDi(t)).filter((e) => delRegistro(t).has(e));
   const haTestiCampo = (t) => /testiCampo\(/.test(sorgenteDi(t));
   check(`i tool che non prendono ancora i testi da testiCampo sono ${DEBITO_TESTI_ATTUALE} su ${toolsU5.length} (può solo scendere: se è sceso, abbassa DEBITO_TESTI_ATTUALE)`, rg.DEBITO_TESTI_A_MANO.length, DEBITO_TESTI_ATTUALE);
@@ -9255,6 +9257,12 @@ console.log('\nrete-testa-speciale — travetta della testa speciale: compensazi
 {
   const { provePuntoLino } = await import('./punto-lino.mjs');
   provePuntoLino(rg, check);
+}
+
+// RIEMPIMENTO PUNTO CROCE: i colori in percentuale (prove nel file suo)
+{
+  const { proveRiempimentoCroce } = await import('./riempimento-croce.mjs');
+  proveRiempimentoCroce(rg, check);
 }
 
 // CANNAGE RAFIA: le aree vuote (prove nel file suo)

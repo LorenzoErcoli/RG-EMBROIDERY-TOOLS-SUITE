@@ -4,10 +4,10 @@
 // nascondere sotto quelli che vengono dopo: sul suo modulo da 30 a 51 salti secondo l'ordine. Qui si provano gli
 // ordini e si dà a ognuno un costo: i salti, più quanto l'ordine mette lo scuro sotto il chiaro (un salto ogni
 // `LUMA_PER_JUMP` punti di luminosità invertiti). Si propone, non si cambia niente da soli.
-import type { Cells, GridSpec } from './model';
-import type { RouteParams } from './routing';
-import { entryRows, routeAll, routeBands, type ModulePath } from './strips';
-import type { KnitModule } from './module';
+import type { Cells, GridSpec } from '@rg/punto-croce';
+import type { RouteParams } from '@rg/punto-croce';
+import { entryRows, routeAll, routeBands, type ModulePath } from '@rg/punto-croce';
+import type { KnitModule } from '@rg/punto-croce';
 
 /** Quanti punti di luminosità (0-255) di scuro sotto il chiaro valgono un salto. */
 export const LUMA_PER_JUMP = 4;

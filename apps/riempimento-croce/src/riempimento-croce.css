@@ -1,0 +1,40 @@
+/* riempimento-croce — solo chrome app + sizing. Il layout di lavoro lo fornisce il pattern rg-workspace del DS. */
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--rg-color-background);
+  color: var(--rg-color-text-primary);
+  font-family: var(--rg-font-body);
+}
+#app { display: flex; flex-direction: column; height: 100vh; }
+
+/* Il workspace riempie lo spazio sotto la topbar (sizing d'app, come da doc del pattern). */
+.rc-workspace { flex: 1 1 auto; min-height: 0; }
+.rc-workspace .rg-param-grid { align-items: start; }
+/* intestazione, barra del ritocco, tela (prende il resto), controlli di Simula, stato */
+.rc-workspace .rg-workspace__stage { display: flex; flex-direction: column; }
+.rc-workspace .rg-workspace__canvas { flex: 1 1 0; min-height: 0; }
+/* gli input nascosti (colore, file) stanno sul loro bottone: se no al clic la pagina scorre fin lì */
+.rc-workspace .rg-color-map__swatch, .rc-workspace .rg-file-input__control { position: relative; }
+
+/* Un colore della lista: tinta, e a fianco due righe di comandi. */
+.rc-colori { display: grid; gap: var(--rg-space-3); }
+.rc-colore { align-items: start; }
+.rc-colore__campi { display: grid; gap: var(--rg-space-2); min-width: 0; grid-column: 2 / -1; }
+.rc-colore__riga { display: flex; flex-wrap: wrap; align-items: center; gap: var(--rg-space-2); }
+.rc-colore__riga > .rg-select { width: auto; }
+.rc-colore__fine { margin-inline-start: auto; gap: 0; }
+.rc-colore__quanti { color: var(--rg-color-text-secondary); font-size: var(--rg-font-size-xs); white-space: nowrap; }
+
+/* La barra sopra la tela: gli strumenti, e le opzioni di quello scelto. */
+.rc-workspace .rc-barra { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--rg-space-2) var(--rg-space-6); min-height: 56px; margin: 0; border-top: 0; }
+.rc-barra__gruppo { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--rg-space-2); }
+.rc-workspace .rc-barra .rg-select { width: auto; }
+.rc-barra__gruppo[hidden] { display: none; }
+.rc-tinte .rg-segmented__item { display: inline-grid; place-items: center; padding-inline: var(--rg-space-2); }
+.rc-tinte .rg-segmented__item[aria-pressed="true"] .rg-color-map__swatch { border-color: var(--rg-color-white); }
+
+/* L'anteprima riempie il layer; bordo e sfondo sono già sul __canvas del DS. */
+#layer svg { max-width: 100%; max-height: 100%; }
+.rc-forma { fill: none; stroke: var(--rg-color-border); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.rc-pennello { fill: none; stroke: var(--rg-color-focus); stroke-width: 2; vector-effect: non-scaling-stroke; pointer-events: none; }
+.rc-workspace [data-strumento="pennello"], .rc-workspace [data-strumento="gomma"] { cursor: crosshair; }

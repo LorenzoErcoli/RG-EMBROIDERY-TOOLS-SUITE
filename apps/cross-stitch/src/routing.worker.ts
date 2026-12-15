@@ -3,7 +3,7 @@
 // risponde col risultato; l'id serve a scartare le risposte vecchie.
 // Anche il modulo dell'editor (`kind: 'module'`, Lorenzo, 2026-11-27: «disegnare nel modulo è molto più lento che
 // disegnare fuori»): a ogni tratto il calcolo delle fasce bloccava la pagina 4–14 secondi.
-import { routeAll, routeModuleBands } from './strips';
+import { routeAll, routeModuleBands } from '@rg/punto-croce';
 
 self.onmessage = (e: MessageEvent) => {
   const { id, kind, grid, cells, params, mp } = e.data;
