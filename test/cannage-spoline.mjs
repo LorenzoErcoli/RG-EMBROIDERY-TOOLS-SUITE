@@ -42,11 +42,14 @@ export function proveCannageSpoline(rg, check) {
   check('...contano anche i passaggi fra una riga e l’altra', rg.raggruppaRighe([10, 10], [1], 20), [[0, 0], [1, 1]]);
   check('...una riga più lunga del massimo resta intera e da sola', rg.raggruppaRighe([5, 40, 5, 5], [0, 0, 0], 20), [[0, 0], [1, 1], [2, 3]]);
 
-  // ---- il davanti vero, coi 20.000 punti di Lorenzo
+  // ---- il davanti vero: 25.000 punti (la misura di Lorenzo), e 20.000, dove una fila della base 2 da sola non ci sta
   const davanti = carica('cannage-rafia-m3641-davanti.svg'), [X0, X1] = lati(davanti);
   const intero = rg.crProgramma(davanti, params());
-  check('spento di serie: sei stop interi', [rg.crProgrammaValori.dividiSpolina, rg.crProgrammaValori.puntiSpolina, intero.stop.length, intero.stop.some((s) => s.parte)], [false, 20000, 6, false]);
-  const diviso = rg.crProgramma(davanti, params({ dividiSpolina: true })), D = diviso.stop;
+  check('spento di serie: sei stop interi', [rg.crProgrammaValori.dividiSpolina, rg.crProgrammaValori.puntiSpolina, intero.stop.length, intero.stop.some((s) => s.parte)], [false, 25000, 6, false]);
+  const serie = rg.crProgramma(davanti, params({ dividiSpolina: true }));
+  check('acceso coi 25.000 di serie: 21 stop, nessuno sopra i 27.500 (il 10%) e nessuna riga troppo lunga',
+    [[1, 2, 3, 4, 5, 6].map((n) => di(serie.stop, n).length), Math.max(...serie.stop.map((s) => s.punti)) <= 27500, serie.avvisi.length], [[1, 1, 6, 7, 3, 3], true, intero.avvisi.length]);
+  const diviso = rg.crProgramma(davanti, params({ dividiSpolina: true, puntiSpolina: 20000 })), D = diviso.stop;
   check('acceso, 20.000 punti: quanti pezzi per stop (contorno e griglia restano interi)', [1, 2, 3, 4, 5, 6].map((n) => di(D, n).length), [1, 1, 6, 7, 4, 5]);
   check('nessun pezzo supera i 22.000 (20.000 e il 10%), tranne le righe della base 2 che da sole sono più lunghe',
     D.filter((s) => s.punti > 22000).map((s) => [s.numero, s.parte.indice]), [[4, 2], [4, 3], [4, 4], [4, 5], [4, 6]]);
@@ -80,7 +83,7 @@ export function proveCannageSpoline(rg, check) {
   // ---- la tolleranza, e una spolina che basta
   const largo = rg.crProgramma(davanti, params({ dividiSpolina: true, puntiSpolina: 200000 }));
   check('se i punti bastano non si divide niente, e il filo è quello di prima', [largo.stop.length, JSON.stringify(largo.stop.map((s) => s.blocchi)) === JSON.stringify(intero.stop.map((s) => s.blocchi)), largo.avvisi.length], [6, true, intero.avvisi.length]);
-  const stretto = rg.crProgramma(davanti, params({ dividiSpolina: true, tolleranzaSpolina: 0 })).stop;
+  const stretto = rg.crProgramma(davanti, params({ dividiSpolina: true, puntiSpolina: 20000, tolleranzaSpolina: 0 })).stop;
   check('senza tolleranza due gruppi di linee (20.449 punti) non stanno più insieme', di(stretto, 5).length, 6);
 
   // ---- il cartamodello curvo: le file di rombi sono quelle vere, non fasce d'altezza

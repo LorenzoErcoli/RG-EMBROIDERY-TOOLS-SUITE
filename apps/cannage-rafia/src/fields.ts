@@ -50,10 +50,10 @@ export const PROGRAMMA_FIELDS: Field[] = [
 
 /**
  * I valori di partenza di quello che vale per tutto il programma: il punto minimo e la distanza dalle aree vuote
- * (0: il ricamo arriva al bordo; Lorenzo, 2026-12-15). La divisione per il cambio spolina è spenta; i 20.000 punti sono
- * la sua misura (*«lo farei intorno ai 20000 punti»*), la tolleranza è l'«intorno».
+ * (0: il ricamo arriva al bordo; Lorenzo, 2026-12-15). La divisione per il cambio spolina è spenta; i 25.000 punti sono
+ * la sua misura (prima *«intorno ai 20000 punti»*, poi *«facciamo 25»*), la tolleranza è l'«intorno».
  */
-export const PROGRAMMA_VALORI: Valori = { puntoMinimo: 0.5, distanzaVuoti: 0, dividiSpolina: false, puntiSpolina: 20000, tolleranzaSpolina: 10 };
+export const PROGRAMMA_VALORI: Valori = { puntoMinimo: 0.5, distanzaVuoti: 0, dividiSpolina: false, puntiSpolina: 25000, tolleranzaSpolina: 10 };
 
 /** I parametri degli stop 1 (contorno a impunture) e 2 (griglia che blocca i materiali). */
 export const STOP_FIELDS: Field[] = [

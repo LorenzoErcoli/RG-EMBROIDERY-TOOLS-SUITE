@@ -1355,7 +1355,7 @@
         },
         "programma.puntiSpolina": {
           "$ref": "#/$defs/bobbinStitches",
-          "default": 20000,
+          "default": 25000,
           "x-id": "bobbinStitches"
         },
         "programma.tolleranzaSpolina": {

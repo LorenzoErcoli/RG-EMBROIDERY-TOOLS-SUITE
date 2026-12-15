@@ -17,8 +17,9 @@ ognuno finisce alla fine di una **riga**. Spenta, il programma è identico a pri
 - **Il conto riparte a ogni stop**: la spolina *«si cambia ad ogni cambio di stop se necessario»*.
 - **La cornice si ferma a destra o a sinistra**: va a serpentina, quindi a destra finisce una riga sì e una no. Fermarsi
   solo a destra a volte costerebbe uno stop in più.
-- **«Intorno ai 20000 punti»**: 20.000 punti e una tolleranza del 10% (la tolleranza è la traduzione di «intorno», non
-  un numero suo).
+- **25.000 punti** (*«facciamo 25»*), con una tolleranza del 10%. La prima misura era *«intorno ai 20000 punti»*: la
+  tolleranza è la traduzione di «intorno», non un numero suo. Con 20.000 una fila della base 2 del davanti di prova non
+  stava in una spolina; con 25.000 ci sta.
 
 ## Cos'è una riga, stop per stop
 
@@ -36,8 +37,8 @@ sinistra sui lati dei rombi, circa mezzo metro di filo per taglio.
 
 - **Meno pezzi possibile, e a parità i più simili fra loro** (`raggruppaRighe`): riempire la prima spolina e lasciare un
   avanzo darebbe lo stesso numero di cambi con meno margine.
-- **Una riga più lunga di una spolina resta intera**, da sola, e il programma lo dice. Sul davanti di prova (441 × 267 mm)
-  succede alla base 2: una fila fa circa 25.800 punti, 66 metri.
+- **Una riga più lunga di una spolina resta intera**, da sola, e il programma lo dice. La più lunga del davanti
+  di prova (441 × 267 mm) è una fila della base 2: circa 25.800 punti, 66 metri.
 - **Si taglia sui tratti appena generati**, poi ogni pezzo passa dalla pulizia di sempre (tratti uniti, punto minimo,
   aree vuote). Sul cartamodello curvo si taglia sul reticolo ideale e poi si porta sul pezzo vero.
 - **Le file delle basi vengono dal reticolo** (`rowOf` in `buildZonePlan`). Il motore delle zone le indovina dall'altezza,
@@ -45,7 +46,7 @@ sinistra sui lati dei rombi, circa mezzo metro di filo per taglio.
   base va divisa, sul curvo l'ordine dei rombi cambia.
 - **Nel DST ogni pezzo è un cambio ago** come gli altri: in macchina si dà lo stesso ago ai pezzi dello stesso stop.
 
-**Misurato** sul davanti di prova con 20.000 punti: da 6 a 24 stop (1, 1, 6, 7, 4, 5). Il ricamo è lo stesso: cambia solo
+**Misurato** sul davanti di prova con 25.000 punti: da 6 a 21 stop (1, 1, 6, 7, 3, 3). Il ricamo è lo stesso: cambia solo
 il filo dei passaggi. A parità di punti il filo no: 1.000 punti di base 1 sono 2,2 metri, 1.000 di cornice 3,4; per questo
 la lista degli stop mostra anche i metri.
 
