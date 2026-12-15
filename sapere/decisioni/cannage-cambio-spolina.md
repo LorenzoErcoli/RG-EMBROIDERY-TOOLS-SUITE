@@ -1,53 +1,64 @@
 ---
-titolo: Cannage rafia — gli stop si dividono per il cambio spolina, solo alla fine di una riga
+titolo: Cannage rafia — gli stop si dividono per il cambio spolina, sempre a oggetto finito, con gli scarichi
 tipo: decisione
 tool: [cannage-rafia, pattern-grammar]
 data: 2026-12-15
 ---
 
 Lorenzo, 2026-12-15: *«dividere i vari blocchi filo in base al numero di punti per il cambio spolina … cercando sempre
-di finire l'oggetto, quindi lo stop si interrompe sempre ai lati del pannello, mai dentro e mai in mezzo. Nel caso dei
-rombi alla fine di una riga, nel caso delle cornici sempre in fondo alla riga»*.
+di finire l'oggetto»*.
 
 **La regola.** È una casella, spenta di serie. Accesa, ogni stop con più punti di una spolina diventa più stop, e
-ognuno finisce alla fine di una **riga**. Spenta, il programma è identico a prima, punto per punto.
+ognuno finisce alla fine di un **oggetto**. Spenta, il programma è identico a prima, punto per punto.
 
 ## Le decisioni di Lorenzo
 
+- **I punti per spolina sono un massimo** (25.000, *«facciamo 25»*), scarichi compresi.
+- **Si può tagliare una riga, mai un oggetto**: *«il sistema deve a questo punto poter tagliare le righe orizzontali ma
+  sempre finire comunque l'unità oggetto, che sia il rombo, la cornice o una riga»*.
+- **Niente fermature ma scarichi**: *«sono impunture di 1 cm che poi devono essere nascoste dal ricamo successivo. Si
+  mettono alla fine prima del cambio ago per evitare una fermatura, e poi si mettono all'inizio del nuovo stop per
+  permettere al filo di agganciarsi bene»*. Nei bordi dei rombi per basi e cornice, sui bordi per le linee.
 - **Il conto riparte a ogni stop**: la spolina *«si cambia ad ogni cambio di stop se necessario»*.
-- **La cornice si ferma a destra o a sinistra**: va a serpentina, quindi a destra finisce una riga sì e una no. Fermarsi
-  solo a destra a volte costerebbe uno stop in più.
-- **25.000 punti** (*«facciamo 25»*), con una tolleranza del 10%. La prima misura era *«intorno ai 20000 punti»*: la
-  tolleranza è la traduzione di «intorno», non un numero suo. Con 20.000 una fila della base 2 del davanti di prova non
-  stava in una spolina; con 25.000 ci sta.
-- **Solo l'automatico** (*«basta l'automatico»*, 2026-12-15): la scelta a mano di dove interrompere, proposta da noi, non
-  si fa.
+- **Solo l'automatico** (*«basta l'automatico»*): la scelta a mano di dove interrompere, proposta da noi, non si fa.
 
-## Cos'è una riga, stop per stop
+**La versione sbagliata.** La prima si fermava solo a fine riga, come nella prima richiesta (*«sempre ai lati del pannello,
+mai dentro e mai in mezzo»*), e aveva una tolleranza del 10% messa da noi. Risultato: *«obbligando a finire la riga il
+sistema va sempre sopra i punti assegnati. Non va bene»*. La lezione: una misura data da Lorenzo è un limite, finché non
+dice lui che si può passare.
 
-| Stop | Riga | Dove si ferma |
+## Oggetti e scarichi, stop per stop
+
+| Stop | Oggetto | Dove passa lo scarico |
 |---|---|---|
-| 3 e 4, basi | una fila di rombi della stessa tinta | a destra |
-| 5, linee | un gruppo di quattro linee | a sinistra: ogni linea va e torna |
-| 6, cornice | una fila di giri | a destra o a sinistra |
-| 7-10, bordatura | una linea da bordare | in fondo alla linea |
+| 3 e 4, basi | un rombo | sul bordo del rombo: lo copre la cornice |
+| 5, linee | una linea, andata e ritorno | sul bordo del pezzo, a sinistra |
+| 6, cornice | un giro (o i due che si cuciono insieme) | sui lati che i giri dopo devono ancora coprire |
+| 7-10, bordatura | una linea da bordare | niente scarico |
 
-Contorno e griglia non si dividono. Il passaggio che portava alla riga dopo non si cuce più: nelle basi è il ritorno a
-sinistra sui lati dei rombi, circa mezzo metro di filo per taglio.
+Contorno e griglia non si dividono e non hanno scarichi: sono già impunture.
 
 ## Come si applica (`apps/cannage-rafia/src/spoline.ts`)
 
-- **Meno pezzi possibile, e a parità i più simili fra loro** (`raggruppaRighe`): riempire la prima spolina e lasciare un
-  avanzo darebbe lo stesso numero di cambi con meno margine.
-- **Una riga più lunga di una spolina resta intera**, da sola, e il programma lo dice. La più lunga del davanti
-  di prova (441 × 267 mm) è una fila della base 2: circa 25.800 punti, 66 metri.
+- **Meno pezzi possibile; a parità, meno tagli in mezzo a una riga; a parità ancora, i più simili fra loro**
+  (`raggruppaOggetti`). La fine della riga resta il posto preferito, ma non costa mai uno stop in più. Scelta nostra.
+- **Un oggetto più lungo di una spolina resta intero**, da solo, e il programma lo dice.
+- **Lo scarico è a punti di 2 mm** (scelta nostra), una passata sola, senza tornare indietro.
+- **Nelle basi** si sceglie il verso che sta lontano dal bordo del pezzo, dove la cornice non arriva.
+- **Nella cornice** è l'inizio e la fine del passaggio che c'era già. Dove il passaggio è più corto di 1 cm o va sopra
+  lati già cuciti non ci si ferma: si vedrebbe.
+- **Con le aree vuote** una linea che gira attorno al vuoto finisce con quella che cuce anche il suo pezzo di là.
 - **Si taglia sui tratti appena generati**, poi ogni pezzo passa dalla pulizia di sempre (tratti uniti, punto minimo,
-  aree vuote). Sul cartamodello curvo si taglia sul reticolo ideale e poi si porta sul pezzo vero.
-- **Le file delle basi vengono dal reticolo** (`rowOf` in `buildZonePlan`). Il motore delle zone le indovina dall'altezza,
-  e sul cartamodello curvo mescola due file: fermandosi lì si resterebbe in mezzo al pannello. Per questo, e solo se la
-  base va divisa, sul curvo l'ordine dei rombi cambia.
+  aree vuote) e si riconta: se sfora si rifà più stretto. Sul cartamodello curvo si taglia sul reticolo ideale.
+- **Le file delle basi vengono dal reticolo** (`rowOf` in `buildZonePlan`): servono a sapere dove finisce una riga. Per
+  questo, e solo se la base va divisa, sul curvo l'ordine dei rombi cambia.
 - **Nel DST ogni pezzo è un cambio ago** come gli altri: in macchina si dà lo stesso ago ai pezzi dello stesso stop.
 
-**Misurato** sul davanti di prova con 25.000 punti: da 6 a 21 stop (1, 1, 6, 7, 3, 3). Il ricamo è lo stesso: cambia solo
-il filo dei passaggi. A parità di punti il filo no: 1.000 punti di base 1 sono 2,2 metri, 1.000 di cornice 3,4; per questo
-la lista degli stop mostra anche i metri.
+**Misurato** sul davanti di prova (441 × 267 mm): da 6 a 20 stop (1, 1, 5, 7, 3, 3), il più lungo 24.982 punti. In mezzo
+al pannello ogni punto degli scarichi di basi e cornice sta a meno di 1,6 mm dal ricamo cucito dopo. Quando ci si ferma
+sul lato destro, dove il rombo è tagliato dal bordo, lo scarico può restare sul bordo del pezzo. A parità di punti il filo
+no: 1.000 punti di base 1 sono 2,2 metri, 1.000 di cornice 3,4; per questo la lista degli stop mostra anche i metri.
+
+## Aperto
+
+La fine della cornice non ha scarico: dopo non c'è ricamo che lo copra. Da chiedere a Lorenzo.
