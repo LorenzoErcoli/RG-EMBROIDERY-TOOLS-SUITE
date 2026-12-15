@@ -634,8 +634,18 @@ dell'altra, poi le stanghette di sopra rimaste. Il filo passa sulle stanghette (
 sopra quelle fatte) e fa solo **due passi di lato per blocco**. In cambio ripassa di più sulle
 stanghette già cucite.
 
-**Modificare: la barra sopra il disegno.** Sempre visibile, con gli strumenti, la grandezza del
-pennello, i fili e Annulla/Rifai.
+**Il pannello e la barra: si vede solo quello che serve.** A sinistra, dall'alto: *Immagine* (caricare, riaprire un
+progetto, un esempio pronto; i comandi della maglia compaiono quando c'è un'immagine), *Misure del ricamo* (anche la
+forma DXF o SVG), *Modulo e pezzi* (serve solo se il disegno si ripete, o per portare un pezzo da un altro progetto),
+*Fili*, *Passaggi* e *Macchina*. In *Passaggi* ci sono le scelte di tutti i giorni; il resto (le passate, il costo dei
+ripassi, i blocchi di colore, la croce) sta in **Regolazioni fini**. Le liste di gruppi, blocchi e salti a mano compaiono
+quando ce n'è almeno uno, o quando usi il loro strumento. In alto a destra, come in tutti i tool: **Simula** (il ricamo
+cucito punto per punto sullo schermo), *Adatta*, *Invia a Stilista*, *Esporta SVG*, **Esporta DST**.
+
+**Modificare: la barra sopra il disegno.** Sempre visibile. Nella prima riga gli strumenti, in due gruppi: **Disegna**
+(Sposta, Pennello, Riempi, Gomma, Modifica) e **Cucitura** (Gruppi, Blocchi, Salti, Ridisegna). Nella seconda le opzioni
+**dello strumento scelto**: filo, punto e grandezza col pennello, *Mai in vista* coi salti. Sotto, una frase dice cosa fa
+lo strumento; **Tutti i comandi** apre il resto (tasti, trascinamenti).
 - **Sposta** (H): trascini la vista, il ricamo non si tocca. Rotella = ingrandisci.
 - **Pennello** (B): trascinando, i punti sotto il pennello passano al filo scelto — per pulire
   l'interno di una scritta, bianco sopra il nero. Lavora a celle intere, una cella = un punto. Mette il punto scelto nella
@@ -667,15 +677,14 @@ pennello, i fili e Annulla/Rifai.
   ogni salto** (in *Macchina*, acceso di partenza) il taglio va anche nei salti del tool (fra copie, fasce,
   strisce), così tutti i pezzi arrivano separati; spento, solo nei salti a mano. I punti e il loro
   ordine non cambiano. Il salto a mano si vede
-  come una linea tratteggiata azzurra dritta fra i due punti: cliccandola torna passaggio. In *04
-  Passaggi* c'è quanti sono, e *Togli tutti* (chiede conferma). Si salvano nel progetto. Se il
+  come una linea tratteggiata azzurra dritta fra i due punti: cliccandola torna passaggio. In *Passaggi* c'è quanti sono, e *Togli tutti* (chiede conferma). Si salvano nel progetto. Se il
   disegno cambia e quel passaggio non c'è più, il salto semplicemente non si applica.
 - **Gruppi** (G): trascina un rettangolo attorno a una parte del disegno che va cucita tutta insieme
   (vedi *Gruppi* più sotto), oppure **clicca i punti di un contorno**: Invio lo chiude, Backspace toglie
   l'ultimo punto, Esc annulla. Il ricamo non cambia, cambia l'ordine dei passaggi: dentro ogni filo.
 - **Blocchi** (K): come i gruppi (rettangolo trascinato o contorno a clic), ma un **blocco di ricamo**
   cuce **tutti i fili** prima di passare al blocco successivo. L'ordine è quello della lista *Blocchi di
-  ricamo* in *04 Passaggi* (la freccia su lo anticipa, il cestino lo toglie). Si cuce la base unica per
+  ricamo* in *Passaggi* (la freccia su lo anticipa, il cestino lo toglie). Si cuce la base unica per
   prima, poi blocco per blocco tutti i fili dal primo all'ultimo (coi gruppi dentro), poi il resto. Una
   cella sta nel primo blocco che la contiene. Nel DST ogni blocco ha i suoi stop; la barra di stato dice
   quanti blocchi e quanti stop. Coi blocchi il percorso del modulo non vale: decide il motore, blocco per
@@ -694,9 +703,8 @@ pennello, i fili e Annulla/Rifai.
   così la grafica sotto si vede.
 - **I punti sviluppati**: la barra di stato sotto il disegno comincia col numero dei punti come escono
   nel DST (le diagonali e i passaggi divisi secondo il punto massimo).
-- **Vista**, a destra della barra: **Griglia** (accesa, le linee si vedono anche sopra il ricamo) e
-  **Passaggi** (i passaggi colorati sull'anteprima). Sotto il disegno, la barra di stato dice cosa fa
-  lo strumento scelto.
+- **Vedi**, a destra della barra: **Griglia** (accesa, le linee si vedono anche sopra il ricamo) e
+  **Passaggi** (i passaggi colorati sull'anteprima, con la legenda in basso a sinistra sulla tela).
 - **Grandezza** 1, 2, 4, 8 punti: sotto il mouse si vede l'impronta del pennello.
 - **Filo**: i quadratini dei fili, un clic sceglie quello del pennello.
 - **Annulla / Rifai**: anche Ctrl+Z e Ctrl+Y. Spazio + trascina sposta la vista con ogni strumento.
@@ -713,9 +721,9 @@ disegno degli altri fili si ricama sopra, ognuno col suo punto. Le celle del dis
 il colore della base non si cuciono due volte. Per esempio: base tutta bianca a V, e sopra il nero,
 a V o con un punto diverso. Con «— nessuna» si toglie.
 
-**Maglia dall'immagine.** Si parte da qui. In *01 Immagine* carichi la foto: la maglia si crea
+**Maglia dall'immagine.** Si parte da qui. In *Immagine* carichi la foto: la maglia si crea
 subito, ogni V col filo più vicino al colore dell'immagine sotto di lei (i colori dei fili si
-ricavano dall'immagine, tanti quanti sono i fili, il più chiaro per primo). Poi in *02 Misure del
+ricavano dall'immagine, tanti quanti sono i fili, il più chiaro per primo). Poi in *Misure del
 ricamo* scegli **larghezza e altezza del ricamo** in mm, **larghezza e altezza della cella** e il
 **sormonto delle righe**: colonne e righe le calcola il tool, e la maglia si rifà da sola. Le celle
 sono intere, quindi il ricamo esce
@@ -724,7 +732,7 @@ proporzioni dell'immagine; se la scrivi a mano la proporzione si sblocca e l'imm
 Il **sormonto** è solo verticale: ogni riga sale dentro quella di sopra di quella percentuale
 dell'altezza, e le V si infilano una nell'altra; in orizzontale le V si toccano e basta. Per
 l'effetto maglia: celle più alte che larghe (per esempio 3 × 3,8 mm, sormonto 30%). Se ritocchi il disegno a mano,
-cambiando le misure non si rifà più dall'immagine: c'è **Maglia dall'immagine** (in *01 Immagine*), che
+cambiando le misure non si rifà più dall'immagine: c'è **Maglia dall'immagine** (in *Immagine*), che
 rilegge l'immagine su tutto il ricamo. È anche il modo di lavorare **senza modulo**: se c'era un modulo,
 la maglia dall'immagine lo toglie (*Annulla* lo rimette).
 
@@ -736,7 +744,7 @@ e misure, disegno, fili, blocchi, gruppi e passaggi restano quelli. Per rifare i
 **I colori scelti da te.** Scegli quanti fili vuoi (*Aggiungi filo*, e il cestino per toglierne) e il filo di
 base. Per ogni filo, il **contagocce** (l'icona nella riga del filo, quando c'è un'immagine): sulla tela
 l'immagine si vede intera, clicchi il colore che vuoi e il filo lo prende (la media di un quadratino a
-piena risoluzione; Esc annulla). Poi **Maglia coi miei colori** (in *01 Immagine*) rilegge l'immagine con
+piena risoluzione; Esc annulla). Poi **Maglia coi miei colori** (in *Immagine*) rilegge l'immagine con
 questi fili, senza ricalcolarli: ogni V va al filo più vicino **come lo vede l'occhio** (Lab: fra blu
 vicini sbaglia meno dell'RGB), e il fondo è il filo di base. **Dal chiaro allo scuro** (sotto i fili)
 li mette in ordine di cucitura: la base per prima, poi dal più chiaro. Riordinare i fili (anche con la
@@ -746,7 +754,7 @@ parte: su un modulo grande una quarantina di secondi) e mostra i migliori, ognun
 Il primo è il consigliato; **Usa** lo mette, **Annulla** torna indietro. Non cambia niente da solo. Conta perché ogni
 filo si nasconde sotto i fili che vengono dopo: sul modulo di prova da 30 a 56 salti secondo l'ordine.
 
-**La forma del pezzo (DXF o SVG).** In *02 Misure del ricamo*, **Carica forma (DXF o SVG)…**: il ricamo
+**La forma del pezzo (DXF o SVG).** In *Misure del ricamo*, **Carica forma (DXF o SVG)…**: il ricamo
 prende la misura della forma (con *Larghezza reale* la scali; 0 = la misura del file) e si cuciono solo
 le celle col centro **dentro il perimetro e fuori dalle aree vuote**, base compresa: fuori non si cuce
 niente. Come negli altri tool, il contorno chiuso più grande è il **perimetro** e i contorni chiusi di un
@@ -766,14 +774,14 @@ prima dell'ultima attraversano l'area nascoste sotto le V, dritte a metà altezz
 stesse fasce e gli stessi ingressi; le altre restano il modulo. Quando il filo deve attraversare un'area già cucita, a
 volte ci ripassa sopra invece di andare a vista sopra un altro colore.
 
-**Posizione del pattern** (in *02 Misure del ricamo*, con un modulo). Le frecce spostano le copie del modulo
+**Posizione del pattern** (in *Modulo e pezzi*, con un modulo). Le frecce spostano le copie del modulo
 sul pezzo di una V a destra o a sinistra, o di una riga in su o in giù: il modulo non cambia (a
 differenza di *Inizio* nella vista modulo, che lo ruota). **Centra** mette il centro del modulo al
 centro della forma (o del ricamo, senza forma). Sotto, di quanto è spostato, in V e in mm. Le copie e le
 strisce che restano tagliate, anche a sinistra e in alto, usano il percorso del modulo tagliato; le
 strisce partono dalla prima riga del modulo, quindi spostando in giù ne compare una corta in alto.
 
-**Il punto della generazione.** In *01 Immagine*, *Punto*: V (la maglia, di partenza), Λ (la V
+**Il punto della generazione.** In *Immagine*, *Punto*: V (la maglia, di partenza), Λ (la V
 capovolta), Croce, o la sola diagonale. Uno per cella, ognuno col suo filo. Per più dettaglio
 in orizzontale si stringe la cella.
 
@@ -801,13 +809,13 @@ lo evita. **Niente salti**: a macchina un salto lascia un filo che attraversa gl
 salta solo oltre *Salta oltre* (400 mm di partenza). In una zona chiusa (il bianco dentro una
 lettera nera) il filo che va sopra deve attraversare il contorno una volta, e lo fa nel punto più
 corto.
-**Per blocchi di colore** (in *04 Passaggi*, acceso di partenza): il filo lavora su tre livelli,
+**Per blocchi di colore** (in *Passaggi*, acceso di partenza): il filo lavora su tre livelli,
 e ognuno lo finisce prima di passare al successivo.
 1. **Zone.** Il disegno di ogni colore si taglia lungo le **strisce vuote** larghe almeno 5 mm,
    come si legge l'impaginazione di un giornale: una colonna di testo, un titolo, la montagna. Una
    zona più grande di 100 mm senza strisce vuote si taglia sulla linea meno piena. Il filo finisce
    la zona e passa alla più vicina: una colonna non si cuce un po' all'inizio e un po' alla fine.
-   I due valori si regolano in *04 Passaggi*: **Vuoto che separa** (5 mm) e **Zona massima**
+   I due valori si regolano in *Passaggi*: **Vuoto che separa** (5 mm) e **Zona massima**
    (100 mm). Più alti danno zone più grandi e meno numerose: sul giornale Dior, con 8 mm o con
    200 mm le zone passano da 37 a meno di 10 e gli articoli si fondono.
 2. **Pezzi che si toccano**, dentro la zona (una parola, una lettera).
@@ -837,13 +845,13 @@ diventare salti con lo strumento *Salti*.
 Con lo strumento **Gruppi** della barra si trascina un rettangolo attorno: dentro, ogni colore è una
 zona sola e il filo la finisce tutta prima di uscire (sul Dior: una volta sola, con gli stessi ripassi).
 Fuori dai gruppi resta il taglio automatico. I gruppi si vedono in modalità Gruppi, col loro numero;
-in *04 Passaggi* c'è la lista: passandoci sopra si evidenzia il gruppo, la freccia lo porta più su,
+in *Passaggi* c'è la lista: passandoci sopra si evidenzia il gruppo, la freccia lo porta più su,
 il cestino lo toglie, *Togli tutti* chiede conferma. **I gruppi si cuciono per primi, nell'ordine
 della lista** (per ogni colore): tutto il gruppo 1, poi tutto il 2, poi il resto per vicinanza.
 Imporre un ordine costa qualche ripasso in più (sul Dior, colonna e titolo: da 25,1 a 25,7–26,4 m). Se due gruppi si sovrappongono vale l'ultimo disegnato. Si salvano nel
 progetto (DST e SVG) e tornano con *Carica parametri*.
 
-**Per spostarsi** (in *04 Passaggi*) sceglie il compromesso fra ripassi e filo in vista. Il ripasso
+**Per spostarsi** (in *Passaggi*) sceglie il compromesso fra ripassi e filo in vista. Il ripasso
 lungo è quasi tutto strutturale: il filo finisce un tratto dal capo sbagliato e torna sopra la riga
 appena cucita. Per ripassare meno deve prendere scorciatoie sopra gli altri colori. Sul giornale Dior
 (450 mm, 3 passate, base bianca):
@@ -861,7 +869,7 @@ grande, poi si prova un pezzo. Premi *Area di prova* e trascina un rettangolo su
 numeri nella barra di stato ed export (DST e SVG) valgono **solo lì**, e il file esce della misura
 dell'area, pronto per uno swatch. Fuori il disegno resta, velato, e si può continuare a modificare.
 Per provare un altro punto si trascina un'altra area; *Tutto il disegno* torna al ricamo intero.
-Diverso da *Ritaglia* (in *01 Immagine*), che rifà la maglia da un pezzo della foto e perde le
+Diverso da *Ritaglia* (in *Immagine*), che rifà la maglia da un pezzo della foto e perde le
 modifiche a mano. L'area si salva nel progetto.
 
 **La vista dell'ordine** (*Vista → Ordine*, nella barra): i punti si colorano nell'ordine in cui la
@@ -871,7 +879,7 @@ si sta cucendo al punto del cursore; i fili già finiti sono quasi bianchi, i pu
 grigio chiaro. Serve per vedere i blocchi e i gruppi: una zona lasciata a metà e ripresa dopo si
 riconosce subito (due colori lontani nella stessa zona).
 
-**L'editor del modulo** (in *01 Immagine*, **Editor modulo**): una schermata a sé per fare il modulo
+**L'editor del modulo** (in *Modulo e pezzi*, **Editor modulo**): una schermata a sé per fare il modulo
 che si ripete, per esempio un Fair Isle o una fascia di motivi. Il titolo diventa *Modulo*; a destra **Torna al
 ricamo** (lascia le modifiche fatte nell'editor; chiede conferma se hai cambiato qualcosa) e **Ripeti nel ricamo** (il
 ricamo diventa il modulo ripetuto; i ritocchi fatti fuori dal modulo restano sopra). Nell'editor **i passaggi del ricamo non si calcolano**, così ogni tocco è
@@ -903,7 +911,7 @@ fare, e quelli fatti hanno il segno *Fatto* (si riaprono con un clic sul titolo)
     **Larghezza reale** (mm) + **Misura il modulo**: scrivi quanto è largo il modulo vero (tutte le sue V in larghezza) e
     il tool ingrandisce della percentuale giusta (le V prendono quella larghezza, alte in proporzione). Serve perché la
     grandezza delle V viene dai campi della cella, non dall'immagine: un'immagine inserita alla misura giusta non dà da
-    sola la misura alle V. Poi, se il pezzo ha un'altra misura, rimetti Larghezza/Altezza del ricamo (02 Misure).
+    sola la misura alle V. Poi, se il pezzo ha un'altra misura, rimetti Larghezza/Altezza del ricamo (*Misure del ricamo*).
     **Rifai la griglia** (accanto): il contrario. Le V restano come sono (es. 3,8 × 5 mm) e il modulo diventa largo
     quanto quello vero con **più V** (alto come l'immagine, in proporzione): 120 mm con V da 3,8 → 32 V. L'immagine
     resta sotto tutta la griglia nuova; il disegno di prima si perde (chiede conferma; Annulla lo rimette) e lo rifai
@@ -919,7 +927,7 @@ fare, e quelli fatti hanno il segno *Fatto* (si riaprono con un clic sul titolo)
 
 **La fascia sul pezzo.** Con un modulo *Solo in larghezza*, il ricamo è la base su tutto il pezzo (cucita intera, in
 un solo stop, dall'alto in basso) e la fascia ripetuta in larghezza a un'altezza. Sulla tela due linee tratteggiate
-dicono dove comincia e dove finisce. In *02 Misure del ricamo*, sotto *Posizione del pattern*: **Margine sopra** e
+dicono dove comincia e dove finisce. In *Modulo e pezzi*, sotto *Posizione del pattern*: **Margine sopra** e
 **Margine sotto** in mm, dal punto più alto e più basso della forma (o del ricamo, senza forma). Scrivi un margine: la
 fascia si sposta a righe intere e l'altro segue. Le frecce su e giù la spostano di una riga, **Centra** la mette al
 centro. Caricando una forma, la fascia va da sola al centro del pezzo. Dove la forma taglia la fascia (ai lati, in una
@@ -939,7 +947,7 @@ più: con 3 passate va avanti, indietro e avanti, poi scende dall'angolo alla ri
 là, il filo ci arriva con un passaggio nascosto sotto le V di quella riga (si disegna dritto, a metà delle V); se in
 mezzo c'è il vuoto della forma, salta.
 
-**Il modulo in un file a sé** (in *01 Immagine*). **Salva modulo…** scrive un file `.json` col modulo (anche la fascia),
+**Il modulo in un file a sé** (in *Modulo e pezzi*). **Salva modulo…** scrive un file `.json` col modulo (anche la fascia),
 i suoi fili, la base e la misura della cella; non la posizione sul pezzo, che si sceglie in ogni pezzo. **Carica
 modulo…** mette sul pezzo aperto un modulo salvato, o quello di un DST o SVG fatto qui: le misure del ricamo e la forma
 restano, la cella diventa quella del modulo (così resta degli stessi mm), una fascia va al centro del pezzo. *Annulla*
@@ -1060,7 +1068,7 @@ messo sul modulo vale in **tutte le copie**. Anche nel *Ricamo*, con *Su tutte l
 salto vale in ogni copia. Se le copie si alternano, il salto si applica solo dove quel passaggio c'è,
 cioè una copia sì e una no.
 
-**Strisce** (in *04 Passaggi*): il ricamo si fa a strisce orizzontali di *Strisce* righe. Ogni striscia
+**Strisce** (in *Passaggi*): il ricamo si fa a strisce orizzontali di *Strisce* righe. Ogni striscia
 ha i suoi colori, e i passaggi non escono dalla striscia; poi si scende alla striscia
 dopo e si ricomincia. Serve al **registro**: con i ritiri della macchina, cucendo tutto un colore e poi
 tutto un altro le parti non tornano più a posto. Nel DST gli stop si ripetono per ogni striscia
@@ -1072,7 +1080,7 @@ come primo stop, e poi vengono le strisce degli altri fili; la base non si spost
 sempre **dall'alto in basso**, riga per riga a serpentina: ogni riga di V di filato, poi si scende all'angolo. Spento:
 ogni striscia ha la sua base, prima dei suoi colori.
 
-**Mai passaggi in vista** (acceso di partenza, anche aprendo un file di prima; in *04 Passaggi*, e come **Mai in vista** nella barra sopra la tela, anche nell'editor del modulo). I salti si vedono come linee scure tratteggiate. Il filo va da un
+**Mai passaggi in vista** (acceso di partenza, anche aprendo un file di prima; in *Passaggi*, e come **Mai in vista** nella barra sopra la tela, anche nell'editor del modulo). I salti si vedono come linee scure tratteggiate. Il filo va da un
 punto all'altro solo **nascosto**: sotto i punti ancora da cucire, suoi o dei fili che vengono dopo, sopra i suoi punti
 già cuciti, o in verticale al centro delle V che lo coprono. Dove una strada così non c'è, **salta** (col taglio). Nel
 modulo vale anche fra le copie: un motivo staccato si unisce alla copia accanto se ci si arriva nascosti, altrimenti
@@ -1082,14 +1090,14 @@ disegnato da te, dritto da un pallino all'altro; **Canc** lo rimette salto. (I s
 tolgono con *Salti*, cliccandoli di nuovo.) Fra una copia e l'altra del modulo il salto non si ridisegna. Spento: come prima, un
 passaggio in vista se costa meno del salto.
 
-**Salti corti** (acceso di partenza, anche aprendo un file di prima; in *04 Passaggi*; vale nel modulo). Coi passaggi
+**Salti corti** (acceso di partenza, anche aprendo un file di prima; in *Passaggi*; vale nel modulo). Coi passaggi
 mai in vista il filo lavora a **blocchi**: le V che raggiunge senza uscire allo scoperto. Da un blocco all'altro salta.
 Acceso, ogni blocco **entra nel punto più vicino a dove è finito il blocco prima** e, finite le sue V, fa un
 **passaggio nascosto** (sotto le V ancora da cucire, o in ripasso sulle sue) fino al punto **più vicino al blocco dopo**:
 di lì il salto è corto. Si tiene solo se i salti si accorciano, non aumentano e non compare niente in vista. Sul modulo
 di prova: salti 777 → 568 mm in tutto, ripassi +16%.
 
-**Prima il passaggio, poi le V** (acceso di partenza; in *04 Passaggi*; vale con *Mai passaggi in vista*). Un passaggio in verticale fra le V si vede se
+**Prima il passaggio, poi le V** (acceso di partenza; in *Passaggi*; vale con *Mai passaggi in vista*). Un passaggio in verticale fra le V si vede se
 le V lì intorno sono già cucite: il filo ci corre sopra, accanto alle V. Si nasconde solo se le V vengono **dopo** e lo
 coprono. Acceso, il percorso di ogni filo di V si cerca anche **dalla fine**: dove il filo deve passare, ci passa
 prima, sotto le V che cucirà dopo, invece di cucirle e poi tornare in verticale sopra di loro. Per ogni filo il tool
@@ -1098,7 +1106,7 @@ cucite ora costa come un passaggio in vista: il filo preferisce ripassare le gam
 meno ripassi. Sul ricamo di prova: verticali sopra V già cucite 4,0 → 1,9 m, salti 92 → 83, ripassi 5,9 → 2,0 m,
 passaggi nascosti 7,4 → 19,4 m.
 
-**Ottimizza l'ordine dei passaggi** (spento di partenza; in *04 Passaggi*, sotto *Taglio a ogni salto*). Il tool
+**Ottimizza l'ordine dei passaggi** (spento di partenza; in *Passaggi*, sotto *Taglio a ogni salto*). Il tool
 sceglie il pezzo dopo un passo alla volta, e a volte lascia indietro qualcosa (le croci di una finestra, un dente di
 muro) per tornarci alla fine con un giro lungo. Acceso, rilegge il percorso di ogni filo e sposta questi pezzi nel
 momento in cui l'ago passava lì vicino: meno filo di passaggio, meno punti, niente in vista o salti in più. **Il
@@ -1112,7 +1120,7 @@ almeno due in più, quel va-e-torna si toglie: la diagonale torna al numero gius
 sviluppati calano. Una sola passata in più (4 invece di 3) resta: toglierla farebbe finire il filo dall'altra parte
 della diagonale.
 
-**Passaggi nascosti dritti** (acceso di partenza, anche aprendo un file di prima; in *05 Macchina*). Un passaggio
+**Passaggi nascosti dritti** (acceso di partenza, anche aprendo un file di prima; in *Macchina*). Un passaggio
 nascosto che corre lungo una riga, sotto le V di un filo che lo copre dopo, di solito segue le gambe di quelle V: uno zig
 zag. Acceso, diventa una **linea dritta a impuntura a metà altezza della riga**, coi punti al **centro di ogni V** che
 passa sopra; la **prima e l'ultima V restano a V**, perché il passaggio non si veda dove esce. Valgono solo le corse
@@ -1135,11 +1143,11 @@ con passate **pari**. *Direzione fissa* obbliga «\» dall'alto e «/» dal bass
 
 **Salvare e riaprire.** Aggiornando la pagina si riparte **sempre puliti**: il tool non tiene
 niente in memoria. Per riprendere un lavoro, SVG e DST esportati da qui portano dentro tutti i
-valori e il disegno: in fondo al pannello, *06 Carica parametri*, li rimette com'erano. Apre anche
+valori e il disegno: **Apri progetto o DST…**, in *Immagine*, li rimette com'erano. Apre anche
 i progetti `.json` della vecchia app ThreadRoute. L'immagine di partenza non è nel file: se vuoi
 rifare la maglia, ricaricala.
 
-**Un pezzo da un altro progetto (il timbro).** In *06 Carica parametri*, **Inserisci un pezzo da DST o SVG…**
+**Un pezzo da un altro progetto (il timbro).** In *Modulo e pezzi*, **Inserisci un pezzo da DST o SVG…**
 apre un altro progetto fatto qui senza toccare quello aperto. Nella finestra trascini un riquadro attorno alla parte
 che ti serve (senza riquadro si prende tutto il ricamo); **Porta anche il fondo** spento (di partenza) lascia fuori le
 celle del colore di base del pezzo, così non copre il tuo disegno. Per ogni filo del pezzo scegli dove va: il tool

@@ -313,3 +313,12 @@ E, per la seconda versione (*«voglio ridisegnare con le misure 3,8 × 5 ma a gr
 griglia**: V invariata, colonne = larghezza / cellW (32), righe dall'altezza dell'immagine in proporzione (122); stesso
 pezzo d'immagine sotto la griglia nuova; modulo nuovo tutto base (disegno, salti e passaggi a mano non valgono su
 un'altra griglia), con conferma e Annulla.
+
+**Il pannello ripulito (2026-12-15).** Lorenzo: *«ripulire un po' il tool cercando di uniformarlo e renderlo più chiaro
+e accessibile»*. Era l'ultimo tool coi campi scritti a mano (27) e con una sua barra di export. Ora: pezzi comuni di
+`@rg/ui/anatomia` e testi da `testiCampo`; «Apri progetto» nella sezione 01 e Esporta DST pieno, come negli altri; il
+modulo e il timbro in una sezione loro (*Modulo e pezzi*), perché servono a pochi ricami; *Passaggi* con le scelte di tutti
+i giorni e il resto in *Regolazioni fini*. La regola della barra: **si vede solo quello che serve allo strumento scelto**
+(`data-per` nell'HTML, `syncTools`), e l'aiuto è una frase, col resto a richiesta. Nessuna funzione tolta e nessun id dei
+campi cambiato, salvo i file (`fileInput`, `progettoInput`, quelli comuni). Con Simula acceso la tela è del simulatore:
+uno strumento o un cambio al ricamo lo spengono.

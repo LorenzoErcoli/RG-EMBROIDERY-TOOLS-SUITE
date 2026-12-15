@@ -5,12 +5,14 @@ import {
   buildSvg, dstFromExportLayers, conBusta, DST_FILE, readProjectMetadata, readDstMetadata, medianCutPalette, rgbToHex,
   parseDxfToContours, parseSvgToContours, applyRealWidth, type ImportResult,
 } from '@rg/core';
+import { testiCampo } from '@rg/cervello';
 import { topbar } from '@rg/ui/tools';
-import { campoNumero } from '@rg/ui/anatomia';
+import { attivaCampiNumero, barraAnteprima, barraStato, campoNumero, campoNumeroInline, sezione, sezioneSorgente } from '@rg/ui/anatomia';
+import { collegaSimula, datiDaStrati } from '@rg/ui/simulatore';
 import ICONS from '../../../packages/design-system/icons/rg-icons.svg?url';
 import { hookPanZoom } from '@rg/ui/panzoom';
 import { saveTextFile, saveBinaryFile, saveOutcomeMessage } from '@rg/ui/save';
-import { collegaStilista, stratiCuciti, BOTTONE_PRENDI_STILISTA, BOTTONE_INVIA_STILISTA, type AggancioStilista } from '@rg/ui/stilista';
+import { collegaStilista, stratiCuciti, BOTTONE_PRENDI_STILISTA, type AggancioStilista } from '@rg/ui/stilista';
 import {
   type Button, type CellEdit, type Cells, type GridSpec, type Leg, type Stitch, type Thread, type Tool,
   type Pixels, type BrushStitch, type KnitStitch, DEFAULT_GRID, applyEdits, brushArea, brushEdits, fillEdits, knitFromImage, gridForSize, refinePalette, paletteShares, DEFAULT_KNIT, cellIndex, cellsFromJson, cellsToJson, editsFor, fromThreadRoute, fromTwoColumnV, stitchLegs, halfEdits, isHalfStitch,
@@ -34,7 +36,7 @@ const VERSION = '0.4.0';
 /**
  * Il vecchio salvataggio automatico. Tolto su richiesta di Lorenzo (2026-09-24): «cancella sempre
  * tutto» a ogni aggiornamento della pagina; per riprendere un lavoro si ricarica il DST o l'SVG
- * esportato (sezione 06). La chiave serve solo a cancellare quello che era rimasto nel browser.
+ * esportato («Apri progetto o DST»). La chiave serve solo a cancellare quello che era rimasto nel browser.
  */
 const OLD_AUTOSAVE_KEY = 'rg-cross-stitch-autosave';
 
@@ -50,15 +52,15 @@ const MODE_HELP: Record<Mode, string> = {
   fill: 'Riempi: un clic passa al filo scelto tutta la zona collegata dello stesso colore — per esempio l’interno di una lettera.',
   erase: 'Gomma: trascina per cancellare; lì non si cuce niente.',
   select: 'Modifica: trascina un riquadro intorno alle V; poi trascinalo dentro per spostare le V disegnate (la base resta dov’è), Alt + trascina per spostarne una copia, frecce per una V alla volta, Canc per cancellarle. Ctrl+C copia, Ctrl+X taglia, Ctrl+V incolla accanto: il pezzo incollato resta sospeso, lo trascini o lo sposti con le frecce, Invio (o un clic fuori) lo posa, Esc lo toglie. Con un modulo vale su tutte le copie come il pennello.',
-  cut: 'Salti: clicca un passaggio e diventa un salto (la macchina taglia il filo); clicca un salto fatto a mano e torna passaggio. Si tolgono tutti in 04 Passaggi.',
+  cut: 'Salti: clicca un passaggio e diventa un salto (la macchina taglia il filo); clicca un salto fatto a mano e torna passaggio. Si tolgono tutti in «Passaggi».',
   reroute: 'Ridisegna passaggio: clicca un passaggio per sceglierlo. Poi trascina i pallini pieni: il passaggio li segue mentre li sposti. Clic sulla linea del passaggio = un pallino nuovo lì (e lo trascini), doppio clic o clic destro su un pallino = lo togli. Nel modulo, il capo pieno sul bordo è il punto dove il filo passa da una copia all’altra: trascinalo su o giù e l’uscita dall’altro lato lo segue. Invio o Spazio = fatto, Esc = com’era prima, Canc = di nuovo automatico.',
   bands: 'Fasce: il filo scelto si cuce a fasce orizzontali, dall’alto, a serpentina lungo tutte le copie. Clic su una V del filo: la sua forma passa alla fascia sotto (Maiusc+clic: sopra). Clic su una riga vuota del filo: lì comincia una fascia nuova. Clic su un confine: lo togli. Trascina un confine per spostarlo. La linea a puntini è dove il tool divide da solo una fascia in andata e ritorno: un clic lì e la fascia resta una passata sola.',
   order: 'Ordine pezzi: clicca i pezzi del filo scelto nell’ordine in cui vuoi cucirli (il primo clic è il primo pezzo). Da quel momento, per quel filo, dentro ogni fascia vale il tuo ordine invece di quello del tool.',
   pick: 'Scegli modulo: sull’immagine intera trascina un riquadro intorno a un modulo (per una fascia: dalla prima all’ultima riga del disegno, largo una ripetizione). Il riquadro si aggancia alle V che trova; colonne e righe si correggono in «Griglia». Esc torna al pennello.',
   image: 'Sposta immagine: trascina l’immagine sotto la griglia finché il motivo cade giusto sulle V del modulo.',
-  group: 'Gruppi: trascina un rettangolo, oppure clicca i punti di un contorno (Invio lo chiude, Backspace toglie l’ultimo punto, Esc annulla). I punti si agganciano alla griglia, fra una V e l’altra: ogni V resta tutta dentro o tutta fuori. Dentro ogni filo quella parte si cuce tutta insieme, nell’ordine della lista in 04 Passaggi. Clic sul bordo di un gruppo: lo selezioni e ne modifichi il contorno.',
+  group: 'Gruppi: trascina un rettangolo, oppure clicca i punti di un contorno (Invio lo chiude, Backspace toglie l’ultimo punto, Esc annulla). I punti si agganciano alla griglia, fra una V e l’altra: ogni V resta tutta dentro o tutta fuori. Dentro ogni filo quella parte si cuce tutta insieme, nell’ordine della lista in «Passaggi». Clic sul bordo di un gruppo: lo selezioni e ne modifichi il contorno.',
   stamp: 'Timbro: il pezzo preso da un altro progetto segue il mouse; un clic lo posa (anche più volte). Frecce: lo spostano di una V; X: a specchio; Y: sottosopra; Invio: lo posa dov’è; Esc: finisci.',
-  area: 'Blocchi: trascina un rettangolo, oppure clicca i punti di un contorno (Invio lo chiude, Backspace toglie l’ultimo punto, Esc annulla). I punti si agganciano alla griglia, fra una V e l’altra. Ogni blocco cuce tutti i fili prima del successivo, nell’ordine della lista in 04 Passaggi; la base resta un solo stop, prima. Clic sul bordo di un blocco: lo selezioni e ne modifichi il contorno.',
+  area: 'Blocchi: trascina un rettangolo, oppure clicca i punti di un contorno (Invio lo chiude, Backspace toglie l’ultimo punto, Esc annulla). I punti si agganciano alla griglia, fra una V e l’altra. Ogni blocco cuce tutti i fili prima del successivo, nell’ordine della lista in «Passaggi»; la base resta un solo stop, prima. Clic sul bordo di un blocco: lo selezioni e ne modifichi il contorno.',
 };
 
 /** Come si disegna ogni tipo di passaggio nell'anteprima (colori dai token del DS). */
@@ -98,127 +100,85 @@ interface State {
 
 /** Monta il tool "Cross-Stitch" dentro `root`. `backHref` = link di ritorno alla home suite. */
 export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } = {}): void {
+  // ---- I PEZZI DEL PANNELLO (Lorenzo, 2026-12-15: «ripulire un po' il tool cercando di uniformarlo e renderlo più
+  // chiaro e accessibile»). Campi, sezioni, intestazione e barra di stato sono quelli comuni (@rg/ui/anatomia); le
+  // parole dei parametri vengono dal registro (testiCampo). Si vede solo quello che serve in quel momento: i comandi
+  // dell'immagine quando c'è un'immagine, le opzioni dello strumento scelto, le regolazioni fini da aprire.
+  const campo = (id: string, nome: string, o: { passo?: number; min?: number; max?: number; aiuto?: string | null } = {}): string => {
+    const t = testiCampo('cross-stitch', nome), aiuto = o.aiuto === null ? undefined : o.aiuto ?? t.aiuto;
+    return campoNumero({ id, etichetta: t.etichetta, unita: t.unita, valore: '', passo: o.passo, min: o.min, max: o.max, aiuto, largo: false });
+  };
+  const siNo = (id: string, testo: string, aiuto = '', acceso = true): string =>
+    `<label class="rg-toggle rg-param-grid__wide"><input type="checkbox" id="${id}"${acceso ? ' checked' : ''}${aiuto ? ` aria-describedby="h-${id}"` : ''}><span class="rg-toggle__track"></span><span>${testo}</span></label>`
+    + (aiuto ? `\n<span class="rg-field__help rg-param-grid__wide" id="h-${id}">${aiuto}</span>` : '');
+  const scelta = (id: string, etichetta: string, dato: string, voci: Array<[string, string, string?]>, aiuto = ''): string =>
+    `<div class="rg-field rg-param-grid__wide"><span class="rg-field__label" id="lbl-${id}">${etichetta}</span>
+      <div class="rg-segmented" id="${id}" role="group" aria-labelledby="lbl-${id}">${voci.map(([v, l, aria]) => `<button type="button" class="rg-segmented__item" data-${dato}="${v}"${aria ? ` aria-label="${aria}"` : ''}>${l}</button>`).join('')}</div>
+      ${aiuto ? `<span class="rg-field__help">${aiuto}</span>` : ''}</div>`;
+  const PUNTI: Array<[string, string, string?]> = [['v', 'V'], ['lambda', 'Λ', 'V capovolta'], ['cross', 'Croce'], ['down', '«\\»', 'Diagonale discendente'], ['up', '«/»', 'Diagonale ascendente']];
+  const suggerito = (bottone: string, idTesto: string, testo: string, classe = ''): string => `<span class="rg-tooltip${classe}">${bottone}<span class="rg-tooltip__text" role="tooltip" id="${idTesto}">${testo}</span></span>`;
+  const FRECCE: Record<string, string> = {
+    left: `<svg class="rg-icon" aria-hidden="true" focusable="false"><use href="${ICONS}#rg-icon-indietro"></use></svg>`,
+    right: `<svg class="rg-icon" aria-hidden="true" focusable="false"><use href="${ICONS}#rg-icon-avanti"></use></svg>`,
+    up: '<svg class="rg-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square"><path d="M12 20V5M6 11l6-6 6 6"/></svg>',
+    down: '<svg class="rg-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square"><path d="M12 4v15M6 13l6 6 6-6"/></svg>',
+  };
+  const freccia = (dato: string, verso: string, idTesto: string, testo: string): string =>
+    suggerito(`<button type="button" class="rg-icon-button rg-icon-button--full" data-${dato}="${verso}" aria-labelledby="${idTesto}">${FRECCE[verso]}</button>`, idTesto, testo, ' rg-tooltip--below');
+  const strumento = (m: Mode, nome: string, titolo = '', nascosto = false): string => `<button type="button" class="rg-segmented__item" data-mode="${m}"${titolo ? ` title="${titolo}"` : ''}${nascosto ? ' hidden' : ''}>${nome}</button>`;
+  const cestino = `<svg class="rg-icon" aria-hidden="true" focusable="false"><use href="${ICONS}#rg-icon-elimina"></use></svg>`;
+
   root.innerHTML = `
   ${topbar('Punto croce', opts.backHref)}
   <div class="rg-workspace cs-workspace">
     <aside class="rg-workspace__panel">
-      <!-- La testa (01-03) resta sempre aperta; corpo (04-05) e coda (06) si richiudono e si ricordano. -->
-      <section class="rg-param-section" id="sec-immagine">
-        <div class="rg-param-section__header"><span class="rg-param-section__index">01</span><h3 class="rg-param-section__title">Immagine</h3></div>
-        <div class="rg-param-grid">
-          <div class="rg-file-input rg-param-grid__wide">
-            <label class="rg-file-input__control">
-              <input type="file" id="imageInput" accept="image/*" />
-              <span class="rg-button rg-button--primary">Carica immagine…</span>
-            </label>
-            <p class="rg-file-input__status" id="imageStatus" role="status">Nessuna immagine: la maglia si crea appena la carichi.</p>
-          </div>
-          <div class="rg-field rg-param-grid__wide">
-            <span class="rg-field__label" id="lbl-kstitch">Punto</span>
-            <div class="rg-segmented" id="knitStitchSel" role="group" aria-labelledby="lbl-kstitch">
-              <button type="button" class="rg-segmented__item" data-kstitch="v">V</button>
-              <button type="button" class="rg-segmented__item" data-kstitch="lambda">Λ</button>
-              <button type="button" class="rg-segmented__item" data-kstitch="cross">Croce</button>
-              <button type="button" class="rg-segmented__item" data-kstitch="down" aria-label="Diagonale discendente">«\\»</button>
-              <button type="button" class="rg-segmented__item" data-kstitch="up" aria-label="Diagonale ascendente">«/»</button>
-            </div>
-          </div>
-          <label class="rg-field"><span class="rg-field__label">Soglia del dettaglio</span>
-            <span class="rg-field-with-unit"><input class="rg-input rg-input--numeric" id="detailPct" type="text" inputmode="numeric" aria-describedby="h-soglia"><span>%</span></span>
-            <span class="rg-field__help" id="h-soglia">Più bassa salva i tratti sottili</span></label>
+      ${sezioneSorgente({
+        tipo: 'immagine', accetta: 'image/*', larghezzaReale: false, demo: 'Esempio',
+        statoIniziale: 'Nessuna immagine: caricandola il disegno si crea da solo. Oppure disegna direttamente sulla griglia.',
+        extra: `<div class="rg-param-grid rg-param-grid__wide" id="imageBox" hidden>
+          ${scelta('knitStitchSel', testiCampo('cross-stitch', 'stitch').etichetta, 'kstitch', PUNTI)}
+          ${campo('detailPct', 'detailPct', { passo: 5, min: 1, max: 100 })}
+          ${campoNumero({ id: 'imageOpacity', etichetta: 'Opacità sotto la griglia', unita: '%', valore: 0, passo: 10, min: 0, max: 100 })}
           <div class="rg-cluster rg-param-grid__wide">
-            <span class="rg-tooltip"><button type="button" id="knitBtn" class="rg-button rg-button--outline rg-button--small" aria-describedby="tip-knit">Maglia dall’immagine</button><span class="rg-tooltip__text" role="tooltip" id="tip-knit">Il tool legge l’immagine e mette le V coi colori dei fili, su tutto il ricamo (senza modulo). I ritocchi a mano si perdono</span></span>
-            <span class="rg-tooltip"><button type="button" id="knitMineBtn" class="rg-button rg-button--outline rg-button--small" aria-describedby="tip-knitmine">Maglia coi miei colori</button><span class="rg-tooltip__text" role="tooltip" id="tip-knitmine">Rilegge l’immagine coi colori dei fili che hai scelto (col contagocce o a mano), senza ricalcolarli. Il fondo è il filo di base</span></span>
-            <span class="rg-tooltip"><button type="button" id="editorBtn" class="rg-button rg-button--outline rg-button--small" aria-describedby="tip-editor">Editor modulo</button><span class="rg-tooltip__text" role="tooltip" id="tip-editor">Una schermata per fare il modulo che si ripete: griglia, immagine sotto, disegno</span></span>
-            <span class="rg-tooltip"><button type="button" id="cropBtn" class="rg-button rg-button--outline rg-button--small" aria-pressed="false" aria-describedby="tip-crop">Ritaglia</button><span class="rg-tooltip__text" role="tooltip" id="tip-crop">Trascina un rettangolo sul disegno: la maglia si rifà su quel pezzo</span></span>
+            ${suggerito('<button type="button" id="knitBtn" class="rg-button rg-button--outline rg-button--small" aria-describedby="tip-knit">Maglia dall’immagine</button>', 'tip-knit', 'Il tool legge l’immagine e mette le V coi colori dei fili, su tutto il ricamo (senza modulo). I ritocchi a mano si perdono')}
+            ${suggerito('<button type="button" id="knitMineBtn" class="rg-button rg-button--outline rg-button--small" aria-describedby="tip-knitmine">Maglia coi miei colori</button>', 'tip-knitmine', 'Rilegge l’immagine coi colori dei fili che hai scelto, senza ricalcolarli. Il fondo è il filo di base')}
+          </div>
+          <div class="rg-cluster rg-param-grid__wide">
+            ${suggerito('<button type="button" id="cropBtn" class="rg-button rg-button--ghost rg-button--small" aria-pressed="false" aria-describedby="tip-crop">Ritaglia</button>', 'tip-crop', 'Trascina un rettangolo sul disegno: la maglia si rifà su quel pezzo')}
             <button type="button" id="uncropBtn" class="rg-button rg-button--ghost rg-button--small">Immagine intera</button>
-            <button type="button" id="removeImageBtn" class="rg-button rg-button--ghost rg-button--small">Togli</button>
+            <button type="button" id="removeImageBtn" class="rg-button rg-button--ghost rg-button--small">Togli immagine</button>
           </div>
-          <output class="rg-technical rg-param-grid__wide" id="moduleInfo" aria-live="polite" hidden></output>
-          <div class="rg-param-grid rg-param-grid__wide" id="moduleBox" hidden>
-            <div class="rg-cluster rg-param-grid__wide">
-              <button type="button" id="moduleOffBtn" class="rg-button rg-button--ghost rg-button--small">Maglia normale dall'immagine</button>
-            </div>
-          </div>
+        </div>`,
+      })}
+
+      ${sezione({ indice: 2, titolo: 'Misure del ricamo', id: 'misure', contenuto: `<div class="rg-param-grid">
           <div class="rg-file-input rg-param-grid__wide">
             <div class="rg-cluster">
               <label class="rg-file-input__control">
-                <input type="file" id="moduleFileInput" accept=".json,.dst,.svg" />
-                <span class="rg-button rg-button--outline rg-button--small">Carica modulo…</span>
+                <input type="file" id="shapeInput" accept=".svg,.dxf" />
+                <span class="rg-button rg-button--outline rg-button--small">Carica forma (DXF o SVG)…</span>
               </label>
-              <span class="rg-tooltip"><button type="button" id="moduleSaveBtn" class="rg-button rg-button--outline rg-button--small" aria-describedby="tip-modsave" hidden>Salva modulo…</button><span class="rg-tooltip__text" role="tooltip" id="tip-modsave">Il modulo in un file a sé, coi suoi fili e la misura della cella: si carica in un altro pezzo</span></span>
+              ${BOTTONE_PRENDI_STILISTA()}
             </div>
-            <p class="rg-file-input__status" id="moduleFileStatus" role="status">Un modulo salvato (o un DST o SVG fatto qui con un modulo) si mette su questo pezzo: le misure e la forma restano.</p>
-          </div>
-          <details class="rg-disclosure rg-param-grid__wide">
-            <summary class="rg-disclosure__trigger">Altro</summary>
-            <div class="rg-disclosure__content rg-param-grid">
-              <label class="rg-field"><span class="rg-field__label">Opacità sotto la griglia</span>
-                <span class="rg-field-with-unit"><input class="rg-input rg-input--numeric" id="imageOpacity" type="text" inputmode="numeric" value="0"><span>%</span></span></label>
-            </div>
-          </details>
-        </div>
-      </section>
-
-      <section class="rg-param-section" id="sec-misure">
-        <div class="rg-param-section__header"><span class="rg-param-section__index">02</span><h3 class="rg-param-section__title">Misure del ricamo</h3></div>
-        <div class="rg-param-grid">
-          <div class="rg-file-input rg-param-grid__wide">
-            <label class="rg-file-input__control">
-              <input type="file" id="shapeInput" accept=".svg,.dxf" />
-              <span class="rg-button rg-button--outline rg-button--small">Carica forma (DXF o SVG)…</span>
-            </label>
-            ${BOTTONE_PRENDI_STILISTA()}
             <p class="rg-file-input__status" id="shapeStatus" role="status">Nessuna forma: si ricama tutto il rettangolo.</p>
           </div>
           <div class="rg-param-grid rg-param-grid__wide" id="shapeBox" hidden>
-            <label class="rg-field"><span class="rg-field__label">Larghezza reale</span>
-              <span class="rg-field-with-unit"><input class="rg-input rg-input--numeric" id="shapeRealW" type="text" inputmode="decimal" value="0" aria-describedby="h-realw"><span>mm</span></span>
-              <span class="rg-field__help" id="h-realw">0 = la misura letta dal file</span></label>
+            ${campoNumero({ id: 'shapeRealW', etichetta: 'Larghezza reale', unita: 'mm', valore: 0, passo: 1, min: 0, aiuto: '0 = la misura letta dal file' })}
             <ul class="rg-color-map rg-param-grid__wide" id="shapeRoles"></ul>
             <div class="rg-cluster rg-param-grid__wide"><button type="button" id="shapeOffBtn" class="rg-button rg-button--ghost rg-button--small">Togli forma</button></div>
           </div>
-          <div class="rg-field rg-param-grid__wide" id="patternPosBox" hidden>
-            <span class="rg-field__label" id="lbl-ppos">Posizione del pattern</span>
-            <div class="rg-cluster">
-              <div class="rg-action-group" role="group" aria-labelledby="lbl-ppos">
-                <span class="rg-tooltip rg-tooltip--below"><button type="button" class="rg-icon-button rg-icon-button--full" data-pmove="left" aria-labelledby="tip-pm-left"><svg class="rg-icon" aria-hidden="true" focusable="false"><use href="${ICONS}#rg-icon-indietro"></use></svg></button><span class="rg-tooltip__text" role="tooltip" id="tip-pm-left">A sinistra di una V</span></span>
-                <span class="rg-tooltip rg-tooltip--below"><button type="button" class="rg-icon-button rg-icon-button--full" data-pmove="right" aria-labelledby="tip-pm-right"><svg class="rg-icon" aria-hidden="true" focusable="false"><use href="${ICONS}#rg-icon-avanti"></use></svg></button><span class="rg-tooltip__text" role="tooltip" id="tip-pm-right">A destra di una V</span></span>
-                <span class="rg-tooltip rg-tooltip--below"><button type="button" class="rg-icon-button rg-icon-button--full" data-pmove="up" aria-labelledby="tip-pm-up"><svg class="rg-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square"><path d="M12 20V5M6 11l6-6 6 6"/></svg></button><span class="rg-tooltip__text" role="tooltip" id="tip-pm-up">Su di una riga</span></span>
-                <span class="rg-tooltip rg-tooltip--below"><button type="button" class="rg-icon-button rg-icon-button--full" data-pmove="down" aria-labelledby="tip-pm-down"><svg class="rg-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square"><path d="M12 4v15M6 13l6 6 6-6"/></svg></button><span class="rg-tooltip__text" role="tooltip" id="tip-pm-down">Giù di una riga</span></span>
-              </div>
-              <span class="rg-tooltip"><button type="button" id="centerPatternBtn" class="rg-button rg-button--outline rg-button--small" aria-describedby="tip-center">Centra</button><span class="rg-tooltip__text" role="tooltip" id="tip-center">Il centro del modulo al centro della forma (o del ricamo)</span></span>
-            </div>
-            <span class="rg-field__help" id="patternPosInfo">Sposta le copie del modulo sul pezzo, una V alla volta: il modulo non cambia.</span>
-          </div>
-          <div class="rg-param-grid rg-param-grid__wide" id="bandPosBox" hidden>
-            ${campoNumero({ id: 'bandTop', etichetta: 'Margine sopra', unita: 'mm', valore: '', attributi: 'aria-describedby="h-bandpos"' })}
-            ${campoNumero({ id: 'bandBottom', etichetta: 'Margine sotto', unita: 'mm', valore: '', attributi: 'aria-describedby="h-bandpos"' })}
-            <span class="rg-field__help rg-param-grid__wide" id="h-bandpos">La base sopra e sotto la fascia, dal punto più alto e più basso della forma (o del ricamo). Scrivi un margine: l'altro segue. A righe intere</span>
-          </div>
-          <label class="rg-field"><span class="rg-field__label">Larghezza</span>
-            <span class="rg-field-with-unit"><input class="rg-input rg-input--numeric" id="sizeW" type="text" inputmode="decimal"><span>mm</span></span></label>
-          <label class="rg-field"><span class="rg-field__label">Altezza</span>
-            <span class="rg-field-with-unit"><input class="rg-input rg-input--numeric" id="sizeH" type="text" inputmode="decimal"><span>mm</span></span></label>
-          <label class="rg-toggle rg-param-grid__wide">
-            <input type="checkbox" id="keepRatio" checked><span class="rg-toggle__track"></span><span>Altezza in proporzione (all’immagine o alla forma)</span>
-          </label>
-          <label class="rg-field"><span class="rg-field__label">Larghezza cella</span>
-            <span class="rg-field-with-unit"><input class="rg-input rg-input--numeric" id="cellW" type="text" inputmode="decimal"><span>mm</span></span></label>
-          <label class="rg-field"><span class="rg-field__label">Altezza cella</span>
-            <span class="rg-field-with-unit"><input class="rg-input rg-input--numeric" id="cellH" type="text" inputmode="decimal"><span>mm</span></span></label>
-          <label class="rg-field"><span class="rg-field__label">Sormonto righe</span>
-            <span class="rg-field-with-unit"><input class="rg-input rg-input--numeric" id="overlap" type="text" inputmode="numeric" aria-describedby="h-sorm"><span>%</span></span>
-            <span class="rg-field__help" id="h-sorm">Solo in verticale: le V si infilano</span></label>
+          ${campoNumero({ id: 'sizeW', etichetta: 'Larghezza', unita: 'mm', valore: '', passo: 1, min: 1 })}
+          ${campoNumero({ id: 'sizeH', etichetta: 'Altezza', unita: 'mm', valore: '', passo: 1, min: 1 })}
+          ${siNo('keepRatio', 'Altezza in proporzione')}
+          ${campo('cellW', 'cellW', { passo: 0.1, min: 0.5, aiuto: null })}
+          ${campo('cellH', 'cellH', { passo: 0.1, min: 0.5, aiuto: null })}
+          ${campo('overlap', 'overlapPct', { passo: 5, min: 0, max: 90, aiuto: 'Solo in verticale: le V si infilano' })}
           <output class="rg-technical rg-param-grid__wide" id="formatInfo" aria-live="polite"></output>
-        </div>
-      </section>
+        </div>` })}
 
       <!-- L'EDITOR DEL MODULO IN TRE PASSI (Lorenzo, 2026-11-24: «molto poco intuitivo come poter usare un'immagine di
            base, identificare il modulo e poi iniziare a disegnare»): rg-steps del DS, si apre da solo il passo da fare. -->
-      <section class="rg-param-section" id="ed-percorso" hidden>
-        <div class="rg-param-section__header"><span class="rg-param-section__index">01</span><h3 class="rg-param-section__title">Il modulo in tre passi</h3></div>
-        <ol class="rg-steps">
+      ${sezione({ indice: 1, titolo: 'Il modulo in tre passi', id: 'percorso', contenuto: `<ol class="rg-steps">
           <li class="rg-step">
             <div class="rg-step__head">
               <button class="rg-step__toggle" type="button" aria-expanded="true" aria-controls="edStep1Body" id="edStep1Toggle" data-step="1">
@@ -233,8 +193,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
                 <div class="rg-cluster rg-param-grid__wide">
                   <button type="button" id="edLoadBtn" class="rg-button rg-button--primary rg-button--small">Carica immagine…</button>
                 </div>
-                <label class="rg-field"><span class="rg-field__label">Opacità immagine</span>
-                  <span class="rg-field-with-unit"><input class="rg-input rg-input--numeric" id="edOpacity" type="text" inputmode="numeric"><span>%</span></span></label>
+                ${campoNumero({ id: 'edOpacity', etichetta: 'Opacità immagine', unita: '%', valore: '', passo: 10, min: 0, max: 100 })}
               </div>
             </div>
           </li>
@@ -248,20 +207,10 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
             </div>
             <div class="rg-step__body" id="edStep2Body" role="region" aria-labelledby="edStep2Toggle" hidden>
               <div class="rg-param-grid">
-                <div class="rg-field rg-param-grid__wide">
-                  <span class="rg-field__label" id="lbl-repeat">Il modulo si ripete</span>
-                  <div class="rg-segmented" id="repeatSel" role="group" aria-labelledby="lbl-repeat">
-                    <button type="button" class="rg-segmented__item" data-repeat="xy">In larghezza e in altezza</button>
-                    <button type="button" class="rg-segmented__item" data-repeat="x">Solo in larghezza</button>
-                  </div>
-                  <span class="rg-field__help" id="h-repeat">Solo in larghezza: una fascia alta quanto il modulo; sopra e sotto c'è la base, e la fascia si mette all'altezza che vuoi sul pezzo</span>
-                </div>
-                <label class="rg-field"><span class="rg-field__label">Larghezza cella</span>
-                  <span class="rg-field-with-unit"><input class="rg-input rg-input--numeric" id="edCellW" type="text" inputmode="decimal"><span>mm</span></span></label>
-                <label class="rg-field"><span class="rg-field__label">Altezza cella</span>
-                  <span class="rg-field-with-unit"><input class="rg-input rg-input--numeric" id="edCellH" type="text" inputmode="decimal"><span>mm</span></span></label>
-                <label class="rg-field"><span class="rg-field__label">Sormonto righe</span>
-                  <span class="rg-field-with-unit"><input class="rg-input rg-input--numeric" id="edOverlap" type="text" inputmode="numeric"><span>%</span></span></label>
+                ${scelta('repeatSel', 'Il modulo si ripete', 'repeat', [['xy', 'In larghezza e in altezza'], ['x', 'Solo in larghezza']], 'Solo in larghezza: una fascia alta quanto il modulo; sopra e sotto c’è la base')}
+                ${campo('edCellW', 'cellW', { passo: 0.1, min: 0.5, aiuto: null })}
+                ${campo('edCellH', 'cellH', { passo: 0.1, min: 0.5, aiuto: null })}
+                ${campo('edOverlap', 'overlapPct', { passo: 5, min: 0, max: 90, aiuto: null })}
                 <span></span>
                 <p class="rg-field__help rg-param-grid__wide" id="edFindHelp">Sull'immagine: <b>Trova da solo</b>, oppure <b>Scegli sull'immagine</b> e trascina un riquadro intorno a una ripetizione (per una fascia: dalla prima all'ultima riga del disegno). Il riquadro si aggancia alle V.</p>
                 <div class="rg-cluster rg-param-grid__wide">
@@ -270,24 +219,17 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
                   <button type="button" id="edPaletteBtn" class="rg-button rg-button--ghost rg-button--small">Colori dall'immagine</button>
                 </div>
                 <output class="rg-technical rg-param-grid__wide" id="edImageInfo" aria-live="polite"></output>
-                <label class="rg-field"><span class="rg-field__label">Colonne del modulo</span>
-                  <span class="rg-field-with-unit"><input class="rg-input rg-input--numeric" id="edCols" type="text" inputmode="numeric"><span>V</span></span></label>
-                <label class="rg-field"><span class="rg-field__label">Righe del modulo</span>
-                  <span class="rg-field-with-unit"><input class="rg-input rg-input--numeric" id="edRows" type="text" inputmode="numeric"><span>V</span></span></label>
+                ${campoNumero({ id: 'edCols', etichetta: 'Colonne del modulo', unita: 'V', valore: '', passo: 1, min: 1 })}
+                ${campoNumero({ id: 'edRows', etichetta: 'Righe del modulo', unita: 'V', valore: '', passo: 1, min: 1 })}
                 <details class="rg-disclosure rg-param-grid__wide">
                   <summary class="rg-disclosure__trigger">Aggancio fine e grandezza</summary>
                   <div class="rg-disclosure__content rg-param-grid">
                     <span class="rg-field__help rg-param-grid__wide">L'immagine si aggancia alla griglia: quanti pixel è una V, e dove comincia il modulo. Si sposta anche trascinandola con «Sposta immagine».</span>
-                    <label class="rg-field"><span class="rg-field__label">Una V nell'immagine</span>
-                      <span class="rg-field-with-unit"><input class="rg-input rg-input--numeric" id="edVpx" type="text" inputmode="decimal"><span>px</span></span></label>
-                    <label class="rg-field"><span class="rg-field__label">Una riga nell'immagine</span>
-                      <span class="rg-field-with-unit"><input class="rg-input rg-input--numeric" id="edRowPx" type="text" inputmode="decimal"><span>px</span></span></label>
-                    <label class="rg-field"><span class="rg-field__label">Inizio x</span>
-                      <span class="rg-field-with-unit"><input class="rg-input rg-input--numeric" id="edX" type="text" inputmode="decimal"><span>px</span></span></label>
-                    <label class="rg-field"><span class="rg-field__label">Inizio y</span>
-                      <span class="rg-field-with-unit"><input class="rg-input rg-input--numeric" id="edY" type="text" inputmode="decimal"><span>px</span></span></label>
-                    <label class="rg-field"><span class="rg-field__label">Ingrandisci</span>
-                      <span class="rg-field-with-unit"><input class="rg-input rg-input--numeric" id="edScale" type="text" inputmode="decimal" value="100" aria-describedby="h-edscale"><span>%</span></span></label>
+                    ${campoNumero({ id: 'edVpx', etichetta: "Una V nell'immagine", unita: 'px', valore: '', passo: 0.1 })}
+                    ${campoNumero({ id: 'edRowPx', etichetta: "Una riga nell'immagine", unita: 'px', valore: '', passo: 0.1 })}
+                    ${campoNumero({ id: 'edX', etichetta: 'Inizio x', unita: 'px', valore: '', passo: 1 })}
+                    ${campoNumero({ id: 'edY', etichetta: 'Inizio y', unita: 'px', valore: '', passo: 1 })}
+                    ${campoNumero({ id: 'edScale', etichetta: 'Ingrandisci', unita: '%', valore: 100, passo: 5, min: 1, attributi: 'aria-describedby="h-edscale"' })}
                     <div class="rg-field"><span class="rg-field__label">&nbsp;</span><button type="button" id="edScaleBtn" class="rg-button rg-button--outline rg-button--small">Applica</button></div>
                     <span class="rg-field__help rg-param-grid__wide" id="h-edscale">Celle, immagine e disegno insieme, coi passaggi: il ricamo cresce allo stesso modo (stesse copie). 100 = com’è; sotto 100 rimpicciolisce. Invio o Applica.</span>
                     <output class="rg-technical rg-param-grid__wide" id="edScaleInfo" aria-live="polite"></output>
@@ -318,281 +260,221 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
               </div>
             </div>
           </li>
-        </ol>
-      </section>
+        </ol>` })}
 
-      <section class="rg-param-section" id="sec-fili">
-        <div class="rg-param-section__header"><span class="rg-param-section__index">03</span><h3 class="rg-param-section__title">Fili</h3></div>
-        <ul class="rg-color-map" id="threads"></ul>
-        <div class="rg-param-grid">
-          <div class="rg-cluster rg-param-grid__wide">
-            <button type="button" id="addThread" class="rg-button rg-button--outline rg-button--small"><svg class="rg-icon" aria-hidden="true" focusable="false"><use href="${ICONS}#rg-icon-aggiungi"></use></svg>Aggiungi filo</button>
-            <button type="button" id="lightToDarkBtn" class="rg-button rg-button--ghost rg-button--small">Dal chiaro allo scuro</button>
-            <button type="button" id="orderBtn" class="rg-button rg-button--ghost rg-button--small" aria-describedby="h-orderBtn">Ordine consigliato</button>
-          </div>
-          <span class="rg-field__help rg-param-grid__wide" id="h-orderBtn">Prova gli ordini dei fili: meno salti, chiaro sotto e scuro sopra. Propone, non cambia niente da solo</span>
-          <div class="rg-stack rg-param-grid__wide" id="orderOut" aria-live="polite" hidden></div>
-          <label class="rg-field rg-param-grid__wide"><span class="rg-field__label">Filo di base</span>
-            <select class="rg-select" id="baseSel" aria-describedby="h-base"></select>
-            <span class="rg-field__help" id="h-base">Riempie tutta la griglia, sotto al disegno</span></label>
-          <div class="rg-field rg-param-grid__wide" id="baseBox" hidden>
-            <span class="rg-field__label" id="baseLabel">Punto della base</span>
-            <div class="rg-segmented" id="baseStitchSel" role="group" aria-labelledby="baseLabel">
-              <button type="button" class="rg-segmented__item" data-bstitch="v">V</button>
-              <button type="button" class="rg-segmented__item" data-bstitch="lambda">Λ</button>
-              <button type="button" class="rg-segmented__item" data-bstitch="cross">Croce</button>
-              <button type="button" class="rg-segmented__item" data-bstitch="down" aria-label="Diagonale discendente">«\\»</button>
-              <button type="button" class="rg-segmented__item" data-bstitch="up" aria-label="Diagonale ascendente">«/»</button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <details class="rg-param-section rg-disclosure" id="sec-passaggi" open>
-        <summary class="rg-param-section__header rg-disclosure__trigger"><span class="rg-param-section__index">04</span><span class="rg-param-section__title">Passaggi</span></summary>
-        <div class="rg-param-grid">
-          <div class="rg-field rg-param-grid__wide">
-            <span class="rg-field__label" id="lbl-order">Le passate</span>
-            <div class="rg-segmented" id="passOrderSel" role="group" aria-labelledby="lbl-order">
-              <button type="button" class="rg-segmented__item" data-order="auto">Automatico</button>
-              <button type="button" class="rg-segmented__item" data-order="stitch">Tutte sulla stessa V</button>
-              <button type="button" class="rg-segmented__item" data-order="row">Lungo la riga</button>
-            </div>
-            <span class="rg-field__help">Automatico: per ogni filo, sulla stessa V con passate dispari, lungo la riga con pari</span>
-          </div>
-          <div class="rg-field rg-param-grid__wide">
-            <span class="rg-field__label" id="lbl-retrace">Per spostarsi</span>
-            <div class="rg-segmented" id="retraceSel" role="group" aria-labelledby="lbl-retrace">
-              <button type="button" class="rg-segmented__item" data-retrace="vista">Meno in vista</button>
-              <button type="button" class="rg-segmented__item" data-retrace="equilibrio">Equilibrio</button>
-              <button type="button" class="rg-segmented__item" data-retrace="ripassi">Meno ripassi</button>
-            </div>
-            <span class="rg-field__help">Meno ripassi sui propri punti costano più filo in vista sugli altri colori</span>
-          </div>
-          <div class="rg-field rg-param-grid__wide">
-            <span class="rg-field__label" id="lbl-top">Gamba sopra nella croce</span>
-            <div class="rg-segmented" id="topLegSel" role="group" aria-labelledby="lbl-top">
-              <button type="button" class="rg-segmented__item" data-leg="down">«\\»</button>
-              <button type="button" class="rg-segmented__item" data-leg="up">«/»</button>
-            </div>
-          </div>
-          <label class="rg-field"><span class="rg-field__label">Salta oltre</span>
-            <span class="rg-field-with-unit"><input class="rg-input rg-input--numeric" id="jumpMm" type="text" inputmode="numeric" aria-describedby="h-jump"><span>mm</span></span>
-            <span class="rg-field__help" id="h-jump">Oltre, salto con taglio</span></label>
-          <label class="rg-field"><span class="rg-field__label">Strisce</span>
-            <span class="rg-field-with-unit"><input class="rg-input rg-input--numeric" id="stripRows" type="text" inputmode="numeric" aria-describedby="h-stripRows"><span>righe</span></span>
-            <span class="rg-field__help" id="h-stripRows">Ogni striscia: i suoi colori, poi la dopo. 0 = tutto insieme</span></label>
-          <label class="rg-field"><span class="rg-field__label">Ritiro fra strisce</span>
-            <span class="rg-field-with-unit"><input class="rg-input rg-input--numeric" id="stripShift" type="text" inputmode="decimal" aria-describedby="h-stripShift"><span>mm</span></span>
-            <span class="rg-field__help" id="h-stripShift">Sposta ogni striscia nel file: + allontana, − avvicina</span></label>
-          <label class="rg-toggle rg-param-grid__wide">
-            <input type="checkbox" id="noVisible" checked aria-describedby="h-noVisible"><span class="rg-toggle__track"></span><span>Mai passaggi in vista</span>
-          </label>
-          <span class="rg-field__help rg-param-grid__wide" id="h-noVisible">Il filo passa solo nascosto: sotto i punti ancora da cucire, suoi o dei fili che vengono dopo. Dove non si può, salto col taglio. Spento: un passaggio in vista se costa meno del salto</span>
-          <label class="rg-toggle rg-param-grid__wide">
-            <input type="checkbox" id="shortJumps" checked aria-describedby="h-shortJumps"><span class="rg-toggle__track"></span><span>Salti corti</span>
-          </label>
-          <span class="rg-field__help rg-param-grid__wide" id="h-shortJumps">Nel modulo: ogni blocco entra vicino a dove è finito quello prima ed esce, con un passaggio nascosto, vicino al blocco dopo. Salti più corti, qualche ripasso in più</span>
-          <label class="rg-toggle rg-param-grid__wide">
-            <input type="checkbox" id="backward" checked aria-describedby="h-backward"><span class="rg-toggle__track"></span><span>Prima il passaggio, poi le V</span>
-          </label>
-          <span class="rg-field__help rg-param-grid__wide" id="h-backward">Il percorso si cerca anche dalla fine: dove il filo deve passare, ci passa prima, sotto le V che cuce dopo, invece di tornare in verticale sopra le V già fatte. Più filo nascosto sotto, meno passaggi che si vedono accanto alle V. Con «Mai passaggi in vista»</span>
-          <label class="rg-toggle rg-param-grid__wide">
-            <input type="checkbox" id="baseWhole" checked aria-describedby="h-baseWhole"><span class="rg-toggle__track"></span><span>Base in un solo stop</span>
-          </label>
-          <span class="rg-field__help rg-param-grid__wide" id="h-baseWhole">A strisce: la base intera per prima, poi le strisce degli altri fili. Spento: una base per striscia</span>
-          <label class="rg-toggle rg-param-grid__wide">
-            <input type="checkbox" id="trimJumps" checked aria-describedby="h-trimJumps"><span class="rg-toggle__track"></span><span>Taglio a ogni salto</span>
-          </label>
-          <span class="rg-field__help rg-param-grid__wide" id="h-trimJumps">Nel DST ogni salto porta il taglio: nel programma di ricamo i pezzi arrivano separati. Spento: il taglio solo ai salti messi a mano</span>
-          <label class="rg-toggle rg-param-grid__wide">
-            <input type="checkbox" id="relocate" aria-describedby="h-relocate"><span class="rg-toggle__track"></span><span>Ottimizza l’ordine dei passaggi</span>
-          </label>
-          <span class="rg-field__help rg-param-grid__wide" id="h-relocate">Rilegge il percorso di ogni filo e cuce i pezzi lasciati indietro quando l’ago passa lì vicino, invece di tornarci con un giro lungo: meno filo di passaggio e meno punti. Il disegno non cambia. È lento (fino a mezzo minuto): accendilo prima di esportare</span>
-          <label class="rg-toggle rg-param-grid__wide">
-            <input type="checkbox" id="byBlocks" checked aria-describedby="h-blocks"><span class="rg-toggle__track"></span><span>Per blocchi di colore</span>
-          </label>
-          <span class="rg-field__help rg-param-grid__wide" id="h-blocks">Finisce ogni zona di un colore prima di passare alla successiva</span>
-          <label class="rg-field"><span class="rg-field__label">Vuoto che separa</span>
-            <span class="rg-field-with-unit"><input class="rg-input rg-input--numeric" id="zoneGap" type="text" inputmode="decimal" aria-describedby="h-zoneGap"><span>mm</span></span>
-            <span class="rg-field__help" id="h-zoneGap">Più alto, zone più grandi</span></label>
-          <label class="rg-field"><span class="rg-field__label">Zona massima</span>
-            <span class="rg-field-with-unit"><input class="rg-input rg-input--numeric" id="zoneMax" type="text" inputmode="decimal" aria-describedby="h-zoneMax"><span>mm</span></span>
-            <span class="rg-field__help" id="h-zoneMax">Oltre, la zona si divide</span></label>
-          <div class="rg-field rg-param-grid__wide cs-cuts">
-            <span class="rg-field__label" id="lbl-cuts">Salti a mano</span>
-            <span class="rg-mono" id="cutCount" aria-labelledby="lbl-cuts">0</span>
-            <span class="rg-field__help">Scegli «Salti» nella barra e clicca un passaggio: diventa salto. Riclicca per tornare indietro.</span>
-            <button type="button" class="rg-button rg-button--small rg-button--ghost rg-button--danger" id="cutClear" disabled><svg class="rg-icon" aria-hidden="true" focusable="false"><use href="${ICONS}#rg-icon-elimina"></use></svg>Togli tutti</button>
-          </div>
-          <div class="rg-field rg-param-grid__wide cs-groups" id="groupsBox">
-            <span class="rg-field__label">Gruppi</span>
-            <ul class="rg-list" id="groupList" aria-label="Gruppi"></ul>
-            <div class="rg-empty" id="groupEmpty">Nessun gruppo. Scegli «Gruppi» nella barra e trascina un rettangolo sul disegno: quella parte si cuce tutta insieme.</div>
-            <button type="button" class="rg-button rg-button--small rg-button--ghost rg-button--danger" id="groupClear"><svg class="rg-icon" aria-hidden="true" focusable="false"><use href="${ICONS}#rg-icon-elimina"></use></svg>Togli tutti</button>
-          </div>
-          <div class="rg-field rg-param-grid__wide cs-groups" id="areasBox">
-            <span class="rg-field__label">Blocchi di ricamo</span>
-            <ul class="rg-list" id="areaList" aria-label="Blocchi di ricamo"></ul>
-            <div class="rg-empty" id="areaEmpty">Nessun blocco. Scegli «Blocchi» nella barra e trascina un rettangolo o clicca i punti di un contorno: ogni blocco cuce tutti i fili prima del successivo.</div>
-            <button type="button" class="rg-button rg-button--small rg-button--ghost rg-button--danger" id="areaClear"><svg class="rg-icon" aria-hidden="true" focusable="false"><use href="${ICONS}#rg-icon-elimina"></use></svg>Togli tutti</button>
-          </div>
-          <label class="rg-toggle rg-param-grid__wide">
-            <input type="checkbox" id="fixedDir"><span class="rg-toggle__track"></span><span>Direzione fissa («\\» dall’alto, «/» dal basso)</span>
-          </label>
-        </div>
-      </details>
-
-      <details class="rg-param-section rg-disclosure" id="sec-macchina">
-        <summary class="rg-param-section__header rg-disclosure__trigger"><span class="rg-param-section__index">05</span><span class="rg-param-section__title">Macchina</span></summary>
-        <div class="rg-param-grid">
-          <label class="rg-field"><span class="rg-field__label">Punto massimo</span>
-            <span class="rg-field-with-unit"><input class="rg-input rg-input--numeric" id="maxStitch" type="text" inputmode="decimal" aria-describedby="h-max"><span>mm</span></span>
-            <span class="rg-field__help" id="h-max">Oltre, la diagonale si spezza</span></label>
-          <label class="rg-field"><span class="rg-field__label">Punto dei passaggi</span>
-            <span class="rg-field-with-unit"><input class="rg-input rg-input--numeric" id="travelStitch" type="text" inputmode="decimal"><span>mm</span></span></label>
-          <label class="rg-toggle rg-param-grid__wide">
-            <input type="checkbox" id="straightHidden" aria-describedby="h-straightHidden"><span class="rg-toggle__track"></span><span>Passaggi nascosti dritti</span>
-          </label>
-          <span class="rg-field__help rg-param-grid__wide" id="h-straightHidden">I passaggi nascosti che corrono lungo una riga, invece dello zig zag sulle gambe delle V che li coprono, diventano una linea dritta a metà altezza, coi punti al centro di ogni V; la prima e l'ultima V restano a V, perché il passaggio non si veda dove esce. Cambia solo come sono cuciti, non il percorso</span>
-        </div>
-      </details>
-
-      <details class="rg-param-section rg-disclosure" id="sec-carica">
-        <summary class="rg-param-section__header rg-disclosure__trigger"><span class="rg-param-section__index">06</span><span class="rg-param-section__title">Carica parametri</span></summary>
-        <div class="rg-param-grid">
+      ${sezione({ indice: 3, titolo: 'Modulo e pezzi', id: 'modulo', contenuto: `<div class="rg-param-grid">
+          <p class="rg-field__help rg-param-grid__wide" id="moduleHelp">Un motivo che si ripete su tutto il ricamo, o una fascia. Serve solo se il disegno si ripete.</p>
+          <output class="rg-technical rg-param-grid__wide" id="moduleInfo" aria-live="polite" hidden></output>
           <div class="rg-file-input rg-param-grid__wide">
-            <label class="rg-file-input__control">
-              <input type="file" id="projectInput" accept=".dst,.svg,.json" />
-              <span class="rg-button rg-button--outline">Carica DST o SVG…</span>
-            </label>
-            <p class="rg-file-input__status" id="projectStatus" role="status">Un file esportato da qui rimette valori e disegno.</p>
+            <div class="rg-cluster">
+              ${suggerito('<button type="button" id="editorBtn" class="rg-button rg-button--outline rg-button--small" aria-describedby="tip-editor">Editor modulo</button>', 'tip-editor', 'Una schermata per fare il modulo che si ripete: griglia, immagine sotto, disegno', ' rg-tooltip--start')}
+              <label class="rg-file-input__control">
+                <input type="file" id="moduleFileInput" accept=".json,.dst,.svg" />
+                <span class="rg-button rg-button--ghost rg-button--small">Carica modulo…</span>
+              </label>
+              ${suggerito('<button type="button" id="moduleSaveBtn" class="rg-button rg-button--ghost rg-button--small" aria-describedby="tip-modsave" hidden>Salva modulo…</button>', 'tip-modsave', 'Il modulo in un file a sé, coi suoi fili e la misura della cella: si carica in un altro pezzo', ' rg-tooltip--end')}
+            </div>
+            <p class="rg-file-input__status" id="moduleFileStatus" role="status"></p>
+          </div>
+          <div class="rg-field rg-param-grid__wide" id="patternPosBox" hidden>
+            <span class="rg-field__label" id="lbl-ppos">Posizione del pattern</span>
+            <div class="rg-cluster">
+              <div class="rg-action-group" role="group" aria-labelledby="lbl-ppos">
+                ${freccia('pmove', 'left', 'tip-pm-left', 'A sinistra di una V')}${freccia('pmove', 'right', 'tip-pm-right', 'A destra di una V')}${freccia('pmove', 'up', 'tip-pm-up', 'Su di una riga')}${freccia('pmove', 'down', 'tip-pm-down', 'Giù di una riga')}
+              </div>
+              ${suggerito('<button type="button" id="centerPatternBtn" class="rg-button rg-button--outline rg-button--small" aria-describedby="tip-center">Centra</button>', 'tip-center', 'Il centro del modulo al centro della forma (o del ricamo)')}
+            </div>
+            <span class="rg-field__help" id="patternPosInfo">Sposta le copie del modulo sul pezzo, una V alla volta: il modulo non cambia.</span>
+          </div>
+          <div class="rg-param-grid rg-param-grid__wide" id="bandPosBox" hidden>
+            ${campoNumero({ id: 'bandTop', etichetta: 'Margine sopra', unita: 'mm', valore: '', attributi: 'aria-describedby="h-bandpos"' })}
+            ${campoNumero({ id: 'bandBottom', etichetta: 'Margine sotto', unita: 'mm', valore: '', attributi: 'aria-describedby="h-bandpos"' })}
+            <span class="rg-field__help rg-param-grid__wide" id="h-bandpos">La base sopra e sotto la fascia, dal punto più alto e più basso della forma (o del ricamo). Scrivi un margine: l'altro segue. A righe intere</span>
+          </div>
+          <div class="rg-cluster rg-param-grid__wide" id="moduleBox" hidden>
+            <button type="button" id="moduleOffBtn" class="rg-button rg-button--ghost rg-button--small">Maglia normale dall'immagine</button>
           </div>
           <div class="rg-file-input rg-param-grid__wide">
             <label class="rg-file-input__control">
               <input type="file" id="stampInput" accept=".dst,.svg" />
-              <span class="rg-button rg-button--outline">Inserisci un pezzo da DST o SVG…</span>
+              <span class="rg-button rg-button--ghost rg-button--small">Inserisci un pezzo da DST o SVG…</span>
             </label>
-            <p class="rg-file-input__status" id="stampStatus" role="status">Da un altro progetto fatto qui: scegli la parte e posala sul disegno. Il progetto aperto resta.</p>
+            <p class="rg-file-input__status" id="stampStatus" role="status">Da un altro progetto fatto qui: scegli la parte e posala sul disegno.</p>
           </div>
-        </div>
-      </details>
+        </div>` })}
+
+      ${sezione({ indice: 4, titolo: 'Fili', id: 'fili', contenuto: `<ul class="rg-color-map" id="threads"></ul>
+        <div class="rg-param-grid">
+          <div class="rg-cluster rg-param-grid__wide">
+            <button type="button" id="addThread" class="rg-button rg-button--outline rg-button--small"><svg class="rg-icon" aria-hidden="true" focusable="false"><use href="${ICONS}#rg-icon-aggiungi"></use></svg>Aggiungi filo</button>
+            <button type="button" id="lightToDarkBtn" class="rg-button rg-button--ghost rg-button--small">Dal chiaro allo scuro</button>
+            ${suggerito('<button type="button" id="orderBtn" class="rg-button rg-button--ghost rg-button--small" aria-describedby="h-orderBtn">Ordine consigliato</button>', 'h-orderBtn', 'Prova gli ordini dei fili: meno salti, chiaro sotto e scuro sopra. Propone, non cambia niente da solo')}
+          </div>
+          <div class="rg-stack rg-param-grid__wide" id="orderOut" aria-live="polite" hidden></div>
+          <label class="rg-field rg-param-grid__wide"><span class="rg-field__label">Filo di base</span>
+            <select class="rg-select" id="baseSel" aria-describedby="h-base"></select>
+            <span class="rg-field__help" id="h-base">Riempie tutta la griglia, sotto al disegno</span></label>
+          <div class="rg-param-grid__wide" id="baseBox" hidden>${scelta('baseStitchSel', 'Punto della base', 'bstitch', PUNTI)}</div>
+        </div>` })}
+
+      ${sezione({ indice: 5, titolo: 'Passaggi', id: 'passaggi', apribile: true, aperta: true, contenuto: `<div class="rg-param-grid">
+          ${siNo('noVisible', 'Mai passaggi in vista', 'Il filo passa solo nascosto sotto i punti ancora da cucire. Dove non si può, salto col taglio. Spento: un passaggio in vista se costa meno del salto')}
+          ${siNo('shortJumps', 'Salti corti', 'Nel modulo: ogni blocco comincia vicino a dove è finito quello prima. Salti più corti, qualche ripasso in più')}
+          ${siNo('baseWhole', 'Base in un solo stop', 'A strisce: la base intera per prima, poi le strisce degli altri fili. Spento: una base per striscia')}
+          ${siNo('relocate', 'Ottimizza l’ordine dei passaggi', 'Meno filo di passaggio e meno punti; il disegno non cambia. È lento (fino a mezzo minuto): accendilo prima di esportare', false)}
+          ${campo('stripRows', 'rows', { passo: 1, min: 0, aiuto: 'Ogni striscia: i suoi colori, poi la dopo. 0 = tutto insieme' })}
+          ${campo('stripShift', 'shiftMm', { passo: 0.1, aiuto: 'Sposta ogni striscia nel file: + allontana, − avvicina' })}
+          <div class="rg-field rg-param-grid__wide cs-cuts" id="cutsBox" hidden>
+            <span class="rg-field__label" id="lbl-cuts">Salti a mano</span>
+            <span class="rg-mono" id="cutCount" aria-labelledby="lbl-cuts">0</span>
+            <button type="button" class="rg-button rg-button--small rg-button--ghost rg-button--danger" id="cutClear" disabled>${cestino}Togli tutti</button>
+          </div>
+          <div class="rg-field rg-param-grid__wide cs-groups" id="groupsBox">
+            <span class="rg-field__label">Gruppi</span>
+            <ul class="rg-list" id="groupList" aria-label="Gruppi"></ul>
+            <div class="rg-empty" id="groupEmpty">Nessun gruppo: trascina un rettangolo sul disegno.</div>
+            <button type="button" class="rg-button rg-button--small rg-button--ghost rg-button--danger" id="groupClear">${cestino}Togli tutti</button>
+          </div>
+          <div class="rg-field rg-param-grid__wide cs-groups" id="areasBox">
+            <span class="rg-field__label">Blocchi di ricamo</span>
+            <ul class="rg-list" id="areaList" aria-label="Blocchi di ricamo"></ul>
+            <div class="rg-empty" id="areaEmpty">Nessun blocco: trascina un rettangolo sul disegno.</div>
+            <button type="button" class="rg-button rg-button--small rg-button--ghost rg-button--danger" id="areaClear">${cestino}Togli tutti</button>
+          </div>
+          <details class="rg-disclosure rg-param-grid__wide" id="fini">
+            <summary class="rg-disclosure__trigger">Regolazioni fini</summary>
+            <div class="rg-disclosure__content rg-param-grid">
+              ${scelta('passOrderSel', testiCampo('cross-stitch', 'passOrder').etichetta, 'order', [['auto', 'Automatico'], ['stitch', 'Tutte sulla stessa V'], ['row', 'Lungo la riga']], 'Automatico: per ogni filo, sulla stessa V con passate dispari, lungo la riga con pari')}
+              ${scelta('retraceSel', testiCampo('cross-stitch', 'retrace').etichetta, 'retrace', [['vista', 'Meno in vista'], ['equilibrio', 'Equilibrio'], ['ripassi', 'Meno ripassi']], 'Meno ripassi sui propri punti costano più filo in vista sugli altri colori')}
+              ${scelta('topLegSel', testiCampo('cross-stitch', 'topLeg').etichetta, 'leg', [['down', '«\\»', 'Diagonale discendente'], ['up', '«/»', 'Diagonale ascendente']])}
+              ${campo('jumpMm', 'jumpMm', { passo: 10, min: 0, aiuto: 'Oltre, salto con taglio' })}
+              <span></span>
+              ${siNo('backward', 'Prima il passaggio, poi le V', 'Dove il filo deve passare, ci passa prima, sotto le V che cuce dopo, invece di tornare sopra quelle già fatte. Vale con «Mai passaggi in vista»')}
+              ${siNo('byBlocks', 'Per blocchi di colore', 'Finisce ogni zona di un colore prima di passare alla successiva')}
+              ${campo('zoneGap', 'gapMm', { passo: 1, min: 0, aiuto: 'Più alto, zone più grandi' })}
+              ${campo('zoneMax', 'maxMm', { passo: 10, min: 10, aiuto: 'Oltre, la zona si divide' })}
+              ${siNo('fixedDir', 'Direzione fissa («\\» dall’alto, «/» dal basso)', '', false)}
+            </div>
+          </details>
+        </div>` })}
+
+      ${sezione({ indice: 6, titolo: 'Macchina', id: 'macchina', apribile: true, aperta: false, contenuto: `<div class="rg-param-grid">
+          ${campo('maxStitch', 'maxStitchMm', { passo: 0.5, min: 1, max: 12, aiuto: 'Oltre, la diagonale si spezza' })}
+          ${campo('travelStitch', 'travelStitchMm', { passo: 0.5, min: 0.5, max: 12, aiuto: null })}
+          ${siNo('trimJumps', 'Taglio a ogni salto', 'Nel DST ogni salto porta il taglio. Spento: il taglio solo ai salti messi a mano')}
+          ${siNo('straightHidden', 'Passaggi nascosti dritti', 'Lungo una riga il passaggio nascosto è una linea dritta a metà altezza delle V, invece dello zig zag sulle gambe. Cambia solo come è cucito, non il percorso')}
+        </div>` })}
     </aside>
 
     <div class="rg-workspace__stage">
-      <header class="rg-workspace__stage-header">
-        <h2 class="rg-h3" id="stageTitle" tabindex="-1">Disegno</h2>
-        <div class="rg-cluster" id="stageActions">
-          ${BOTTONE_INVIA_STILISTA()}
-          <button id="exportDstBtn" class="rg-button rg-button--outline rg-button--small">Esporta DST</button>
-          <button id="exportBtn" class="rg-button rg-button--primary rg-button--small">Esporta SVG</button>
-        </div>
-        <div class="rg-cluster" id="editorActions" hidden>
+      ${barraAnteprima({ titolo: 'Disegno', simula: true, inviaStilista: true, viste: `<div class="rg-cluster" id="editorActions" hidden>
           <button type="button" id="editorCancelBtn" class="rg-button rg-button--ghost"><svg class="rg-icon" aria-hidden="true" focusable="false"><use href="${ICONS}#rg-icon-indietro"></use></svg>Torna al ricamo</button>
-          <span class="rg-tooltip rg-tooltip--below rg-tooltip--end"><button type="button" id="editorApplyBtn" class="rg-button rg-button--primary" aria-describedby="tip-apply">Ripeti nel ricamo</button><span class="rg-tooltip__text" role="tooltip" id="tip-apply">Il ricamo diventa il modulo ripetuto; i ritocchi fatti fuori dal modulo restano sopra («Ripristina» li toglie)</span></span>
-        </div>
-      </header>
+          ${suggerito('<button type="button" id="editorApplyBtn" class="rg-button rg-button--primary" aria-describedby="tip-apply">Ripeti nel ricamo</button>', 'tip-apply', 'Il ricamo diventa il modulo ripetuto; i ritocchi fatti fuori dal modulo restano sopra («Ripristina» li toglie)', ' rg-tooltip--below rg-tooltip--end')}
+        </div>` })}
       <div class="rg-toolbar cs-editbar" role="group" aria-label="Modifica del disegno">
-        <div class="rg-cluster">
-          <div class="rg-segmented" id="modeSel" role="group" aria-label="Strumento">
-            <button type="button" class="rg-segmented__item" data-mode="pan" title="Sposta (H)">Sposta</button>
-            <button type="button" class="rg-segmented__item" data-mode="paint" title="Pennello (B)">Pennello</button>
-            <button type="button" class="rg-segmented__item" data-mode="fill" title="Riempi (F)">Riempi</button>
-            <button type="button" class="rg-segmented__item" data-mode="erase" title="Gomma (E)">Gomma</button>
-            <button type="button" class="rg-segmented__item" data-mode="select" title="Modifica: seleziona, sposta, copia e incolla (S)">Modifica</button>
-            <button type="button" class="rg-segmented__item" data-mode="group" title="Gruppi (G)">Gruppi</button>
-            <button type="button" class="rg-segmented__item" data-mode="area" title="Blocchi di ricamo (K)">Blocchi</button>
-            <button type="button" class="rg-segmented__item" data-mode="cut" title="Salti (T)">Salti</button>
-            <button type="button" class="rg-segmented__item" data-mode="pick" hidden>Scegli modulo</button>
-            <button type="button" class="rg-segmented__item" data-mode="image" hidden>Sposta immagine</button>
-            <button type="button" class="rg-segmented__item" data-mode="order" hidden>Ordine pezzi</button>
-            <button type="button" class="rg-segmented__item" data-mode="bands" hidden>Fasce</button>
-            <button type="button" class="rg-segmented__item" data-mode="reroute">Ridisegna passaggio</button>
-            <button type="button" class="rg-segmented__item" data-mode="stamp" title="Timbro" hidden>Timbro</button>
-          </div>
-          <div class="cs-editbar__group" id="moduleEditGroup" role="group" aria-labelledby="eb-mod" hidden><span class="rg-label" id="eb-mod">Modulo</span>
-            <div class="rg-segmented" id="moduleViewSel" role="group" aria-label="Vista">
-              <button type="button" class="rg-segmented__item" data-view="ricamo" aria-pressed="true">Ricamo</button>
-              <button type="button" class="rg-segmented__item" data-view="modulo" aria-pressed="false">Modulo</button>
+        <div class="cs-editbar__row">
+          <div class="rg-cluster" id="modeSel" role="group" aria-label="Strumento">
+            <div class="cs-editbar__group" role="group" aria-labelledby="eb-dis"><span class="rg-label" id="eb-dis">Disegna</span>
+              <div class="rg-segmented">${strumento('pan', 'Sposta', 'Sposta la vista (H)')}${strumento('paint', 'Pennello', 'Pennello (B)')}${strumento('fill', 'Riempi', 'Riempi (F)')}${strumento('erase', 'Gomma', 'Gomma (E)')}${strumento('select', 'Modifica', 'Modifica: seleziona, sposta, copia e incolla (S)')}${strumento('stamp', 'Timbro', 'Timbro', true)}</div>
             </div>
-            <label class="rg-toggle">
-              <input type="checkbox" id="editAllCopies" checked><span class="rg-toggle__track"></span><span>Su tutte le copie</span>
-            </label>
-            <span class="rg-tooltip rg-tooltip--below"><button type="button" id="retouchResetBtn" class="rg-button rg-button--outline rg-button--small" aria-describedby="tip-retouch" disabled>Ripristina</button><span class="rg-tooltip__text" role="tooltip" id="tip-retouch">Con «Su tutte le copie» spento, quello che cambi sul ricamo è un ritocco: il modulo non cambia e il ritocco resta segnato. Col mouse qui sopra vedi dove sono; Ripristina li toglie (con Modifica e una selezione, solo lì).</span></span>
-          </div>
-          <div class="cs-editbar__group" id="moduleStartGroup" role="group" aria-labelledby="eb-start" hidden><span class="rg-label" id="eb-start">Inizio</span>
-            <div class="rg-action-group" role="group" aria-label="Sposta l'inizio del modulo di una V">
-              <span class="rg-tooltip rg-tooltip--below"><button type="button" class="rg-icon-button rg-icon-button--full" data-shift="left" aria-labelledby="tip-sh-l"><svg class="rg-icon" aria-hidden="true" focusable="false"><use href="${ICONS}#rg-icon-indietro"></use></svg></button><span class="rg-tooltip__text" role="tooltip" id="tip-sh-l">A sinistra</span></span>
-              <span class="rg-tooltip rg-tooltip--below"><button type="button" class="rg-icon-button rg-icon-button--full" data-shift="right" aria-labelledby="tip-sh-r"><svg class="rg-icon" aria-hidden="true" focusable="false"><use href="${ICONS}#rg-icon-avanti"></use></svg></button><span class="rg-tooltip__text" role="tooltip" id="tip-sh-r">A destra</span></span>
-              <span class="rg-tooltip rg-tooltip--below"><button type="button" class="rg-icon-button rg-icon-button--full" data-shift="up" aria-labelledby="tip-sh-u"><svg class="rg-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square"><path d="M12 20V5M6 11l6-6 6 6"/></svg></button><span class="rg-tooltip__text" role="tooltip" id="tip-sh-u">Su</span></span>
-              <span class="rg-tooltip rg-tooltip--below"><button type="button" class="rg-icon-button rg-icon-button--full" data-shift="down" aria-labelledby="tip-sh-d"><svg class="rg-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square"><path d="M12 4v15M6 13l6 6 6-6"/></svg></button><span class="rg-tooltip__text" role="tooltip" id="tip-sh-d">Giù</span></span>
+            <div class="cs-editbar__group" role="group" aria-labelledby="eb-cuci"><span class="rg-label" id="eb-cuci">Cucitura</span>
+              <div class="rg-segmented">${strumento('group', 'Gruppi', 'Gruppi: parti che si cuciono tutte insieme (G)')}${strumento('area', 'Blocchi', 'Blocchi di ricamo: tutti i fili, poi il blocco dopo (K)')}${strumento('cut', 'Salti', 'Salti: un passaggio diventa un salto (T)')}${strumento('reroute', 'Ridisegna', 'Ridisegna passaggio: il percorso di un passaggio, a mano')}${strumento('bands', 'Fasce', '', true)}${strumento('order', 'Ordine pezzi', '', true)}</div>
             </div>
-            <span class="rg-tooltip rg-tooltip--below rg-tooltip--end"><button type="button" id="seamBaseBtn" class="rg-button rg-button--outline rg-button--small" aria-describedby="tip-seam">Giunture sulla base</button><span class="rg-tooltip__text" role="tooltip" id="tip-seam">Sposta l'inizio perché i bordi del modulo cadano il più possibile sul colore di base</span></span>
-          </div>
-          <div class="cs-editbar__group" role="group" aria-labelledby="eb-area"><span class="rg-label" id="eb-area">Area</span>
-            <span class="rg-tooltip rg-tooltip--below"><button type="button" id="areaBtn" class="rg-button rg-button--outline rg-button--small" aria-pressed="false" aria-describedby="tip-area">Area di prova</button><span class="rg-tooltip__text" role="tooltip" id="tip-area">Trascina un rettangolo: passaggi ed export solo lì, il disegno fuori resta</span></span>
-            <button type="button" id="areaAllBtn" class="rg-button rg-button--ghost rg-button--small" hidden>Tutto il disegno</button>
-          </div>
-          <div class="cs-editbar__group" role="group" aria-labelledby="eb-pass"><span class="rg-label" id="eb-pass">Passaggi</span>
-            <span class="rg-tooltip rg-tooltip--below"><label class="rg-toggle" aria-describedby="tip-novis"><input type="checkbox" id="noVisibleBar" checked><span class="rg-toggle__track"></span><span>Mai in vista</span></label><span class="rg-tooltip__text" role="tooltip" id="tip-novis">Il filo passa solo nascosto; dove non può, salta. Spento: passaggi in vista dove costano meno del salto</span></span>
-          </div>
-          <div class="cs-editbar__group" role="group" aria-labelledby="eb-gr"><span class="rg-label" id="eb-gr">Grandezza</span>
-            <div class="rg-segmented" id="sizeSel">
-              <button type="button" class="rg-segmented__item" data-size="1">1</button>
-              <button type="button" class="rg-segmented__item" data-size="2">2</button>
-              <button type="button" class="rg-segmented__item" data-size="4">4</button>
-              <button type="button" class="rg-segmented__item" data-size="8">8</button>
-            </div></div>
-          <div class="cs-editbar__group" role="group" aria-labelledby="eb-pt"><span class="rg-label" id="eb-pt">Punto</span>
-            <div class="rg-segmented" id="stitchSel">
-              <button type="button" class="rg-segmented__item" data-stitch="v" title="V. Clic destro: Λ">V</button>
-              <button type="button" class="rg-segmented__item" data-stitch="lambda" title="Λ, la V capovolta. Clic destro: V">Λ</button>
-              <button type="button" class="rg-segmented__item" data-stitch="cross" title="Croce">Croce</button>
-              <button type="button" class="rg-segmented__item" data-stitch="diag" title="Diagonale. Sinistro «\\», destro «/»">Diagonale</button>
+            <div class="cs-editbar__group" id="imageTools" role="group" aria-labelledby="eb-img" hidden><span class="rg-label" id="eb-img">Immagine</span>
+              <div class="rg-segmented">${strumento('pick', 'Scegli modulo', '', true)}${strumento('image', 'Sposta immagine', '', true)}</div>
             </div>
-            <label class="rg-toggle" title="La V o la Λ spostata di mezza cella di lato, a cavallo di due celle: per rifinire i bordi ad angolo. I passaggi come per le altre V">
-              <input type="checkbox" id="halfGrid"><span class="rg-toggle__track"></span><span>A metà griglia</span>
-            </label></div>
-          <div class="cs-editbar__group" role="group" aria-labelledby="eb-fi"><span class="rg-label" id="eb-fi">Filo</span>
-            <div class="rg-segmented cs-swatch-seg" id="editThreads"></div></div>
+          </div>
           <div class="rg-action-group">
             <button type="button" id="undoBtn" class="rg-button rg-button--ghost rg-button--small" title="Annulla (Ctrl+Z)">Annulla</button>
             <button type="button" id="redoBtn" class="rg-button rg-button--ghost rg-button--small" title="Rifai (Ctrl+Y)">Rifai</button>
+            <button type="button" id="clearBtn" class="rg-button rg-button--ghost rg-button--small">Svuota</button>
           </div>
-          <div class="rg-action-group"><button type="button" id="clearBtn" class="rg-button rg-button--ghost rg-button--small">Svuota</button>
-            <button type="button" id="bandsAutoBtn" class="rg-button rg-button--ghost rg-button--small" hidden>Fasce automatiche</button></div>
         </div>
-        <div class="cs-editbar__group" role="group" aria-labelledby="eb-vista"><span class="rg-label" id="eb-vista">Vista</span>
-          <label class="rg-toggle"><input type="checkbox" id="showGrid" checked><span class="rg-toggle__track"></span><span>Griglia</span></label>
-          <label class="rg-toggle"><input type="checkbox" id="showPaths" checked><span class="rg-toggle__track"></span><span>Passaggi</span></label>
-          <label class="rg-toggle"><input type="checkbox" id="showGuide" checked><span class="rg-toggle__track"></span><span>Immagine</span></label>
-          <label class="rg-toggle" id="showNumsWrap" hidden><input type="checkbox" id="showNums"><span class="rg-toggle__track"></span><span>Numeri pezzi</span></label>
-          <label class="rg-toggle"><input type="checkbox" id="showOrder"><span class="rg-toggle__track"></span><span>Ordine</span></label>
-          <label class="rg-toggle" id="showRetouchWrap" hidden><input type="checkbox" id="showRetouch"><span class="rg-toggle__track"></span><span>Ritocchi</span></label>
-          <span class="cs-scrub" id="orderScrub" hidden>
-            <input type="range" class="cs-scrub__range" id="orderUpTo" min="0" max="1" step="1" value="1" aria-label="Mostra fino al punto" aria-describedby="orderNow">
-            <output class="rg-mono cs-scrub__value" id="orderNow" for="orderUpTo">0 / 0</output>
-            <span class="cs-order-legend" aria-hidden="true">prima<span class="cs-order-legend__steps"><i></i><i></i><i></i><i></i><i></i></span>dopo</span>
-          </span>
+        <!-- LE OPZIONI DELLO STRUMENTO: di ogni gruppo data-per dice con quali strumenti si vede (syncTools) -->
+        <div class="cs-editbar__row">
+          <div class="rg-cluster">
+            <div class="cs-editbar__group" data-per="pan paint fill erase bands order editor" role="group" aria-labelledby="eb-fi"><span class="rg-label" id="eb-fi">Filo</span>
+              <div class="rg-segmented cs-swatch-seg" id="editThreads"></div></div>
+            <div class="cs-editbar__group" data-per="paint fill" role="group" aria-labelledby="eb-pt"><span class="rg-label" id="eb-pt">Punto</span>
+              <div class="rg-segmented" id="stitchSel">
+                <button type="button" class="rg-segmented__item" data-stitch="v" title="V. Clic destro: Λ">V</button>
+                <button type="button" class="rg-segmented__item" data-stitch="lambda" title="Λ, la V capovolta. Clic destro: V">Λ</button>
+                <button type="button" class="rg-segmented__item" data-stitch="cross" title="Croce">Croce</button>
+                <button type="button" class="rg-segmented__item" data-stitch="diag" title="Diagonale. Sinistro «\\», destro «/»">Diagonale</button>
+              </div></div>
+            <div class="cs-editbar__group" data-per="paint erase" role="group" aria-labelledby="eb-gr"><span class="rg-label" id="eb-gr">Grandezza</span>
+              <div class="rg-segmented" id="sizeSel">${[1, 2, 4, 8].map((n) => `<button type="button" class="rg-segmented__item" data-size="${n}">${n}</button>`).join('')}</div></div>
+            <div class="cs-editbar__group" data-per="paint erase">
+              <label class="rg-toggle" title="La V o la Λ spostata di mezza cella di lato, a cavallo di due celle: per rifinire i bordi ad angolo. I passaggi come per le altre V">
+                <input type="checkbox" id="halfGrid"><span class="rg-toggle__track"></span><span>A metà griglia</span>
+              </label></div>
+            <div class="cs-editbar__group" id="noVisibleGroup" data-per="cut reroute bands order">
+              ${suggerito('<label class="rg-toggle" aria-describedby="tip-novis"><input type="checkbox" id="noVisibleBar" checked><span class="rg-toggle__track"></span><span>Mai in vista</span></label>', 'tip-novis', 'Il filo passa solo nascosto; dove non può, salta. Spento: passaggi in vista dove costano meno del salto', ' rg-tooltip--below')}
+            </div>
+            <button type="button" id="bandsAutoBtn" class="rg-button rg-button--ghost rg-button--small" hidden>Fasce automatiche</button>
+            <div class="cs-editbar__group" id="moduleEditGroup" role="group" aria-labelledby="eb-mod" hidden><span class="rg-label" id="eb-mod">Modulo</span>
+              <div class="rg-segmented" id="moduleViewSel" role="group" aria-label="Vista">
+                <button type="button" class="rg-segmented__item" data-view="ricamo" aria-pressed="true">Ricamo</button>
+                <button type="button" class="rg-segmented__item" data-view="modulo" aria-pressed="false">Modulo</button>
+              </div>
+              <label class="rg-toggle">
+                <input type="checkbox" id="editAllCopies" checked><span class="rg-toggle__track"></span><span>Su tutte le copie</span>
+              </label>
+              ${suggerito('<button type="button" id="retouchResetBtn" class="rg-button rg-button--outline rg-button--small" aria-describedby="tip-retouch" disabled>Ripristina</button>', 'tip-retouch', 'Con «Su tutte le copie» spento, quello che cambi sul ricamo è un ritocco: il modulo non cambia e il ritocco resta segnato. Col mouse qui sopra vedi dove sono; Ripristina li toglie (con Modifica e una selezione, solo lì).', ' rg-tooltip--below')}
+            </div>
+            <div class="cs-editbar__group" id="moduleStartGroup" role="group" aria-labelledby="eb-start" hidden><span class="rg-label" id="eb-start">Inizio</span>
+              <div class="rg-action-group" role="group" aria-label="Sposta l'inizio del modulo di una V">
+                ${freccia('shift', 'left', 'tip-sh-l', 'A sinistra')}${freccia('shift', 'right', 'tip-sh-r', 'A destra')}${freccia('shift', 'up', 'tip-sh-u', 'Su')}${freccia('shift', 'down', 'tip-sh-d', 'Giù')}
+              </div>
+              ${suggerito('<button type="button" id="seamBaseBtn" class="rg-button rg-button--outline rg-button--small" aria-describedby="tip-seam">Giunture sulla base</button>', 'tip-seam', 'Sposta l’inizio perché i bordi del modulo cadano il più possibile sul colore di base', ' rg-tooltip--below rg-tooltip--end')}
+            </div>
+          </div>
+          <div class="rg-cluster">
+            <div class="cs-editbar__group" role="group" aria-labelledby="eb-vista"><span class="rg-label" id="eb-vista">Vedi</span>
+              <label class="rg-choice"><input type="checkbox" id="showGrid" checked><span>Griglia</span></label>
+              <label class="rg-choice"><input type="checkbox" id="showPaths" checked><span>Passaggi</span></label>
+              <label class="rg-choice" id="showGuideWrap"><input type="checkbox" id="showGuide" checked><span>Immagine</span></label>
+              <label class="rg-choice" id="showNumsWrap" hidden><input type="checkbox" id="showNums"><span>Numeri pezzi</span></label>
+              <label class="rg-choice"><input type="checkbox" id="showOrder"><span>Ordine</span></label>
+              <label class="rg-choice" id="showRetouchWrap" hidden><input type="checkbox" id="showRetouch"><span>Ritocchi</span></label>
+            </div>
+            <div class="cs-editbar__group" id="areaGroup">
+              ${suggerito('<button type="button" id="areaBtn" class="rg-button rg-button--outline rg-button--small" aria-pressed="false" aria-describedby="tip-area">Area di prova</button>', 'tip-area', 'Trascina un rettangolo: passaggi ed export solo lì, il disegno fuori resta', ' rg-tooltip--below rg-tooltip--end')}
+              <button type="button" id="areaAllBtn" class="rg-button rg-button--ghost rg-button--small" hidden>Tutto il disegno</button>
+            </div>
+          </div>
         </div>
+        <span class="cs-scrub" id="orderScrub" hidden>
+          <input type="range" class="cs-scrub__range" id="orderUpTo" min="0" max="1" step="1" value="1" aria-label="Mostra fino al punto" aria-describedby="orderNow">
+          <output class="rg-mono cs-scrub__value" id="orderNow" for="orderUpTo">0 / 0</output>
+          <span class="cs-order-legend" aria-hidden="true">prima<span class="cs-order-legend__steps"><i></i><i></i><i></i><i></i><i></i></span>dopo</span>
+        </span>
+        <div class="cs-help"><span id="modeHelp"></span> <button type="button" id="modeHelpBtn" class="rg-button rg-button--ghost rg-button--small" aria-expanded="false" aria-controls="modeHelpAll">Tutti i comandi</button>
+          <p class="cs-help__all" id="modeHelpAll" hidden></p></div>
       </div>
       <div class="rg-workspace__canvas" id="canvas">
         <div class="rg-workspace__layer" id="layer" style="--rg-zoom:1;--rg-pan-x:0px;--rg-pan-y:0px"></div>
-      </div>
-      <footer class="rg-workspace__statusbar">
-        <span class="cs-status"><span id="modeHelp" class="cs-status__help"></span><span id="status">Pronto</span></span>
-        <span class="cs-legend" id="legend">
-          <span class="cs-legend__item"><svg viewBox="0 0 22 8"><line x1="1" y1="4" x2="21" y2="4" style="${SEG_STYLE.visible}"/></svg>in vista</span>
-          <span class="cs-legend__item"><svg viewBox="0 0 22 8"><line x1="1" y1="4" x2="21" y2="4" style="${SEG_STYLE.retrace}"/></svg>ripasso</span>
-          <span class="cs-legend__item"><svg viewBox="0 0 22 8"><line x1="1" y1="4" x2="21" y2="4" style="${SEG_STYLE.vertical}"/></svg>vertice-vertice</span>
-          <span class="cs-legend__item"><svg viewBox="0 0 22 8"><line x1="1" y1="4" x2="21" y2="4" style="${SEG_STYLE.hidden}"/></svg>nascosto</span>
-          <span class="cs-legend__item"><svg viewBox="0 0 22 8"><line x1="1" y1="4" x2="21" y2="4" style="${SEG_STYLE.jump}"/></svg>salto</span>
+        <div class="cs-legend" id="legend" aria-label="Le linee dei passaggi">
+          ${([['visible', 'in vista'], ['retrace', 'ripasso'], ['vertical', 'in verticale'], ['hidden', 'nascosto'], ['jump', 'salto']] as Array<[keyof typeof SEG_STYLE, string]>).map(([k, n]) => `<span class="cs-legend__item"><svg viewBox="0 0 22 8"><line x1="1" y1="4" x2="21" y2="4" style="${SEG_STYLE[k]}"/></svg>${n}</span>`).join('')}
           <span class="cs-legend__item"><svg viewBox="0 0 22 8"><line x1="1" y1="4" x2="21" y2="4" style="${CUT_STYLE}"/></svg>salto a mano</span>
-        </span>
-        <span class="cs-viewctl"><span id="zoom" class="rg-mono">zoom 100%</span><button type="button" id="fitBtn" class="rg-button rg-button--ghost rg-button--small">Adatta</button></span>
-      </footer>
+        </div>
+      </div>
+      <div id="simControlli" class="sim-controlli" hidden></div>
+      ${barraStato()}
     </div>
   </div>`;
+
+  // i pezzi comuni non hanno gli id delle sezioni del tool: si mettono qui
+  root.querySelector('.rg-param-section')!.id = 'sec-immagine';
+  root.querySelectorAll<HTMLElement>('[data-sez]').forEach((el) => { el.id = `sec-${el.dataset.sez}`; });
+  root.querySelector<HTMLElement>('#sec-percorso')!.hidden = true;
+  {
+    const testa = root.querySelector('.rg-workspace__stage > header')!, titolo = testa.querySelector('h2')!;
+    titolo.id = 'stageTitle'; titolo.tabIndex = -1;
+    testa.querySelector('#exportDstBtn')!.closest('.rg-cluster')!.id = 'stageActions';
+    root.querySelector<HTMLInputElement>('#progettoInput')!.accept = '.dst,.svg,.json'; // anche i progetti vecchi in JSON
+  }
+  attivaCampiNumero(root);
 
   const $ = <T extends HTMLElement = HTMLElement>(id: string) => root.querySelector<T>('#' + id)!;
   const num = (id: string) => $<HTMLInputElement>(id);
@@ -1024,7 +906,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
   const redo: Array<{ grid: GridSpec; cells: Cells; module?: KnitModule | null; forced?: State['forced'] }> = [];
 
   // Le sezioni richiudibili si ricordano (solo l'aperto/chiuso: il lavoro no, si riparte puliti).
-  for (const id of ['sec-passaggi', 'sec-macchina', 'sec-carica']) {
+  for (const id of ['sec-passaggi', 'sec-macchina', 'fini']) {
     const d = $<HTMLDetailsElement>(id);
     const key = `rg-cross-stitch-sezione-${id}`;
     try { const v = localStorage.getItem(key); if (v !== null) d.open = v === '1'; } catch { /* niente memoria: default */ }
@@ -1167,12 +1049,17 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
 
   /** Quanto è durato l'ultimo disegno della tela (ms): su un ricamo grande trascinando non si ridisegna. */
   let lastDrawMs = 0;
+  /** «Simula» (collegato in fondo): un cambio al ricamo o uno strumento la spengono. */
+  let sim: ReturnType<typeof collegaSimula> | null = null;
   function draw(): void {
     const t0 = performance.now();
     drawScene();
     lastDrawMs = performance.now() - t0;
   }
   function drawScene(): void {
+    if (sim?.attiva()) return; // si sta simulando: la tela è del simulatore, si ridisegna quando smette
+    $('legend').hidden = !showPaths || !result;
+    syncTools();
     const g = st.grid;
     const { w, h } = sizeMm();
     const m = margin();
@@ -1581,6 +1468,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
 
   /** Ricalcola e ridisegna: i punti subito, i passaggi quando il worker ha finito. */
   function update(): void {
+    sim?.ferma();
     if (editorOpen) { editorRoute(); draw(); syncSteps(false); return; } // nell'editor: solo il modulo (nel suo worker)
     if (moduleView) { result = null; recompute(); draw(); return; }
     recompute();
@@ -1638,11 +1526,35 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
     mark('#passOrderSel .rg-segmented__item', (b) => b.dataset.order === (st.route.passOrder ?? DEFAULT_ROUTE.passOrder));
     const rt = st.route.costs?.retrace ?? RETRACE_PRESETS.vista;
     mark('#retraceSel .rg-segmented__item', (b) => RETRACE_PRESETS[b.dataset.retrace as RetracePreset] === rt);
-    $('modeHelp').textContent = MODE_HELP[mode];
+    syncTools();
     const cv = root.querySelector('#canvas');
     if (cv) for (const m of ['pan', 'paint', 'fill', 'erase', 'group', 'cut']) cv.classList.toggle('cs-mode-' + m, m === mode);
-    for (const id of ['sizeSel', 'stitchSel', 'editThreads']) root.querySelectorAll<HTMLButtonElement>('#' + id + ' button').forEach((b) => { b.disabled = mode === 'group' || mode === 'cut'; });
   }
+
+  /**
+   * SI VEDE SOLO QUELLO CHE SERVE (Lorenzo, 2026-12-15): nella barra le opzioni dello strumento scelto (`data-per`: nell'editor
+   * del modulo il filo serve sempre, perché lo stato e le fasce sono i suoi), nel pannello i comandi dell'immagine solo con
+   * un'immagine e le liste di gruppi, blocchi e salti solo se ce ne sono o se si stanno facendo. L'aiuto: la prima frase sempre, il resto a richiesta.
+   */
+  function syncTools(): void {
+    root.querySelectorAll<HTMLElement>('.cs-editbar [data-per]').forEach((el) => { el.hidden = !el.dataset.per!.split(' ').includes(mode) && !(editorOpen && el.dataset.per!.includes('editor')); });
+    $('imageTools').hidden = !editorOpen;
+    $('imageBox').hidden = !image;
+    $('showGuideWrap').hidden = !image && !editorOpen;
+    $('groupsBox').hidden = mode !== 'group' && !(st.route.groups ?? []).length;
+    $('areasBox').hidden = mode !== 'area' && !(st.route.areas ?? []).length;
+    $('cutsBox').hidden = mode !== 'cut' && !st.cuts.length;
+    const testo = MODE_HELP[mode], k = testo.indexOf('. ');
+    $('modeHelp').textContent = k < 0 ? testo : testo.slice(0, k + 1);
+    $('modeHelpAll').textContent = k < 0 ? '' : testo.slice(k + 2);
+    $('modeHelpBtn').hidden = k < 0;
+  }
+  $('modeHelpBtn').addEventListener('click', () => {
+    const apri = $('modeHelpAll').hidden;
+    $('modeHelpAll').hidden = !apri;
+    $('modeHelpBtn').setAttribute('aria-expanded', apri ? 'true' : 'false');
+    $('modeHelpBtn').textContent = apri ? 'Chiudi' : 'Tutti i comandi';
+  });
 
   const clampInt = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, Math.round(v)));
 
@@ -1919,6 +1831,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
   const setMode = (m: Mode) => {
     const was = mode;
     mode = m;
+    if (m !== 'pan' && sim?.attiva()) { sim.ferma(); draw(); }
     // Scegli modulo cambia la tela (l'immagine intera al posto del modulo)
     if ((m === 'pick') !== (was === 'pick')) { pickDrag = null; draw(); }
     if (m === 'order') orderClicks = 0;
@@ -2006,23 +1919,13 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
       aside.className = 'rg-cluster cs-thread__controls'; // seconda riga, sotto il codice: in una riga sola schiacciava il testo
       // le passate di questo filo
       const pass = document.createElement('span');
-      pass.className = 'rg-field-with-unit rg-field-with-unit--compact';
-      const passIn = document.createElement('input');
-      passIn.type = 'text';
-      passIn.inputMode = 'numeric';
-      passIn.maxLength = 1;
-      passIn.className = 'rg-input rg-input--numeric';
-      passIn.value = String(passesOf(i));
-      passIn.setAttribute('aria-label', `Passate del filo ${i + 1}, da 1 a 9`);
-      passIn.title = 'Passate su ogni diagonale di questo filo';
+      pass.innerHTML = campoNumeroInline({ aria: `Passate del filo ${i + 1}, da 1 a 9`, unita: 'pass', valore: passesOf(i), passo: 1, min: 1, max: 9, larghezza: '5ch', titolo: 'Passate su ogni diagonale di questo filo' });
+      const passIn = pass.querySelector('input')!;
       passIn.addEventListener('change', () => {
         t.passes = clampInt(parseNum(passIn.value) || 1, 1, 9);
         passIn.value = String(t.passes);
         update();
       });
-      const passU = document.createElement('span');
-      passU.textContent = 'pass';
-      pass.append(passIn, passU);
       aside.appendChild(pass);
       // lo stop acceso o spento nell'anteprima
       const vis = document.createElement('label');
@@ -3256,14 +3159,20 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
   window.addEventListener('blur', () => { spaceDown = false; canvas.classList.remove('cs-pan'); });
 
   // ---- immagine di riferimento -----------------------------------------------
-  $<HTMLInputElement>('imageInput').addEventListener('change', (ev) => {
-    const file = (ev.target as HTMLInputElement).files?.[0];
+  $<HTMLInputElement>('fileInput').addEventListener('change', (ev) => {
+    const input = ev.target as HTMLInputElement, file = input.files?.[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = () => {
+    reader.onload = () => { input.value = ''; loadImage(String(reader.result), file.name); };
+    reader.readAsDataURL(file);
+  });
+  // l'esempio pronto (U4): un rombo e un cerchio, per provare il tool senza cercare un file
+  $('demoBtn').addEventListener('click', () => loadImage('data:image/svg+xml,' + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="480" height="320"><rect width="480" height="320" fill="white"/><path d="M150 40 260 160 150 280 40 160Z" fill="black"/><circle cx="345" cy="160" r="95" fill="firebrick"/></svg>'), 'Esempio'));
+  function loadImage(url: string, name: string): void {
       const img = new Image();
       img.onload = () => {
-        source = { img, name: file.name };
+        source = { img, name };
         guideSnapped = false; // un'immagine nuova: la guida di prima non vale più
         crop = null;
         // SOPRA UN DISEGNO GIÀ FATTO (Lorenzo, 2026-10-13: «una volta caricato il DST poter inserire l'immagine
@@ -3271,11 +3180,9 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
         imageAsReference = st.cells.size > 0 && !(editorOpen && st.module);
         applySource();
       };
-      img.onerror = () => { $('imageStatus').textContent = `${file.name}: immagine non leggibile.`; };
-      img.src = String(reader.result);
-    };
-    reader.readAsDataURL(file);
-  });
+      img.onerror = () => { $('fileStatus').textContent = `${name}: immagine non leggibile.`; };
+      img.src = url;
+  }
 
   /**
    * L'immagine di lavoro = l'originale, ritagliata se c'è un ritaglio. Il ritaglio si prende
@@ -3313,7 +3220,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
       // 0 (com'è di partenza) non si vedeva: allora a metà
       if (imageOpacity <= 0) { imageOpacity = 0.5; num('imageOpacity').value = '50'; }
       draw();
-      $('imageStatus').textContent = `${source.name}: riferimento sopra il ricamo (il disegno non cambia; «Maglia dall’immagine» lo rifà dall’immagine).`;
+      $('fileStatus').textContent = `${source.name}: riferimento sopra il ricamo (il disegno non cambia; «Maglia dall’immagine» lo rifà dall’immagine).`;
       return;
     }
     $<HTMLInputElement>('keepRatio').checked = true;
@@ -3321,7 +3228,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
     st.grid = gridForSize(target.w, target.h, st.grid.cellW, st.grid.cellH, st.grid.overlapPct ?? 0);
     syncFields();
     knitNow();
-    $('imageStatus').textContent = crop
+    $('fileStatus').textContent = crop
       ? `${source.name}: ritaglio di ${Math.round(cr.w)}×${Math.round(cr.h)} px su ${img.naturalWidth}×${img.naturalHeight}.`
       : `${source.name}: ${img.naturalWidth}×${img.naturalHeight} px.`;
     requestAnimationFrame(() => pz.fit());
@@ -3332,15 +3239,13 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
     if (cropping && areaPicking) setAreaPicking(false);
     const b = $('cropBtn');
     b.setAttribute('aria-pressed', cropping ? 'true' : 'false');
-    b.classList.toggle('rg-button--primary', cropping);
-    b.classList.toggle('rg-button--outline', !cropping);
     canvas.classList.toggle('cs-crop', cropping);
-    if (cropping) $('imageStatus').textContent = st.module
+    if (cropping) $('fileStatus').textContent = st.module
       ? 'Trascina un rettangolo sull’immagine intera: diventa la guida del modulo (il modulo resta com’è).'
       : 'Trascina un rettangolo sul disegno: la maglia si rifà su quel pezzo.';
   }
   $('cropBtn').addEventListener('click', () => {
-    if (!image) { $('imageStatus').textContent = 'Carica prima un’immagine.'; return; }
+    if (!image) { $('fileStatus').textContent = 'Carica prima un’immagine.'; return; }
     setCropping(!cropping);
   });
   $('uncropBtn').addEventListener('click', () => {
@@ -3555,7 +3460,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
     else { st.route.groups = [...(st.route.groups ?? []), q]; buildGroups(); }
     update();
   }
-  /** La lista dei blocchi di ricamo nel pannello (04 Passaggi): l'ordine è quello di cucitura. */
+  /** La lista dei blocchi di ricamo nel pannello («Passaggi»): l'ordine è quello di cucitura. */
   function buildAreas(): void {
     const areas = st.route.areas ?? [];
     const list = $('areaList');
@@ -3604,7 +3509,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
     buildAreas();
     update();
   });
-  /** La lista dei gruppi nel pannello (04 Passaggi). */
+  /** La lista dei gruppi nel pannello («Passaggi»). */
   function buildGroups(): void {
     const groups = st.route.groups ?? [];
     const list = $('groupList');
@@ -4022,13 +3927,13 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
           syncModuleUI();
           setCropping(false);
           moduleChanged();
-          $('imageStatus').textContent = `Guida del modulo: il pezzo ${Math.round(crop.w)} × ${Math.round(crop.h)} px dell’immagine; il modulo vuoto ora è ${st.module.cols} × ${rows} V.`;
+          $('fileStatus').textContent = `Guida del modulo: il pezzo ${Math.round(crop.w)} × ${Math.round(crop.h)} px dell’immagine; il modulo vuoto ora è ${st.module.cols} × ${rows} V.`;
           $('moduleInfo').textContent = newModuleInfo(st.module.cols, rows);
           return;
         }
       }
       setCropping(false);
-      $('imageStatus').textContent = `Guida del modulo: il pezzo ${Math.round(crop.w)} × ${Math.round(crop.h)} px dell’immagine, stirato su ogni copia.`;
+      $('fileStatus').textContent = `Guida del modulo: il pezzo ${Math.round(crop.w)} × ${Math.round(crop.h)} px dell’immagine, stirato su ogni copia.`;
       draw();
       return;
     }
@@ -4090,7 +3995,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
   /** La maglia dall'immagine: i colori dei fili dall'immagine (chiaro prima), poi una V per cella. */
   function knitNow(): void {
     if (moduleView) exitModuleView();
-    if (!image) { $('imageStatus').textContent = 'Carica prima un’immagine.'; return; }
+    if (!image) { $('fileStatus').textContent = 'Carica prima un’immagine.'; return; }
     // I colori: median-cut, poi affinati (senza, il nero del giornale usciva grigio #8D8D8D).
     // L'ordine: chi copre di più va per ULTIMO, sopra (Lorenzo: «il bianco sopra il nero, c'è più
     // bianco e lo posso far muovere meglio»). Gli altri nascondono i passaggi sotto di lui.
@@ -4113,7 +4018,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
     update();
   }
   $('knitBtn').addEventListener('click', knitNow);
-  $('knitMineBtn').addEventListener('click', () => { if (!image) { $('imageStatus').textContent = 'Carica prima un’immagine.'; return; } reknit(); });
+  $('knitMineBtn').addEventListener('click', () => { if (!image) { $('fileStatus').textContent = 'Carica prima un’immagine.'; return; } reknit(); });
 
   // ---- ricava modulo (module.ts) ----------------------------------------------
   // ---- la VISTA MODULO (Lorenzo, 2026-10-01: «un editor del modulo… si riverbera su tutto») ----
@@ -4334,7 +4239,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
       crop = saved;
       forceRows = rowsIn;
     } else px = sourcePixels();
-    if (!px) { $('imageStatus').textContent = 'Carica prima un’immagine.'; return; }
+    if (!px) { $('fileStatus').textContent = 'Carica prima un’immagine.'; return; }
     const info = editorOpen ? $('edImageInfo') : $('moduleInfo');
     info.hidden = false;
     info.textContent = 'Cerco il modulo… (qualche secondo)';
@@ -4776,7 +4681,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
       for (const n of [1, 2, 3]) openStep(n, n === first);
     }
   }
-  root.querySelectorAll<HTMLButtonElement>('#ed-percorso .rg-step__toggle').forEach((t) => t.addEventListener('click', () => {
+  root.querySelectorAll<HTMLButtonElement>('#sec-percorso .rg-step__toggle').forEach((t) => t.addEventListener('click', () => {
     openStep(Number(t.dataset.step), t.getAttribute('aria-expanded') !== 'true');
   }));
   $('edPickBtn').addEventListener('click', () => setMode('pick'));
@@ -4806,8 +4711,8 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
     $('edScaleInfo').textContent = '';
     if (st.module) num('edModW').placeholder = fmtNum(Math.round(st.module.cols * realGrid().cellW * 10) / 10);
     if (!st.module) { newModule(); buildThreads(); syncFields(); }
-    for (const id of ['sec-immagine', 'sec-misure', 'sec-passaggi', 'sec-macchina', 'sec-carica']) $(id).hidden = true;
-    for (const id of ['ed-percorso']) $(id).hidden = false;
+    for (const id of ['sec-immagine', 'sec-misure', 'sec-modulo', 'sec-passaggi', 'sec-macchina']) $(id).hidden = true;
+    for (const id of ['sec-percorso']) $(id).hidden = false;
     $('stageTitle').textContent = 'Modulo';
     $('stageActions').hidden = true; $('editorActions').hidden = false;
     document.title = 'Modulo · Punto croce';
@@ -4836,8 +4741,8 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
     if (!editorOpen) return;
     if (!apply && editorSnap?.changed && !window.confirm('Le modifiche fatte al modulo si perdono. Tornare al ricamo?')) return;
     editorOpen = false;
-    for (const id of ['sec-immagine', 'sec-misure', 'sec-passaggi', 'sec-macchina', 'sec-carica']) $(id).hidden = false;
-    for (const id of ['ed-percorso']) $(id).hidden = true;
+    for (const id of ['sec-immagine', 'sec-misure', 'sec-modulo', 'sec-passaggi', 'sec-macchina']) $(id).hidden = false;
+    for (const id of ['sec-percorso']) $(id).hidden = true;
     $('stageTitle').textContent = 'Disegno';
     $('stageActions').hidden = false; $('editorActions').hidden = true;
     document.title = 'Punto croce — RG Tools';
@@ -4887,7 +4792,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
     if (editorSnap) editorSnap.changed = true;
     update();
   });
-  $('edLoadBtn').addEventListener('click', () => $<HTMLInputElement>('imageInput').click());
+  $('edLoadBtn').addEventListener('click', () => $<HTMLInputElement>('fileInput').click());
   $('edPaletteBtn').addEventListener('click', () => { pushUndo(); paletteFromGuide(); buildThreads(); refreshEditorView(); });
   num('edOpacity').addEventListener('change', () => { imageOpacity = Math.min(100, Math.max(5, readNum('edOpacity') || 50)) / 100; num('imageOpacity').value = String(Math.round(imageOpacity * 100)); draw(); });
   // la griglia: celle (il ricamo vero si rifà alle stesse misure) e misura del modulo (si allarga, il disegno resta)
@@ -4987,7 +4892,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
   };
   for (const id of ['edVpx', 'edRowPx', 'edX', 'edY']) num(id).addEventListener('change', edAnchor);
   $('moduleOffBtn').addEventListener('click', () => { if (moduleView) exitModuleView(); pushUndo(); st.module = null; st.retouch.clear(); syncModuleUI(); knitNow(); });
-  $('removeImageBtn').addEventListener('click', () => { image = null; source = null; crop = null; setCropping(false); fromImage = false; $('imageStatus').textContent = 'Nessuna immagine.'; draw(); });
+  $('removeImageBtn').addEventListener('click', () => { image = null; source = null; crop = null; setCropping(false); fromImage = false; $('fileStatus').textContent = 'Nessuna immagine.'; num('imageOpacity').value = fmtNum(Math.round(imageOpacity * 100)); draw(); });
 
   // ---- progetto: riapertura (R27) ---------------------------------------------
   function projectMetadata(): Record<string, unknown> {
@@ -5151,7 +5056,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
     if (isDst) reader.readAsArrayBuffer(file); else reader.readAsText(file);
   });
 
-  $<HTMLInputElement>('projectInput').addEventListener('change', (ev) => {
+  $<HTMLInputElement>('progettoInput').addEventListener('change', (ev) => {
     const input = ev.target as HTMLInputElement;
     const file = input.files?.[0];
     input.value = '';
@@ -5177,15 +5082,15 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
         }
         if (!ok) {
           undo.pop();
-          $('projectStatus').textContent = `${file.name}: non è un progetto Cross-Stitch.`;
+          $('progettoStatus').textContent = `${file.name}: non è un progetto Cross-Stitch.`;
           return;
         }
         sourceName = file.name.replace(/\.[^.]+$/, '').replace(/-cross-stitch$/, '');
-        $('projectStatus').textContent = `${file.name}: progetto aperto (${st.cells.size} celle).`;
+        $('progettoStatus').textContent = `${file.name}: progetto aperto (${st.cells.size} celle).`;
         afterLoad();
       } catch (e) {
         undo.pop();
-        $('projectStatus').textContent = 'Errore apertura: ' + (e as Error).message;
+        $('progettoStatus').textContent = 'Errore apertura: ' + (e as Error).message;
         console.error(e);
       }
     };
@@ -5280,9 +5185,18 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
 
   $('fitBtn').addEventListener('click', () => pz.fit());
 
+  // ---- Simula (U3): il ricamo cucito sullo schermo; intanto la tela si può solo spostare e ingrandire
+  sim = collegaSimula({
+    pulsante: $<HTMLButtonElement>('simBtn'), host: $('layer'), controlli: $('simControlli'),
+    stato: (t) => { $('status').textContent = t; },
+    dati: () => { const strati = exportLayers(); setMode('pan'); $('legend').hidden = true; return datiDaStrati(strati); },
+    ripristina: () => draw(),
+    senzaDati: 'Niente da simulare: la griglia è vuota o gli stop sono spenti.',
+  });
+
   // ---- avvio: sempre puliti ----------------------------------------------------
   try { localStorage.removeItem(OLD_AUTOSAVE_KEY); } catch { /* browser senza memoria: niente da togliere */ }
   afterLoad();
-  $('status').textContent = 'Griglia vuota: carica un’immagine (01) o disegna con la barra qui sopra.';
+  $('status').textContent = 'Griglia vuota: carica un’immagine o disegna con la barra qui sopra.';
   collegaStilista(aggancio, { prendi: $('fromStilista'), invia: $('toStilistaBtn') });
 }

@@ -8706,7 +8706,7 @@ console.log('\npunto-maglia — il cordoncino del campione, mai spezzato, con gl
   };
   const tools = readdirSync(join(radice, 'apps')).filter((d) => d !== 'shell' && existsSync(join(radice, 'apps', d, 'src/tool.ts'))).sort();
   const aMano = Object.fromEntries(tools.map((t) => { const s = readFileSync(join(radice, 'apps', t, 'src/tool.ts'), 'utf8'); return [t, Object.entries(COSE).filter(([, f]) => f(s)).map(([n]) => n)]; }));
-  const DEBITO_ANATOMIA_ATTUALE = 4;
+  const DEBITO_ANATOMIA_ATTUALE = 0;
   const debito = rg.DEBITO_ANATOMIA;
   check(`il debito dell'interfaccia è ${DEBITO_ANATOMIA_ATTUALE} voci (può solo scendere: se è sceso, abbassa DEBITO_ANATOMIA_ATTUALE)`, Object.values(debito).reduce((n, v) => n + v.length, 0), DEBITO_ANATOMIA_ATTUALE);
   check('nessun tool scrive a mano un pezzo che ha un componente, se non è nel debito (un tool nuovo deve usare anatomia.ts)',
@@ -8723,7 +8723,7 @@ console.log('\npunto-maglia — il cordoncino del campione, mai spezzato, con gl
   const sorgenteDi = (t) => readFileSync(join(radice, 'apps', t, 'src/tool.ts'), 'utf8');
   const haSimula = (t) => /collegaSimula\(|montaSimulatore\(/.test(sorgenteDi(t));
   const haEsempio = (t) => /\bdemo:\s*'|sampleContours|sampleImage|ESEMPIO_SVG|id="(demoBtn|sampleBtn|esempioBtn)"/.test(sorgenteDi(t));
-  const DEBITO_SIMULA_ATTUALE = 9;
+  const DEBITO_SIMULA_ATTUALE = 8;
   const DEBITO_ESEMPIO_ATTUALE = 7;
   check(`il debito di Simula è ${DEBITO_SIMULA_ATTUALE} tool su ${tools.length} (può solo scendere: se è sceso, abbassa DEBITO_SIMULA_ATTUALE)`, rg.DEBITO_SIMULA.length, DEBITO_SIMULA_ATTUALE);
   check('chi non ha Simula è nel debito (un tool nuovo nasce con Simula), e chi ce l\'ha ne è fuori (la voce va tolta)',
@@ -8770,7 +8770,7 @@ console.log('\npunto-maglia — il cordoncino del campione, mai spezzato, con gl
     [...Object.entries(debitoEt).flatMap(([t, v]) => v.filter((e) => !(fuoriRegistro[t] ?? []).includes(e)).map((e) => `${t}: «${e}»`)), ...Object.keys(debitoEt).filter((t) => !toolsU5.includes(t))], []);
 
   // ---- U5: i pannelli prendono i testi dal registro (testiCampo), non li scrivono a mano ---------------------------------
-  const DEBITO_TESTI_ATTUALE = 11;
+  const DEBITO_TESTI_ATTUALE = 10;
   const aManoSuRegistro = (t) => etichetteDi(sorgenteDi(t)).filter((e) => delRegistro(t).has(e));
   const haTestiCampo = (t) => /testiCampo\(/.test(sorgenteDi(t));
   check(`i tool che non prendono ancora i testi da testiCampo sono ${DEBITO_TESTI_ATTUALE} su ${toolsU5.length} (può solo scendere: se è sceso, abbassa DEBITO_TESTI_ATTUALE)`, rg.DEBITO_TESTI_A_MANO.length, DEBITO_TESTI_ATTUALE);
