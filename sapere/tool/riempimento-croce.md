@@ -44,8 +44,8 @@ la base, e il filo non poteva che saltare (168 salti sul pannello di serie, fino
 - **Di serie non si salta.** Il filo va da un'area all'altra sulle stanghette che ci sono davvero (della base, degli altri
   colori, sue), cambiando strada al centro delle croci. Preferisce i punti suoi e quelli che i colori dopo copriranno.
 - **Un'area = i riquadri dello stesso colore che si toccano, anche di spigolo.** Si finisce prima di uscirne; l'ordine è
-  quello che lascia meno filo fra una e l'altra. «Per aree» l'ho letto così, **un colore alla volta**: lavorare tutti i
-  colori di una zona prima della prossima vorrebbe un cambio ago per zona. Da confermare con lui.
+  quello che lascia meno filo fra una e l'altra. **Un colore alla volta** (Lorenzo, 2026-12-16: *«va bene
+  un colore alla volta»*): non tutti i colori di una zona prima della prossima, che vorrebbe un cambio ago per zona.
 - **Misure, stesso pannello, agglomerati 0 / 50 / 100**: salti da 339 / 168 / 26 a 0; filo in vista 1,4 / 0,7 / 0,2 m, tutto
   sulle stanghette. Lasciando fare al vecchio motore coi passaggi in vista erano 2,1 / 1,1 / 0,3 m, quasi tutti fuori.
 - **Con la V** fra una riga e l'altra non c'è una stanghetta in comune: si scende da punta a punta.
