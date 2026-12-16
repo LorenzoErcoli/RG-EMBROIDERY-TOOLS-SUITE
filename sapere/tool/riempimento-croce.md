@@ -36,13 +36,36 @@ più largo finché conviene. In mezzo, la media dei due. La prima versione solo 
 vuoti; la seconda ammucchiava i punti sui bordi, perché lì di vicini ce n'è meno: oltre il bordo ora si conta la densità
 media. Al 10% nessun punto ne tocca un altro di lato.
 
-## I passaggi: cosa si è misurato (pezzo demo 160 × 110, riquadri di 3 mm, 30 + 20 + 8%)
+## I passaggi: sulle V, area per area (2026-12-16)
+Lorenzo, dopo aver provato il tool: *«non stai gestendo i passaggi, sono tutti salti lunghi, deve muoversi sulle V ma
+ricamare per aree il più possibile»*. Partire da «mai in vista» era sbagliato: qui fra un'area e l'altra spesso sotto c'è solo
+la base, e il filo non poteva che saltare (168 salti sul pannello di serie, fino a 91 mm).
+
+- **Di serie non si salta.** Il filo va da un'area all'altra sulle stanghette che ci sono davvero (della base, degli altri
+  colori, sue), cambiando strada al centro delle croci. Preferisce i punti suoi e quelli che i colori dopo copriranno.
+- **Un'area = i riquadri dello stesso colore che si toccano, anche di spigolo.** Si finisce prima di uscirne; l'ordine è
+  quello che lascia meno filo fra una e l'altra. **Un colore alla volta** (Lorenzo, 2026-12-16: *«va bene
+  un colore alla volta»*): non tutti i colori di una zona prima della prossima, che vorrebbe un cambio ago per zona.
+- **Misure, stesso pannello, agglomerati 0 / 50 / 100**: salti da 339 / 168 / 26 a 0; filo in vista 1,4 / 0,7 / 0,2 m, tutto
+  sulle stanghette. Lasciando fare al vecchio motore coi passaggi in vista erano 2,1 / 1,1 / 0,3 m, quasi tutti fuori.
+- **Mai dritto in vista** (Lorenzo, 2026-12-16, su un pezzo a V: *«ora i passaggi sono orizzontali o verticali, evitiamoli se
+  sono in vista (non coperti da ricamo), inseriamo delle V per eliminare i passaggi o dei movimenti in orizzontale (mezze
+  V)»*). Lungo una riga il filo fa delle V. Fra una riga e l'altra non c'è una gamba in comune: si passa con una **mezza V
+  lunga**, dalla cima di una V alla punta di quella sotto, parallela alle due gambe fra cui sta. Le V di passaggio si cuciono
+  con le passate del colore (con un numero pari, una in meno: bisogna arrivare dall'altra parte).
+  - Sul pannello 90 × 90 a V (sormonto 40%): da 355 mm orizzontali e 1.740 verticali a **zero**, sempre senza salti. In
+    cambio più filo: circa il 25%, e qualche V in più delle percentuali chieste.
+  - Le V di passaggio **non** contano nella percentuale. Se il colore risulta troppo presente, si può toglierle dalla quota.
+  - Restano dritti solo: lo scalino del sormonto fra due croci (0,9 mm, sotto l'angolo) e la base di sole diagonali.
+- **Il filo sopra la base si vede**: è del suo colore. Se a macchina dà fastidio: più agglomerati, o «mai in vista» coi tagli.
+- Codice in `apps/riempimento-croce/src/strade.ts`. Il Punto croce non è cambiato.
+
+## Cosa si era misurato prima, con «mai in vista» di serie (pezzo demo 160 × 110, riquadri di 3 mm, 30 + 20 + 8%)
 - **Più i colori sono sparsi, più salti**: coi passaggi mai in vista, 533 salti omogenei, 296 misti, 46 ad agglomerati.
-  Coi passaggi in vista i salti vanno a zero, ma restano in vista 3,6, 1,9 e 0,7 metri di filo. Di serie vale la regola di
-  Lorenzo del Punto croce (mai in vista); la barra di stato dice quanti salti costa. **Da vedere con lui a macchina.**
+  Coi passaggi in vista i salti vanno a zero, ma restano in vista 3,6, 1,9 e 0,7 metri di filo.
 - **Dentro una croce isolata il motore saltava** fra una diagonale e l'altra (sul demo 1702 salti omogenei e 1102 misti): qui il filo torna
   al centro sulla diagonale cucita e va all'altro angolo sotto quella che viene. È la regola di Lorenzo del 2026-10-07 (*«i
   passaggi del punto croce devono passare sulle stanghette della X»*). Nel Punto croce non è stato cambiato.
-- **Cercare passaggi nascosti lunghissimi non conviene**: su 11.000 riquadri di 1,2 mm 50 secondi di calcolo. Da qui «Passaggio più lungo» (60 mm di serie).
+- **Cercare passaggi nascosti lunghissimi non conviene**: su 11.000 riquadri di 1,2 mm 50 secondi di calcolo. Dentro un'area ci si ferma a 60 mm.
 - **La base a croci con «mai in vista» saltava** da un lato all'altro a ogni fascia: la base passa sul suo stesso filo, quindi
   per lei la regola non vale. Ora è un filo solo.
