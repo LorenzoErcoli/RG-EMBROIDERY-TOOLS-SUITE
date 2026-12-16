@@ -168,7 +168,7 @@ export function stopBordatura(
 ): { stop: Stop[]; risultato: RisultatoBordatura } {
   const risultato = generaBordatura(linee, par, sagoma, passoFermiStop5);
   const parti = [risultato.obliquo, risultato.dritto, risultato.cordoncino, risultato.linee];
-  const stop = parti.map((blocchi, i) => ({ numero: 7 + i, nome: NOMI_BORDATURA[7 + i], blocchi, punti: conta(blocchi), divisibile: unOggettoPerTratto(blocchi) }));
+  const stop = parti.map((blocchi, i) => ({ numero: 7 + i, nome: NOMI_BORDATURA[7 + i], blocchi, punti: conta(blocchi), divisibile: unOggettoPerTratto(blocchi, risultato.scarichi[i]) }));
   return { stop, risultato };
 }
 

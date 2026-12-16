@@ -26,7 +26,7 @@ import { segmentPolygonIntersections, type DstProgram } from '@rg/core';
 import { sagomaDaAnello, type Sagoma } from './sagoma';
 import { ascissa, camminoSulBordo, puntoAd } from './stop';
 import { giroSulBordo, sagomaMenoVuoti, vuotiSullaRiga, type Vuoti } from './vuoti';
-import { scaricoSulBordo, type Oggetto, type Posto } from './spoline';
+import { anelloVicino, scaricoSulBordo, type Oggetto, type Posto } from './spoline';
 
 export type Punto = { x: number; y: number };
 
@@ -830,15 +830,7 @@ export function generaLinee(
 
     /** Lo scarico di una linea, sul bordo del pezzo: si stacca verso la linea dopo, si attacca venendo da quella prima. */
     const scarico = (c: Catena, x: number, fine: boolean): Punto[] => {
-      const qui = { x, y: c.linea.y };
-      let anello: Punto[] = [], vicino = Infinity;
-      for (const r of intero.anelli) for (let i = 0; i < r.length; i++) {
-        const a = r[i], b = r[(i + 1) % r.length], dx = b.x - a.x, dy = b.y - a.y;
-        const t = Math.max(0, Math.min(1, ((qui.x - a.x) * dx + (qui.y - a.y) * dy) / (dx * dx + dy * dy || 1)));
-        const d = Math.hypot(a.x + dx * t - qui.x, a.y + dy * t - qui.y);
-        if (d < vicino) { vicino = d; anello = r; }
-      }
-      const punti = scaricoSulBordo(anello, qui, undefined, fine);
+      const qui = { x, y: c.linea.y }, punti = scaricoSulBordo(anelloVicino(intero.anelli, qui), qui, undefined, fine);
       return fine ? punti : punti.reverse();
     };
 

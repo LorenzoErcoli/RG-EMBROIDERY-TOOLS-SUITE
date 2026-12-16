@@ -48,7 +48,7 @@ import { segmentPolygonIntersections } from '@rg/core';
 import { sagomaDaAnello, type Sagoma } from './sagoma';
 import { ascissa, puntoAd } from './stop';
 import { attraversa, dentroBordo, fuoriDalBordo, type Vuoti } from './vuoti';
-import { cammina, SCARICO_MM, type Oggetto } from './spoline';
+import { anelloVicino, cammina, fermatura, SCARICO_MM, scaricoSulBordo, type Oggetto } from './spoline';
 
 export type ParametriCornice = {
   /** Passate di ogni orizzontale (dispari: finisce dall'altra parte). */
@@ -863,8 +863,29 @@ export function generaCornice(
       riassunto.push({ centro: giri[i].centro, elementi: giri[i].voci.length });
     }
   });
-  // l'ultimo giro non ha scarico: dopo non c'è più niente che lo copra
-  perc.chiudiOggetto(true);
+  /**
+   * L'ultimo scarico: dopo non c'è più cornice che lo copra, quindi va sul bordo del pezzo (Lorenzo, 2026-12-16: «C, scarico
+   * sul bordo del pezzo, ma quando entra deve essere sempre sui bordi»). Finché è dentro cammina sul lato del rombo, dalla
+   * parte più corta, e arrivato al bordo lo segue per 1 cm.
+   */
+  const ultimoScarico = (): Punto[] => {
+    const fine = perc.ultimo, voce = elementi.filter((z) => z.tipo === 'H').pop();
+    if (!fine || !voce) return [];
+    const sul = lerp(voce.a, voce.b, 0.5), lato = latoDelReticolo(ret, sul), l = Math.hypot(ret.a, ret.b);
+    const dy = lato?.startsWith('s') ? -ret.b : ret.b;
+    let uscita: Punto | null = null, corto = Infinity;
+    for (const verso of lato ? [1, -1] : []) {
+      const su = (mm: number): Punto => ({ x: sul.x + (verso * ret.a * mm) / l, y: sul.y + (verso * dy * mm) / l });
+      for (let mm = 0.5; mm < l && mm < corto; mm += 0.5) {
+        if (vuoti?.bordi.some((b) => dentroBordo(b, su(mm)))) break;
+        if (sagoma.distanza(su(mm)) < 0) { corto = mm; uscita = confine(su(mm - 0.5), su(mm), (p) => sagoma.distanza(p) >= 0); break; }
+      }
+    }
+    if (!uscita) return fermatura(fine, sul);
+    const bordo = scaricoSulBordo(anelloVicino(sagoma.anelli, uscita), uscita, undefined, false);
+    return [...cammina(fine, [sul, uscita], dist(fine, sul) + dist(sul, uscita) - 0.6), uscita, ...bordo];
+  };
+  perc.chiudiOggetto(true, ultimoScarico());
   perc.chiudi();
   conteggi.punti = perc.blocchi.reduce((s, b) => s + b.length - 1, 0);
   return { blocchi: perc.blocchi, oggetti: perc.oggetti, elementi, giri: riassunto, conteggi };

@@ -59,6 +59,7 @@ export function proveCannageSpoline(rg, check) {
   const memoria = rg.crMemoria(); // le basi una volta sola per tutte le misure
   const intero = rg.crProgramma(davanti, params(), memoria);
   check('spento di serie: sei stop interi', [rg.crProgrammaValori.dividiSpolina, rg.crProgrammaValori.puntiSpolina, intero.stop.length, intero.stop.some((s) => s.parte)], [false, 25000, 6, false]);
+  const curvo = carica('cannage-rafia-curvo.svg'), C = rg.crProgramma(curvo, params({ dividiSpolina: true })).stop;
   const diviso = rg.crProgramma(davanti, params({ dividiSpolina: true }), memoria), D = diviso.stop;
   check('acceso: 20 stop (contorno e griglia interi), nessun avviso in più', [[1, 2, 3, 4, 5, 6].map((n) => di(D, n).length), diviso.avvisi.length], [[1, 1, 5, 7, 3, 3], intero.avvisi.length]);
   for (const massimo of [25000, 20000, 8000]) {
@@ -101,6 +102,15 @@ export function proveCannageSpoline(rg, check) {
   check('gli scarichi delle basi camminano sul bordo dei rombi', [3, 4].every((n) => di(D, n).every((s) => [...attacco(s), ...stacco(s)].every((p) => davanti.zone.some((z) => dalBordo(z, p) < 0.5)))), true);
   check('quelli delle linee stanno sul bordo del pezzo', di(D, 5).slice(0, -1).every((s) => stacco(s).slice(1).every((p) => Math.abs(p.x - X0) < 0.3)), true);
 
+  // la fine della cornice: dopo non c'è più cornice, quindi lo scarico va sul bordo, e finché è dentro sta sul lato del rombo
+  // (sul curvo, vicino al bordo, gli uncini stessi stanno fino a 3 mm dal lato disegnato: lo scarico li segue)
+  for (const [nome, ing, stop, scarto] of [['davanti', davanti, D, 0.5], ['curvo', curvo, C, 2.1]]) {
+    const filo = di(stop, 6).at(-1).blocchi.at(-1), bordo = rg.crBordo(ing), lontano = (p) => Math.min(...ing.zone.map((z) => dalBordo(z, p)));
+    const ultimi = filo.slice(-5), inizio = filo.length - 1 - filo.slice().reverse().findIndex((p) => bordo.distanza(p) > 0.3);
+    check(`${nome}: la cornice finisce con 1 cm sul bordo del pezzo`, [ultimi.every((p) => Math.abs(bordo.distanza(p)) < 0.3), impunture(filo.slice(-6)), Math.abs(mm(filo.slice(-6)) - 9.5) < 1], [true, true, true]);
+    check('...e ci arriva camminando sul lato del rombo', [filo.slice(inizio - 1, inizio + 1).every((p) => lontano(p) < scarto), filo.length - inizio < 8], [true, true]);
+  }
+
   // ---- non si perde ricamo: il ripassato c'è tutto, cambia solo il filo dei passaggi
   for (const n of [5, 6]) {
     const pezzi = di(D, n), prima = chiavi(di(intero.stop, n)), dopo = chiavi(pezzi), persi = [...prima].filter(([k, q]) => q > 2 && (dopo.get(k) ?? 0) < q - 1).length;
@@ -121,12 +131,10 @@ export function proveCannageSpoline(rg, check) {
 
   // ---- una spolina che basta: gli stop restano interi, con gli scarichi ai capi
   const largo = rg.crProgramma(davanti, params({ dividiSpolina: true, puntiSpolina: 200000 }), memoria).stop;
-  check('se i punti bastano non si divide niente: in più solo gli scarichi (la fine della cornice non ce l’ha)',
-    largo.map((s, i) => [s.parte, Math.round((lungo(s) - lungo(intero.stop[i])) / 10)]), [[undefined, 0], [undefined, 0], [undefined, 2], [undefined, 2], [undefined, 2], [undefined, 1]]);
+  check('se i punti bastano non si divide niente: in più solo gli scarichi',
+    largo.map((s, i) => [s.parte, Math.round((lungo(s) - lungo(intero.stop[i])) / 10)]), [[undefined, 0], [undefined, 0], [undefined, 2], [undefined, 2], [undefined, 2], [undefined, 2]]);
 
   // ---- il cartamodello curvo
-  const curvo = carica('cannage-rafia-curvo.svg');
-  const C = rg.crProgramma(curvo, params({ dividiSpolina: true })).stop;
   check('sul curvo: divisi, nessuno oltre i 25.000', [[3, 4].map((n) => di(C, n).length), C.filter((s) => s.punti > 25000).length], [[3, 3], 0]);
   const bordiCurvi = curvo.zone;
   check('...e anche lì gli scarichi delle basi camminano sul bordo dei rombi', [3, 4].every((n) => di(C, n).every((s) => [...attacco(s), ...stacco(s)].every((p) => bordiCurvi.some((z) => dalBordo(z, p) < 0.5)))), true);
@@ -137,9 +145,23 @@ export function proveCannageSpoline(rg, check) {
   const dentro = V.reduce((t, s) => t + s.blocchi.reduce((u, b) => u + b.filter((p, i) => [p, i ? { x: (p.x + b[i - 1].x) / 2, y: (p.y + b[i - 1].y) / 2 } : p].some((q) => dist(q, { x: 160, y: 110 }) < 39.7)).length, 0), 0);
   check('con un’area vuota: divisi, nessuno oltre i 25.000, e dentro l’area nemmeno un punto', [V.length > 15, V.filter((s) => s.punti > 25000).length, dentro], [true, 0, 0]);
 
-  // ---- la bordatura: un pezzo per linea, mai a metà di una
-  const bordato = carica('cannage-rafia-m3641-davanti.svg');
-  bordato.latiScelti = rg.crLati(bordato).filter((_, i) => i % 2 === 0).map((l) => ({ ...l.chiave, passaggio: 'singola' }));
-  const tutti = rg.crProgramma(bordato, params()).stop, B = rg.crProgramma(bordato, params({ dividiSpolina: true, puntiSpolina: 1000 })).stop;
-  check('la bordatura si interrompe solo fra una linea e l’altra', [di(B, 8).length > 1, JSON.stringify(di(B, 8).flatMap((s) => s.blocchi)) === JSON.stringify(di(tutti, 8)[0].blocchi)], [true, true]);
+  // ---- la bordatura: un pezzo per linea, e gli scarichi dove passa lo stop dopo
+  const bordato = carica('cannage-rafia-m3641-davanti.svg'), memoriaB = rg.crMemoria();
+  const alterni = rg.crLati(bordato).filter((_, i) => i % 2 === 0).map((l, i) => ({ ...l.chiave, passaggio: i % 2 ? 'doppia' : 'singola' }));
+  const giro = rg.crLati(bordato).map((l) => ({ ...l.chiave, passaggio: 'doppia' }));
+  for (const [nome, lati, misura] of [['lati aperti, un pezzo per linea', alterni, 1000], ['tutto il giro', giro, 25000]]) {
+    bordato.latiScelti = lati;
+    const tutti = rg.crProgramma(bordato, params(), memoriaB).stop, B = rg.crProgramma(bordato, params({ dividiSpolina: true, puntiSpolina: misura }), memoriaB).stop;
+    const senza = (s) => s.blocchi.map((b, k) => b.slice(k === 0 ? 5 : 0, k === s.blocchi.length - 1 ? (s.numero === 10 ? -4 : -5) : undefined));
+    check(`bordatura, ${nome}: fra uno scarico e l’altro il ricamo è quello di prima, una linea non si spezza`,
+      [7, 8, 9, 10].map((n) => JSON.stringify(di(B, n).flatMap(senza)) === JSON.stringify(di(tutti, n)[0].blocchi)), [true, true, true, true]);
+    const scopertiB = [7, 8, 9, 10].flatMap((n) => di(B, n).flatMap((s) => {
+      const dopo = B.slice(B.indexOf(s) + 1).flatMap((q) => q.blocchi), qui = [s.blocchi[0].slice(5), ...s.blocchi.slice(1)];
+      return [...s.blocchi[0].slice(0, 5).map((p) => [p, n === 7 ? [...qui, ...dopo] : qui]), ...(n === 10 ? [] : s.blocchi.at(-1).slice(-5).map((p) => [p, dopo]))];
+    })).filter(([p, filo]) => dalFilo(p, filo) > 0.4).length;
+    check('...ogni scarico è attaccato al suo capo, a punti corti', di(B, 7).length > 0 && B.filter((s) => s.numero > 6).every((s) => [attacco(s), stacco(s)].every((b) => b.slice(1).every((q, i) => dist(b[i], q) < 4.6))), true);
+    check('...ogni scarico è coperto da quello che si cuce dopo', scopertiB, 0);
+    check('...e solo le linee dello stop 10, che non copre più niente, finiscono con una fermatura',
+      [7, 8, 9, 10].map((n) => di(B, n).every((s) => { const b = s.blocchi.at(-1).slice(-5); return dist(b[0], b[4]) < 0.01 && Math.abs(mm(b) - 4) < 0.01; })), [false, false, false, true]);
+  }
 }

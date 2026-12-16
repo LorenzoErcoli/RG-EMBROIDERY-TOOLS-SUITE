@@ -83,7 +83,7 @@ export { sagomaDaZone, sagomaDaAnello, sagomaDaAnelli } from ${JSON.stringify(po
 export { stopContorno, stopGriglia, stopBase, stopLinee, stopCornice, stopBordatura, stratiProgramma, conPuntoMinimo, unisciTratti } from ${JSON.stringify(posix('apps/cannage-rafia/src/programma.ts'))};
 export { generaCornice, divisioniCornice, latoDelReticolo, PARAMETRI_CORNICE } from ${JSON.stringify(posix('apps/cannage-rafia/src/cornice.ts'))};
 export { generaBordatura, latiDelContorno, lineeDaLati, stessoLato, PARAMETRI_BORDATURA } from ${JSON.stringify(posix('apps/cannage-rafia/src/bordatura.ts'))};
-export { programmaCannage as crProgramma, nuovaMemoria as crMemoria, latiContorno as crLati } from ${JSON.stringify(posix('apps/cannage-rafia/src/motore.ts'))};
+export { programmaCannage as crProgramma, nuovaMemoria as crMemoria, sagomaBordo as crBordo, latiContorno as crLati } from ${JSON.stringify(posix('apps/cannage-rafia/src/motore.ts'))};
 export { raggruppaOggetti, scaricoSulBordo as crScarico } from ${JSON.stringify(posix('apps/cannage-rafia/src/spoline.ts'))};
 export { contaRombi as crContaRombi } from ${JSON.stringify(posix('apps/cannage-rafia/src/curvo.ts'))};
 export { valoriDa as crValoriDa, valoriCorniceDa as crValoriCornice, BASI_PREDEFINITE as crBasiPredefinite, BASI_VALORI as crBasiValori, PROGRAMMA_VALORI as crProgrammaValori } from ${JSON.stringify(posix('apps/cannage-rafia/src/fields.ts'))};

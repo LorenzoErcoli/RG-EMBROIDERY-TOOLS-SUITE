@@ -19,6 +19,10 @@ ognuno finisce alla fine di un **oggetto**. Spenta, il programma è identico a p
 - **Niente fermature ma scarichi**: *«sono impunture di 1 cm che poi devono essere nascoste dal ricamo successivo. Si
   mettono alla fine prima del cambio ago per evitare una fermatura, e poi si mettono all'inizio del nuovo stop per
   permettere al filo di agganciarsi bene»*. Nei bordi dei rombi per basi e cornice, sui bordi per le linee.
+- **La fine della cornice** (2026-12-16): *«C, scarico sul bordo del pezzo, ma quando entra deve essere sempre sui bordi del
+  rettangolo»*. Letto così: finché è dentro il pezzo cammina sul lato del rombo, mai in diagonale, e arrivato al bordo lo
+  segue per 1 cm. Scartate la fermatura sull'ultimo uncino e lo scarico sopra l'ultimo lato, che si vedrebbe.
+- **Scarichi anche nella bordatura**, con una fermatura solo alla fine dello stop 10 (2026-12-16: *«va bene come dici tu»*).
 - **Il conto riparte a ogni stop**: la spolina *«si cambia ad ogni cambio di stop se necessario»*.
 - **Solo l'automatico** (*«basta l'automatico»*): la scelta a mano di dove interrompere, proposta da noi, non si fa.
 
@@ -34,7 +38,9 @@ dice lui che si può passare.
 | 3 e 4, basi | un rombo | sul bordo del rombo: lo copre la cornice |
 | 5, linee | una linea, andata e ritorno | sul bordo del pezzo, a sinistra |
 | 6, cornice | un giro (o i due che si cuciono insieme) | sui lati che i giri dopo devono ancora coprire |
-| 7-10, bordatura | una linea da bordare | niente scarico |
+| fine della cornice | | sul lato del rombo fino al bordo del pezzo, poi lungo il bordo |
+| 7-9, bordatura | una linea da bordare | dentro la fascia, dove passa lo stop dopo: 8 tutta la fascia, 9 il bordo esterno, 10 la prima linea |
+| 10, linee della bordatura | una linea da bordare | all'inizio sotto la sua prima linea; alla fine una fermatura, quattro punti da 1 mm |
 
 Contorno e griglia non si dividono e non hanno scarichi: sono già impunture.
 
@@ -59,6 +65,9 @@ al pannello ogni punto degli scarichi di basi e cornice sta a meno di 1,6 mm dal
 sul lato destro, dove il rombo è tagliato dal bordo, lo scarico può restare sul bordo del pezzo. A parità di punti il filo
 no: 1.000 punti di base 1 sono 2,2 metri, 1.000 di cornice 3,4; per questo la lista degli stop mostra anche i metri.
 
-## Aperto
+## Limiti
 
-La fine della cornice non ha scarico: dopo non c'è ricamo che lo copra. Da chiedere a Lorenzo.
+- Nella bordatura gli scarichi stanno all'inizio e alla fine di ogni stop. Se lo stop ha più linee staccate, fra l'una e
+  l'altra c'è un salto come prima, senza scarichi.
+- Sul cartamodello curvo, vicino al bordo, gli uncini della cornice stanno fino a 3 mm dal lato disegnato (c'era già prima):
+  l'ultimo scarico segue gli uncini, non il disegno.

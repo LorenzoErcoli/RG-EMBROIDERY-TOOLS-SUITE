@@ -6,7 +6,9 @@
 //
 // Al posto delle fermature ci sono gli SCARICHI: «impunture di 1 cm che poi devono essere nascoste dal ricamo successivo.
 // Si mettono alla fine prima del cambio ago … e all'inizio del nuovo stop per permettere al filo di agganciarsi bene».
-// Dove passano lo sa chi cuce l'oggetto: sul bordo del rombo (basi), sui lati da coprire (cornice), sul bordo del pezzo (linee).
+// Dove passano lo sa chi cuce l'oggetto: sul bordo del rombo (basi), sui lati da coprire (cornice), sul bordo del pezzo
+// (linee, e la fine della cornice), dentro la fascia (bordatura). L'ultimo ricamo del programma, le linee della bordatura,
+// non ha niente che copra uno scarico: lì una fermatura.
 import type { Punto } from './linee';
 
 /** Quanto è lungo uno scarico, mm (Lorenzo: 1 cm), e il suo punto. */
@@ -64,6 +66,24 @@ export function scaricoSulBordo(anello: Punto[], da: Punto, evita?: (p: Punto) =
   return versi[primo ? 0 : 1];
 }
 
+/** Fra gli anelli di un pezzo, quello più vicino a un punto. */
+export function anelloVicino(anelli: Punto[][], p: Punto): Punto[] {
+  let best: Punto[] = [], vicino = Infinity;
+  for (const r of anelli) for (let i = 0; i < r.length; i++) {
+    const a = r[i], b = r[(i + 1) % r.length], dx = b.x - a.x, dy = b.y - a.y;
+    const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1)));
+    const d = Math.hypot(a.x + dx * t - p.x, a.y + dy * t - p.y);
+    if (d < vicino) { vicino = d; best = r; }
+  }
+  return best;
+}
+
+/** Una fermatura: quattro punti di 1 mm da `p` verso `q` e ritorno (`p` escluso, ci si finisce). */
+export function fermatura(p: Punto, q: Punto): Punto[] {
+  const l = Math.hypot(q.x - p.x, q.y - p.y) || 1, la = { x: p.x + (q.x - p.x) / l, y: p.y + (q.y - p.y) / l };
+  return [la, { ...p }, { ...la }, { ...p }];
+}
+
 /** I tratti dall'oggetto `da` all'oggetto `a`, coi loro scarichi. Quello che sta prima del primo (le termogarze) va con lui. */
 export function trattiDegliOggetti(blocchi: Punto[][], oggetti: Oggetto[], da: number, a: number): Punto[][] {
   const primo = oggetti[da], ultimo = oggetti[a];
@@ -81,8 +101,15 @@ export function trattiDegliOggetti(blocchi: Punto[][], oggetti: Oggetto[], da: n
   return tratti.filter((b) => b.length > 1);
 }
 
+/** Gli scarichi di un tratto: `attacco` arriva al suo inizio, `stacco` parte dalla sua fine. */
+export type Scarichi = { attacco: Punto[]; stacco: Punto[] };
+
 /** Uno stop fatto di tratti staccati, uno per oggetto (la bordatura: un tratto per linea). */
-export const unOggettoPerTratto = (blocchi: Punto[][]): Divisibile => ({ oggetti: blocchi.length, parte: (da, a) => blocchi.slice(da, a + 1), fineRiga: () => true });
+export const unOggettoPerTratto = (blocchi: Punto[][], scarichi: Scarichi[]): Divisibile => ({
+  oggetti: blocchi.length,
+  parte: (da, a) => blocchi.slice(da, a + 1).map((b, k) => [...(k === 0 ? scarichi[da].attacco : []), ...b, ...(k === a - da ? scarichi[a].stacco : [])]),
+  fineRiga: () => true,
+});
 
 /**
  * Come raggruppare gli oggetti: il minor numero di pezzi in cui nessuno supera `massimo`; a parità, meno tagli in mezzo a
