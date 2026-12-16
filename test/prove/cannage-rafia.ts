@@ -6,7 +6,7 @@ import { PARAMETRI_BORDATURA } from '../../apps/cannage-rafia/src/bordatura';
 import { BASI_PREDEFINITE, BASI_VALORI, PROGRAMMA_VALORI, valoriCorniceDa, valoriDa } from '../../apps/cannage-rafia/src/fields';
 import { reticoloDaZone, zoneDaModello } from '../../apps/cannage-rafia/src/reticolo';
 import { sagomaDaZone } from '../../apps/cannage-rafia/src/sagoma';
-import { stopBase, stopContorno, stopCornice, stopGriglia, stopLinee, stratiProgramma, conPuntoMinimo, unisciTratti, type Stop } from '../../apps/cannage-rafia/src/programma';
+import { stopBase, stopContorno, stopCornice, stopGriglia, stopLinee, stratiProgramma, conPuntoMinimo, conUltimoLungo, unisciTratti, type Stop } from '../../apps/cannage-rafia/src/programma';
 import { parametriCorniceDa, parametriDa, parametriStopDa } from '../../apps/cannage-rafia/src/fields';
 import type { Ruolo } from '../../apps/cannage-rafia/src/motore';
 
@@ -36,7 +36,7 @@ export async function prova() {
   return {
     ingresso: { zone, linee: [], ruoli, basi, presets, latiScelti: [] },
     params,
-    // la strada di prima: la sequenza che faceva aggiorna() in tool.ts (stop 1-6, nessuna bordatura), poi stratiProgramma
+    // la strada di prima: la sequenza che faceva aggiorna() in tool.ts (stop 1-6, nessuna bordatura), poi stratiProgramma; dal 2026-12-16 anche l'ultimo punto di ogni tratto
     diretto: () => {
       const p1 = Object.keys(ruoli).find((c) => ruoli[c] === 'pattern1') ?? '';
       const p2 = Object.keys(ruoli).find((c) => ruoli[c] === 'pattern2') ?? '';
@@ -51,7 +51,7 @@ export async function prova() {
       const s5 = stopLinee(lettura.reticolo, sagoma, parametriDa(params.params), [], []);
       stop.push(s5, stopCornice(lettura.reticolo, sagoma, parametriCorniceDa(params.cornice), s5.risultato.ingombri, []));
       const minimo = Number(params.programma.puntoMinimo) || 0;
-      return stratiProgramma(stop.map((s) => conPuntoMinimo(unisciTratti(s), minimo)));
+      return stratiProgramma(stop.map((s) => conUltimoLungo(conPuntoMinimo(unisciTratti(s), minimo), minimo, null)));
     },
   };
 }
