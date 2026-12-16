@@ -196,6 +196,9 @@ export type RisultatoLinee = {
 // ---------------------------------------------------------------------------------------------------
 // Il percorso: un solo filo che avanza (lo usa anche la cornice).
 
+/** Un passaggio fra due linee che dritto uscirebbe dal bordo più di così, oltre alla sporgenza, segue il bordo, mm. */
+const FUORI_DAL_BORDO = 0.5;
+
 export class Percorso {
   readonly blocchi: Punto[][] = [];
   /** Dove comincia e finisce ogni oggetto cucito: lì lo stop si può interrompere per il cambio spolina. */
@@ -834,6 +837,33 @@ export function generaLinee(
       return fine ? punti : punti.reverse();
     };
 
+    /**
+     * Il passaggio da una linea alla dopo va dritto: in orizzontale fino al capo più a sinistra, in verticale, e di nuovo in
+     * orizzontale. Dove il bordo rientra (il cartamodello curvo) o è obliquo, dritto il filo uscirebbe dal pezzo di parecchi
+     * millimetri: allora i due spigoli si fermano sul bordo sinistro, e quello che esce segue il bordo. Null = dritto va bene.
+     */
+    const lungoIlBordo = (da: Punto, a: Punto, bordo: number): Punto[] | null => {
+      const vicino = (v: number, tratti: [number, number][], sporge = 0) => tratti.length
+        ? tratti.map(([t0, t1]) => Math.min(Math.max(v, t0 - sporge), t1)).reduce((m, t) => (Math.abs(t - v) < Math.abs(m - v) ? t : m)) : v;
+      const suX = (p: Punto): Punto => ({ x: vicino(p.x, intero.estensioniX(p.y), par.sporgenzaSinistra), y: p.y });
+      const suY = (p: Punto): Punto => ({ x: p.x, y: vicino(p.y, intero.estensioniY(p.x)) });
+      // lo spigolo che è già un capo di linea resta dov'è
+      const s0 = da.x > bordo ? suX({ x: bordo, y: da.y }) : da, s1 = a.x > bordo ? suX({ x: bordo, y: a.y }) : a;
+      const punti: Punto[] = [];
+      let fuori = Math.max(s0.x, s1.x) - bordo;
+      const tratto = (p: Punto, q: Punto, su: (p: Punto) => Punto) => {
+        const n = Math.ceil(Math.hypot(q.x - p.x, q.y - p.y) / par.puntoPassaggioBordo);
+        for (let k = 1; k < n; k++) {
+          const t = { x: p.x + ((q.x - p.x) * k) / n, y: p.y + ((q.y - p.y) * k) / n }, sul = su(t);
+          fuori = Math.max(fuori, Math.hypot(sul.x - t.x, sul.y - t.y));
+          punti.push(sul);
+        }
+        punti.push(q);
+      };
+      tratto(da, s0, suY); tratto(s0, s1, suX); tratto(s1, a, suY);
+      return fuori > FUORI_DAL_BORDO ? punti : null;
+    };
+
     let aperta = false;
     for (const c of catene) {
       const L = c.linea, xa = c.tratti[0].xa, xb = c.tratti[c.tratti.length - 1].xb;
@@ -851,10 +881,13 @@ export function generaLinee(
       // ---- passaggio sul bordo sinistro dalla linea di prima a questa
       const u = perc.ultimo;
       if (u) {
-        const bordo = Math.min(u.x, xStart);
-        perc.vai({ x: bordo, y: u.y }, par.puntoMaxCorsa);
-        perc.vai({ x: bordo, y: L.y }, par.puntoPassaggioBordo);
-        perc.vai({ x: xStart, y: L.y }, par.puntoMaxCorsa);
+        const bordo = Math.min(u.x, xStart), curva = lungoIlBordo(u, { x: xStart, y: L.y }, bordo);
+        if (curva) for (const p of curva) perc.vai(p, par.puntoPassaggioBordo);
+        else {
+          perc.vai({ x: bordo, y: u.y }, par.puntoMaxCorsa);
+          perc.vai({ x: bordo, y: L.y }, par.puntoPassaggioBordo);
+          perc.vai({ x: xStart, y: L.y }, par.puntoMaxCorsa);
+        }
       } else {
         perc.salta({ x: xStart, y: L.y });
       }

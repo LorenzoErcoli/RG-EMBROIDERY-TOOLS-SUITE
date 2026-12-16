@@ -69,5 +69,3 @@ no: 1.000 punti di base 1 sono 2,2 metri, 1.000 di cornice 3,4; per questo la li
 
 - Nella bordatura gli scarichi stanno all'inizio e alla fine di ogni stop. Se lo stop ha più linee staccate, fra l'una e
   l'altra c'è un salto come prima, senza scarichi.
-- Sul cartamodello curvo, vicino al bordo, gli uncini della cornice stanno fino a 3 mm dal lato disegnato (c'era già prima):
-  l'ultimo scarico segue gli uncini, non il disegno.

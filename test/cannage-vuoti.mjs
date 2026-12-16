@@ -98,6 +98,14 @@ export function proveCannageVuoti(rg, check) {
     check(`...linee e cornice arrivano al bordo dell'area (varco ${v.map((x) => x.toFixed(1)).join(' e ')} mm; prima della correzione ${VARCO_PRIMA[nome].join(' e ')})`, v.map((x) => x <= 3), [true, true]);
   }
 
+  // sugli spigoli di un vuoto il punto corto non si può togliere (il filo taglierebbe l'angolo): si allunga. Su master, in
+  // queste posizioni, ne restavano fino a 0,36 mm (2026-12-16)
+  const angoli = [[50, 6], [54.6, 8.2], [56.9, 9.3], [59.2, 10.4], [75.3, 18.1]].flatMap(([dx, dy]) => {
+    const area = C.map((p) => ({ x: p.x + dx, y: p.y + dy }));
+    return fai(carica(CURVO, [area])).map((x, i) => [corti(x) - corti(prima[CURVO][i]), filoDentro(x, [area]) > 0.5 ? 1 : 0]);
+  });
+  check('una C in cinque posti diversi: nessun punto sotto 0,5 mm sugli spigoli, e niente filo dentro', angoli.filter(([a, b]) => a > 0 || b).length, 0);
+
   // ---- il giro
   const T = [tondo(98, 82, 30)], giroT = 2 * Math.PI * 30.1;
   const t = esiti['un tondo in mezzo'];
@@ -108,7 +116,9 @@ export function proveCannageVuoti(rg, check) {
   check('la cornice passa sul bordo dove le accorcia la strada, mai avanti e indietro a ogni uncino', sulBordo(t[5], T) < giroT * 0.5, true);
 
   // dove un braccio del vuoto finisce in mezzo a un rombo: quante volte il filo gli passa davanti alla punta
-  const inPunta = (s, x, y) => segmenti(s).filter(([p, q]) => (p.y < y) !== (q.y < y) && Math.abs(p.x + ((q.x - p.x) * (y - p.y)) / (q.y - p.y) - x) < 0.2).length;
+  // (un uncino ripassato avanti e indietro sullo stesso pezzo conta una volta: è ricamo, non un passaggio)
+  const senzaRipassi = (s) => segmenti(s).filter(([p, q], i, t) => !(i && dist(p, t[i - 1][1]) < 0.01 && dist(q, t[i - 1][0]) < 0.01));
+  const inPunta = (s, x, y) => senzaRipassi(s).filter(([p, q]) => (p.y < y) !== (q.y < y) && Math.abs(p.x + ((q.x - p.x) * (y - p.y)) / (q.y - p.y) - x) < 0.2).length;
   const punte = (nome, dx, dy) => esiti[nome].flatMap((s) => [inPunta(s, 130.1 + dx, 60 + dy), inPunta(s, 130.1 + dx, 105 + dy)]);
   const passate = [...punte('una C (concava)', 0, 0), ...punte('una C sul cartamodello curvo', 60, 10)];
   console.log(`   (passate davanti alle punte della C, stop per stop: ${passate.join(' ')}; con un giro per colonna la base ne faceva 24)`);
@@ -175,4 +185,4 @@ const VARCO_PRIMA = {
 };
 // per stop: tratti, punti, mm di filo, somma delle x e delle y dei punti (in cm)
 const IMPRONTE_DRITTO = ['1 178 706 1758 1468', '1 796 2818 7470 6412', '1 30686 66745 302366 254201', '1 41519 105711 411099 342931', '1 18310 61612 180199 151375', '1 19316 66056 191203 159533'];
-const IMPRONTE_CURVO = ['2 428 1165 6404 4389', '1 934 2964 14485 9069', '1 54552 119807 871360 489643', '1 60420 155739 971780 533359', '1 12893 66690 201718 122420', '1 11167 61418 179023 101762'];
+const IMPRONTE_CURVO = ['2 428 1165 6404 4389', '1 946 2960 14913 9235', '1 54552 119807 871360 489643', '1 60420 155739 971780 533359', '1 13116 67678 206410 121727', '1 11137 61211 178537 101310'];

@@ -103,12 +103,11 @@ export function proveCannageSpoline(rg, check) {
   check('quelli delle linee stanno sul bordo del pezzo', di(D, 5).slice(0, -1).every((s) => stacco(s).slice(1).every((p) => Math.abs(p.x - X0) < 0.3)), true);
 
   // la fine della cornice: dopo non c'è più cornice, quindi lo scarico va sul bordo, e finché è dentro sta sul lato del rombo
-  // (sul curvo, vicino al bordo, gli uncini stessi stanno fino a 3 mm dal lato disegnato: lo scarico li segue)
-  for (const [nome, ing, stop, scarto] of [['davanti', davanti, D, 0.5], ['curvo', curvo, C, 2.1]]) {
+  for (const [nome, ing, stop] of [['davanti', davanti, D], ['curvo', curvo, C]]) {
     const filo = di(stop, 6).at(-1).blocchi.at(-1), bordo = rg.crBordo(ing), lontano = (p) => Math.min(...ing.zone.map((z) => dalBordo(z, p)));
     const ultimi = filo.slice(-5), inizio = filo.length - 1 - filo.slice().reverse().findIndex((p) => bordo.distanza(p) > 0.3);
     check(`${nome}: la cornice finisce con 1 cm sul bordo del pezzo`, [ultimi.every((p) => Math.abs(bordo.distanza(p)) < 0.3), impunture(filo.slice(-6)), Math.abs(mm(filo.slice(-6)) - 9.5) < 1], [true, true, true]);
-    check('...e ci arriva camminando sul lato del rombo', [filo.slice(inizio - 1, inizio + 1).every((p) => lontano(p) < scarto), filo.length - inizio < 8], [true, true]);
+    check('...e ci arriva camminando sul lato del rombo', [filo.slice(inizio - 1, inizio + 1).every((p) => lontano(p) < 0.5), filo.length - inizio < 8], [true, true]);
   }
 
   // ---- non si perde ricamo: il ripassato c'è tutto, cambia solo il filo dei passaggi
