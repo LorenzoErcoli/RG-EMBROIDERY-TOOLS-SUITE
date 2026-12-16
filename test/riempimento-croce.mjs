@@ -7,6 +7,8 @@ export function proveRiempimentoCroce(rg, check) {
   const col = (colore, quota, altro = {}) => ({ colore, quota, punto: 'cross', passate: 1, sopra: false, ...altro });
   const BASE = col('#eeeeee', 100), A = col('#111111', 30), B = col('#222222', 20), C = col('#333333', 10);
   const fai = (colori, p = {}, altro = {}) => rg.rcrCostruisci({ contorni: [], ruoli: {}, colori, base: 0, ritocchi: new Map(), params: { ...P, panelWidthMm: 120, panelHeightMm: 90, ...p }, ...altro });
+  const rett = (x, y, w, h, color) => ({ color, closed: true, points: [{ x, y }, { x: x + w, y }, { x: x + w, y: y + h }, { x, y: y + h }] });
+  const lungo = (s) => s.polylines.reduce((n, pl) => n + pl.slice(1).reduce((m, p, k) => m + Math.hypot(p.x - pl[k].x, p.y - pl[k].y), 0), 0);
   const comuni = (a, b) => [...a.keys()].filter((k) => b.has(k)).length;
 
   const e0 = fai([BASE, A, B, C]);
@@ -42,19 +44,19 @@ export function proveRiempimentoCroce(rg, check) {
 
   // ogni punto chiesto è cucito davvero: le due diagonali di ogni croce, a un quarto e a tre quarti, hanno filo sopra
   const distanza = (p, a, b) => { const dx = b.x - a.x, dy = b.y - a.y, l = dx * dx + dy * dy, t = l ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l)) : 0; return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy); };
-  const mancanti = (e, i, strato) => {
+  const mancanti = (e, i, strato, punto) => {
     const g = e.campo.grid, passo = g.cellH * (1 - (g.overlapPct ?? 0) / 100), tratti = new Map();
     const metti = (a, b) => { const k = Math.floor((a.x + b.x) / 2 / 10) + ',' + Math.floor((a.y + b.y) / 2 / 10); tratti.set(k, [...(tratti.get(k) ?? []), [a, b]]); };
     for (const pl of strato.polylines) for (let k = 1; k < pl.length; k++) metti(pl[k - 1], pl[k]);
     const vicino = (p) => { const cx = Math.floor(p.x / 10), cy = Math.floor(p.y / 10); for (let x = cx - 1; x <= cx + 1; x++) for (let y = cy - 1; y <= cy + 1; y++) for (const [a, b] of tratti.get(x + ',' + y) ?? []) if (distanza(p, a, b) < 0.02) return true; return false; };
     const celle = i === 0 ? Array.from({ length: g.cols * g.rows }, (_, k) => k).filter((k) => !e.campo.mask || e.campo.mask[k]) : [...e.strati[i].keys()];
     let manca = 0;
-    for (const k of celle) { const x = e.campo.x0 + (k % g.cols) * g.cellW, y = e.campo.y0 + Math.floor(k / g.cols) * passo; for (const [u, v] of [[0.25, 0.25], [0.75, 0.75], [0.25, 0.75], [0.75, 0.25]]) if (!vicino({ x: x + u * g.cellW, y: y + v * g.cellH })) manca++; }
+    for (const k of celle) { const x = e.campo.x0 + (k % g.cols) * g.cellW, y = e.campo.y0 + Math.floor(k / g.cols) * passo; for (const [u, v] of punto === 'v' ? [[0.125, 0.25], [0.375, 0.75], [0.625, 0.75], [0.875, 0.25]] : [[0.25, 0.25], [0.75, 0.75], [0.25, 0.75], [0.75, 0.25]]) if (!vicino({ x: x + u * g.cellW, y: y + v * g.cellH })) manca++; }
     return manca;
   };
-  for (const [nome, p] of [['di serie', {}], ['omogenei, sovrapposti, righe sormontate del 30%', { clusterPct: 0, colorOverlapPct: 40, rowOverlapPct: 30 }], ['coi passaggi in vista', { clusterPct: 0, noVisible: false }]]) {
-    const e = fai([BASE, A, B, C], { panelWidthMm: 60, panelHeightMm: 45, ...p });
-    check(`tutte le croci sono cucite intere, base compresa (${nome})`, e.tracce.map((s, i) => mancanti(e, i, s)), [0, 0, 0, 0]);
+  for (const [nome, p] of [['di serie', {}], ['omogenei, sovrapposti, righe sormontate del 30%', { clusterPct: 0, colorOverlapPct: 40, rowOverlapPct: 30 }], ['mai passaggi in vista', { clusterPct: 0, noVisible: true }], ['V, righe sormontate del 30%', { punto: 'v', rowOverlapPct: 30 }]]) {
+    const { punto = 'cross', ...q } = p, e = fai([BASE, A, B, C].map((c) => ({ ...c, punto })), { panelWidthMm: 60, panelHeightMm: 45, ...q });
+    check(`tutti i punti sono cuciti interi, base compresa (${nome})`, e.tracce.map((s, i) => mancanti(e, i, s, punto)), [0, 0, 0, 0]);
   }
 
   // i passaggi
@@ -62,18 +64,42 @@ export function proveRiempimentoCroce(rg, check) {
   const X = una.tracce[1].polylines;
   check('una croce da sola è un filo solo: fra le due diagonali passa dal centro, sulle stanghette, senza salto e senza filo in vista',
     [X.length, X[0].length, X[0].every((p) => Math.abs(Math.abs(p.x - 16.5) - Math.abs(p.y - 13.5)) < 1e-6), una.salti, una.inVistaMm], [1, 5, true, 0, 0]);
-  const vista = fai([BASE, A, B], { noVisible: false });
-  check('mai passaggi in vista: 0 mm; spento, i salti quasi spariscono e il filo in vista si conta', [e0.inVistaMm, vista.inVistaMm > 100, vista.salti < e0.salti / 10], [0, true, true]);
+  // (Lorenzo, 2026-12-16: «non stai gestendo i passaggi, sono tutti salti lunghi, deve muoversi sulle V ma ricamare per aree il più possibile»)
+  const fuoriStrada = (e) => { const g = e.campo.grid; let mm = 0; for (const s of e.tracce) for (const pl of s.polylines) for (let k = 1; k < pl.length; k++) { const dx = Math.abs(pl[k].x - pl[k - 1].x) / g.cellW, dy = Math.abs(pl[k].y - pl[k - 1].y) / g.cellH; if (Math.abs(dx - dy) > 1e-6) mm += Math.hypot(dx * g.cellW, dy * g.cellH); } return Math.round(mm); };
+  for (const clusterPct of [0, 50, 100]) {
+    const e = fai([BASE, A, B, C], { clusterPct });
+    check(`di serie nessun salto, e coi punti a croce tutto il filo dei colori sta sulle stanghette (agglomerati ${clusterPct})`, [e.salti, fuoriStrada({ ...e, tracce: e.tracce.slice(1) }), e.inVistaMm > 0], [0, 0, true]);
+  }
+  // (Lorenzo, 2026-12-16: «i passaggi sono orizzontali o verticali, evitiamoli se sono in vista, inseriamo delle V»)
+  const dritti = (e) => { let mm = 0; for (const s of e.tracce) for (const pl of s.polylines) for (let k = 1; k < pl.length; k++) { const dx = Math.abs(pl[k].x - pl[k - 1].x), dy = Math.abs(pl[k].y - pl[k - 1].y); if (dx < 1e-6 || dy < 1e-6) mm += dx + dy; } return Math.round(mm); };
+  for (const punto of ['v', 'lambda']) for (const rowOverlapPct of [0, 35]) for (const passate of [1, 2, 3]) {
+    const e = fai([BASE, A, B, C].map((c) => ({ ...c, punto, passate })), { rowOverlapPct, cellHeightMm: 5 });
+    check(`${punto === 'v' ? 'V' : 'Λ'}, righe sormontate del ${rowOverlapPct}%, ${passate} passate: nessun tratto orizzontale o verticale, nessun salto`, [dritti(e), e.salti], [0, 0]);
+  }
+  // due V nella stessa colonna, quattro righe più giù: in mezzo altre V, lì sotto o nella colonna accanto, con le passate del colore
+  const pila = fai([BASE, col('#111111', 0, { passate: 3 })].map((c) => ({ ...c, punto: 'v' })), { cellHeightMm: 5, rowOverlapPct: 30 }, { ritocchi: new Map([3, 7].map((r) => [rg.rcrChiave(r, 10), [{ stitch: 'v', color: 1 }]])) });
+  const inMezzo = pila.tracce[1].polylines[0].filter((q) => q.y > 3 * 3.5 + 5.1 && q.y < 7 * 3.5 - 0.1), lati = new Set(inMezzo.map((q) => Math.round(q.x * 10) / 10));
+  check('da una V a quella quattro righe sotto: si scende con altre V, senza allontanarsi di più di una colonna, cucite 3 volte', [pila.tracce[1].polylines.length, [...lati].every((v) => v >= 26.9 && v <= 36.1), lati.size > 2, lungo(pila.tracce[1]) > 3 * pila.inVistaMm], [1, true, true, true]);
+  const mai = fai([BASE, A, B, C], { noVisible: true });
+  check('«mai passaggi in vista»: 0 mm in vista, e dove il filo non è coperto si salta', [mai.inVistaMm, mai.salti > 20], [0, true]);
+  check('«passaggio più lungo» a 0: si salta invece di farsi vedere', [fai([BASE, A, B, C], { maxTravelMm: 0 }).inVistaMm, fai([BASE, A, B, C], { maxTravelMm: 0 }).salti > 20], [0, true]);
+  // quattro macchie di 4 × 4 ai quattro angoli: si finisce ognuna prima di andare alla vicina
+  const macchie = new Map(), angoli = [[3, 3], [3, 33], [23, 3], [23, 33]];
+  for (const [r, c] of angoli) for (let i = 0; i < 16; i++) macchie.set(rg.rcrChiave(r + (i >> 2), c + (i % 4)), [{ stitch: 'cross', color: 1 }]);
+  const quattro = fai([BASE, col('#111111', 0)], {}, { ritocchi: macchie }), visite = [];
+  for (const q of quattro.tracce[1].polylines[0]) { const m = angoli.findIndex(([r, c]) => q.x > c * 3 + 0.1 && q.x < (c + 4) * 3 - 0.1 && q.y > r * 3 + 0.1 && q.y < (r + 4) * 3 - 0.1); if (m >= 0 && visite[visite.length - 1] !== m) visite.push(m); }
+  check('per aree: quattro macchie, quattro visite, un filo solo, e in vista solo la strada più corta fra vicine', [quattro.tracce[1].polylines.length, visite.length, quattro.inVistaMm < 1.1 * (16 + 26 + 16) * 3 * Math.SQRT2], [1, 4, true]);
+  const giro = [rett(0, 0, 120, 90, '#000000'), rett(30, 15, 60, 75.5, '#ff0000')];
+  const aggira = fai([BASE, col('#111111', 0)], { maxTravelMm: 300 }, { contorni: giro, ruoli: { '#000000': 'outline', '#ff0000': 'void' }, ritocchi: new Map([[rg.rcrChiave(25, 2), [{ stitch: 'cross', color: 1 }]], [rg.rcrChiave(25, 37), [{ stitch: 'cross', color: 1 }]]]) });
+  check('un\'area vuota si aggira, non si attraversa', [aggira.tracce[1].polylines.length, aggira.tracce[1].polylines.flat().some((q) => q.x > 30.1 && q.x < 89.9 && q.y > 15.1)], [1, false]);
   check('la base a croci è un filo solo, dall\'alto in basso senza salti', fai([BASE]).tracce.map((s) => s.polylines.length), [1]);
-  check('ogni salto porta il taglio', e0.tracce.every((s) => s.trims.length === s.polylines.length && s.trims.slice(1).every(Boolean)), true);
-  const lungo = (s) => s.polylines.reduce((n, pl) => n + pl.slice(1).reduce((m, p, k) => m + Math.hypot(p.x - pl[k].x, p.y - pl[k].y), 0), 0);
+  check('ogni salto porta il taglio', mai.tracce.every((s) => s.trims.length === s.polylines.length && s.trims.slice(1).every(Boolean)), true);
   const tre = fai([BASE, { ...A, passate: 3 }]);
   const soloCroci = 360 * 2 * Math.hypot(3, 3);
-  check('le passate si scelgono per colore: con 3 passate ogni diagonale ha 3 fili (più i passaggi), e la base non cambia', [lungo(tre.tracce[1]) > 3 * soloCroci && lungo(tre.tracce[1]) < 4.5 * soloCroci, Math.abs(lungo(tre.tracce[0]) - lungo(fai([BASE, A]).tracce[0])) < 1e-6], [true, true]);
+  check('le passate si scelgono per colore: con 3 passate ogni diagonale ha 3 fili (più i passaggi), e la base non cambia', [lungo(tre.tracce[1]) > 3 * soloCroci && lungo(tre.tracce[1]) < 5 * soloCroci, Math.abs(lungo(tre.tracce[0]) - lungo(fai([BASE, A]).tracce[0])) < 1e-6], [true, true]);
   check('un colore spento non si esporta, anche se è la base', [fai([BASE, { ...A, spento: true }, B]).tracce.map((s) => s.id), fai([{ ...BASE, spento: true }, A]).tracce.map((s) => s.id)], [['base', 'colore-3'], ['colore-2']]);
 
   // la forma
-  const rett = (x, y, w, h, color) => ({ color, closed: true, points: [{ x, y }, { x: x + w, y }, { x: x + w, y: y + h }, { x, y: y + h }] });
   const contorni = [rett(10, 20, 90, 60, '#000000'), rett(40, 35, 30, 30, '#ff0000'), rett(10, 65, 90, 15, '#0000ff')];
   const pezzo = fai([{ ...BASE, passate: 2 }, { ...A, passate: 2 }], {}, { contorni, ruoli: { '#000000': 'outline', '#ff0000': 'void', '#0000ff': 'relief' } });
   const punti = pezzo.tracce.flatMap((s) => s.polylines.flat());
@@ -102,7 +128,7 @@ export function proveRiempimentoCroce(rg, check) {
     [...rg.rcrRinumera(new Map([[1, [{ stitch: 'v', color: 1 }, { stitch: 'v', color: 2 }]], [2, [{ stitch: 'v', color: 1 }]]]), (i) => [0, -1, 1][i])], [[1, [{ stitch: 'v', color: 1 }]], [2, []]]);
 
   // i file
-  const lavoro = { contorni, ruoli: { '#000000': 'outline', '#ff0000': 'void', '#0000ff': '' }, colori: [BASE, { ...A, spento: true }, { ...B, sopra: true, passate: 2 }], base: 0, ritocchi: rit, params: { ...P, clusterPct: 80, noVisible: false, cellWidthMm: 2.5 } };
+  const lavoro = { contorni, ruoli: { '#000000': 'outline', '#ff0000': 'void', '#0000ff': '' }, colori: [BASE, { ...A, spento: true }, { ...B, sopra: true, passate: 2 }], base: 0, ritocchi: rit, params: { ...P, clusterPct: 80, noVisible: true, cellWidthMm: 2.5 } };
   const e1 = rg.rcrCostruisci(lavoro);
   const letto = rg.rcrLeggi(rg.readDstMetadata(rg.dstFromExportLayers(e1.tracce, { metadata: rg.rcrProgetto(lavoro) })));
   check('un DST si riapre com\'era: colori, forma, ritocchi e lo stesso ricamo', [letto.colori, [...letto.ritocchi], letto.params, JSON.stringify(rg.rcrCostruisci(letto).tracce) === JSON.stringify(e1.tracce)], [lavoro.colori, [...rit], lavoro.params, true]);
