@@ -312,7 +312,7 @@ export function mountRiempimentoCroce(root: HTMLElement, opts: { backHref?: stri
     const r = refertoDaStrati(e.tracce), salti = `${e.salti} ${e.salti === 1 ? 'salto' : 'salti'} col taglio`;
     $('misure').textContent = `${r.punti.toLocaleString('it-IT')} punti · ${n1(r.lunghezzaCucitaM)} m · ${e.salti} salti · ${r.aghi} aghi`;
     stato([`${e.celle.toLocaleString('it-IT')} riquadri`, ...(ritocchi.size ? [`${ritocchi.size} ritoccati a mano`] : []),
-      par.noVisible ? `nessun passaggio in vista, ${salti}` : `${n1(e.inVistaMm / 1000)} m di passaggi in vista, ${salti}`, ...e.avvisi].join(' · '));
+      par.noVisible ? `nessun passaggio in vista, ${salti}` : `${n1(e.inVistaMm / 1000)} m di passaggi sulle V, ${salti}`, ...e.avvisi].join(' · '));
     mostraQuanti();
   }
   let operaio: Worker | null = null, giro = 0, attesa = 0;
