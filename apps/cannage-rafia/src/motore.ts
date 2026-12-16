@@ -11,6 +11,7 @@ import { conPuntoMinimo, conUltimoLungo, conVuoti, dividiStop, PASSO_PASSAGGI_BA
 import { leggiReticolo } from './curvo';
 import { type LetturaReticolo, type LineaAperta, type Zona } from './reticolo';
 import { sagomaDaAnelli, sagomaDaZone, type Sagoma } from './sagoma';
+import { patternBase } from './pattern-basi';
 import { creaVuoti, dentroBordo, pezzoMinimoDa, senzaForiCoperti, type Vuoti } from './vuoti';
 import { parametriBordaturaDa, parametriCorniceDa, parametriDa, parametriStopDa, PROGRAMMA_VALORI, type Valori } from './fields';
 
@@ -58,7 +59,7 @@ export interface IngressoCannage extends Ingresso {
   ruoli: Record<string, Ruolo>;
   /** I nomi dei pattern delle due basi (chiavi di `presets`). */
   basi: { p1: string; p2: string };
-  /** La libreria dei pattern (presets.shared.json). */
+  /** I pattern fra cui scelgono le basi: la libreria condivisa, i preset del Generatore e quelli di un file (pattern-basi.ts). */
   presets: Record<string, PatternConfig>;
   /** I lati da bordare scelti in anteprima, per il loro punto di mezzo. */
   latiScelti?: (Punto & { passaggio: Passaggio })[];
@@ -162,16 +163,20 @@ export function programmaCannage(ing: IngressoCannage, par: ParamsCannage, memo:
   const base = (numero: 3 | 4, colore: string, preset: string, spolina?: { aFile: boolean; evita: (p: Punto) => boolean }): Stop => {
     const colori = areeScarico(ruoli);
     const percento = Number(par.basiParams.reliefPercent) || 0;
-    const chiave = `${numero}|${colore}|${preset}|${colori.join(',')}|${percento}${chiaveVuoti && `|${chiaveVuoti}`}${spolina ? `|oggetti ${spolina.aFile} ${JSON.stringify(ruoli)}` : ''}`;
+    const scelto = ing.presets[preset];
+    const config = scelto && patternBase(scelto, Number(par.basiParams[numero === 3 ? 'ingrandimento1' : 'ingrandimento2'] ?? 100));
+    // il pattern per intero, non il nome: un preset si può cambiare nel Generatore e tenere il nome
+    const chiave = `${numero}|${colore}|${JSON.stringify(config ?? null)}|${colori.join(',')}|${percento}${chiaveVuoti && `|${chiaveVuoti}`}${spolina ? `|oggetti ${spolina.aFile} ${JSON.stringify(ruoli)}` : ''}`;
     let s = memo.basi.get(chiave);
     if (!s) {
-      const config = ing.presets[preset];
       try {
         s = colore && config ? stopBase(numero, zone, colore, config, { colori, percento }, vuoti, spolina && lettura ? { ...spolina, filaDi: filaDi(numero, lettura) } : undefined) : { numero, nome: NOMI_STOP[numero], blocchi: [], punti: 0 };
       } catch (e) {
         avvisi.push(`Stop ${numero}: ${(e as Error).message}`);
         s = { numero, nome: NOMI_STOP[numero], blocchi: [], punti: 0 };
       }
+      // provando percentuali e pattern le basi tenute da parte crescerebbero senza fine: via la più vecchia
+      if (memo.basi.size >= 12) memo.basi.delete(memo.basi.keys().next().value!);
       memo.basi.set(chiave, s);
     }
     return s;
