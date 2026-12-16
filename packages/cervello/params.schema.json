@@ -1358,11 +1358,6 @@
           "default": 25000,
           "x-id": "bobbinStitches"
         },
-        "programma.tolleranzaSpolina": {
-          "$ref": "#/$defs/bobbinTolerance",
-          "default": 10,
-          "x-id": "bobbinTolerance"
-        },
         "cornice.passateOrizzontale": {
           "$ref": "#/$defs/hookHorizontalPasses",
           "default": 11,
@@ -5070,24 +5065,15 @@
     "bobbinSplit": {
       "type": "boolean",
       "title": "Dividi gli stop per il cambio spolina",
-      "description": "Ogni stop si interrompe solo alla fine di una riga, sul lato del pannello, mai in mezzo.",
+      "description": "Ogni stop si interrompe solo a oggetto finito (un rombo, un giro di cornice, una linea), con uno scarico di 1 cm alla fine e all’inizio.",
       "x-concetto": "cambio-spolina"
     },
     "bobbinStitches": {
       "type": "integer",
       "title": "Punti per spolina",
-      "description": "Conta solo se la divisione è accesa; il conto riparte a ogni stop.",
+      "description": "Il massimo di uno stop, scarichi compresi; conta solo se la divisione è accesa, e riparte a ogni stop.",
       "minimum": 1000,
       "x-passo": 1000,
-      "x-concetto": "cambio-spolina"
-    },
-    "bobbinTolerance": {
-      "type": "number",
-      "title": "Tolleranza sui punti",
-      "description": "Di quanto uno stop può superare i punti per spolina per finire un’altra riga.",
-      "x-unita": "%",
-      "minimum": 0,
-      "x-passo": 5,
       "x-concetto": "cambio-spolina"
     },
     "hookHorizontalPasses": {
@@ -7955,11 +7941,10 @@
       ]
     },
     "cambio-spolina": {
-      "descrizione": "Dividere gli stop in base ai punti di una spolina, alla fine di una riga.",
+      "descrizione": "Dividere gli stop in base ai punti di una spolina, sempre a oggetto finito.",
       "parametri": [
         "bobbinSplit",
-        "bobbinStitches",
-        "bobbinTolerance"
+        "bobbinStitches"
       ]
     },
     "lunghezza-dente": {

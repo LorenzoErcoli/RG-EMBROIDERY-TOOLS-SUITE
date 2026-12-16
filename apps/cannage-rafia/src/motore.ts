@@ -11,7 +11,7 @@ import { conPuntoMinimo, conVuoti, dividiStop, PASSO_PASSAGGI_BASE, unisciTratti
 import { leggiReticolo } from './curvo';
 import { type LetturaReticolo, type LineaAperta, type Zona } from './reticolo';
 import { sagomaDaAnelli, sagomaDaZone, type Sagoma } from './sagoma';
-import { creaVuoti, pezzoMinimoDa, senzaForiCoperti, type Vuoti } from './vuoti';
+import { creaVuoti, dentroBordo, pezzoMinimoDa, senzaForiCoperti, type Vuoti } from './vuoti';
 import { parametriBordaturaDa, parametriCorniceDa, parametriDa, parametriStopDa, PROGRAMMA_VALORI, type Valori } from './fields';
 
 /**
@@ -154,21 +154,20 @@ export function programmaCannage(ing: IngressoCannage, par: ParamsCannage, memo:
   let stop: Stop[] = [];
 
   // GLI STOP DIVISI PER IL CAMBIO SPOLINA (Lorenzo, 2026-12-15), se accesi: vedi spoline.ts
-  const perSpolina = par.programma.dividiSpolina === true ? Number(par.programma.puntiSpolina ?? PROGRAMMA_VALORI.puntiSpolina) || 0 : 0;
-  const massimo = perSpolina * (1 + (Number(par.programma.tolleranzaSpolina ?? PROGRAMMA_VALORI.tolleranzaSpolina) || 0) / 100);
+  const massimo = par.programma.dividiSpolina === true ? Number(par.programma.puntiSpolina ?? PROGRAMMA_VALORI.puntiSpolina) || 0 : 0;
   /** La fila di rombi di un punto, letta sul reticolo (anche curvo): il pattern 2 sta mezzo rombo più giù. */
   const filaDi = (numero: 3 | 4, { reticolo: r, warp }: LetturaReticolo) => (p: Punto) =>
     Math.round(((warp ? warp.indietro(p) : p).y - r.cy - (numero === 4 ? r.b : 0)) / (2 * r.b));
 
-  const base = (numero: 3 | 4, colore: string, preset: string, aFile = false): Stop => {
+  const base = (numero: 3 | 4, colore: string, preset: string, spolina?: { aFile: boolean; evita: (p: Punto) => boolean }): Stop => {
     const colori = areeScarico(ruoli);
     const percento = Number(par.basiParams.reliefPercent) || 0;
-    const chiave = `${numero}|${colore}|${preset}|${colori.join(',')}|${percento}${chiaveVuoti && `|${chiaveVuoti}`}${aFile ? `|file ${conRuolo(ruoli, 'pattern1')}` : ''}`;
+    const chiave = `${numero}|${colore}|${preset}|${colori.join(',')}|${percento}${chiaveVuoti && `|${chiaveVuoti}`}${spolina ? `|oggetti ${spolina.aFile} ${JSON.stringify(ruoli)}` : ''}`;
     let s = memo.basi.get(chiave);
     if (!s) {
       const config = ing.presets[preset];
       try {
-        s = colore && config ? stopBase(numero, zone, colore, config, { colori, percento }, vuoti, aFile && lettura ? filaDi(numero, lettura) : undefined) : { numero, nome: NOMI_STOP[numero], blocchi: [], punti: 0 };
+        s = colore && config ? stopBase(numero, zone, colore, config, { colori, percento }, vuoti, spolina && lettura ? { ...spolina, filaDi: filaDi(numero, lettura) } : undefined) : { numero, nome: NOMI_STOP[numero], blocchi: [], punti: 0 };
       } catch (e) {
         avvisi.push(`Stop ${numero}: ${(e as Error).message}`);
         s = { numero, nome: NOMI_STOP[numero], blocchi: [], punti: 0 };
@@ -233,16 +232,19 @@ export function programmaCannage(ing: IngressoCannage, par: ParamsCannage, memo:
   }
   if (!(massimo > 0)) return { stop: stop.map(finisci), lettura, avvisi };
 
+  // uno scarico non sta sul bordo del pezzo, dove la cornice non arriva, né dentro un'area vuota
+  const bordoPezzo = pezzo(sagomaBordo(ing, memo));
+  const evita = (p: Punto) => bordoPezzo.distanza(p) < 1 || !!vuoti?.bordi.some((b) => dentroBordo(b, p));
   const lunghe: string[] = [];
   stop = stop.flatMap((s) => {
-    // le basi si rifanno fila per fila solo se c'è da dividerle: sul cartamodello curvo l'ordine dei rombi cambia
-    const daDividere = (s.numero === 3 || s.numero === 4) && lettura && s.punti > massimo
-      ? base(s.numero, conRuolo(ruoli, s.numero === 3 ? 'pattern1' : 'pattern2'), s.numero === 3 ? ing.basi.p1 : ing.basi.p2, true) : s;
+    // le basi si rifanno coi loro oggetti, e fila per fila solo se c'è da dividerle: sul cartamodello curvo l'ordine dei rombi cambia
+    const daDividere = (s.numero === 3 || s.numero === 4) && lettura && s.punti
+      ? base(s.numero, conRuolo(ruoli, s.numero === 3 ? 'pattern1' : 'pattern2'), s.numero === 3 ? ing.basi.p1 : ing.basi.p2, { aFile: s.punti > massimo, evita }) : s;
     const r = dividiStop(daDividere, massimo, finisci);
-    if (r.rigaPiuLunga) lunghe.push(`stop ${s.numero}: ${r.rigaPiuLunga.toLocaleString('it-IT')} punti`);
+    if (r.oggettoPiuLungo) lunghe.push(`stop ${s.numero}: ${r.oggettoPiuLungo.toLocaleString('it-IT')} punti`);
     return r.stop;
   });
-  if (lunghe.length) avvisi.push(`Righe più lunghe di una spolina, lasciate intere (${lunghe.join('; ')}).`);
+  if (lunghe.length) avvisi.push(`Oggetti più lunghi di una spolina, lasciati interi (${lunghe.join('; ')}).`);
   return { stop, lettura, avvisi };
 }
 

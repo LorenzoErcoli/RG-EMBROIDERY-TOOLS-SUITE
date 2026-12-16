@@ -102,8 +102,8 @@ in [aree vuote nel cannage](../decisioni/cannage-aree-vuote.md).
 
 ## Il cambio spolina (2026-12-15)
 
-Gli stop si possono dividere in base ai punti di una spolina (casella, spenta di serie): si interrompono solo alla fine di
-una riga, sui lati del pannello, mai in mezzo. Le scelte in [cambio spolina](../decisioni/cannage-cambio-spolina.md).
+Gli stop si possono dividere in base ai punti di una spolina (casella, spenta di serie): i punti sono un massimo, ci si ferma
+sempre a oggetto finito, e al posto delle fermature ci sono scarichi di 1 cm. Le scelte in [cambio spolina](../decisioni/cannage-cambio-spolina.md).
 
 ## Il cartamodello curvo (14/10)
 

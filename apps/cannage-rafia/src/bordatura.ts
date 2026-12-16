@@ -19,6 +19,7 @@
 // bordi dritti e per quelli curvi.
 import { Percorso, type Punto } from './linee';
 import type { Sagoma } from './sagoma';
+import { fermatura, PUNTO_SCARICO, SCARICO_MM, type Scarichi } from './spoline';
 
 export type ParametriBordatura = {
   /** Di quanto la bordatura esce oltre la linea disegnata, verso fuori, mm. */
@@ -87,6 +88,8 @@ export type RisultatoBordatura = {
   dritto: Punto[][];
   cordoncino: Punto[][];
   linee: Punto[][];
+  /** Gli scarichi per il cambio spolina, stop per stop e tratto per tratto: ognuno corre dove passa il ricamo dopo. */
+  scarichi: Scarichi[][];
   conteggi: { linee: number; lunghezza: number; passoFermi: number; fermi: number };
 };
 
@@ -155,7 +158,7 @@ export function generaBordatura(
   linee: LineaBordo[], par: ParametriBordatura = PARAMETRI_BORDATURA,
   sagoma?: Sagoma, passoFermiStop5 = PASSO_FERMI_M1424,
 ): RisultatoBordatura {
-  const out: RisultatoBordatura = { obliquo: [], dritto: [], cordoncino: [], linee: [], conteggi: { linee: 0, lunghezza: 0, passoFermi: 0, fermi: 0 } };
+  const out: RisultatoBordatura = { obliquo: [], dritto: [], cordoncino: [], linee: [], scarichi: [[], [], [], []], conteggi: { linee: 0, lunghezza: 0, passoFermi: 0, fermi: 0 } };
   const dO = -Math.max(0, par.uscita);
   const passoFermi = par.passoFermi > 0 ? par.passoFermi : passoFermiStop5 > 0 ? passoFermiStop5 : PASSO_FERMI_M1424;
   out.conteggi.passoFermi = passoFermi;
@@ -173,6 +176,18 @@ export function generaBordatura(
     const B = g.chiusa ? g.L : g.L + Math.max(0, par.sporgenzaEstremi);
     const dentro = (s: number) => (g.chiusa ? s : Math.min(B, Math.max(A, s)));
     const W = (s: number, d: number) => g.punto(dentro(s), d);
+    /**
+     * 1 cm lungo la linea a distanza `d` dal bordo, partendo dal capo `s0` verso l'altro. Lo STACCO di uno stop corre dove
+     * passa lo stop dopo (8: tutta la fascia, 9: il bordo esterno, 10: la prima linea), l'ATTACCO dove passa il suo.
+     */
+    const corsa = (s0: number, d: number): Punto[] => {
+      const verso = s0 === A ? 1 : -1;
+      return Array.from({ length: Math.floor(Math.min(SCARICO_MM, B - A) / PUNTO_SCARICO) }, (_, k) => W(s0 + verso * (k + 1) * PUNTO_SCARICO, d));
+    };
+    const alto = Math.min(Math.max(0.3, par.altezzaCordoncino), H), dLinea = dO + par.primaLinea;
+    const scarichi = (stop: 0 | 1 | 2 | 3, tratti: Punto[][], attacco: Punto[], stacco: Punto[]) => {
+      if (tratti.length) out.scarichi[stop].push({ attacco: attacco.reverse(), stacco });
+    };
     out.conteggi.linee++;
     out.conteggi.lunghezza += B - A;
 
@@ -192,6 +207,7 @@ export function generaBordatura(
       }
       perc.chiudi();
       out.obliquo.push(...perc.blocchi);
+      scarichi(0, perc.blocchi, corsa(A, dO + H / 2), corsa(B, dO + H * 0.6));
     }
 
     // 8. raso dritto, ritorno: fuori e dentro alternati, mezzo passo per punto
@@ -202,6 +218,7 @@ export function generaBordatura(
       for (let j = 0; j <= n; j++) perc.vai(W(B - ((B - A) * j) / n, j % 2 ? dO + H : dO));
       perc.chiudi();
       out.dritto.push(...perc.blocchi);
+      scarichi(1, perc.blocchi, corsa(B, dO + H * 0.4), corsa(A, dO + alto * 0.65));
     }
 
     // 9. cordoncino a liscio sul bordo esterno, andata
@@ -213,6 +230,7 @@ export function generaBordatura(
       for (let j = 0; j <= n; j++) perc.vai(W(A + ((B - A) * j) / n, j % 2 ? dO + h : dO));
       perc.chiudi();
       out.cordoncino.push(...perc.blocchi);
+      scarichi(2, perc.blocchi, corsa(A, dO + alto * 0.35), corsa(B, dLinea));
     }
 
     // 10. le linee: cordoncino a pezzi uguali all'andata, fermi sui giunti al ritorno
@@ -248,6 +266,9 @@ export function generaBordatura(
       }
       perc.chiudi();
       out.linee.push(...perc.blocchi);
+      // dopo le linee non si ricama più: l'unica fermatura del programma, sulla linea stessa
+      const fine = perc.blocchi[0]?.[perc.blocchi[0].length - 1], d = dLinea + (doppia ? par.distanzaLinee : 0);
+      scarichi(3, perc.blocchi, corsa(A, dLinea), fine ? fermatura(fine, W(A + 3, d)) : []);
     }
   }
   return out;

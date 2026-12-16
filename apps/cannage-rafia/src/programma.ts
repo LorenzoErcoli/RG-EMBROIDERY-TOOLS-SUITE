@@ -17,12 +17,12 @@ import { generaBordatura, type LineaBordo, type ParametriBordatura, type Risulta
 import { sagomaDaAnello, type Sagoma } from './sagoma';
 import { anelliIdeali, mappaBlocchi, sagomaIdeale, type Warp } from './curvo';
 import { dentroBordo, fuoriDaiVuoti, unGiroPerParte, vuotiIdeali, type Vuoti } from './vuoti';
-import { raggruppaRighe, trattiDelleRighe, unaRigaPerTratto, type Divisibile, type Riga } from './spoline';
+import { raggruppaOggetti, scaricoSulBordo, trattiDegliOggetti, unOggettoPerTratto, type Divisibile, type Oggetto } from './spoline';
 import type { Zona } from './reticolo';
 
 export type Stop = {
   numero: number; nome: string; blocchi: Punto[][]; punti: number;
-  /** Le righe dello stop, per interromperlo al cambio spolina. Parla dei tratti appena generati, non di quelli già puliti. */
+  /** Gli oggetti dello stop, per interromperlo al cambio spolina. Parla dei tratti appena generati, non di quelli già puliti. */
   divisibile?: Divisibile;
   /** Il pezzo di uno stop diviso: il secondo di cinque. Uno stop intero non ce l'ha. */
   parte?: { indice: number; su: number };
@@ -78,8 +78,8 @@ export type Scarico = { colori: string[]; percento: number };
  */
 export function stopBase(
   numero: 3 | 4, zone: Zona[], colore: string, config: PatternConfig, scarico?: Scarico, vuoti: Vuoti | null = null,
-  /** La fila di rombi di un punto: con questa la base si cuce fila per fila e si può dividere per il cambio spolina. */
-  filaDi?: (p: Punto) => number,
+  /** Per il cambio spolina: la fila di rombi di un punto, e dove non conviene mettere uno scarico (sul bordo del pezzo). */
+  spolina?: { filaDi: (p: Punto) => number; aFile: boolean; evita: (p: Punto) => boolean },
 ): Stop & { zone: number } {
   const nome = numero === 3 ? 'Base pattern 1' : 'Base pattern 2';
   if (!colore) return { numero, nome, blocchi: [], punti: 0, zone: 0 };
@@ -97,30 +97,35 @@ export function stopBase(
     cleanupMinStitchMm: 0,
     outerMarginMm: 0,
     ...(vuoti ? { voids: vuoti.bordi.map((b) => b.punti) } : {}),
-    ...(filaDi ? { rowOf: (z) => filaDi(z.centroid) } : {}),
+    ...(spolina?.aFile ? { rowOf: (z) => spolina.filaDi(z.centroid) } : {}),
   });
   const blocchi = (piano.layers[0]?.polylines ?? []).map((pl) => pl.map((p) => ({ x: p.x, y: p.y })));
-  if (!filaDi) return { numero, nome, blocchi, punti: conta(blocchi), zone: piano.stitches.length };
-  // le righe: i pezzi della sequenza dal primo all'ultimo rombo di ogni fila. Il passaggio alla fila dopo resta fuori
+  if (!spolina) return { numero, nome, blocchi, punti: conta(blocchi), zone: piano.stitches.length };
+  // gli oggetti: i rombi. Ognuno comincia e finisce sul suo bordo, e lì cammina lo scarico: lo copre la cornice
   const pezzi = new Map(piano.sequence.map((s) => [s, s.polylines.map((pl): Punto[] => pl.map((p) => ({ x: p.x, y: p.y })))]));
-  const file: { n: number; da: number; a: number }[] = [];
-  let k = 0;
-  piano.sequence.forEach((pezzo, i) => {
-    if (pezzo.kind !== 'zona') return;
-    const n = filaDi(piano.stitches[k++].zone.centroid), ultima = file[file.length - 1];
-    if (ultima?.n === n) ultima.a = i; else file.push({ n, da: i, a: i });
+  const perId = new Map(zz.map((z) => [z.id, z]));
+  const rombi = piano.sequence.flatMap((pezzo, posto) => {
+    if (pezzo.kind !== 'zona') return [];
+    const zona = perId.get(pezzo.zoneId!)!, tratti = pezzi.get(pezzo)!, inizio = tratti[0][0], ultimo = tratti[tratti.length - 1], fine = ultimo[ultimo.length - 1];
+    return [{
+      posto, fila: spolina.filaDi(zona.centroid),
+      attacco: () => [...scaricoSulBordo(zona.points, inizio, spolina.evita).reverse(), inizio],
+      stacco: () => [fine, ...scaricoSulBordo(zona.points, fine, spolina.evita)],
+    }];
   });
   const divisibile: Divisibile = {
-    righe: file.length,
-    parte: (da, a) => piano.sequence.slice(file[da].da, file[a].a + 1).flatMap((s) => pezzi.get(s)!),
+    oggetti: rombi.length,
+    parte: (da, a) => [rombi[da].attacco(), ...piano.sequence.slice(rombi[da].posto, rombi[a].posto + 1).flatMap((s) => pezzi.get(s)!), rombi[a].stacco()],
+    fineRiga: (i) => rombi[i].fila !== rombi[i + 1]?.fila,
   };
   return { numero, nome, blocchi, punti: conta(blocchi), zone: piano.stitches.length, divisibile };
 }
 
-/** Le righe di linee e cornice: si tagliano dove nascono, sul reticolo ideale, e poi si portano sul pezzo vero. */
-const aRighe = (ris: { blocchi: Punto[][]; righe: Riga[] }, warp?: Warp): Divisibile => ({
-  righe: ris.righe.length,
-  parte: (da, a) => { const t = trattiDelleRighe(ris.blocchi, ris.righe, da, a); return warp ? mappaBlocchi(t, warp) : t; },
+/** Gli oggetti di linee e cornice: si tagliano dove nascono, sul reticolo ideale, e poi si portano sul pezzo vero. */
+const aOggetti = (ris: { blocchi: Punto[][]; oggetti: Oggetto[] }, warp?: Warp): Divisibile => ({
+  oggetti: ris.oggetti.length,
+  parte: (da, a) => { const t = trattiDegliOggetti(ris.blocchi, ris.oggetti, da, a); return warp ? mappaBlocchi(t, warp) : t; },
+  fineRiga: (i) => ris.oggetti[i].fineRiga,
 });
 
 export function stopLinee(
@@ -133,7 +138,7 @@ export function stopLinee(
   // Sul cartamodello curvo i tratti nascono sul reticolo ideale e si portano sul disegno vero; gli ingombri
   // di fermi e barre restano ideali, perché la cornice (che lavora lì) li vuole lì.
   if (warp) risultato = { ...risultato, blocchi: mappaBlocchi(risultato.blocchi, warp) };
-  return { numero: 5, nome: 'Linee orizzontali e verticali', blocchi: risultato.blocchi, punti: risultato.conteggi.punti, risultato, divisibile: aRighe(ideale, warp) };
+  return { numero: 5, nome: 'Linee orizzontali e verticali', blocchi: risultato.blocchi, punti: risultato.conteggi.punti, risultato, divisibile: aOggetti(ideale, warp) };
 }
 
 /** Lo stop 6. `ingombri` sono fermi e barre dello stop 5: la cornice non ci passa sopra. */
@@ -143,7 +148,7 @@ export function stopCornice(
   const ideale = generaCornice(ret, sulIdeale(contorno, warp), par, ingombri, warp ? anelliIdeali(scarico, warp) : scarico, vuoti && warp ? vuotiIdeali(vuoti, warp) : vuoti);
   let risultato = ideale;
   if (warp) risultato = { ...risultato, blocchi: mappaBlocchi(risultato.blocchi, warp) };
-  return { numero: 6, nome: 'Cornice nei rombi', blocchi: risultato.blocchi, punti: risultato.conteggi.punti, risultato, divisibile: aRighe(ideale, warp) };
+  return { numero: 6, nome: 'Cornice nei rombi', blocchi: risultato.blocchi, punti: risultato.conteggi.punti, risultato, divisibile: aOggetti(ideale, warp) };
 }
 
 /** I nomi degli stop della bordatura, nell'ordine in cui si cuciono. */
@@ -163,7 +168,7 @@ export function stopBordatura(
 ): { stop: Stop[]; risultato: RisultatoBordatura } {
   const risultato = generaBordatura(linee, par, sagoma, passoFermiStop5);
   const parti = [risultato.obliquo, risultato.dritto, risultato.cordoncino, risultato.linee];
-  const stop = parti.map((blocchi, i) => ({ numero: 7 + i, nome: NOMI_BORDATURA[7 + i], blocchi, punti: conta(blocchi), divisibile: unaRigaPerTratto(blocchi) }));
+  const stop = parti.map((blocchi, i) => ({ numero: 7 + i, nome: NOMI_BORDATURA[7 + i], blocchi, punti: conta(blocchi), divisibile: unOggettoPerTratto(blocchi, risultato.scarichi[i]) }));
   return { stop, risultato };
 }
 
@@ -208,25 +213,34 @@ export function unisciTratti(s: Stop, tolleranzaMm = 0.05): Stop {
 }
 
 /**
- * Lo stop diviso per il cambio spolina: ogni pezzo finisce alla fine di una riga e non supera `massimo`, se non è una riga
- * sola. `finisci` è la pulizia di sempre (tratti uniti, punto minimo, aree vuote), che vale per ogni pezzo come per uno
- * stop intero. `rigaPiuLunga` sono i punti della riga più lunga, quando supera il massimo.
+ * Lo stop diviso per il cambio spolina: ogni pezzo finisce alla fine di un oggetto, con gli scarichi compresi non supera
+ * `massimo`, e comincia e finisce con uno scarico. Uno stop che ci sta intero prende solo gli scarichi. `finisci` è la
+ * pulizia di sempre (tratti uniti, punto minimo, aree vuote), che vale per ogni pezzo come per uno stop intero.
+ * `oggettoPiuLungo` sono i punti dell'oggetto più lungo, quando da solo supera il massimo.
  */
-export function dividiStop(s: Stop, massimo: number, finisci: (s: Stop) => Stop): { stop: Stop[]; rigaPiuLunga: number } {
+export function dividiStop(s: Stop, massimo: number, finisci: (s: Stop) => Stop): { stop: Stop[]; oggettoPiuLungo: number } {
   const d = s.divisibile;
-  if (!d || d.righe < 2 || s.punti <= massimo) {
+  if (!d || !d.oggetti) {
     const intero = finisci(s);
-    if (intero.punti <= massimo) return { stop: [intero], rigaPiuLunga: 0 };
-    if (!d || d.righe < 2) return { stop: [intero], rigaPiuLunga: intero.punti };
+    return { stop: [intero], oggettoPiuLungo: intero.punti > massimo ? intero.punti : 0 };
   }
   const grezzo = (da: number, a: number): Stop => { const blocchi = d.parte(da, a); return { numero: s.numero, nome: s.nome, blocchi, punti: conta(blocchi) }; };
-  const sole = Array.from({ length: d.righe }, (_, i) => grezzo(i, i)), righe = sole.map(finisci), grezzi = sole.map((r) => r.punti);
-  const passaggi = grezzi.slice(1).map((n, i) => Math.max(0, conta(d.parte(i, i + 1)) - grezzi[i] - n));
-  const gruppi = raggruppaRighe(righe.map((r) => r.punti), passaggi, massimo);
-  return {
-    stop: gruppi.map(([da, a], i) => ({ ...(da === a ? righe[da] : finisci(grezzo(da, a))), ...(gruppi.length > 1 ? { parte: { indice: i + 1, su: gruppi.length } } : {}) })),
-    rigaPiuLunga: Math.max(0, ...righe.map((r) => r.punti).filter((n) => n > massimo)),
-  };
+  const intero = finisci(grezzo(0, d.oggetti - 1));
+  if (intero.punti <= massimo) return { stop: [intero], oggettoPiuLungo: 0 };
+
+  const soli = Array.from({ length: d.oggetti }, (_, i) => grezzo(i, i)), puliti = soli.map((o) => finisci(o).punti);
+  const passaggi = soli.slice(1).map((o, i) => Math.max(0, conta(d.parte(i, i + 1)) - soli[i].punti - o.punti));
+  // la somma dei singoli non è il pezzo al punto (la pulizia lavora anche sulle giunte): se un pezzo sfora, si rifà più stretto
+  for (let limite = massimo; ; ) {
+    const gruppi = raggruppaOggetti(puliti, passaggi, limite, d.fineRiga);
+    const pezzi = gruppi.map(([da, a]) => finisci(grezzo(da, a)));
+    const troppo = Math.max(0, ...pezzi.map((p, i) => (gruppi[i][0] < gruppi[i][1] ? p.punti - massimo : 0)));
+    if (troppo > 0) { limite -= troppo; continue; }
+    return {
+      stop: pezzi.map((p, i) => (pezzi.length > 1 ? { ...p, parte: { indice: i + 1, su: pezzi.length } } : p)),
+      oggettoPiuLungo: Math.max(0, ...pezzi.map((p) => p.punti).filter((n) => n > massimo)),
+    };
+  }
 }
 
 /** Il nome corto di uno stop: 4, o 4.2 se è il secondo pezzo del quarto. */
