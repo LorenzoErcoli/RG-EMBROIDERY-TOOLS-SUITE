@@ -35,7 +35,7 @@ export interface ParametriRiempimento {
 
 export const PARAMETRI_RIEMPIMENTO: ParametriRiempimento = {
   realWidthMm: 0, panelWidthMm: 120, panelHeightMm: 80, cellWidthMm: 3, cellHeightMm: 3, rowOverlapPct: 0,
-  clusterPct: 50, clusterMm: 15, colorOverlapPct: 0, seed: 1, noVisible: false, maxTravelMm: 300, maxStitchMm: DEFAULT_STITCH.maxStitchMm, travelStitchMm: DEFAULT_STITCH.travelStitchMm,
+  clusterPct: 50, clusterMm: 15, colorOverlapPct: 0, seed: 1, noVisible: false, maxTravelMm: 1000, maxStitchMm: DEFAULT_STITCH.maxStitchMm, travelStitchMm: DEFAULT_STITCH.travelStitchMm,
 };
 
 /** I limiti di ogni numero: li usano i campi e la rilettura di un progetto. */
@@ -43,7 +43,7 @@ export const LIMITI: Record<{ [K in keyof ParametriRiempimento]: ParametriRiempi
   realWidthMm: { passo: 1, min: 0, max: 5000 }, panelWidthMm: { passo: 1, min: 5, max: 3000 }, panelHeightMm: { passo: 1, min: 5, max: 3000 },
   cellWidthMm: { passo: 0.1, min: 0.8, max: 30 }, cellHeightMm: { passo: 0.1, min: 0.8, max: 30 }, rowOverlapPct: { passo: 5, min: 0, max: 90 },
   clusterPct: { passo: 10, min: 0, max: 100 }, clusterMm: { passo: 1, min: 2, max: 300 }, colorOverlapPct: { passo: 5, min: 0, max: 100 },
-  seed: { passo: 1, min: 0, max: 99999, intero: true }, maxTravelMm: { passo: 5, min: 0, max: 300 },
+  seed: { passo: 1, min: 0, max: 99999, intero: true }, maxTravelMm: { passo: 10, min: 0, max: 3000 },
   maxStitchMm: { passo: 0.5, min: 1, max: 12 }, travelStitchMm: { passo: 0.5, min: 0.5, max: 12 },
 };
 
@@ -130,7 +130,7 @@ export function percorsoDi(campo: Campo, strati: Cells[], l: Pick<LavoroCroce, '
   accesi.forEach((i, n) => {
     const cover: Cells = new Map();
     for (const dopo of accesi.slice(n + 1)) for (const [k, m] of strati[dopo]) cover.set(k, m);
-    const strade = stradeDi(rete, campo.mask, strati[i], accesi.slice(0, n).map((k) => strati[k]), [cover], base && !base.spento ? base.punto : null, p.noVisible);
+    const strade = stradeDi(rete, campo.mask, strati[i], accesi.slice(0, n).map((k) => strati[k]), [cover], base?.punto ?? null, p.noVisible);
     out.strade.set(i, strade);
     out.colors.push(...routeCells(grid, strati[i], { ...params, base: null, cover, pieceOf: strade.lista }).colors);
   });
@@ -145,68 +145,43 @@ export const spessore = (g: GridSpec, passate: number): number => Math.min(g.cel
 const CORTO = 1e-6;
 
 /**
- * DENTRO UNA CROCE IL FILO PASSA SULLE STANGHETTE. Finita la prima diagonale, la seconda comincia sull'altro angolo: il
- * motore ci arriverebbe in vista lungo il lato della cella o, coi passaggi in vista spenti, con un salto e un taglio in
- * ogni croce isolata. Qui si torna al centro sulla diagonale già cucita e si va all'angolo sotto quella che viene: resta
- * tutto sotto la X (Lorenzo, 2026-10-07: «i passaggi del punto croce devono passare sulle stanghette della X»).
- * Ritorna il centro della croce che ha `a` e `b` per angoli vicini, o null.
+ * I pezzi di filo di un colore come li cuce il motore, staccati dove farebbe un passaggio orizzontale o verticale (da punta
+ * a punta, o sul lato): lì ci pensano le strade, che vanno solo in diagonale. Vale anche dentro una croce da sola: fra una
+ * diagonale e l'altra si passa dal centro, sulle stanghette (Lorenzo, 2026-10-07: «i passaggi del punto croce devono
+ * passare sulle stanghette della X»).
  */
-function centroDellaCroce(g: GridSpec, eCroce: (q: number) => boolean, a: Point, b: Point): Point | null {
-  const p = rowPitch(g), stessaRiga = Math.abs(a.y - b.y) < CORTO, stessaColonna = Math.abs(a.x - b.x) < CORTO;
-  const righe: number[] = [], colonne: number[] = [];
-  if (stessaRiga && Math.abs(Math.abs(a.x - b.x) - g.cellW) < CORTO) {
-    colonne.push(Math.round(Math.min(a.x, b.x) / g.cellW));
-    for (const y of [a.y, a.y - g.cellH]) { const r = Math.round(y / p); if (Math.abs(r * p - y) < CORTO) righe.push(r); }
-  } else if (stessaColonna && Math.abs(Math.abs(a.y - b.y) - g.cellH) < CORTO) {
-    const y = Math.min(a.y, b.y), r = Math.round(y / p), c = Math.round(a.x / g.cellW);
-    if (Math.abs(r * p - y) < CORTO) righe.push(r);
-    colonne.push(c, c - 1);
-  }
-  for (const r of righe) for (const c of colonne) {
-    if (r < 0 || c < 0 || r >= g.rows || c >= g.cols || !eCroce(r * g.cols + c)) continue;
-    return { x: (c + 0.5) * g.cellW, y: r * p + g.cellH / 2 };
-  }
-  return null;
+function pezziDi(g: GridSpec, cr: ColorRoute, sp: StitchParams): Point[][] {
+  const segs = cr.segs.map((s): RouteSeg => {
+    if (s.kind === 'stitch' || s.kind === 'jump') return s;
+    const [a, b] = segmentPoints(g, s.from, s.to);
+    return Math.abs(a.x - b.x) < CORTO || Math.abs(a.y - b.y) < CORTO ? { kind: 'jump', from: s.from, to: s.to } : s;
+  });
+  // col sormonto fra una croce e quella sotto resta uno scalino dritto di qualche decimo: sta sotto l'angolo delle due
+  return colorPolylinesTrim(g, { ...cr, segs }, sp).polylines;
 }
 
-/** Le tracce della base (mm sulla griglia), coi passaggi dentro le croci sulle stanghette, e quanto filo resta in vista. */
-function tracceDellaBase(g: GridSpec, cr: ColorRoute, eCroce: (q: number) => boolean, sp: StitchParams): { polylines: Point[][]; inVistaMm: number } {
-  // i tratti in vista lungo il lato di una croce diventano un salto: lo chiude poi il passaggio dal centro
-  const segs: RouteSeg[] = [];
-  let inVistaMm = 0;
-  for (let q = 0; q < cr.segs.length; q++) {
-    if (cr.segs[q].kind !== 'visible') { segs.push(cr.segs[q]); continue; }
-    let fine = q;
-    while (fine + 1 < cr.segs.length && cr.segs[fine + 1].kind === 'visible') fine++;
-    const capi = (s: RouteSeg) => segmentPoints(g, s.from, s.to);
-    const da = capi(cr.segs[q])[0], a = capi(cr.segs[fine])[1];
-    if (centroDellaCroce(g, eCroce, da, a)) segs.push({ kind: 'jump', from: cr.segs[q].from, to: cr.segs[fine].to });
-    else for (const s of cr.segs.slice(q, fine + 1)) { const [x, y] = capi(s); inVistaMm += Math.hypot(x.x - y.x, x.y - y.y); segs.push(s); }
-    q = fine;
-  }
-  const polylines: Point[][] = [];
-  for (const pl of colorPolylinesTrim(g, { ...cr, segs }, sp).polylines) {
-    const prima = polylines[polylines.length - 1], centro = prima && centroDellaCroce(g, eCroce, prima[prima.length - 1], pl[0]);
-    if (prima && centro) prima.push(centro, ...pl); else polylines.push([...pl]);
-  }
-  return { polylines, inVistaMm };
-}
+/** Una base di sole diagonali non ha una strada in diagonale fra una e l'altra: lì il filo scende dritto, sul suo colore. */
+const soloDiagonali = (punto: Stitch): boolean => punto === 'down' || punto === 'up';
 
-/** I punti di un passaggio: da spigolo a spigolo dove si vede (sembra una stanghetta cucita), corti dove è coperto. */
-function cammina(pl: Point[], s: Strada, sp: StitchParams): void {
+/**
+ * I punti di un passaggio: corti dove è coperto, da spigolo a spigolo dove si vede. Lì è una V in più, e si cuce con le
+ * passate del suo colore (`volte(p)`, dispari: si deve arrivare dall'altra parte); dove era già passato, una sola.
+ */
+function cammina(pl: Point[], s: Strada, sp: StitchParams, volte: (p: Point) => number): void {
   for (let i = 0; i + 1 < s.punti.length;) {
     let j = i + 1;
     const a = s.punti[i], dritto = (q: Point): boolean => Math.abs((s.punti[j].x - a.x) * (q.y - a.y) - (s.punti[j].y - a.y) * (q.x - a.x)) < CORTO && (q.x - s.punti[j].x) * (s.punti[j].x - a.x) + (q.y - s.punti[j].y) * (s.punti[j].y - a.y) > 0;
     // le due metà di una stanghetta sono un tratto solo: si passa oltre il centro, non oltre lo spigolo
-    if (j + 1 < s.punti.length && s.vista[j] === s.vista[i] && dritto(s.punti[j + 1]) && Math.hypot(s.punti[j + 1].x - a.x, s.punti[j + 1].y - a.y) <= sp.maxStitchMm) j++;
+    if (j + 1 < s.punti.length && s.vista[j] === s.vista[i] && s.nuovo[j] === s.nuovo[i] && dritto(s.punti[j + 1]) && Math.hypot(s.punti[j + 1].x - a.x, s.punti[j + 1].y - a.y) <= sp.maxStitchMm) j++;
     const b = s.punti[j], lungo = Math.hypot(b.x - a.x, b.y - a.y), n = Math.max(1, Math.ceil(lungo / (s.vista[i] ? sp.maxStitchMm : sp.travelStitchMm) - CORTO));
-    if (lungo > CORTO) for (let k = 1; k <= n; k++) pl.push({ x: a.x + ((b.x - a.x) * k) / n, y: a.y + ((b.y - a.y) * k) / n });
+    const giri = s.nuovo[i] ? volte({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }) : 1;
+    if (lungo > CORTO) for (let v = 0; v < giri; v++) for (let k = 1; k <= n; k++) { const t = v % 2 ? 1 - k / n : k / n; pl.push({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }); }
     i = j;
   }
 }
 
 /** Dove il motore si è fermato si va sulle stanghette; si salta solo se è troppo lungo. */
-function unisci(pezzi: Point[][], strade: Strade, p: ParametriRiempimento): { polylines: Point[][]; inVistaMm: number } {
+function unisci(pezzi: Point[][], strade: Strade, p: ParametriRiempimento, volte: (p: Point) => number): { polylines: Point[][]; inVistaMm: number } {
   const polylines: Point[][] = [], sp = puntoDi(p);
   let inVistaMm = 0;
   for (const pl of pezzi) {
@@ -214,7 +189,7 @@ function unisci(pezzi: Point[][], strade: Strade, p: ParametriRiempimento): { po
     const s = prima && strade.strada(prima[prima.length - 1], pl[0], p.noVisible ? 0 : p.maxTravelMm);
     if (!prima || !s || (p.noVisible && s.lungaMm > p.maxTravelMm)) { polylines.push([...pl]); continue; }
     inVistaMm += s.inVistaMm;
-    cammina(prima, s, sp);
+    cammina(prima, s, sp, volte);
     const f = prima[prima.length - 1];
     prima.push(...(Math.hypot(f.x - pl[0].x, f.y - pl[0].y) < CORTO ? pl.slice(1) : pl));
   }
@@ -230,9 +205,12 @@ export function tracce(campo: Campo, percorso: Percorso, l: Pick<LavoroCroce, 'c
   for (const cr of percorso.colors) {
     const c = l.colori[cr.color], base = cr.color === l.base;
     const sp = puntoDi(l.params), strade = percorso.strade.get(cr.color)!;
-    const b = base ? tracceDellaBase(campo.grid, cr, (q) => c.punto === 'cross' && (!campo.mask || !!campo.mask[q]), sp) : { polylines: colorPolylinesTrim(campo.grid, cr, sp).polylines, inVistaMm: 0 };
-    const t = unisci(b.polylines, strade, base ? { ...l.params, noVisible: false } : l.params);
-    t.inVistaMm += b.inVistaMm;
+    // quante passate su una V di passaggio: nelle aree di scarico una, come tutto il resto
+    const dispari = c.passate % 2 ? c.passate : c.passate - 1, g = campo.grid;
+    const volte = (q: Point): number => { const r = Math.min(g.rows - 1, Math.max(0, Math.floor(q.y / rowPitch(g)))), k = r * g.cols + Math.min(g.cols - 1, Math.floor(q.x / g.cellW)); return campo.relief?.[k] ? 1 : dispari; };
+    const dritta = base && soloDiagonali(c.punto);
+    const t = unisci(dritta ? colorPolylinesTrim(g, cr, sp).polylines : pezziDi(g, cr, sp), strade, base ? { ...l.params, noVisible: false } : l.params, volte);
+    if (dritta) for (const s of cr.segs) if (s.kind === 'visible' || s.kind === 'vertical') { const [a, b] = segmentPoints(g, s.from, s.to); t.inVistaMm += Math.hypot(a.x - b.x, a.y - b.y); }
     if (!t.polylines.length) continue;
     out.salti += t.polylines.length - 1;
     if (base) out.baseInVistaMm += t.inVistaMm; else out.inVistaMm += t.inVistaMm;

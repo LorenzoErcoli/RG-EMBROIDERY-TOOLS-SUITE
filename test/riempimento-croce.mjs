@@ -8,6 +8,7 @@ export function proveRiempimentoCroce(rg, check) {
   const BASE = col('#eeeeee', 100), A = col('#111111', 30), B = col('#222222', 20), C = col('#333333', 10);
   const fai = (colori, p = {}, altro = {}) => rg.rcrCostruisci({ contorni: [], ruoli: {}, colori, base: 0, ritocchi: new Map(), params: { ...P, panelWidthMm: 120, panelHeightMm: 90, ...p }, ...altro });
   const rett = (x, y, w, h, color) => ({ color, closed: true, points: [{ x, y }, { x: x + w, y }, { x: x + w, y: y + h }, { x, y: y + h }] });
+  const lungo = (s) => s.polylines.reduce((n, pl) => n + pl.slice(1).reduce((m, p, k) => m + Math.hypot(p.x - pl[k].x, p.y - pl[k].y), 0), 0);
   const comuni = (a, b) => [...a.keys()].filter((k) => b.has(k)).length;
 
   const e0 = fai([BASE, A, B, C]);
@@ -69,6 +70,16 @@ export function proveRiempimentoCroce(rg, check) {
     const e = fai([BASE, A, B, C], { clusterPct });
     check(`di serie nessun salto, e coi punti a croce tutto il filo dei colori sta sulle stanghette (agglomerati ${clusterPct})`, [e.salti, fuoriStrada({ ...e, tracce: e.tracce.slice(1) }), e.inVistaMm > 0], [0, 0, true]);
   }
+  // (Lorenzo, 2026-12-16: «i passaggi sono orizzontali o verticali, evitiamoli se sono in vista, inseriamo delle V»)
+  const dritti = (e) => { let mm = 0; for (const s of e.tracce) for (const pl of s.polylines) for (let k = 1; k < pl.length; k++) { const dx = Math.abs(pl[k].x - pl[k - 1].x), dy = Math.abs(pl[k].y - pl[k - 1].y); if (dx < 1e-6 || dy < 1e-6) mm += dx + dy; } return Math.round(mm); };
+  for (const punto of ['v', 'lambda']) for (const rowOverlapPct of [0, 35]) for (const passate of [1, 2, 3]) {
+    const e = fai([BASE, A, B, C].map((c) => ({ ...c, punto, passate })), { rowOverlapPct, cellHeightMm: 5 });
+    check(`${punto === 'v' ? 'V' : 'Λ'}, righe sormontate del ${rowOverlapPct}%, ${passate} passate: nessun tratto orizzontale o verticale, nessun salto`, [dritti(e), e.salti], [0, 0]);
+  }
+  // due V nella stessa colonna, quattro righe più giù: in mezzo altre V, lì sotto o nella colonna accanto, con le passate del colore
+  const pila = fai([BASE, col('#111111', 0, { passate: 3 })].map((c) => ({ ...c, punto: 'v' })), { cellHeightMm: 5, rowOverlapPct: 30 }, { ritocchi: new Map([3, 7].map((r) => [rg.rcrChiave(r, 10), [{ stitch: 'v', color: 1 }]])) });
+  const inMezzo = pila.tracce[1].polylines[0].filter((q) => q.y > 3 * 3.5 + 5.1 && q.y < 7 * 3.5 - 0.1), lati = new Set(inMezzo.map((q) => Math.round(q.x * 10) / 10));
+  check('da una V a quella quattro righe sotto: si scende con altre V, senza allontanarsi di più di una colonna, cucite 3 volte', [pila.tracce[1].polylines.length, [...lati].every((v) => v >= 26.9 && v <= 36.1), lati.size > 2, lungo(pila.tracce[1]) > 3 * pila.inVistaMm], [1, true, true, true]);
   const mai = fai([BASE, A, B, C], { noVisible: true });
   check('«mai passaggi in vista»: 0 mm in vista, e dove il filo non è coperto si salta', [mai.inVistaMm, mai.salti > 20], [0, true]);
   check('«passaggio più lungo» a 0: si salta invece di farsi vedere', [fai([BASE, A, B, C], { maxTravelMm: 0 }).inVistaMm, fai([BASE, A, B, C], { maxTravelMm: 0 }).salti > 20], [0, true]);
@@ -83,7 +94,6 @@ export function proveRiempimentoCroce(rg, check) {
   check('un\'area vuota si aggira, non si attraversa', [aggira.tracce[1].polylines.length, aggira.tracce[1].polylines.flat().some((q) => q.x > 30.1 && q.x < 89.9 && q.y > 15.1)], [1, false]);
   check('la base a croci è un filo solo, dall\'alto in basso senza salti', fai([BASE]).tracce.map((s) => s.polylines.length), [1]);
   check('ogni salto porta il taglio', mai.tracce.every((s) => s.trims.length === s.polylines.length && s.trims.slice(1).every(Boolean)), true);
-  const lungo = (s) => s.polylines.reduce((n, pl) => n + pl.slice(1).reduce((m, p, k) => m + Math.hypot(p.x - pl[k].x, p.y - pl[k].y), 0), 0);
   const tre = fai([BASE, { ...A, passate: 3 }]);
   const soloCroci = 360 * 2 * Math.hypot(3, 3);
   check('le passate si scelgono per colore: con 3 passate ogni diagonale ha 3 fili (più i passaggi), e la base non cambia', [lungo(tre.tracce[1]) > 3 * soloCroci && lungo(tre.tracce[1]) < 5 * soloCroci, Math.abs(lungo(tre.tracce[0]) - lungo(fai([BASE, A]).tracce[0])) < 1e-6], [true, true]);

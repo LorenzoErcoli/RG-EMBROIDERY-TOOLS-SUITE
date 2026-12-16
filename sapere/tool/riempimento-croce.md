@@ -48,7 +48,15 @@ la base, e il filo non poteva che saltare (168 salti sul pannello di serie, fino
   un colore alla volta»*): non tutti i colori di una zona prima della prossima, che vorrebbe un cambio ago per zona.
 - **Misure, stesso pannello, agglomerati 0 / 50 / 100**: salti da 339 / 168 / 26 a 0; filo in vista 1,4 / 0,7 / 0,2 m, tutto
   sulle stanghette. Lasciando fare al vecchio motore coi passaggi in vista erano 2,1 / 1,1 / 0,3 m, quasi tutti fuori.
-- **Con la V** fra una riga e l'altra non c'è una stanghetta in comune: si scende da punta a punta.
+- **Mai dritto in vista** (Lorenzo, 2026-12-16, su un pezzo a V: *«ora i passaggi sono orizzontali o verticali, evitiamoli se
+  sono in vista (non coperti da ricamo), inseriamo delle V per eliminare i passaggi o dei movimenti in orizzontale (mezze
+  V)»*). Lungo una riga il filo fa delle V. Fra una riga e l'altra non c'è una gamba in comune: si passa con una **mezza V
+  lunga**, dalla cima di una V alla punta di quella sotto, parallela alle due gambe fra cui sta. Le V di passaggio si cuciono
+  con le passate del colore (con un numero pari, una in meno: bisogna arrivare dall'altra parte).
+  - Sul pannello 90 × 90 a V (sormonto 40%): da 355 mm orizzontali e 1.740 verticali a **zero**, sempre senza salti. In
+    cambio più filo: circa il 25%, e qualche V in più delle percentuali chieste.
+  - Le V di passaggio **non** contano nella percentuale. Se il colore risulta troppo presente, si può toglierle dalla quota.
+  - Restano dritti solo: lo scalino del sormonto fra due croci (0,9 mm, sotto l'angolo) e la base di sole diagonali.
 - **Il filo sopra la base si vede**: è del suo colore. Se a macchina dà fastidio: più agglomerati, o «mai in vista» coi tagli.
 - Codice in `apps/riempimento-croce/src/strade.ts`. Il Punto croce non è cambiato.
 

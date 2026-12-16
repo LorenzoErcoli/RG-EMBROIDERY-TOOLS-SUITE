@@ -6,6 +6,11 @@
 // delle croci e delle V che ci sono davvero in ogni riquadro (della base, degli altri colori, sue), più il centro della
 // croce, dove si cambia stanghetta. Un passaggio così sta sopra un filo che c'è già e sembra ricamo, non un filo di traverso.
 //
+// MAI DRITTO IN VISTA (Lorenzo, 2026-12-16: «i passaggi sono orizzontali o verticali, evitiamoli se sono in vista, inseriamo
+// delle V per eliminare i passaggi o dei movimenti in orizzontale (mezze V)»). Lungo una riga il filo fa delle V. Fra una
+// riga di V e quella sotto non c'è una stanghetta in comune: si passa con una MEZZA V LUNGA, dalla cima di una V alla punta
+// di quella sotto, che sta in mezzo a due gambe parallele. Andando dritti in giù viene una colonna di V.
+//
 // - `lista`: le aree di un colore (celle che si toccano, anche di spigolo), nell'ordine che lascia meno filo in vista.
 //   Ogni area si finisce prima di passare alla successiva.
 // - `strada`: la via da un punto a un altro, preferendo i punti suoi e quelli che i colori dopo copriranno.
@@ -16,10 +21,11 @@ import { rowPitch, stitchLegs, latticeWidth, type Cells, type GridSpec, type Sti
 
 /**
  * Quanto costa un mm di filo. `nascosto`: su un punto suo o di un colore che viene dopo. `rifatto`: dove il filo è già
- * passato in vista. `base`: sopra una stanghetta della base. `colore`: sopra un colore già cucito. Il resto non segue
- * nessun punto: serve solo a non restare bloccati (fra due righe di V si scende da punta a punta: `verticale`).
+ * passato in vista. `base`: sopra una stanghetta della base, o una mezza V lunga. `colore`: sopra un colore già cucito.
+ * `vuoto`: una diagonale dove non c'è nessun punto, solo se non c'è altro modo; `traverso`: la stessa, sopra
+ * una base di sole diagonali, dove da una all'altra si passa solo così.
  */
-const COSTO = { nascosto: 0.1, rifatto: 0.4, base: 1, colore: 1.2, verticale: 1.3, vuoto: 2.5, lato: 2.5, bordo: 3 } as const;
+const COSTO = { nascosto: 0.1, rifatto: 0.4, base: 1, colore: 1.2, vuoto: 10, traverso: 2.5 } as const;
 
 /** Quante aree vicine si guardano per ognuna nel mettere in ordine. */
 const VICINE = 10;
@@ -56,7 +62,7 @@ function coda(): Coda {
 }
 
 /** Che tratto è, per sapere quanto costa. */
-const STANGHETTA = 0, VERTICALE = 1, LATO = 2, BORDO = 3, GIUNTA = 4;
+const STANGHETTA = 0, LUNGA = 1, GIUNTA = 2;
 
 /** La rete sul pezzo: uguale per tutti i colori, cambiano solo i costi. */
 export interface Rete {
@@ -67,25 +73,35 @@ export interface Rete {
   a: Int32Array; b: Int32Array; lungo: Float64Array; tipo: Uint8Array;
   /** I tratti delle stanghette di un punto in una cella. */
   stanghette(r: number, c: number, s: Stitch): number[];
+  /** Le mezze V lunghe, con le due gambe parallele che hanno ai lati. */
+  lunghe: Array<{ e: number; sopra: number; sotto: number }>;
   /** Il nodo di un punto della griglia, o il più vicino sulla stessa verticale; -1 = fuori dalla forma. */
   nodoDi(p: Point): number;
 }
 
 export function reteDi(g: GridSpec, mask: Uint8Array | null): Rete {
-  const J = 2 * g.cols + 1, PASSO = 2 * J + g.cols, N = g.rows * PASSO, p = rowPitch(g), mezza = g.cellW / 2;
+  const J = 2 * g.cols + 1, PASSO = 2 * J + 3 * g.cols, N = g.rows * PASSO, p = rowPitch(g), mezza = g.cellW / 2;
   // per ogni riga di punti: i capi in alto, quelli in basso, i centri. Con le righe sormontate i capi in basso di una
-  // riga non stanno dove comincia la riga sotto: li unisce una giunta
+  // riga non stanno dove comincia la riga sotto: le croci si cambiano riga dove le stanghette si incrociano (`incrocio`,
+  // uno a sinistra e uno a destra di ogni cella)
   const alto = (r: number, j: number): number => r * PASSO + j, basso = (r: number, j: number): number => r * PASSO + J + j, centro = (r: number, c: number): number => r * PASSO + 2 * J + c;
+  const incrocio = (r: number, c: number, destra: 0 | 1): number => r * PASSO + 2 * J + g.cols + 2 * c + destra, sormonto = g.cellH - p > 1e-9;
   const x = new Float64Array(N), y = new Float64Array(N);
   for (let r = 0; r < g.rows; r++) {
     for (let j = 0; j < J; j++) { x[alto(r, j)] = x[basso(r, j)] = j * mezza; y[alto(r, j)] = r * p; y[basso(r, j)] = r * p + g.cellH; }
     for (let c = 0; c < g.cols; c++) { x[centro(r, c)] = (2 * c + 1) * mezza; y[centro(r, c)] = r * p + g.cellH / 2; }
+    for (let c = 0; c < g.cols; c++) for (const d of [0, 1] as const) {
+      const n = incrocio(r, c, d), q = (g.cellH - p) / (2 * g.cellH);
+      x[n] = (c + (d ? 1 - q : q)) * g.cellW; y[n] = r * p + g.cellH * (1 - q);
+    }
   }
   const dentro = (r: number, c: number): boolean => r >= 0 && c >= 0 && r < g.rows && c < g.cols && (!mask || !!mask[r * g.cols + c]);
   const A: number[] = [], B: number[] = [], T: number[] = [];
   const metti = (a: number, b: number, t: number): number => { A.push(a); B.push(b); T.push(t); return A.length - 1; };
   /** Cella → primo dei suoi 4 tratti di croce e dei suoi 4 di V e Λ. */
-  const primo = new Int32Array(g.rows * g.cols).fill(-1);
+  const primo = new Int32Array(g.rows * g.cols).fill(-1), croci: number[][] = [];
+  const conIncrocio = (k: number, s: 'down' | 'up', e: number): void => { (croci[2 * k + (s === 'up' ? 1 : 0)] ??= []).push(e); };
+  const lunghe: Rete['lunghe'] = [];
   for (let r = 0; r < g.rows; r++) for (let c = 0; c < g.cols; c++) {
     if (!dentro(r, c)) continue;
     const j = 2 * c, m = centro(r, c);
@@ -93,16 +109,20 @@ export function reteDi(g: GridSpec, mask: Uint8Array | null): Rete {
     metti(basso(r, j), m, STANGHETTA); metti(m, alto(r, j + 2), STANGHETTA);
     metti(alto(r, j), basso(r, j + 1), STANGHETTA); metti(basso(r, j + 1), alto(r, j + 2), STANGHETTA);
     metti(basso(r, j), alto(r, j + 1), STANGHETTA); metti(alto(r, j + 1), basso(r, j + 2), STANGHETTA);
-    metti(alto(r, j), alto(r, j + 1), BORDO); metti(alto(r, j + 1), alto(r, j + 2), BORDO);
-    metti(basso(r, j), basso(r, j + 1), BORDO); metti(basso(r, j + 1), basso(r, j + 2), BORDO);
-    metti(alto(r, j), basso(r, j), LATO);
-    if (!dentro(r, c + 1)) metti(alto(r, j + 2), basso(r, j + 2), LATO);
-    if (dentro(r + 1, c)) {
-      metti(basso(r, j + 1), basso(r + 1, j + 1), VERTICALE); metti(alto(r, j + 1), alto(r + 1, j + 1), VERTICALE);
-      metti(basso(r, j + 1), alto(r + 1, j + 1), GIUNTA);
+    if (dentro(r + 1, c) && sormonto) for (const d of [0, 1] as const) {
+      // a destra la diagonale \\ di sopra incrocia la / di sotto, a sinistra il contrario
+      const n = incrocio(r, c, d), k = r * g.cols + c;
+      conIncrocio(k, d ? 'down' : 'up', metti(m, n, STANGHETTA));
+      conIncrocio(k + g.cols, d ? 'up' : 'down', metti(n, centro(r + 1, c), STANGHETTA));
     }
-    // gli spigoli toccano anche le celle in diagonale
-    for (const [q, vicine] of [[j, [c - 1, c]], [j + 2, [c, c + 1]]] as Array<[number, number[]]>) if (vicine.some((v) => dentro(r + 1, v))) metti(basso(r, q), alto(r + 1, q), GIUNTA);
+    // senza sormonto gli spigoli sono lo stesso punto, anche fra celle in diagonale
+    if (!sormonto && dentro(r + 1, c)) metti(basso(r, j + 1), alto(r + 1, j + 1), GIUNTA);
+    if (!sormonto) for (const [q, vicine] of [[j, [c - 1, c]], [j + 2, [c, c + 1]]] as Array<[number, number[]]>) if (vicine.some((v) => dentro(r + 1, v))) metti(basso(r, q), alto(r + 1, q), GIUNTA);
+  }
+  // le mezze V lunghe: gamba per gamba, parallele a quelle della cella sopra e di quella sotto (prima le V, poi le Λ)
+  for (let r = 0; r + 1 < g.rows; r++) for (let c = 0; c < g.cols; c++) if (dentro(r, c) && dentro(r + 1, c)) {
+    const j = 2 * c, su = primo[r * g.cols + c], giu = primo[(r + 1) * g.cols + c];
+    [[j, j + 1], [j + 2, j + 1], [j + 1, j], [j + 1, j + 2]].forEach(([q, w], i) => lunghe.push({ e: metti(alto(r, q), basso(r + 1, w), LUNGA), sopra: su + 4 + i, sotto: giu + 4 + i }));
   }
   const E = A.length, a = Int32Array.from(A), b = Int32Array.from(B), lungo = new Float64Array(E), inizio = new Int32Array(N + 1), tratti = new Int32Array(2 * E);
   for (let e = 0; e < E; e++) { lungo[e] = Math.hypot(x[a[e]] - x[b[e]], y[a[e]] - y[b[e]]); inizio[a[e] + 1]++; inizio[b[e] + 1]++; }
@@ -112,10 +132,11 @@ export function reteDi(g: GridSpec, mask: Uint8Array | null): Rete {
   const W = latticeWidth(g);
   const QUALI: Partial<Record<Stitch, number[]>> = { down: [0, 1], up: [2, 3], cross: [0, 1, 2, 3], v: [4, 5], lambda: [6, 7] };
   return {
-    g, x, y, inizio, tratti, a, b, lungo, tipo: Uint8Array.from(T),
+    g, x, y, inizio, tratti, a, b, lungo, tipo: Uint8Array.from(T), lunghe,
     stanghette(r, c, s) {
       const quali = QUALI[s];
-      if (quali) return primo[r * g.cols + c] < 0 ? [] : quali.map((k) => primo[r * g.cols + c] + k);
+      const k = r * g.cols + c;
+      if (quali) return primo[k] < 0 ? [] : [...quali.map((q) => primo[k] + q), ...(s === 'down' || s === 'cross' ? croci[2 * k] ?? [] : []), ...(s === 'up' || s === 'cross' ? croci[2 * k + 1] ?? [] : [])];
       // a metà griglia: le due gambe stanno in due celle vicine
       return stitchLegs(g, r, c, s, 'down').flatMap((l) => {
         const nodo = (v: number): number => { const i = Math.floor(v / W), j = v - i * W; return i === r ? alto(r, j) : basso(r, j); };
@@ -139,8 +160,11 @@ export function reteDi(g: GridSpec, mask: Uint8Array | null): Rete {
   };
 }
 
-/** `vista[i]`: il tratto fra `punti[i]` e `punti[i + 1]` resta in vista. */
-export interface Strada { punti: Point[]; vista: boolean[]; inVistaMm: number; lungaMm: number }
+/**
+ * `vista[i]`: il tratto fra `punti[i]` e `punti[i + 1]` resta in vista; `nuovo[i]`: in vista, e lì il filo non era ancora
+ * passato.
+ */
+export interface Strada { punti: Point[]; vista: boolean[]; nuovo: boolean[]; inVistaMm: number; lungaMm: number }
 
 /** La rete vista da un colore. */
 export interface Strade {
@@ -153,12 +177,12 @@ export interface Strade {
 
 /**
  * Le strade di un colore. `sue` = le sue celle; `prima` e `dopo` = quelle dei colori già cuciti e di quelli che verranno;
- * `base` = il punto della base, o null se non c'è. Con `maiInVista` si va solo dove il filo resta coperto.
+ * `base` = il punto della base (anche spenta: le strade hanno la sua forma), o null se il colore è la base. Con `maiInVista` si va solo dove il filo resta coperto.
  */
 export function stradeDi(rete: Rete, mask: Uint8Array | null, sue: Cells, prima: Cells[], dopo: Cells[], base: Stitch | null, maiInVista: boolean): Strade {
   const { g, a, b, lungo, tipo, inizio, tratti, x, y } = rete, E = a.length, N = x.length;
-  const costo = new Float64Array(E), vista = new Uint8Array(E).fill(1);
-  for (let e = 0; e < E; e++) costo[e] = lungo[e] * (tipo[e] === STANGHETTA ? COSTO.vuoto : tipo[e] === VERTICALE ? COSTO.verticale : tipo[e] === BORDO ? COSTO.bordo : COSTO.lato);
+  const costo = new Float64Array(E), vista = new Uint8Array(E).fill(1), passato = new Uint8Array(E);
+  for (let e = 0; e < E; e++) costo[e] = lungo[e] * (base === 'down' || base === 'up' ? COSTO.traverso : COSTO.vuoto);
   const segna = (celle: Iterable<[number, Stitch]>, per: number, inVista: 0 | 1): void => {
     for (const [k, s] of celle) for (const e of rete.stanghette(Math.floor(k / g.cols), k % g.cols, s)) { costo[e] = lungo[e] * per; vista[e] = inVista; }
   };
@@ -166,9 +190,9 @@ export function stradeDi(rete: Rete, mask: Uint8Array | null, sue: Cells, prima:
   if (base) segna((function* () { for (let k = 0; k < g.rows * g.cols; k++) if (!mask || mask[k]) yield [k, base] as [number, Stitch]; })(), COSTO.base, 1);
   for (const c of prima) segna(punti(c), COSTO.colore, 1);
   for (const c of [...dopo, sue]) segna(punti(c), COSTO.nascosto, 0);
-  // da punta a punta in mezzo a due punti coperti il filo è coperto (le V una sopra l'altra)
-  const coperto = (n: number): boolean => { for (let k = inizio[n]; k < inizio[n + 1]; k++) if (tipo[tratti[k]] === STANGHETTA && !vista[tratti[k]]) return true; return false; };
-  for (let e = 0; e < E; e++) if ((tipo[e] === VERTICALE && coperto(a[e]) && coperto(b[e])) || lungo[e] < 1e-9) { costo[e] = lungo[e] * 3 * COSTO.nascosto; vista[e] = 0; }
+  // una mezza V lunga fra due gambe coperte è coperta; se no costa come la più cara delle due
+  for (const { e, sopra, sotto } of rete.lunghe) { vista[e] = vista[sopra] | vista[sotto]; costo[e] = lungo[e] * Math.max(costo[sopra] / lungo[sopra], costo[sotto] / lungo[sotto]); }
+  for (let e = 0; e < E; e++) if (tipo[e] === GIUNTA) vista[e] = 0;
   const aperto = (e: number): boolean => !maiInVista || !vista[e];
 
   // ---- le aree: le celle che si toccano, anche di spigolo
@@ -190,6 +214,9 @@ export function stradeDi(rete: Rete, mask: Uint8Array | null, sue: Cells, prima:
   // ---- la ricerca
   const dist = new Float64Array(N).fill(Infinity), da = new Int32Array(N).fill(-1), chiuso = new Int32Array(N), toccati: number[] = [], Q = coda();
   let giro = 0;
+  /** Fra strade che costano uguale si sta vicino alla linea dritta fra i due capi: un filo di costo in più per cella di distanza. */
+  let dritta: { x: number; y: number; dx: number; dy: number } | null = null;
+  const lontano = (n: number): number => (dritta ? 0.01 * Math.abs((x[n] - dritta.x) * dritta.dy - (y[n] - dritta.y) * dritta.dx) / g.cellW : 0);
   const pulisci = (): void => { for (const n of toccati) { dist[n] = Infinity; da[n] = -1; } toccati.length = 0; Q.svuota(); };
   const parti = (n: number): void => { if (dist[n] !== 0) { if (dist[n] === Infinity) toccati.push(n); dist[n] = 0; Q.push(n, 0); } };
   /** Dijkstra: chiama `arrivo` a ogni nodo chiuso, e si ferma quando ritorna true. */
@@ -202,7 +229,7 @@ export function stradeDi(rete: Rete, mask: Uint8Array | null, sue: Cells, prima:
       for (let k = inizio[n]; k < inizio[n + 1]; k++) {
         const e = tratti[k];
         if (!aperto(e)) continue;
-        const v = a[e] + b[e] - n, nd = d + costo[e];
+        const v = a[e] + b[e] - n, nd = d + costo[e] * (1 + lontano(v));
         if (nd < dist[v] - 1e-12) { if (dist[v] === Infinity) toccati.push(v); dist[v] = nd; da[v] = e; Q.push(v, nd); }
       }
     }
@@ -221,6 +248,25 @@ export function stradeDi(rete: Rete, mask: Uint8Array | null, sue: Cells, prima:
   const lista = new Array<number>(g.rows * g.cols).fill(0);
   ordine.forEach((i, n) => { for (const k of celle[i]) lista[k] = n + 1; });
 
+  /** Il tratto fra due nodi, o -1. */
+  const fra = (n: number, m: number): number => { for (let k = inizio[n]; k < inizio[n + 1]; k++) if (a[tratti[k]] + b[tratti[k]] - n === m) return tratti[k]; return -1; };
+  /**
+   * Scendendo dritti la strada più corta va e torna sulla stessa gamba: punta, cima, punta sotto, tutto da una parte. La
+   * cima dall'altra parte costa uguale e fa una V vera. Si scambia dove il giro resta possibile e non si vede di più.
+   */
+  const colonnaDiV = (nodi: number[], via: number[]): void => {
+    for (let i = 1; i + 1 < nodi.length; i++) {
+      const m = nodi[i], su = nodi[i - 1], giu = nodi[i + 1];
+      if (Math.abs(x[su] - x[giu]) > 1e-6 || Math.abs(x[m] - x[su]) < 1e-6 || (tipo[via[i - 1]] !== LUNGA && tipo[via[i]] !== LUNGA)) continue;
+      if (i < 2 || Math.abs(x[nodi[i - 2]] - x[m]) > 1e-6) continue;
+      const altro = m + Math.round((2 * (x[su] - x[m])) / (g.cellW / 2));
+      if (altro < 0 || altro >= N || Math.abs(y[altro] - y[m]) > 1e-6 || Math.abs(x[altro] - (2 * x[su] - x[m])) > 1e-6) continue;
+      const e1 = fra(su, altro), e2 = fra(altro, giu);
+      if (e1 < 0 || e2 < 0 || !aperto(e1) || !aperto(e2) || costo[e1] + costo[e2] > costo[via[i - 1]] + costo[via[i]] + 1e-9) continue;
+      nodi[i] = altro; via[i - 1] = e1; via[i] = e2;
+    }
+  };
+
   return {
     lista, aree: celle.length,
     strada(p, q, maxVista) {
@@ -228,15 +274,19 @@ export function stradeDi(rete: Rete, mask: Uint8Array | null, sue: Cells, prima:
       if (na < 0 || nb < 0) return null;
       pulisci(); giro++;
       parti(na);
+      const L = Math.hypot(x[nb] - x[na], y[nb] - y[na]) || 1;
+      dritta = { x: x[na], y: y[na], dx: (x[nb] - x[na]) / L, dy: (y[nb] - y[na]) / L };
       if (cerca((n) => n === nb) < 0) return null;
       const via: number[] = [], nodi = [nb];
       for (let n = nb; n !== na;) { const e = da[n]; via.push(e); n = a[e] + b[e] - n; nodi.push(n); }
+      colonnaDiV(nodi, via);
       let inVistaMm = 0, lungaMm = 0;
       for (const e of via) { lungaMm += lungo[e]; if (vista[e]) inVistaMm += lungo[e]; }
       if (inVistaMm > maxVista + 1e-9) return null;
+      nodi.reverse(); via.reverse();
       // dove è già passato in vista, la volta dopo conviene ripassare
-      for (const e of via) if (vista[e]) costo[e] = Math.min(costo[e], lungo[e] * COSTO.rifatto);
-      return { punti: nodi.reverse().map((n) => ({ x: x[n], y: y[n] })), vista: via.reverse().map((e) => !!vista[e]), inVistaMm, lungaMm };
+      const nuovo = via.map((e) => { const n = !!vista[e] && !passato[e]; if (n) { passato[e] = 1; costo[e] = Math.min(costo[e], lungo[e] * COSTO.rifatto); } return n; });
+      return { punti: nodi.map((n) => ({ x: x[n], y: y[n] })), vista: via.map((e) => !!vista[e]), nuovo, inVistaMm, lungaMm };
     },
   };
 }

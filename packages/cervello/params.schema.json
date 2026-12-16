@@ -2934,7 +2934,7 @@
         },
         "maxTravelMm": {
           "$ref": "#/$defs/maxTravelMm",
-          "default": 300
+          "default": 1000
         }
       }
     }
@@ -7333,7 +7333,7 @@
     "noVisibleTravel": {
       "type": "boolean",
       "title": "Mai passaggi in vista",
-      "description": "Spento: fra un’area e l’altra il filo cammina sulle V e sulle croci della base, senza tagli. Acceso: passa solo nascosto; dove non può, salta e taglia.",
+      "description": "Spento: fra un’area e l’altra il filo va avanti con altre V o sulle croci, senza tagli. Acceso: passa solo nascosto; dove non può, salta e taglia.",
       "x-regole": [
         "R16"
       ],
@@ -7345,8 +7345,8 @@
       "description": "Quanto filo in vista, al massimo, fra un’area e l’altra. Oltre, il filo salta e taglia.",
       "x-unita": "mm",
       "minimum": 0,
-      "maximum": 300,
-      "x-passo": 5,
+      "maximum": 3000,
+      "x-passo": 10,
       "x-concetto": "ordine-cucitura"
     }
   },
