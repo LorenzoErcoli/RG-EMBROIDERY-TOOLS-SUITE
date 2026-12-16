@@ -441,6 +441,20 @@ function senzaCorti(punti: Punto[], v: Vuoti, minimo: number): Punto[] {
   return netto;
 }
 
+/**
+ * L'ULTIMO PUNTO di ogni tratto non è più corto del minimo (Lorenzo, 2026-12-16). La pulizia del core tiene sempre il primo
+ * e l'ultimo punto, e toglie quelli vicini a chi viene prima: così l'ultimo poteva restare a un decimo dal penultimo. Qui si
+ * toglie il penultimo, e il ricamo finisce dove finiva. Se però il filo taglierebbe un'area vuota, resta com'è.
+ */
+export function ultimoPuntoLungo(blocchi: Punto[][], minimo: number, v: Vuoti | null = null): Punto[][] {
+  return blocchi.map((b) => {
+    const fine = b[b.length - 1];
+    let n = b.length - 1;
+    while (n > 1 && dist(b[n - 1], fine) < minimo && (!v || affondo(v, b[n - 2], fine) <= ANGOLO)) n--;
+    return n === b.length - 1 ? b : [...b.slice(0, n), fine];
+  });
+}
+
 /** Un cammino sul bordo più lungo di così, mm, è un giro; sotto è il passo da una colonna all'altra. */
 const GIRO = 10;
 /** Due colonne vicine della stessa parte: fra l'una e l'altra sul bordo non c'è più di così, mm. */

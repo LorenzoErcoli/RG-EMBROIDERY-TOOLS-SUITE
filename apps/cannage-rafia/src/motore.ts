@@ -7,7 +7,7 @@ import { refertoDaStrati } from '@rg/core';
 import type { Ingresso, Motore } from '@rg/cervello';
 import { pezzoPiuLungo, type Ingombro, type Punto } from './linee';
 import { latiDelContorno, lineeDaLati, stessoLato, type LatoContorno, type LineaBordo, type Passaggio } from './bordatura';
-import { conPuntoMinimo, conVuoti, dividiStop, PASSO_PASSAGGI_BASE, unisciTratti, stopBase, stopBordatura, stopContorno, stopCornice, stopGriglia, stopLinee, stratiProgramma, NOMI_BORDATURA, type Stop } from './programma';
+import { conPuntoMinimo, conUltimoLungo, conVuoti, dividiStop, PASSO_PASSAGGI_BASE, unisciTratti, stopBase, stopBordatura, stopContorno, stopCornice, stopGriglia, stopLinee, stratiProgramma, NOMI_BORDATURA, type Stop } from './programma';
 import { leggiReticolo } from './curvo';
 import { type LetturaReticolo, type LineaAperta, type Zona } from './reticolo';
 import { sagomaDaAnelli, sagomaDaZone, type Sagoma } from './sagoma';
@@ -230,6 +230,9 @@ export function programmaCannage(ing: IngressoCannage, par: ParamsCannage, memo:
     const senzaVuoti = finisci;
     finisci = (s) => conVuoti(senzaVuoti(s), vuoti, passo[s.numero] ?? PASSO_PASSAGGI_BASE, minimo, (p) => bordo.distanza(p) < 0);
   }
+  // in fondo a tutto, anche dopo le aree vuote: l'ultimo punto di ogni tratto
+  const quasi = finisci;
+  finisci = (s) => conUltimoLungo(quasi(s), minimo, vuoti);
   if (!(massimo > 0)) return { stop: stop.map(finisci), lettura, avvisi };
 
   // uno scarico non sta sul bordo del pezzo, dove la cornice non arriva, né dentro un'area vuota

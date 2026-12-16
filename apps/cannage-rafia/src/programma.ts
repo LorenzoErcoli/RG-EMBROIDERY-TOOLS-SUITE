@@ -16,7 +16,7 @@ import { generaCornice, type ParametriCornice, type RisultatoCornice } from './c
 import { generaBordatura, type LineaBordo, type ParametriBordatura, type RisultatoBordatura } from './bordatura';
 import { sagomaDaAnello, type Sagoma } from './sagoma';
 import { anelliIdeali, mappaBlocchi, sagomaIdeale, type Warp } from './curvo';
-import { dentroBordo, fuoriDaiVuoti, unGiroPerParte, vuotiIdeali, type Vuoti } from './vuoti';
+import { dentroBordo, fuoriDaiVuoti, unGiroPerParte, ultimoPuntoLungo, vuotiIdeali, type Vuoti } from './vuoti';
 import { raggruppaOggetti, scaricoSulBordo, trattiDegliOggetti, unOggettoPerTratto, type Divisibile, type Oggetto } from './spoline';
 import type { Zona } from './reticolo';
 
@@ -182,6 +182,12 @@ export function stopBordatura(
 export function conPuntoMinimo(s: Stop, minimoMm: number): Stop {
   if (!(minimoMm > 0)) return s;
   const blocchi = s.blocchi.map((b) => enforceMinStitch(b, minimoMm) as Punto[]);
+  return { ...s, blocchi, punti: conta(blocchi) };
+}
+
+/** L'ultimo punto di ogni tratto, che la pulizia qui sopra lascia stare: non più corto del minimo, e arriva dove arrivava. */
+export function conUltimoLungo(s: Stop, minimoMm: number, vuoti: Vuoti | null): Stop {
+  const blocchi = ultimoPuntoLungo(s.blocchi, minimoMm, vuoti);
   return { ...s, blocchi, punti: conta(blocchi) };
 }
 

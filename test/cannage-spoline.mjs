@@ -144,6 +144,8 @@ export function proveCannageSpoline(rg, check) {
   const dentro = V.reduce((t, s) => t + s.blocchi.reduce((u, b) => u + b.filter((p, i) => [p, i ? { x: (p.x + b[i - 1].x) / 2, y: (p.y + b[i - 1].y) / 2 } : p].some((q) => dist(q, { x: 160, y: 110 }) < 39.7)).length, 0), 0);
   check('con un’area vuota: divisi, nessuno oltre i 25.000, e dentro l’area nemmeno un punto', [V.length > 15, V.filter((s) => s.punti > 25000).length, dentro], [true, 0, 0]);
 
+  check('nemmeno gli stop divisi hanno punti sotto 0,5 mm, scarichi compresi', [...D, ...C, ...V].filter((s) => s.blocchi.some((b) => b.some((p, i) => i && dist(b[i - 1], p) < 0.499))).length, 0);
+
   // un'area che taglia un rombo in due pezzi: le basi uscivano VUOTE, con solo un avviso (2026-12-16)
   const areaC = [[60, 50], [130, 50], [130, 70], [80, 70], [80, 95], [130, 95], [130, 115], [60, 115]].map(([x, y]) => ({ x, y }));
   for (const [nome, file] of [['dritto', 'cannage-rafia-m3641-zone.svg'], ['curvo', 'cannage-rafia-curvo.svg']]) {

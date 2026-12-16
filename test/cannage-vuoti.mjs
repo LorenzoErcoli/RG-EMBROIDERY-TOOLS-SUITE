@@ -106,6 +106,13 @@ export function proveCannageVuoti(rg, check) {
   });
   check('una C in cinque posti diversi: nessun punto sotto 0,5 mm sugli spigoli, e niente filo dentro', angoli.filter(([a, b]) => a > 0 || b).length, 0);
 
+  // l'ultimo punto di una base restava sotto 0,5 mm, perché la pulizia tiene sempre gli estremi: si toglie il penultimo (2026-12-16)
+  const fine = (ss, n) => ss.find((s) => s.numero === n).blocchi.flat().at(-1);
+  const obliquo = fai(carica('cannage-zone.svg')), davanti = fai(carica('cannage-rafia-m3641-davanti.svg'));
+  check('nessun punto sotto 0,5 mm in nessuno stop, nemmeno il primo o l’ultimo: quattro cartamodelli interi e le aree vuote di qui sopra',
+    [obliquo, davanti, prima[M], prima[CURVO], ...Object.values(esiti)].flatMap((ss) => ss.filter((s) => corti(s))).length, 0);
+  check('...e la base finisce dove finiva', [[fine(obliquo, 3), 366.62, 263.76], [fine(davanti, 4), 440.76, 234.81], [fine(prima[CURVO], 3), 308.01, 154.25]].map(([p, x, y]) => dist(p, { x, y }) < 0.01), [true, true, true]);
+
   // ---- il giro
   const T = [tondo(98, 82, 30)], giroT = 2 * Math.PI * 30.1;
   const t = esiti['un tondo in mezzo'];
@@ -185,4 +192,4 @@ const VARCO_PRIMA = {
 };
 // per stop: tratti, punti, mm di filo, somma delle x e delle y dei punti (in cm)
 const IMPRONTE_DRITTO = ['1 178 706 1758 1468', '1 796 2818 7470 6412', '1 30686 66745 302366 254201', '1 41519 105711 411099 342931', '1 18310 61612 180199 151375', '1 19316 66056 191203 159533'];
-const IMPRONTE_CURVO = ['2 428 1165 6404 4389', '1 946 2960 14913 9235', '1 54552 119807 871360 489643', '1 60420 155739 971780 533359', '1 13116 67678 206410 121727', '1 11137 61211 178537 101310'];
+const IMPRONTE_CURVO = ['2 428 1165 6404 4389', '1 946 2960 14913 9235', '1 54551 119807 871329 489627', '1 60420 155739 971780 533359', '1 13116 67678 206410 121727', '1 11137 61211 178537 101310'];
