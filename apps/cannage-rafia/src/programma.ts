@@ -16,7 +16,7 @@ import { generaCornice, type ParametriCornice, type RisultatoCornice } from './c
 import { generaBordatura, type LineaBordo, type ParametriBordatura, type RisultatoBordatura } from './bordatura';
 import { sagomaDaAnello, type Sagoma } from './sagoma';
 import { anelliIdeali, mappaBlocchi, sagomaIdeale, type Warp } from './curvo';
-import { dentroBordo, fuoriDaiVuoti, unGiroPerParte, vuotiIdeali, type Vuoti } from './vuoti';
+import { dentroBordo, fuoriDaiVuoti, unGiroPerParte, ultimoPuntoLungo, vuotiIdeali, type Vuoti } from './vuoti';
 import { raggruppaOggetti, scaricoSulBordo, trattiDegliOggetti, unOggettoPerTratto, type Divisibile, type Oggetto } from './spoline';
 import type { Zona } from './reticolo';
 
@@ -103,12 +103,14 @@ export function stopBase(
   if (!spolina) return { numero, nome, blocchi, punti: conta(blocchi), zone: piano.stitches.length };
   // gli oggetti: i rombi. Ognuno comincia e finisce sul suo bordo, e lì cammina lo scarico: lo copre la cornice
   const pezzi = new Map(piano.sequence.map((s) => [s, s.polylines.map((pl): Punto[] => pl.map((p) => ({ x: p.x, y: p.y })))]));
-  const perId = new Map(zz.map((z) => [z.id, z]));
+  // un'area vuota può tagliare un rombo in più pezzi (`z5-1`, `z5-2`): ognuno è un oggetto, e lo scarico cammina sul bordo del rombo intero
+  const pezzoDi = new Map(piano.stitches.map((s) => [s.zone.id, s.zone]));
+  const interi = new Map(zz.map((z) => [z.id, z]));
   const rombi = piano.sequence.flatMap((pezzo, posto) => {
     if (pezzo.kind !== 'zona') return [];
-    const zona = perId.get(pezzo.zoneId!)!, tratti = pezzi.get(pezzo)!, inizio = tratti[0][0], ultimo = tratti[tratti.length - 1], fine = ultimo[ultimo.length - 1];
+    const parte = pezzoDi.get(pezzo.zoneId!)!, zona = interi.get(parte.id) ?? interi.get(parte.id.replace(/-\d+$/, ''))!, tratti = pezzi.get(pezzo)!, inizio = tratti[0][0], ultimo = tratti[tratti.length - 1], fine = ultimo[ultimo.length - 1];
     return [{
-      posto, fila: spolina.filaDi(zona.centroid),
+      posto, fila: spolina.filaDi(parte.centroid),
       attacco: () => [...scaricoSulBordo(zona.points, inizio, spolina.evita).reverse(), inizio],
       stacco: () => [fine, ...scaricoSulBordo(zona.points, fine, spolina.evita)],
     }];
@@ -180,6 +182,12 @@ export function stopBordatura(
 export function conPuntoMinimo(s: Stop, minimoMm: number): Stop {
   if (!(minimoMm > 0)) return s;
   const blocchi = s.blocchi.map((b) => enforceMinStitch(b, minimoMm) as Punto[]);
+  return { ...s, blocchi, punti: conta(blocchi) };
+}
+
+/** L'ultimo punto di ogni tratto, che la pulizia qui sopra lascia stare: non più corto del minimo, e arriva dove arrivava. */
+export function conUltimoLungo(s: Stop, minimoMm: number, vuoti: Vuoti | null): Stop {
+  const blocchi = ultimoPuntoLungo(s.blocchi, minimoMm, vuoti);
   return { ...s, blocchi, punti: conta(blocchi) };
 }
 

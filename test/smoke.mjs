@@ -7771,7 +7771,10 @@ console.log('\ncannage-rafia — il cartamodello curvo: linee, cornice e griglia
   const s6 = rg.stopCornice(lett.reticolo, sagoma, rg.PARAMETRI_CORNICE, s5.risultato.ingombri, [], lett.warp);
   const punti = (s) => s.blocchi.flat();
   // griglia e cornice restano dentro il pezzo vero (la cornice «deve sempre passare dentro»)
-  const fuori = (s, tol) => punti(s).filter((p) => sagoma.distanza(p) < -tol).length;
+  // si guarda nelle zone del disegno: il «dentro o fuori» di `sagoma.distanza` su qualche riga del curvo sbaglia (un punto 22 mm dentro gli risulta fuori)
+  const dalSegmento = (p, a, b) => { const dx = b.x - a.x, dy = b.y - a.y, t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(a.x + t * dx - p.x, a.y + t * dy - p.y); };
+  const fuoriDalPezzo = (p, zz = zone) => { let d = Infinity; for (const { points: r } of zz) { let dentro = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { d = Math.min(d, dalSegmento(p, r[i], r[j])); if ((r[i].y > p.y) !== (r[j].y > p.y) && p.x < ((r[j].x - r[i].x) * (p.y - r[i].y)) / (r[j].y - r[i].y) + r[i].x) dentro = !dentro; } if (dentro) return 0; } return d; };
+  const fuori = (s, tol) => punti(s).filter((p) => fuoriDalPezzo(p) > tol).length;
   check('griglia e cornice non escono dal pezzo vero (tolleranza 0,5 mm)', [fuori(s2, 0.5), fuori(s6, 0.5)], [0, 0]);
   // le 4 linee di ogni gruppo passano a ±4,75·sy e ±6,7·sy dai VERTICI veri della riga, non dalla retta fra gli estremi
   const MM = 25.4 / 72;
@@ -7794,6 +7797,23 @@ console.log('\ncannage-rafia — il cartamodello curvo: linee, cornice e griglia
   const ing = sagoma.ingombro;
   check('le linee arrivano fino al bordo del pezzo, a sinistra e a destra (ingombro del pezzo)',
     [Math.min(...[...righe.values()].map((r) => r.x0)) - ing.x0 < 3, ing.x1 - Math.max(...[...righe.values()].map((r) => r.x1)) < 3], [true, true]);
+  // anche vicino al bordo gli uncini stanno sui lati disegnati: lì i rombi sono tagliati, e a occhio si sbagliava di 3 mm
+  const dalDisegno = (p) => Math.min(...zone.flatMap((z) => z.points.map((a, i) => dalSegmento(p, a, z.points[(i + 1) % z.points.length]))));
+  const { cx, cy, a: ma, b: mb } = lett.reticolo, dallaRiga = (c) => Math.abs(c - (2 * Math.round((c - 1) / 2) + 1));
+  const suiLati = s6.risultato.elementi.filter((e) => e.tipo === 'H').map((e) => ({ x: (e.a.x + e.b.x) / 2, y: (e.a.y + e.b.y) / 2 }))
+    .filter((p) => { const u = (p.x - cx) / ma, v = (p.y - cy) / mb; return Math.min(dallaRiga(u + v), dallaRiga(u - v)) < 0.02; });
+  const scarti = suiLati.map((p) => dalDisegno(lett.warp.avanti(p)));
+  check('gli uncini della cornice stanno tutti a meno di 0,5 mm dal lato disegnato, anche vicino al bordo', [suiLati.length > 400, scarti.filter((d) => d > 0.5).length], [true, 0]);
+  // i passaggi da una linea all'altra seguono il bordo che rientra: il filo non esce oltre il capo delle linee
+  const escono = s5.blocchi.flatMap((b) => b.slice(1).map((q, i) => fuoriDalPezzo({ x: (b[i].x + q.x) / 2, y: (b[i].y + q.y) / 2 })));
+  check('le linee e i passaggi fra una linea e l’altra non escono dal pezzo più di 1,6 mm', escono.filter((d) => d > 1.6).length, 0);
+  // lo stesso su un pezzo dritto coi lati obliqui, accanto ad altri pezzi: il filo ci finiva sopra di 20 mm
+  const obliquo = rg.zoneDaModello(rg.parseImportedBoundarySource(readFileSync(join(here, 'fixtures/cannage-zone.svg'), 'utf8'), 'cannage-zone.svg', { scaleMode: 'illustrator-72dpi', paintPriority: 'fill' }));
+  const tinte = [...new Set(obliquo.map((z) => z.color))], rombi = tinte.filter((c) => rg.crContaRombi(obliquo, c) > 0).slice(0, 2);
+  const pezzoO = obliquo.filter((z) => rombi.includes(z.color));
+  const s5o = rg.stopLinee(rg.leggiReticolo(obliquo, rombi[0]).reticolo, rg.sagomaDaZone(obliquo, tinte.filter((c) => !rombi.includes(c))), rg.PARAMETRI_DAVANTI);
+  const esconoO = s5o.blocchi.flatMap((b) => b.slice(1).map((q, i) => fuoriDalPezzo({ x: (b[i].x + q.x) / 2, y: (b[i].y + q.y) / 2 }, pezzoO)));
+  check('...e nemmeno su un pezzo dritto coi lati obliqui', [rombi.length, s5o.punti > 3000, esconoO.filter((d) => d > 1.6).length], [2, true, 0]);
   check('stop 2, 5 e 6 hanno punti', [s2.punti > 100, s5.punti > 5000, s6.punti > 5000], [true, true, true]);
 }
 

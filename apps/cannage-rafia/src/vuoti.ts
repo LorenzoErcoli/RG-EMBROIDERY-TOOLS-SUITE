@@ -411,17 +411,48 @@ function affondo(v: Vuoti, p: Punto, q: Punto): number {
 }
 
 /**
- * Il punto minimo, dopo i giri: dove il filo riprende dal bordo può nascere un punto corto. Si toglie solo se quello
- * che resta non taglia il vuoto (a uno spigolo può sfiorarlo).
+ * Il punto minimo, dopo i giri: dove il filo riprende dal bordo può nascere un punto corto. Si toglie se quello che
+ * resta non taglia il vuoto (a uno spigolo può sfiorarlo). Se no si allunga: uno dei suoi due capi scivola sul filo da cui
+ * arriva, o su quello che segue, quanto basta. Il primo e l'ultimo punto del tratto restano dove sono.
  */
 function senzaCorti(punti: Punto[], v: Vuoti, minimo: number): Punto[] {
   const netto: Punto[] = [];
-  punti.forEach((p, i) => {
-    const u = netto[netto.length - 1];
-    if (u && i < punti.length - 1 && dist(u, p) < minimo && affondo(v, u, punti[i + 1]) <= ANGOLO) return;
+  const resto = punti.slice();
+  /** `da` spostato verso `verso` finché dista il minimo da `fermo`; null se non ci si arriva, o se il punto prima diventa corto. */
+  const scivola = (da: Punto, verso: Punto, fermo: Punto): Punto | null => {
+    const lungo = dist(da, verso);
+    for (let mm = 0.02; mm <= lungo - minimo; mm += 0.02) {
+      const q = lerp(da, verso, mm / lungo);
+      if (dist(q, fermo) >= minimo) return affondo(v, q, fermo) <= Math.max(ANGOLO, affondo(v, da, fermo)) + 0.05 ? q : null;
+    }
+    return null;
+  };
+  for (let i = 0; i < resto.length; i++) {
+    const u = netto[netto.length - 1], dopo = resto[i + 1];
+    let p = resto[i];
+    if (u && dopo && dist(u, p) < minimo) {
+      if (affondo(v, u, dopo) <= ANGOLO) continue;
+      const indietro = netto.length > 1 ? scivola(u, netto[netto.length - 2], p) : null;
+      if (indietro) netto[netto.length - 1] = indietro;
+      else p = scivola(p, dopo, u) ?? p;
+    }
     netto.push(p);
-  });
+  }
   return netto;
+}
+
+/**
+ * L'ULTIMO PUNTO di ogni tratto non è più corto del minimo (Lorenzo, 2026-12-16). La pulizia del core tiene sempre il primo
+ * e l'ultimo punto, e toglie quelli vicini a chi viene prima: così l'ultimo poteva restare a un decimo dal penultimo. Qui si
+ * toglie il penultimo, e il ricamo finisce dove finiva. Se però il filo taglierebbe un'area vuota, resta com'è.
+ */
+export function ultimoPuntoLungo(blocchi: Punto[][], minimo: number, v: Vuoti | null = null): Punto[][] {
+  return blocchi.map((b) => {
+    const fine = b[b.length - 1];
+    let n = b.length - 1;
+    while (n > 1 && dist(b[n - 1], fine) < minimo && (!v || affondo(v, b[n - 2], fine) <= ANGOLO)) n--;
+    return n === b.length - 1 ? b : [...b.slice(0, n), fine];
+  });
 }
 
 /** Un cammino sul bordo più lungo di così, mm, è un giro; sotto è il passo da una colonna all'altra. */

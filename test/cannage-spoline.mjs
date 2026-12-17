@@ -103,12 +103,11 @@ export function proveCannageSpoline(rg, check) {
   check('quelli delle linee stanno sul bordo del pezzo', di(D, 5).slice(0, -1).every((s) => stacco(s).slice(1).every((p) => Math.abs(p.x - X0) < 0.3)), true);
 
   // la fine della cornice: dopo non c'è più cornice, quindi lo scarico va sul bordo, e finché è dentro sta sul lato del rombo
-  // (sul curvo, vicino al bordo, gli uncini stessi stanno fino a 3 mm dal lato disegnato: lo scarico li segue)
-  for (const [nome, ing, stop, scarto] of [['davanti', davanti, D, 0.5], ['curvo', curvo, C, 2.1]]) {
+  for (const [nome, ing, stop] of [['davanti', davanti, D], ['curvo', curvo, C]]) {
     const filo = di(stop, 6).at(-1).blocchi.at(-1), bordo = rg.crBordo(ing), lontano = (p) => Math.min(...ing.zone.map((z) => dalBordo(z, p)));
     const ultimi = filo.slice(-5), inizio = filo.length - 1 - filo.slice().reverse().findIndex((p) => bordo.distanza(p) > 0.3);
     check(`${nome}: la cornice finisce con 1 cm sul bordo del pezzo`, [ultimi.every((p) => Math.abs(bordo.distanza(p)) < 0.3), impunture(filo.slice(-6)), Math.abs(mm(filo.slice(-6)) - 9.5) < 1], [true, true, true]);
-    check('...e ci arriva camminando sul lato del rombo', [filo.slice(inizio - 1, inizio + 1).every((p) => lontano(p) < scarto), filo.length - inizio < 8], [true, true]);
+    check('...e ci arriva camminando sul lato del rombo', [filo.slice(inizio - 1, inizio + 1).every((p) => lontano(p) < 0.5), filo.length - inizio < 8], [true, true]);
   }
 
   // ---- non si perde ricamo: il ripassato c'è tutto, cambia solo il filo dei passaggi
@@ -144,6 +143,18 @@ export function proveCannageSpoline(rg, check) {
   const V = rg.crProgramma(carica('cannage-rafia-m3641-davanti.svg', [tondo]), params({ dividiSpolina: true })).stop;
   const dentro = V.reduce((t, s) => t + s.blocchi.reduce((u, b) => u + b.filter((p, i) => [p, i ? { x: (p.x + b[i - 1].x) / 2, y: (p.y + b[i - 1].y) / 2 } : p].some((q) => dist(q, { x: 160, y: 110 }) < 39.7)).length, 0), 0);
   check('con un’area vuota: divisi, nessuno oltre i 25.000, e dentro l’area nemmeno un punto', [V.length > 15, V.filter((s) => s.punti > 25000).length, dentro], [true, 0, 0]);
+
+  check('nemmeno gli stop divisi hanno punti sotto 0,5 mm, scarichi compresi', [...D, ...C, ...V].filter((s) => s.blocchi.some((b) => b.some((p, i) => i && dist(b[i - 1], p) < 0.499))).length, 0);
+
+  // un'area che taglia un rombo in due pezzi: le basi uscivano VUOTE, con solo un avviso (2026-12-16)
+  const areaC = [[60, 50], [130, 50], [130, 70], [80, 70], [80, 95], [130, 95], [130, 115], [60, 115]].map(([x, y]) => ({ x, y }));
+  for (const [nome, file] of [['dritto', 'cannage-rafia-m3641-zone.svg'], ['curvo', 'cannage-rafia-curvo.svg']]) {
+    const conC = carica(file, [areaC.map((p) => (nome === 'curvo' ? { x: p.x + 60, y: p.y + 10 } : p))]);
+    const unito = rg.crProgramma(conC, params()).stop, r = rg.crProgramma(conC, params({ dividiSpolina: true, puntiSpolina: 8000 }));
+    const filo = (ss) => ss.reduce((t, s) => t + s.blocchi.reduce((u, b) => u + b.slice(1).reduce((v, q, i) => v + dist(b[i], q), 0), 0), 0);
+    check(`un’area a C che taglia i rombi, ${nome}: le basi divise hanno tutto il loro filo (entro il 2%), e nessun avviso`,
+      [[3, 4].map((n) => di(r.stop, n).length > 2 && Math.abs(filo(di(r.stop, n)) / filo(di(unito, n)) - 1) < 0.02), r.avvisi.length], [[true, true], 0]);
+  }
 
   // ---- la bordatura: un pezzo per linea, e gli scarichi dove passa lo stop dopo
   const bordato = carica('cannage-rafia-m3641-davanti.svg'), memoriaB = rg.crMemoria();

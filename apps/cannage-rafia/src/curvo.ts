@@ -136,13 +136,69 @@ function invertitore(avanti: (p: Punto) => Punto, passo: number): (q: Punto) => 
   };
 }
 
+/** Un punto del reticolo ideale e dove sta nel disegno. */
+type Coppia = { ideale: Punto; vero: Punto };
+
+/**
+ * Le guide dei ROMBI TAGLIATI dal bordo del pezzo. La deformazione nasce dai vertici dei rombi interi, e fuori da quelli
+ * va a occhio: vicino al bordo gli uncini della cornice finivano fino a 3 mm dal lato disegnato. Ma i lati dei rombi
+ * tagliati nel disegno ci sono. Ogni loro tratto (un lato è condiviso da due rombi, il bordo del pezzo no) si riporta
+ * sulla riga del reticolo ideale più vicina: due lati che si incontrano danno un vertice, gli altri il capo tagliato e il
+ * mezzo. Niente guida dove la riga non è chiara.
+ */
+function guideDaiTagliati(tagliati: Zona[], tutti: Zona[], ret: Reticolo, indietro: (p: Punto) => Punto): { vertici: Coppia[]; lati: Coppia[] } {
+  const VICINO = 0.02 * ret.a, RIGA = 0.2;
+  const condiviso = (p: Punto, z: Zona) => tutti.some((o) => o !== z && o.points.some((a, i) => distSegmento(p, a, o.points[(i + 1) % o.points.length]) < VICINO));
+  const verso = (p: Punto): [number, number] => { const q = indietro(p); return [(q.x - ret.cx) / ret.a, (q.y - ret.cy) / ret.b]; };
+  const dispari = (v: number) => 2 * Math.round((v - 1) / 2) + 1;
+  const vertici: Coppia[] = [], lati: Coppia[] = [];
+  const vero = ([u, v]: [number, number]): Punto => ({ x: ret.cx + u * ret.a, y: ret.cy + v * ret.b });
+  for (const z of tagliati) {
+    // i lati del rombo che si vedono: segmenti in fila nella stessa direzione e sulla stessa riga
+    type Lato = { fam: 's' | 'd'; k: number; punti: Punto[] };
+    const visti: Lato[] = [];
+    const n = z.points.length;
+    for (let i = 0; i < n; i++) {
+      const p = z.points[i], q = z.points[(i + 1) % n];
+      const m = { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 };
+      if (dist(p, q) < VICINO || !condiviso(m, z)) continue;
+      const [u0, v0] = verso(p), [u1, v1] = verso(q), [u, v] = verso(m);
+      const fam = (u1 - u0) * (v1 - v0) < 0 ? 's' : 'd';
+      const pend = Math.abs(v1 - v0) / (Math.abs(u1 - u0) + 1e-9);
+      const c = fam === 's' ? u + v : u - v, k = dispari(c);
+      if (pend < 0.6 || pend > 1.7 || Math.abs(c - k) > RIGA) continue;
+      const prima = visti[visti.length - 1];
+      if (prima && prima.fam === fam && prima.k === k && dist(prima.punti[prima.punti.length - 1], p) < VICINO) prima.punti.push(q);
+      else visti.push({ fam, k, punti: [p, q] });
+    }
+    const suRiga = (l: Lato, p: Punto): Coppia => {
+      const [u, v] = verso(p), e = ((l.fam === 's' ? u + v : u - v) - l.k) / 2;
+      return { vero: p, ideale: vero(l.fam === 's' ? [u - e, v - e] : [u - e, v + e]) };
+    };
+    visti.forEach((l, i) => {
+      const dopo = visti[(i + 1) % visti.length], fine = l.punti[l.punti.length - 1];
+      if (dopo !== l && dopo.fam !== l.fam && dist(fine, dopo.punti[0]) < VICINO) {
+        const [s, d] = l.fam === 's' ? [l.k, dopo.k] : [dopo.k, l.k];
+        vertici.push({ vero: fine, ideale: vero([(s + d) / 2, (s - d) / 2]) });
+      }
+      // i due capi, e il mezzo se il lato è un segmento solo (su un lato curvo il mezzo della corda non è sul lato)
+      const a = l.punti[0];
+      lati.push(suRiga(l, a), suRiga(l, fine));
+      if (l.punti.length === 2) lati.push(suRiga(l, { x: (a.x + fine.x) / 2, y: (a.y + fine.y) / 2 }));
+    });
+  }
+  return { vertici, lati };
+}
+
 /**
  * Il reticolo curvo dai rombi interi di tutte e due le tinte, o null se non si può leggere (meno di
- * quattro rombi interi, rombi che non si toccano di vertice a vertice, indici in conflitto).
+ * quattro rombi interi, rombi che non si toccano di vertice a vertice, indici in conflitto). `coiTagliati` usa anche i lati
+ * dei rombi tagliati dal bordo: costa di più, e serve solo se poi la deformazione si usa.
  */
-export function reticoloCurvoDaZone(zone: Zona[], colore: string): LetturaCurva | null {
+export function reticoloCurvoDaZone(zone: Zona[], colore: string, coiTagliati = true): LetturaCurva | null {
   const target = norm(colore);
-  const rombi = zone.map(romboDa).filter((r): r is Rombo => !!r);
+  const letti = zone.map(romboDa);
+  const rombi = letti.filter((r): r is Rombo => !!r);
   if (rombi.length < 4 || !rombi.some((r) => r.colore === target)) return null;
   const diag = rombi.map((r) => (dist(r.l, r.r) + dist(r.t, r.b)) / 2).sort((p, q) => p - q)[Math.floor(rombi.length / 2)];
   const tol = 0.03 * diag;
@@ -201,8 +257,24 @@ export function reticoloCurvoDaZone(zone: Zona[], colore: string): LetturaCurva 
   const reticolo: Reticolo = { cx: ux0 + a, cy: vy0, a, b };
 
   let avanti: (p: Punto) => Punto;
-  try { avanti = costruisciSpline(indicizzati.map(ideale), indicizzati, a); } catch { return null; }
-  const indietro = invertitore(avanti, 0.01 * a);
+  let indietro: (p: Punto) => Punto;
+  const tinte = new Set(rombi.map((r) => r.colore)), tutti = zone.filter((z) => tinte.has(norm(z.color)));
+  const tagliati = zone.filter((z, i) => !letti[i] && tinte.has(norm(z.color)));
+  try {
+    const interi = indicizzati.map((g): Coppia => ({ ideale: ideale(g), vero: g }));
+    const spline = (c: Coppia[]) => costruisciSpline(c.map((x) => x.ideale), c.map((x) => x.vero), a);
+    avanti = spline(interi);
+    indietro = invertitore(avanti, 0.01 * a);
+    // poi i rombi tagliati: la prima volta le righe si riconoscono a occhio, le altre si aggiusta il punto sulla riga
+    for (let giro = 0; giro < 3 && coiTagliati && tagliati.length; giro++) {
+      const { vertici, lati } = guideDaiTagliati(tagliati, tutti, reticolo, indietro), coppie = interi.slice();
+      const aggiungi = (c: Coppia, distanza: number) => { if (coppie.every((x) => dist(x.ideale, c.ideale) > distanza * a && dist(x.vero, c.vero) > distanza * a)) coppie.push(c); };
+      for (const c of vertici) aggiungi(c, 0.1);
+      for (const c of lati) aggiungi(c, 0.15);
+      avanti = spline(coppie);
+      indietro = invertitore(avanti, 0.01 * a);
+    }
+  } catch { return null; }
   const scostamentoMax = Math.max(...indicizzati.map((g) => dist(g, ideale(g))));
 
   // la deformazione deve restare una mappa: Jacobiano positivo su tutto il pezzo (griglia sui punti delle zone)
@@ -231,8 +303,9 @@ export function leggiReticolo(zone: Zona[], colore: string): LetturaReticolo {
   let dritto: LetturaReticolo | null = null;
   let errore: unknown = null;
   try { dritto = reticoloDaZone(zone, colore); } catch (e) { errore = e; }
-  const curvo = reticoloCurvoDaZone(zone, colore);
+  let curvo = reticoloCurvoDaZone(zone, colore, false);
   if (curvo && (!dritto || dritto.fuoriReticolo > 0 || curvo.scostamentoMax > SOGLIA_CURVO * curvo.reticolo.a)) {
+    curvo = reticoloCurvoDaZone(zone, colore) ?? curvo;
     return { reticolo: curvo.reticolo, rombiInteri: curvo.rombiInteri, fuoriReticolo: 0, warp: curvo.warp, curvo: { nodi: curvo.nodi, scostamentoMax: curvo.scostamentoMax, jacobianoMin: curvo.jacobianoMin } };
   }
   if (dritto) return dritto;

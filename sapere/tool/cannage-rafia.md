@@ -52,6 +52,11 @@ accorciava da tutte e due le parti ed era sbagliata; linee fino in fondo a destr
 a sinistra); aree di scarico nelle basi come in Pattern a zone; pulizia del bordo «Elimina» in tutti i
 preset; punto minimo 1 mm nei preset.
 
+**Nessun punto sotto il minimo, nemmeno l'ultimo** (Lorenzo, 2026-12-16: *«sì, correggi anche l'ultimo punto delle basi»*).
+La pulizia comune (R3, `enforceMinStitch`) tiene sempre il primo e l'ultimo punto di un tratto, così l'ultimo poteva restare
+a un decimo dal penultimo. Nel cannage si toglie il penultimo: il ricamo arriva dove arrivava. Gli altri tool che usano la
+stessa pulizia non sono stati toccati né misurati.
+
 **La lezione:** confrontare per ELEMENTI (cordoncini, fermi) non basta — i passaggi fra un pezzo e
 l'altro decidono le punte delle scalette e il test non li vedeva. Ordine e capo di partenza di ogni
 pezzo vanno presi dal DST, e c'è un test sulle estensioni corsia per corsia, passaggi compresi.
