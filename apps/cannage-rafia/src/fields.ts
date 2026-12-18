@@ -68,10 +68,12 @@ export const STOP_FIELDS: Field[] = [
  */
 export const BASI_FIELDS: Field[] = [
   { kind: 'num', name: 'reliefPercent', label: 'Scarico nelle aree', unit: '%', min: 0, step: 5, help: 'dentro le tinte marcate «Area di scarico» le basi hanno meno passate: 50 = metà; 0 = niente' },
+  { kind: 'num', name: 'ingrandimento1', label: 'Ingrandisci il pattern della base 1', unit: '%', min: 50, step: 5, help: 'tutte le misure del pattern in proporzione, come nel Generatore pattern; la distanza fra i fili resta quella; 100 = com’è' },
+  { kind: 'num', name: 'ingrandimento2', label: 'Ingrandisci il pattern della base 2', unit: '%', min: 50, step: 5, help: 'lo stesso per la base 2' },
 ];
 
-/** I valori di partenza delle basi (scarico del 50% nelle aree di scarico). */
-export const BASI_VALORI: Valori = { reliefPercent: 50 };
+/** I valori di partenza delle basi (scarico del 50% nelle aree di scarico, pattern alla loro misura). */
+export const BASI_VALORI: Valori = { reliefPercent: 50, ingrandimento1: 100, ingrandimento2: 100 };
 
 /**
  * Lo stop 6, la cornice. Anche qui la soglia è in % nel pannello e frazione nel motore: la conversione

@@ -110,6 +110,23 @@ in [aree vuote nel cannage](../decisioni/cannage-aree-vuote.md).
 Gli stop si possono dividere in base ai punti di una spolina (casella, spenta di serie): i punti sono un massimo, ci si ferma
 sempre a oggetto finito, e al posto delle fermature ci sono scarichi di 1 cm. Le scelte in [cambio spolina](../decisioni/cannage-cambio-spolina.md).
 
+## I pattern delle basi vengono dal Generatore (2026-12-16)
+
+Lorenzo: *«avrei bisogno di poter caricare preset pattern creati su generatore di pattern. O almeno che ci sia un collegamento …
+sennò più semplicemente poter dare una percentuale di allargamento in proporzione»*. Ci sono tutte e tre le cose
+(`pattern-basi.ts`): i preset Locali del Generatore compaiono nei menu delle basi, si può caricare il file esportato da lì, e ogni
+base ha la sua percentuale, separata perché i due pattern sono diversi.
+
+- La percentuale è quella del Generatore (`parameterScalePercent`) e si moltiplica con quella del preset: crescono le
+  misure, non l'interlinea. Sotto il 50% non si scende: al 20% il davanti ha un milione di punti e la pagina resta ferma 11 secondi.
+- Un preset Locale vive su un browser solo: il progetto lo porta **per intero**, non per nome. Riaprendolo vale quello del
+  progetto, anche se il Locale con lo stesso nome nel frattempo è cambiato.
+- Un preset è il pattern, non il pezzo: formato e sagoma del Generatore si lasciano fuori, e la sua *Impuntura nelle aree vuote*
+  qui è spenta.
+
+**Aperto** (c'era già, trovato misurando): sul cartamodello curvo la base 2 col pattern *PIENA* ha un passaggio dritto che esce dal
+pezzo fino a circa 18 mm, in basso. Nasce nel percorso comune delle zone (`@rg/pattern-grammar`), usato anche da Pattern a zone.
+
 ## Il cartamodello curvo (14/10)
 
 Lorenzo, 14/10: sul cartamodello della borsa curva (`test/fixtures/cannage-rafia-curvo.svg`) i rombi non stanno
