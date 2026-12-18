@@ -30,6 +30,8 @@ const stop: DichiarazioneParametro[] = [
 
 const basi: DichiarazioneParametro[] = [
   { id: 'reliefPercent', dove: 'basiParams', etichetta: 'Scarico nelle aree', aiuto: 'Dentro le tinte marcate «Area di scarico» le basi hanno meno passate: 50 = metà; 0 = niente.', tipo: 'num', unita: '%', min: 0, passo: 5, predefinito: 50, regole: ['R28'], concetto: 'aree-di-scarico' },
+  { id: 'baseScale1', nome: 'ingrandimento1', dove: 'basiParams', etichetta: 'Ingrandisci il pattern della base 1', aiuto: 'Tutte le misure del pattern in proporzione, come nel Generatore pattern; la distanza fra i fili resta quella; 100 = com’è.', tipo: 'num', unita: '%', min: 50, passo: 5, predefinito: 100, concetto: 'scala' },
+  { id: 'baseScale2', nome: 'ingrandimento2', dove: 'basiParams', etichetta: 'Ingrandisci il pattern della base 2', aiuto: 'Lo stesso per la base 2.', tipo: 'num', unita: '%', min: 50, passo: 5, predefinito: 100, concetto: 'scala' },
 ];
 
 const programma: DichiarazioneParametro[] = [

@@ -8,7 +8,8 @@ import { montaSimulatore, type Simulatore } from '@rg/ui/simulatore';
 import { saveTextFile, saveBinaryFile, saveOutcomeMessage } from '@rg/ui/save';
 import { collegaStilista, prendiSelezioneStilista, stratiCuciti, type AggancioStilista } from '@rg/ui/stilista';
 // La libreria dei pattern è quella del Generatore pattern, letta dal suo file (come fa Pattern a zone):
-// un preset pubblicato lì è subito disponibile per le basi, senza un doppione da tenere allineato.
+// un preset pubblicato lì è subito disponibile per le basi, senza un doppione da tenere allineato. Accanto ci sono
+// i preset salvati lì su questo browser e quelli caricati da un file: vedi pattern-basi.ts.
 import sharedPresetsRaw from '../../pattern-grammar/src/presets.shared.json?raw';
 import { PARAMETRI_DAVANTI, type Punto } from './linee';
 import { PARAMETRI_STOP } from './stop';
@@ -21,6 +22,7 @@ import {
   sagomaBordo as sagomaBordoDi, latiContorno as latiContornoDi, sceltaDi as sceltaDiDi,
   type IngressoCannage, type ParamsCannage, type Ruolo,
 } from './motore';
+import { AGGIUNTO, conPrefisso, leggiPreset, LOCALE, nomePattern, PRESET_LOCALI_KEY, riapriBasi, salvaBasi, type Libreria } from './pattern-basi';
 import { contaRombi } from './curvo';
 import { contornoDaZone, lineeDaModello, zoneDaModello, type LetturaReticolo, type LineaAperta, type Zona } from './reticolo';
 import {
@@ -43,6 +45,9 @@ const RUOLI: [Ruolo, string][] = [
 const PRESETS: Record<string, PatternConfig> = (() => {
   try { return JSON.parse(sharedPresetsRaw) as Record<string, PatternConfig>; } catch { return {}; }
 })();
+
+/** I preset salvati nel Generatore pattern su questo browser. */
+const presetLocali = (): Libreria => { try { return leggiPreset(localStorage.getItem(PRESET_LOCALI_KEY)); } catch { return {}; } };
 
 /** Tetto al disegno incorporato nei metadati, come in Pattern a zone: oltre, il file porta i soli parametri. */
 const MAX_DRAWING_KB = 256;
@@ -80,6 +85,10 @@ export function mountCannageRafia(root: HTMLElement, opts: { backHref?: string }
   let latiScelti: (Punto & { passaggio: Passaggio })[] = [];
   let scegliLati = false;
   const primoPreset = Object.keys(PRESETS)[0] ?? '';
+  /** I preset Locali del Generatore, e quelli arrivati da un file o da un progetto riaperto (che viaggiano nel progetto). */
+  let locali = presetLocali();
+  let aggiunti: Libreria = {};
+  const libreria = (): Libreria => ({ ...PRESETS, ...conPrefisso(LOCALE, locali), ...aggiunti });
   const basi = {
     p1: BASI_PREDEFINITE.p1 in PRESETS ? BASI_PREDEFINITE.p1 : primoPreset,
     p2: BASI_PREDEFINITE.p2 in PRESETS ? BASI_PREDEFINITE.p2 : primoPreset,
@@ -111,7 +120,7 @@ export function mountCannageRafia(root: HTMLElement, opts: { backHref?: string }
   const pz = hookPanZoom($('canvas'), $('layer'), (z) => { $('zoom').textContent = `zoom ${Math.round(z * 100)}%`; });
   const fmt = (v: number) => v.toLocaleString('it-IT', { maximumFractionDigits: 1 });
   /** L'ingresso del motore: il disegno letto e le scelte a mano (ruoli, basi, lati). */
-  const ingresso = (): IngressoCannage => ({ zone, linee, ruoli, basi, presets: PRESETS, latiScelti });
+  const ingresso = (): IngressoCannage => ({ zone, linee, ruoli, basi, presets: libreria(), latiScelti });
   /** Le sei chiavi che il file di progetto salva. */
   const parametri = (): ParamsCannage => ({ params: cfg, stop: cfgStop, basiParams: cfgBasi, cornice: cfgCornice, programma: cfgProgramma, bordatura: cfgBordatura });
   const conRuolo = (r: Ruolo) => conRuoloDi(ruoli, r);
@@ -304,20 +313,65 @@ export function mountCannageRafia(root: HTMLElement, opts: { backHref?: string }
     box.appendChild(help);
   }
 
-  // ---- 05 Stop 3 e 4: i pattern delle basi e lo scarico ----
+  // ---- 05 Stop 3 e 4: i pattern delle basi, il loro ingrandimento e lo scarico ----
+  /** I due menu dei pattern. I nomi li scrive l'utente (o un file): si mettono come testo, mai come HTML. */
+  function riempiMenuBasi(dove: ParentNode = root) {
+    const gruppi: [string, string[]][] = [
+      ['Condivisi', Object.keys(PRESETS)],
+      ['Salvati nel Generatore pattern', Object.keys(conPrefisso(LOCALE, locali))],
+      ['Da un file o dal progetto', Object.keys(aggiunti)],
+    ];
+    for (const [id, k] of [['baseP1', 'p1'], ['baseP2', 'p2']] as const) {
+      dove.querySelector(`#${id}`)!.replaceChildren(...gruppi.filter(([, chiavi]) => chiavi.length).map(([titolo, chiavi]) => {
+        const g = document.createElement('optgroup');
+        g.label = titolo;
+        g.append(...chiavi.map((c) => new Option(nomePattern(c), c, c === basi[k], c === basi[k])));
+        return g;
+      }));
+    }
+  }
+
+  /** Il Generatore pattern, aperto in un'altra scheda, ha cambiato i suoi preset: le basi li seguono. */
+  function seguiGeneratore(ev: StorageEvent) {
+    if (!root.querySelector('#baseP1')) { window.removeEventListener('storage', seguiGeneratore); return; }
+    if (ev.key !== null && ev.key !== PRESET_LOCALI_KEY) return;
+    const prima = locali;
+    locali = presetLocali();
+    for (const k of ['p1', 'p2'] as const) {
+      const nome = nomePattern(basi[k]);
+      if (!basi[k].startsWith(LOCALE) || locali[nome]) continue;
+      // eliminato di là mentre qui si usa: la base non cambia sotto le mani, il pattern resta nel progetto
+      aggiunti[AGGIUNTO + nome] = prima[nome];
+      basi[k] = AGGIUNTO + nome;
+    }
+    riempiMenuBasi();
+    aggiorna();
+  }
+
   function basiGrid(): HTMLElement {
     const box = document.createElement('div');
     box.className = 'rg-param-grid';
-    const opzioni = (scelto: string) => Object.keys(PRESETS).map((n) => `<option value="${n}"${n === scelto ? ' selected' : ''}>${n}</option>`).join('');
     box.innerHTML = `
       <label class="rg-field rg-param-grid__wide"><span class="rg-field__label">Pattern della base 1 (stop 3)</span>
-        <select id="baseP1" class="rg-select">${opzioni(basi.p1)}</select></label>
+        <select id="baseP1" class="rg-select"></select></label>
       <label class="rg-field rg-param-grid__wide"><span class="rg-field__label">Pattern della base 2 (stop 4)</span>
-        <select id="baseP2" class="rg-select">${opzioni(basi.p2)}</select></label>`;
-    for (const f of BASI_FIELDS) box.appendChild(fieldEl(f, cfgBasi, () => aggiorna()));
+        <select id="baseP2" class="rg-select"></select></label>
+      <div class="rg-cluster rg-param-grid__wide">
+        <button id="caricaPreset" type="button" class="rg-button rg-button--ghost rg-button--small">Carica preset da file</button>
+        <input id="presetInput" type="file" accept=".json,application/json" hidden />
+      </div>
+      <small id="presetStatus" class="rg-field__help rg-param-grid__wide" role="status"></small>`;
+    // ogni ingrandimento sta sotto il suo pattern; lo scarico, che vale per tutte e due, in fondo
+    const sotto: Record<string, Element | null> = { ingrandimento1: box.querySelector('#baseP1'), ingrandimento2: box.querySelector('#baseP2') };
+    for (const f of BASI_FIELDS) {
+      const el = fieldEl(f, cfgBasi, () => aggiorna());
+      const menu = sotto[f.name];
+      if (menu) { el.classList.add('rg-param-grid__wide'); menu.closest('label')!.after(el); } else box.appendChild(el);
+    }
+    riempiMenuBasi(box);
     const help = document.createElement('small');
     help.className = 'rg-field__help rg-param-grid__wide';
-    help.textContent = 'Le basi riempiono le zone della loro tinta, a righe da sinistra, coi passaggi sui bordi dei rombi: lo stesso motore di Pattern a zone. I pattern vengono dalla libreria condivisa del Generatore pattern. Le aree di scarico e le aree vuote si marcano in 02 Colori e ruoli.';
+    help.textContent = 'Le basi riempiono le zone della loro tinta, a righe da sinistra, coi passaggi sui bordi dei rombi: lo stesso motore di Pattern a zone. I pattern vengono dal Generatore pattern: quelli condivisi e quelli che salvi lì su questo browser, che compaiono da soli. Il pattern scelto viaggia nel file del progetto. Le aree di scarico e le aree vuote si marcano in 02 Colori e ruoli.';
     box.appendChild(help);
     return box;
   }
@@ -561,7 +615,7 @@ export function mountCannageRafia(root: HTMLElement, opts: { backHref?: string }
   // ---- progetto riapribile (R9/R27/R31): parametri, pattern delle basi, ruoli e — se ci sta — il disegno ----
   function progetto(): Record<string, unknown> {
     const base = {
-      rgProject: 'cannage-rafia', params: cfg, stop: cfgStop, basi, basiParams: cfgBasi, cornice: cfgCornice, programma: cfgProgramma,
+      rgProject: 'cannage-rafia', params: cfg, stop: cfgStop, ...salvaBasi(basi, libreria(), PRESETS), basiParams: cfgBasi, cornice: cfgCornice, programma: cfgProgramma,
       bordatura: cfgBordatura, latiBordatura: latiScelti, ruoli,
     };
     const arrotonda = (pl: Punto[]) => pl.map((p) => ({ x: Number(p.x.toFixed(3)), y: Number(p.y.toFixed(3)) }));
@@ -587,13 +641,13 @@ export function mountCannageRafia(root: HTMLElement, opts: { backHref?: string }
     const parProgramma = metadata?.programma as Valori | undefined;
     const parBordatura = metadata?.bordatura as Valori | undefined;
     const lati = metadata?.latiBordatura as (Punto & { passaggio?: Passaggio })[] | undefined;
-    const salvateBasi = metadata?.basi as { p1?: string; p2?: string } | undefined;
     const salvati = metadata?.ruoli as Record<string, Ruolo> | undefined;
     const drawing = metadata?.drawing as { name?: string; zones?: Zona[]; lines?: LineaAperta[] } | undefined;
     if (!params && !salvati && !drawing?.zones?.length) return false;
     if (params) for (const f of LINEE_FIELDS) if (f.name in params) cfg[f.name] = params[f.name];
     if (parStop) for (const f of STOP_FIELDS) if (f.name in parStop) cfgStop[f.name] = parStop[f.name];
-    if (parBasi) for (const f of BASI_FIELDS) if (f.name in parBasi) cfgBasi[f.name] = parBasi[f.name];
+    // un progetto di prima non dice gli ingrandimenti: erano 100, non quelli rimasti nel pannello
+    if (parBasi) for (const f of BASI_FIELDS) cfgBasi[f.name] = parBasi[f.name] ?? BASI_VALORI[f.name];
     if (parCornice) for (const f of CORNICE_FIELDS) if (f.name in parCornice) cfgCornice[f.name] = parCornice[f.name];
     if (parProgramma) for (const f of PROGRAMMA_FIELDS) if (f.name in parProgramma) cfgProgramma[f.name] = parProgramma[f.name];
     if (parBordatura) for (const f of BORDATURA_FIELDS) if (f.name in parBordatura) cfgBordatura[f.name] = parBordatura[f.name];
@@ -602,8 +656,9 @@ export function mountCannageRafia(root: HTMLElement, opts: { backHref?: string }
         .filter((p) => Number.isFinite(p?.x) && Number.isFinite(p?.y))
         .map((p) => ({ x: p.x, y: p.y, passaggio: p.passaggio === 'singola' ? 'singola' : 'doppia' }));
     }
-    if (salvateBasi?.p1 && salvateBasi.p1 in PRESETS) basi.p1 = salvateBasi.p1;
-    if (salvateBasi?.p2 && salvateBasi.p2 in PRESETS) basi.p2 = salvateBasi.p2;
+    const riaperte = riapriBasi(metadata as Parameters<typeof riapriBasi>[0], basi, PRESETS, locali);
+    Object.assign(basi, riaperte.basi);
+    aggiunti = { ...aggiunti, ...riaperte.aggiunti };
     if (salvati) {
       // il primo giorno la bordatura era un ruolo solo, sempre doppia
       for (const [c, r] of Object.entries(salvati)) ruoli[c] = (r as string) === 'bordatura' ? 'bordaturaDoppia' : r;
@@ -723,6 +778,24 @@ export function mountCannageRafia(root: HTMLElement, opts: { backHref?: string }
     $('togliLati').addEventListener('click', () => { latiScelti = []; aggiorna(); });
     $('baseP1').addEventListener('change', (ev) => { basi.p1 = (ev.target as HTMLSelectElement).value; aggiorna(); });
     $('baseP2').addEventListener('change', (ev) => { basi.p2 = (ev.target as HTMLSelectElement).value; aggiorna(); });
+    $('caricaPreset').addEventListener('click', () => $('presetInput').click());
+    $('presetInput').addEventListener('change', (ev) => {
+      const input = ev.target as HTMLInputElement;
+      const file = input.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const letti = leggiPreset(String(reader.result)), nomi = Object.keys(letti);
+        aggiunti = { ...aggiunti, ...conPrefisso(AGGIUNTO, letti) };
+        riempiMenuBasi();
+        aggiorna(); // un preset con lo stesso nome di uno già caricato ne prende il posto, anche se è in uso
+        $('presetStatus').textContent = nomi.length
+          ? `Caricato da ${file.name}: ${nomi.join(', ')}. Ora si può scegliere nei due menu.`
+          : `In ${file.name} non c’è nessun preset: serve il file che esce da «Esporta file» nel Generatore pattern.`;
+        input.value = '';
+      };
+      reader.readAsText(file);
+    });
     $('presetLinee').addEventListener('change', (ev) => {
       const p = PRESET_LINEE.find((x) => x.id === (ev.target as HTMLSelectElement).value);
       if (!p) return;
@@ -731,6 +804,8 @@ export function mountCannageRafia(root: HTMLElement, opts: { backHref?: string }
       aggiorna();
     });
   }
+
+  window.addEventListener('storage', seguiGeneratore);
 
   $('fitBtn').addEventListener('click', () => pz.fit());
   $('simBtn').addEventListener('click', () => {
