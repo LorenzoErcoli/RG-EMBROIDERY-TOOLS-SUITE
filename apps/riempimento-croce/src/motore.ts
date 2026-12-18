@@ -29,13 +29,15 @@ export interface ParametriRiempimento {
   noVisible: boolean;
   /** Il passaggio più lungo: oltre questi mm in vista (o di filo, se non si può vedere) si salta. */
   maxTravelMm: number;
+  /** La zona di lavoro: i punti di un colore in un quadrato di questa misura si finiscono prima di spostarsi. 0 = le aree intere. */
+  zoneMm: number;
   maxStitchMm: number;
   travelStitchMm: number;
 }
 
 export const PARAMETRI_RIEMPIMENTO: ParametriRiempimento = {
   realWidthMm: 0, panelWidthMm: 120, panelHeightMm: 80, cellWidthMm: 3, cellHeightMm: 3, rowOverlapPct: 0,
-  clusterPct: 50, clusterMm: 15, colorOverlapPct: 0, seed: 1, noVisible: false, maxTravelMm: 1000, maxStitchMm: DEFAULT_STITCH.maxStitchMm, travelStitchMm: DEFAULT_STITCH.travelStitchMm,
+  clusterPct: 50, clusterMm: 15, colorOverlapPct: 0, seed: 1, noVisible: false, maxTravelMm: 1000, zoneMm: 12, maxStitchMm: DEFAULT_STITCH.maxStitchMm, travelStitchMm: DEFAULT_STITCH.travelStitchMm,
 };
 
 /** I limiti di ogni numero: li usano i campi e la rilettura di un progetto. */
@@ -43,7 +45,7 @@ export const LIMITI: Record<{ [K in keyof ParametriRiempimento]: ParametriRiempi
   realWidthMm: { passo: 1, min: 0, max: 5000 }, panelWidthMm: { passo: 1, min: 5, max: 3000 }, panelHeightMm: { passo: 1, min: 5, max: 3000 },
   cellWidthMm: { passo: 0.1, min: 0.8, max: 30 }, cellHeightMm: { passo: 0.1, min: 0.8, max: 30 }, rowOverlapPct: { passo: 5, min: 0, max: 90 },
   clusterPct: { passo: 10, min: 0, max: 100 }, clusterMm: { passo: 1, min: 2, max: 300 }, colorOverlapPct: { passo: 5, min: 0, max: 100 },
-  seed: { passo: 1, min: 0, max: 99999, intero: true }, maxTravelMm: { passo: 10, min: 0, max: 3000 },
+  seed: { passo: 1, min: 0, max: 99999, intero: true }, maxTravelMm: { passo: 10, min: 0, max: 3000 }, zoneMm: { passo: 1, min: 0, max: 300 },
   maxStitchMm: { passo: 0.5, min: 1, max: 12 }, travelStitchMm: { passo: 0.5, min: 0.5, max: 12 },
 };
 
@@ -130,7 +132,7 @@ export function percorsoDi(campo: Campo, strati: Cells[], l: Pick<LavoroCroce, '
   accesi.forEach((i, n) => {
     const cover: Cells = new Map();
     for (const dopo of accesi.slice(n + 1)) for (const [k, m] of strati[dopo]) cover.set(k, m);
-    const strade = stradeDi(rete, campo.mask, strati[i], accesi.slice(0, n).map((k) => strati[k]), [cover], base?.punto ?? null, p.noVisible);
+    const strade = stradeDi(rete, campo.mask, strati[i], accesi.slice(0, n).map((k) => strati[k]), [cover], base?.punto ?? null, p.noVisible, p.zoneMm);
     out.strade.set(i, strade);
     out.colors.push(...routeCells(grid, strati[i], { ...params, base: null, cover, pieceOf: strade.lista }).colors);
   });
@@ -294,5 +296,7 @@ export function leggiProgetto(meta: Record<string, unknown> | null | undefined):
     for (let i = 1; i + 1 < r.length; i += 2) if (PUNTI.includes(r[i] as Stitch) && Number(r[i + 1]) < colori.length) punti.push({ stitch: r[i] as Stitch, color: Number(r[i + 1]) });
     if (Number.isInteger(r[0])) ritocchi.set(r[0] as number, punti);
   }
+  // un progetto di prima delle zone di lavoro si riapre com'era: aree intere
+  if (meta.params && typeof meta.params === 'object' && !('zoneMm' in scritti)) params.zoneMm = 0;
   return { params, colori, base: Math.round(tra(meta.base, 0, colori.length - 1, 0)), ruoli: meta.ruoli && typeof meta.ruoli === 'object' ? { ...(meta.ruoli as RuoliCroce) } : {}, contorni, ritocchi };
 }

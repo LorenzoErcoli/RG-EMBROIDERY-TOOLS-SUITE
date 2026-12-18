@@ -94,6 +94,7 @@ export function mountRiempimentoCroce(root: HTMLElement, opts: { backHref?: stri
         contenuto: `<div class="rg-param-grid">
     <label class="rg-choice rg-param-grid__wide"><input type="checkbox" id="c-noVisible"><span>${esc(T('noVisible').etichetta)}</span></label>
     <p class="rg-field__help rg-param-grid__wide">${esc(T('noVisible').aiuto ?? '')}</p>
+    ${campo('zoneMm')}
     ${campo('maxTravelMm')}
     ${campo('maxStitchMm')}
     ${campo('travelStitchMm')}

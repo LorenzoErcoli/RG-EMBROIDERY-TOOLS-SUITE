@@ -13,6 +13,11 @@
 //
 // - `lista`: le aree di un colore (celle che si toccano, anche di spigolo), nell'ordine che lascia meno filo in vista.
 //   Ogni area si finisce prima di passare alla successiva.
+// - LA ZONA DI LAVORO (Lorenzo, 2026-12-18: «evitare che il ricamo torni su aree già ricamate troppe volte, ma finisca tutti i
+//   punti vicini e poi si sposti»). Coi punti sparsi le celle che si toccano fanno un'area sola grande come il pezzo, e il
+//   motore la cuciva a righe da un lato all'altro, tornando cento volte sugli stessi posti. Ora un'area non esce da un
+//   quadrato di `zonaMm`: si finisce il quadrato, poi si va al più vicino (anche in linea d'aria, `VICINANZA`). A 0 la
+//   VICINANZA non conta: un progetto di prima si riapre con lo stesso ricamo, punto per punto.
 // - `strada`: la via da un punto a un altro, preferendo i punti suoi e quelli che i colori dopo copriranno.
 //
 // Nessun DOM.
@@ -29,6 +34,9 @@ const COSTO = { nascosto: 0.1, rifatto: 0.4, base: 1, colore: 1.2, vuoto: 10, tr
 
 /** Quante aree vicine si guardano per ognuna nel mettere in ordine. */
 const VICINE = 10;
+
+/** Con la zona di lavoro, nel mettere in ordine le aree, quanto pesa un mm in linea d'aria fra i loro centri, oltre alla strada (che fra due zone che si toccano è zero). */
+const VICINANZA = 0.5;
 
 interface Coda { push(n: number, d: number): void; pop(): number; vuota(): boolean; svuota(): void }
 
@@ -179,7 +187,7 @@ export interface Strade {
  * Le strade di un colore. `sue` = le sue celle; `prima` e `dopo` = quelle dei colori già cuciti e di quelli che verranno;
  * `base` = il punto della base (anche spenta: le strade hanno la sua forma), o null se il colore è la base. Con `maiInVista` si va solo dove il filo resta coperto.
  */
-export function stradeDi(rete: Rete, mask: Uint8Array | null, sue: Cells, prima: Cells[], dopo: Cells[], base: Stitch | null, maiInVista: boolean): Strade {
+export function stradeDi(rete: Rete, mask: Uint8Array | null, sue: Cells, prima: Cells[], dopo: Cells[], base: Stitch | null, maiInVista: boolean, zonaMm = 0): Strade {
   const { g, a, b, lungo, tipo, inizio, tratti, x, y } = rete, E = a.length, N = x.length;
   const costo = new Float64Array(E), vista = new Uint8Array(E).fill(1), passato = new Uint8Array(E);
   for (let e = 0; e < E; e++) costo[e] = lungo[e] * (base === 'down' || base === 'up' ? COSTO.traverso : COSTO.vuoto);
@@ -195,7 +203,12 @@ export function stradeDi(rete: Rete, mask: Uint8Array | null, sue: Cells, prima:
   for (let e = 0; e < E; e++) if (tipo[e] === GIUNTA) vista[e] = 0;
   const aperto = (e: number): boolean => !maiInVista || !vista[e];
 
-  // ---- le aree: le celle che si toccano, anche di spigolo
+  // ---- le aree: le celle che si toccano, anche di spigolo, e che stanno nella stessa zona del pezzo (quadrati di `zonaMm`)
+  const p = rowPitch(g), zona = (k: number): number => {
+    if (!(zonaMm > 0)) return 0;
+    const r = Math.floor(k / g.cols), c = k % g.cols;
+    return Math.floor(((c + 0.5) * g.cellW) / zonaMm) * 100003 + Math.floor((r * p + g.cellH / 2) / zonaMm);
+  };
   const area = new Int32Array(g.rows * g.cols).fill(-1), celle: number[][] = [];
   for (const k0 of sue.keys()) {
     if (area[k0] >= 0) continue;
@@ -205,7 +218,7 @@ export function stradeDi(rete: Rete, mask: Uint8Array | null, sue: Cells, prima:
       const r = Math.floor(q[i] / g.cols), c = q[i] % g.cols;
       for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
         const r2 = r + dr, c2 = c + dc, k = r2 * g.cols + c2;
-        if (r2 >= 0 && c2 >= 0 && r2 < g.rows && c2 < g.cols && area[k] < 0 && sue.has(k)) { area[k] = celle.length; q.push(k); }
+        if (r2 >= 0 && c2 >= 0 && r2 < g.rows && c2 < g.cols && area[k] < 0 && sue.has(k) && zona(k) === zona(k0)) { area[k] = celle.length; q.push(k); }
       }
     }
     celle.push(q);
@@ -239,7 +252,7 @@ export function stradeDi(rete: Rete, mask: Uint8Array | null, sue: Cells, prima:
   // ---- l'ordine
   const areaDelNodo = new Int32Array(N).fill(-1), nodiArea: number[][] = celle.map(() => []);
   for (const [k, m] of sue) for (const e of rete.stanghette(Math.floor(k / g.cols), k % g.cols, m.stitch)) for (const n of [a[e], b[e]]) if (areaDelNodo[n] < 0) { areaDelNodo[n] = area[k]; nodiArea[area[k]].push(n); }
-  const ordine = ordinaAree(celle, nodiArea, g, (i, basta) => {
+  const ordine = ordinaAree(celle, nodiArea, g, zonaMm > 0 ? VICINANZA : 0, (i, basta) => {
     pulisci(); giro++;
     for (const n of nodiArea[i]) parti(n);
     const viste = new Set([i]);
@@ -296,14 +309,14 @@ export function stradeDi(rete: Rete, mask: Uint8Array | null, sue: Cells, prima:
  * si spostano aree) finché il filo fra un'area e l'altra si accorcia. `vicine(i, basta)` chiama `basta(area, distanza)`
  * dalla più vicina in su, finché non ritorna true.
  */
-function ordinaAree(celle: number[][], nodi: number[][], g: GridSpec, vicine: (i: number, basta: (v: number, d: number) => boolean) => void): number[] {
+function ordinaAree(celle: number[][], nodi: number[][], g: GridSpec, vicinanza: number, vicine: (i: number, basta: (v: number, d: number) => boolean) => void): number[] {
   const n = celle.length;
   if (n < 2 || nodi.some((q) => !q.length)) return celle.map((_, i) => i);
   const note: Array<Map<number, number>> = celle.map(() => new Map());
   for (let i = 0; i < n; i++) { let viste = 0; vicine(i, (v, d) => { note[i].set(v, d); note[v].set(i, Math.min(d, note[v].get(i) ?? Infinity)); return ++viste >= VICINE; }); }
   // quelle non guardate si stimano in linea d'aria, di più
   const p = rowPitch(g), cx = celle.map((q) => q.reduce((t, k) => t + (k % g.cols), 0) / q.length * g.cellW), cy = celle.map((q) => q.reduce((t, k) => t + Math.floor(k / g.cols), 0) / q.length * p);
-  const D = (i: number, j: number): number => note[i].get(j) ?? 2 * Math.hypot(cx[i] - cx[j], cy[i] - cy[j]) + 2 * g.cellW;
+  const D = (i: number, j: number): number => (note[i].get(j) ?? 2 * Math.hypot(cx[i] - cx[j], cy[i] - cy[j]) + 2 * g.cellW) + vicinanza * Math.hypot(cx[i] - cx[j], cy[i] - cy[j]);
 
   const fatta = new Uint8Array(n), giro: number[] = [];
   let ora = 0;
@@ -312,7 +325,7 @@ function ordinaAree(celle: number[][], nodi: number[][], g: GridSpec, vicine: (i
     fatta[ora] = 1; giro.push(ora);
     if (giro.length === n) break;
     let poi = -1, dm = Infinity;
-    for (const [v, d] of note[ora]) if (!fatta[v] && d < dm) { poi = v; dm = d; }
+    for (const v of note[ora].keys()) if (!fatta[v] && D(ora, v) < dm) { poi = v; dm = D(ora, v); }
     if (poi < 0) for (let v = 0; v < n; v++) if (!fatta[v] && D(ora, v) < dm) { poi = v; dm = D(ora, v); }
     ora = poi;
   }
@@ -322,7 +335,8 @@ function ordinaAree(celle: number[][], nodi: number[][], g: GridSpec, vicine: (i
   const gira = (i: number, j: number): void => { while (i < j) { const t = giro[i]; giro[i] = giro[j]; giro[j] = t; posto[giro[i]] = i; posto[giro[j]] = j; i++; j--; } };
   const raddrizza = (): void => { for (let volta = 0, meglio = true; meglio && volta < 40; volta++) {
     meglio = false;
-    for (let v = 0; v < n; v++) for (const [w, d] of note[v]) {
+    for (let v = 0; v < n; v++) for (const w of note[v].keys()) {
+      const d = D(v, w);
       // si gira il tratto fra v e w, così restano uno accanto all'altro
       const i = posto[v], j = posto[w];
       if (Math.abs(i - j) < 2) continue;
