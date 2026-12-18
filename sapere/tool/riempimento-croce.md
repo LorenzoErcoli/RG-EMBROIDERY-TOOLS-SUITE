@@ -68,7 +68,10 @@ la base, e il filo non poteva che saltare (168 salti sul pannello di serie, fino
   - Provati 8, 10, 12, 15, 20 mm, e rettangoli più larghi che alti: 8–12 è il meglio, 20 già perde metà del guadagno.
   - Il prezzo: con la V a **macchie grandi** (agglomerati 100) il filo cresce del 14% (più cambi di riga con la mezza V).
     Se dà fastidio si alza la zona o si mette 0 per quel lavoro.
-  - Un progetto salvato prima si riapre a 0, così il ricamo è lo stesso.
+  - Un progetto salvato prima si riapre a 0, così il ricamo è lo stesso. **Lezione**: la prima versione metteva la
+    distanza in linea d'aria nell'ordine delle aree anche a 0, e cambiava tutti i 26 lavori provati; la prova del DST
+    riaperto non poteva accorgersene (confronta il codice nuovo con sé stesso). Ora a 0 la distanza non conta, e quei
+    26 lavori sono identici byte per byte al ricamo di prima. Per dire «identico» si confronta col codice vecchio.
 - **Il filo sopra la base si vede**: è del suo colore. Se a macchina dà fastidio: più agglomerati, o «mai in vista» coi tagli.
 - Codice in `apps/riempimento-croce/src/strade.ts`. Il Punto croce non è cambiato.
 

@@ -16,7 +16,8 @@
 // - LA ZONA DI LAVORO (Lorenzo, 2026-12-18: «evitare che il ricamo torni su aree già ricamate troppe volte, ma finisca tutti i
 //   punti vicini e poi si sposti»). Coi punti sparsi le celle che si toccano fanno un'area sola grande come il pezzo, e il
 //   motore la cuciva a righe da un lato all'altro, tornando cento volte sugli stessi posti. Ora un'area non esce da un
-//   quadrato di `zonaMm`: si finisce il quadrato, poi si va al più vicino (anche in linea d'aria, `VICINANZA`).
+//   quadrato di `zonaMm`: si finisce il quadrato, poi si va al più vicino (anche in linea d'aria, `VICINANZA`). A 0 la
+//   VICINANZA non conta: un progetto di prima si riapre con lo stesso ricamo, punto per punto.
 // - `strada`: la via da un punto a un altro, preferendo i punti suoi e quelli che i colori dopo copriranno.
 //
 // Nessun DOM.
@@ -34,7 +35,7 @@ const COSTO = { nascosto: 0.1, rifatto: 0.4, base: 1, colore: 1.2, vuoto: 10, tr
 /** Quante aree vicine si guardano per ognuna nel mettere in ordine. */
 const VICINE = 10;
 
-/** Nel mettere in ordine le aree, quanto pesa un mm in linea d'aria fra i loro centri, oltre alla strada (che fra due zone che si toccano è zero). */
+/** Con la zona di lavoro, nel mettere in ordine le aree, quanto pesa un mm in linea d'aria fra i loro centri, oltre alla strada (che fra due zone che si toccano è zero). */
 const VICINANZA = 0.5;
 
 interface Coda { push(n: number, d: number): void; pop(): number; vuota(): boolean; svuota(): void }
@@ -251,7 +252,7 @@ export function stradeDi(rete: Rete, mask: Uint8Array | null, sue: Cells, prima:
   // ---- l'ordine
   const areaDelNodo = new Int32Array(N).fill(-1), nodiArea: number[][] = celle.map(() => []);
   for (const [k, m] of sue) for (const e of rete.stanghette(Math.floor(k / g.cols), k % g.cols, m.stitch)) for (const n of [a[e], b[e]]) if (areaDelNodo[n] < 0) { areaDelNodo[n] = area[k]; nodiArea[area[k]].push(n); }
-  const ordine = ordinaAree(celle, nodiArea, g, (i, basta) => {
+  const ordine = ordinaAree(celle, nodiArea, g, zonaMm > 0 ? VICINANZA : 0, (i, basta) => {
     pulisci(); giro++;
     for (const n of nodiArea[i]) parti(n);
     const viste = new Set([i]);
@@ -308,14 +309,14 @@ export function stradeDi(rete: Rete, mask: Uint8Array | null, sue: Cells, prima:
  * si spostano aree) finché il filo fra un'area e l'altra si accorcia. `vicine(i, basta)` chiama `basta(area, distanza)`
  * dalla più vicina in su, finché non ritorna true.
  */
-function ordinaAree(celle: number[][], nodi: number[][], g: GridSpec, vicine: (i: number, basta: (v: number, d: number) => boolean) => void): number[] {
+function ordinaAree(celle: number[][], nodi: number[][], g: GridSpec, vicinanza: number, vicine: (i: number, basta: (v: number, d: number) => boolean) => void): number[] {
   const n = celle.length;
   if (n < 2 || nodi.some((q) => !q.length)) return celle.map((_, i) => i);
   const note: Array<Map<number, number>> = celle.map(() => new Map());
   for (let i = 0; i < n; i++) { let viste = 0; vicine(i, (v, d) => { note[i].set(v, d); note[v].set(i, Math.min(d, note[v].get(i) ?? Infinity)); return ++viste >= VICINE; }); }
   // quelle non guardate si stimano in linea d'aria, di più
   const p = rowPitch(g), cx = celle.map((q) => q.reduce((t, k) => t + (k % g.cols), 0) / q.length * g.cellW), cy = celle.map((q) => q.reduce((t, k) => t + Math.floor(k / g.cols), 0) / q.length * p);
-  const D = (i: number, j: number): number => (note[i].get(j) ?? 2 * Math.hypot(cx[i] - cx[j], cy[i] - cy[j]) + 2 * g.cellW) + VICINANZA * Math.hypot(cx[i] - cx[j], cy[i] - cy[j]);
+  const D = (i: number, j: number): number => (note[i].get(j) ?? 2 * Math.hypot(cx[i] - cx[j], cy[i] - cy[j]) + 2 * g.cellW) + vicinanza * Math.hypot(cx[i] - cx[j], cy[i] - cy[j]);
 
   const fatta = new Uint8Array(n), giro: number[] = [];
   let ora = 0;
