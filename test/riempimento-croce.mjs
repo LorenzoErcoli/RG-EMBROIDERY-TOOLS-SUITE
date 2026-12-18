@@ -82,6 +82,15 @@ export function proveRiempimentoCroce(rg, check) {
   check('da una V a quella quattro righe sotto: si scende con altre V, senza allontanarsi di più di una colonna, cucite 3 volte', [pila.tracce[1].polylines.length, [...lati].every((v) => v >= 26.9 && v <= 36.1), lati.size > 2, lungo(pila.tracce[1]) > 3 * pila.inVistaMm], [1, true, true, true]);
   const mai = fai([BASE, A, B, C], { noVisible: true });
   check('«mai passaggi in vista»: 0 mm in vista, e dove il filo non è coperto si salta', [mai.inVistaMm, mai.salti > 20], [0, true]);
+  // la zona di lavoro (Lorenzo, 2026-12-18: «evitare che il ricamo torni su aree già ricamate troppe volte, ma finisca tutti
+  // i punti vicini e poi si sposti»): quante volte l'ago rientra in un quadretto di 10 mm dopo aver cucito altrove 150 mm
+  const ritorni = (e) => { let n = 0; for (const s of e.tracce.slice(1)) { const ultimo = new Map(); let filo = 0; for (const pl of s.polylines) pl.forEach((q, k) => { if (k) filo += Math.hypot(q.x - pl[k - 1].x, q.y - pl[k - 1].y); const t = Math.floor(q.x / 10) + ',' + Math.floor(q.y / 10), u = ultimo.get(t); if (u !== undefined && filo - u > 150) n++; ultimo.set(t, filo); }); } return n; };
+  for (const [punto, ov, h] of [['v', 40, 5], ['cross', 0, 3]]) {
+    const z = (zoneMm) => fai([BASE, col('#111111', 40, { punto }), col('#222222', 15, { punto })], { panelWidthMm: 150, panelHeightMm: 150, cellHeightMm: h, rowOverlapPct: ov, clusterPct: 0, zoneMm });
+    const intere = z(0), zone = z(12);
+    check(`zona di lavoro 12 mm (${punto}, punti sparsi): il filo torna dove ha già cucito almeno un terzo di volte in meno, senza salti e senza più filo`,
+      [ritorni(zone) < ritorni(intere) * 0.67, zone.salti, lungo(zone.tracce[1]) <= lungo(intere.tracce[1]) * 1.02], [true, 0, true]);
+  }
   check('«passaggio più lungo» a 0: si salta invece di farsi vedere', [fai([BASE, A, B, C], { maxTravelMm: 0 }).inVistaMm, fai([BASE, A, B, C], { maxTravelMm: 0 }).salti > 20], [0, true]);
   // quattro macchie di 4 × 4 ai quattro angoli: si finisce ognuna prima di andare alla vicina
   const macchie = new Map(), angoli = [[3, 3], [3, 33], [23, 3], [23, 33]];
@@ -133,6 +142,7 @@ export function proveRiempimentoCroce(rg, check) {
   const letto = rg.rcrLeggi(rg.readDstMetadata(rg.dstFromExportLayers(e1.tracce, { metadata: rg.rcrProgetto(lavoro) })));
   check('un DST si riapre com\'era: colori, forma, ritocchi e lo stesso ricamo', [letto.colori, [...letto.ritocchi], letto.params, JSON.stringify(rg.rcrCostruisci(letto).tracce) === JSON.stringify(e1.tracce)], [lavoro.colori, [...rit], lavoro.params, true]);
   const strano = rg.rcrLeggi({ rgProject: 'riempimento-croce', params: { cellWidthMm: -4, clusterPct: 900, seed: 'tre' }, colori: [{ colore: 'rosso' }, { colore: '#ABCDEF', quota: 500, punto: 'boh', passate: 0 }], base: 7 });
+  check('un progetto salvato prima delle zone di lavoro si riapre com\'era, ad aree intere; uno nuovo ha 12 mm', [rg.rcrLeggi({ rgProject: 'riempimento-croce', params: { seed: 3 }, colori: [] }).params.zoneMm, rg.rcrLeggi({ rgProject: 'riempimento-croce', colori: [] }).params.zoneMm], [0, 12]);
   check('un file strano si riporta nei limiti; quello di un altro tool non si apre', [strano.params.cellWidthMm, strano.params.clusterPct, strano.params.seed, strano.colori, strano.base, rg.rcrLeggi({ rgProject: 'cross-stitch' })],
     [0.8, 100, 1, [{ colore: '#abcdef', quota: 100, punto: 'cross', passate: 1, sopra: false }], 0, null]);
 }

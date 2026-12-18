@@ -2930,6 +2930,11 @@
         "maxTravelMm": {
           "$ref": "#/$defs/maxTravelMm",
           "default": 1000
+        },
+        "zoneMm": {
+          "$ref": "#/$defs/workZoneMm",
+          "default": 12,
+          "x-id": "workZoneMm"
         }
       }
     }
@@ -7334,6 +7339,16 @@
       "maximum": 3000,
       "x-passo": 10,
       "x-concetto": "ordine-cucitura"
+    },
+    "workZoneMm": {
+      "type": "number",
+      "title": "Zona di lavoro",
+      "description": "Il filo finisce i punti di un colore dentro un quadrato di questa misura, poi passa al quadrato accanto. 0 = segue le macchie intere, anche quando attraversano tutto il pezzo.",
+      "x-unita": "mm",
+      "minimum": 0,
+      "maximum": 300,
+      "x-passo": 1,
+      "x-concetto": "ordine-cucitura"
     }
   },
   "x-concetti": {
@@ -7770,7 +7785,8 @@
         "spool",
         "spoolMargin",
         "linenOrder",
-        "maxTravelMm"
+        "maxTravelMm",
+        "workZoneMm"
       ]
     },
     "modulo": {

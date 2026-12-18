@@ -57,6 +57,18 @@ la base, e il filo non poteva che saltare (168 salti sul pannello di serie, fino
     cambio più filo: circa il 25%, e qualche V in più delle percentuali chieste.
   - Le V di passaggio **non** contano nella percentuale. Se il colore risulta troppo presente, si può toglierle dalla quota.
   - Restano dritti solo: lo scalino del sormonto fra due croci (0,9 mm, sotto l'angolo) e la base di sole diagonali.
+- **La zona di lavoro** (Lorenzo, 2026-12-18: *«nel nuovo tool inserisci la gestione del ricamo per aree, in modo da evitare
+  che il ricamo torni su aree già ricamate troppe volte, ma finisca tutti i punti vicini e poi si sposti»*). Coi punti sparsi
+  (al 40%) le celle che si toccano anche solo di spigolo fanno **un'area sola grande come il pezzo**: il motore la cuciva a
+  righe da un lato all'altro e tornava di continuo dove era già passato. Ora un'area non esce da un quadrato di
+  **Zona di lavoro** (di serie 12 mm, 0 = come prima): si finisce il quadrato, poi si va al più vicino.
+  - Misura: quante volte l'ago rientra in un quadretto di 10 mm dopo aver cucito altrove almeno 150 mm. Base + 40% + 15% + 6%,
+    pannelli 150 × 150 e 300 × 200, V (sormonto 40%) e croce: **da 14.300 a 6.100 ritorni** (punti sparsi: V 702 → 460,
+    croce 796 → 300 sul 150 × 150), sempre 0 salti, filo totale **−3%**.
+  - Provati 8, 10, 12, 15, 20 mm, e rettangoli più larghi che alti: 8–12 è il meglio, 20 già perde metà del guadagno.
+  - Il prezzo: con la V a **macchie grandi** (agglomerati 100) il filo cresce del 14% (più cambi di riga con la mezza V).
+    Se dà fastidio si alza la zona o si mette 0 per quel lavoro.
+  - Un progetto salvato prima si riapre a 0, così il ricamo è lo stesso.
 - **Il filo sopra la base si vede**: è del suo colore. Se a macchina dà fastidio: più agglomerati, o «mai in vista» coi tagli.
 - Codice in `apps/riempimento-croce/src/strade.ts`. Il Punto croce non è cambiato.
 
