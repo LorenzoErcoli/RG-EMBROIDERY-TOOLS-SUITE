@@ -124,8 +124,12 @@ base ha la sua percentuale, separata perché i due pattern sono diversi.
 - Un preset è il pattern, non il pezzo: formato e sagoma del Generatore si lasciano fuori, e la sua *Impuntura nelle aree vuote*
   qui è spenta.
 
-**Aperto** (c'era già, trovato misurando): sul cartamodello curvo la base 2 col pattern *PIENA* ha un passaggio dritto che esce dal
-pezzo fino a circa 18 mm, in basso. Nasce nel percorso comune delle zone (`@rg/pattern-grammar`), usato anche da Pattern a zone.
+## Il passaggio che usciva dal cartamodello curvo (2026-12-23)
+
+Lorenzo: *«sì, correggi il passaggio dritto sul curvo»*. In basso la base 2 col pattern *PIENA* tirava dritto fra due rombi, fuori
+dal pezzo di oltre 18 mm. La fascia lungo il bordo, finché la sua tinta non ha un ruolo, conta come una zona: il filo saliva sul suo
+bordo, a 1 mm da quello dei rombi, e da lì non c'era strada. La correzione sta nel percorso comune: vedi [Pattern a zone](zone-pattern.md).
+Ora il passaggio segue la curva (157 mm di filo invece di 148) e nessun punto delle basi sta fuori dal pezzo.
 
 ## Il cartamodello curvo (14/10)
 
