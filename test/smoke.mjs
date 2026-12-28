@@ -9286,6 +9286,12 @@ console.log('\nrete-testa-speciale — travetta della testa speciale: compensazi
   proveRiempimentoCroce(rg, check);
 }
 
+// PUNTO CROCE: le X vere (prove nel file suo)
+{
+  const { provePuntoCroceXVere } = await import('./punto-croce-x-vere.mjs');
+  provePuntoCroceXVere(rg, check);
+}
+
 // CANNAGE RAFIA: le aree vuote (prove nel file suo)
 {
   const { proveCannageVuoti } = await import('./cannage-vuoti.mjs');
