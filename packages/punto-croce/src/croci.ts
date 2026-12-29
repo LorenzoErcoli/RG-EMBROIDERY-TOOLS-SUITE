@@ -4,16 +4,20 @@
 // sapere/decisioni/punto-croce-x-vere.md.
 //
 // La chiave è il CENTRO della X. Le due gambe intere di una croce stanno su due reti di angoli diverse e non si toccano
-// mai; ma tutte e due passano dal centro, e da lì il filo cambia gamba. Quindi si muove solo per MEZZE GAMBE, da un angolo
-// al centro e dal centro a un angolo: ogni passaggio sta esattamente dove poi ci sarà una X, mai in orizzontale o in
-// verticale.
+// mai; ma tutte e due passano dal centro, e da lì il filo cambia gamba.
 //
-// Una X si chiude in una volta sola: le due metà della gamba sotto, dal centro mezza gamba sopra, e poi la gamba sopra
-// intera avanti e indietro. Dopo, sotto quella X non si passa più.
+// LE PASSATE (Lorenzo, 2026-12-29: «se io chiedo 2 passate è due sopra e due sotto, se chiedo 3 tre sopra e tre sotto, con
+// eccezione se c'è bisogno di fare passaggi»). Una X si chiude in una volta sola: N gambe sotto intere, dal centro si cambia
+// gamba (due mezze gambe, le sole obbligate), N gambe sopra intere. Dopo, sotto quella X non si passa più.
+//
+// I PASSAGGI. «Limitare le mezze gambe solo dove necessario»: ci si sposta a zig-zag su gambe INTERE delle X ancora da
+// chiudere, e quelle gambe contano fra le N. Il centro si usa solo quando con le gambe intere non ci si arriva (sono su due
+// reti di angoli, come i colori di una scacchiera). Mai in orizzontale o in verticale.
 //
 // L'ordine. Le X che si toccano sono un albero: si va avanti nascosti fino in fondo e si torna chiudendo una X alla volta,
-// così davanti all'ago c'è sempre una X ancora da chiudere sotto cui passare. Riga per riga, come nel programma di
-// Lorenzo: dentro la riga, poi giù. In un gruppo di X che si toccano non c'è mai un salto né un filo in vista.
+// così davanti all'ago c'è sempre una X ancora da chiudere sotto cui passare. Una riga intera dopo l'altra, tutte nello
+// stesso verso, come nel programma di Lorenzo (2026-12-29): nascosti fino all'inizio della riga, poi si torna chiudendo.
+// In un gruppo di X che si toccano non c'è mai un salto né un filo in vista.
 //
 // Nessun DOM.
 
@@ -41,16 +45,12 @@ export interface CrociInput {
   costs: TravelCosts;
   startAt?: number;
   endAt?: number;
+  /** Le righe sempre dall'alto in basso (la base). */
+  topDown?: boolean;
   cuts?: Array<[number, number]>;
 }
 
-/**
- * Le passate INTERE della gamba sopra. Devono essere dispari: si parte da un angolo e si finisce in quello opposto, dove
- * comincia la X dopo. Con le mezze gambe dei passaggi, che ci finiscono sotto, 5 passate intere diventano 6 ovunque.
- */
-export const fullPasses = (passes: number): number => Math.max(1, passes % 2 ? passes : passes - 1);
-
-/** Tutte le celle sono croci? Solo allora il filo si cuce a X vere. */
+/** Tutte le celle sono croci? Se no, il filo si cuce in due tempi: gli altri punti e poi le croci (routing.ts, mixedThread). */
 export const allCrosses = (marks: Iterable<{ stitch: Stitch }>): boolean => { let n = 0; for (const m of marks) { if (m.stitch !== 'cross') return false; n++; } return n > 0; };
 
 interface Run { r: number; c0: number; c1: number; }
@@ -73,27 +73,80 @@ export function routeCroci(g: GridSpec, inp: CrociInput): ColorRoute {
 
   let pos = -1;
   const go = (v: number, kind: SegKind): void => { if (pos >= 0 && pos !== v) segs.push({ kind, from: pos, to: v }); pos = v; };
-  /** Le metà della gamba sotto già passate: bit 0 e bit 1, nell'ordine di underOf. */
-  const under = new Uint8Array(g.rows * C);
-  /**
-   * Mezza gamba di `k`, fra il suo centro e l'angolo `at`. Sulla gamba sotto è un PUNTO della X, anche se il filo sta solo
-   * andando avanti: come «passaggio» un salto a mano o un ridisegno la toglierebbe, e la X resterebbe monca.
-   */
-  const halfLeg = (k: number, to: number, at: number): void => {
-    const u = underOf(k), n = u[0] === at ? 1 : u[1] === at ? 2 : 0;
-    under[k] |= n;
-    go(to, n ? 'stitch' : 'hidden');
+  /** Le passate di una X, uguali sopra e sotto; nell'area di scarico una sola. */
+  const passesOf = (k: number): number => (inp.relief?.[k] === 1 ? 1 : Math.max(1, inp.passes));
+  /** Le gambe intere già cucite passando, prima di chiudere la X: contano fra le sue passate. */
+  const underDone = new Uint16Array(g.rows * C), topDone = new Uint16Array(g.rows * C);
+  /** Una gamba intera di `k` fatta passando: è un punto finché serve alle passate, poi solo un passaggio. L'ultima sopra resta sempre alla chiusura. */
+  const passOver = (k: number, to: number): void => {
+    if (has(underOf(k), to)) go(to, underDone[k] < passesOf(k) ? (underDone[k]++, 'stitch') : 'hidden');
+    else go(to, topDone[k] < passesOf(k) - 1 ? (topDone[k]++, 'stitch') : 'hidden');
+  };
+  /** Chiude `k`: l'ago è su un capo della gamba sotto e finisce su `exit`, un capo di quella sopra. */
+  const sewCell = (k: number, exit: number): void => {
+    const u = underOf(k), t = topOf(k), far = exit === t[0] ? t[1] : t[0], n = passesOf(k), top = n - topDone[k];
+    for (let q = underDone[k]; q < n; q++) go(pos === u[0] ? u[1] : u[0], 'stitch');
+    go(centre(k), 'hidden');
+    go(top % 2 ? far : exit, 'hidden');
+    for (let q = 0; q < top; q++) go(pos === far ? exit : far, 'stitch');
+    mine[k] = 2;
   };
 
-  const sewCell = (k: number, exit: number | null): void => {
-    const m = centre(k), u = underOf(k), t = topOf(k);
-    for (const n of [0, 1]) if (!(under[k] & (n + 1))) { go(u[n], 'stitch'); go(m, 'stitch'); under[k] |= n + 1; }
-    const b = exit !== null && has(t, exit) ? exit : t[1], a = b === t[0] ? t[1] : t[0];
-    go(a, 'hidden');
-    const full = inp.relief?.[k] === 1 ? 1 : fullPasses(inp.passes);
-    for (let q = 0; q < full; q++) go(pos === a ? b : a, 'stitch');
-    mine[k] = 2;
-    if (exit !== null && exit !== b) { go(m, 'retrace'); go(exit, 'retrace'); }
+  // ---- da una X alla successiva, sotto quelle ancora da chiudere
+  const CW = C + 1, NC = (g.rows + 1) * CW, NN = NC + g.rows * C;
+  const cost = new Float64Array(NN), prev = new Int32Array(NN), mark = new Uint32Array(NN); let round = 0;
+  /** I nodi: gli angoli e poi i centri. */
+  const nodeOf = (v: number): number => (Number.isInteger(v) ? Math.floor(v / W) * CW + (v % W) / 2 : -1);
+  const vertOf = (n: number): number => (n < NC ? vertexIndex(g, Math.floor(n / CW), 2 * (n % CW)) : centre(n - NC));
+  const HALF = 1.6, OVER = 1.5, BACK = 5, AWAY = 0.01;
+  /**
+   * La strada da uno dei punti `from` a un capo della gamba sotto di `to`: gambe intere delle X aperte, e il centro solo se
+   * serve (`HALF`); una gamba che ha già le sue passate costa di più (`OVER`), e a parità si resta nella riga di `to` (`AWAY`),
+   * che si chiude subito dopo. Sulla X `closed`, appena chiusa, si ripassa
+   * solo se non c'è altro (`BACK`). Null se non ci si arriva.
+   */
+  const pathTo = (from: number[], to: number, closed: number): number[] | null => {
+    round++;
+    const tr = Math.floor(to / C), tc = to % C, ends = underOf(to).map(nodeOf), done = new Set<number>();
+    const heap: Array<[number, number]> = [];
+    const push = (f: number, n: number): void => { let i = heap.push([f, n]) - 1; while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) return; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
+    const pop = (): [number, number] => {
+      const t = heap[0], l = heap.pop()!;
+      if (heap.length) { heap[0] = l; for (let i = 0; ;) { let m = i; for (const q of [2 * i + 1, 2 * i + 2]) if (q < heap.length && heap[q][0] < heap[m][0]) m = q; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } }
+      return t;
+    };
+    // quanto manca almeno: una gamba intera avanza di una riga e di una colonna
+    const least = (n: number): number => { const k = n - NC, i = n < NC ? Math.floor(n / CW) : Math.floor(k / C) + 0.5, j = n < NC ? n % CW : (k % C) + 0.5; return Math.max(tr - i, i - tr - 1, tc - j, j - tc - 1, 0); };
+    const reach = (n: number, c: number, p: number): void => { if (mark[n] === round && cost[n] <= c + 1e-9) return; mark[n] = round; cost[n] = c; prev[n] = p; push(c + least(n), n); };
+    for (const v of from) { const n = nodeOf(v); if (n >= 0) reach(n, 0, -1); }
+    while (heap.length) {
+      const n = pop()[1];
+      if (done.has(n)) continue;
+      done.add(n);
+      if (ends.includes(n)) { const o: number[] = []; for (let x = n; x >= 0; x = prev[x]) o.push(vertOf(x)); return o.reverse(); }
+      const c = cost[n];
+      if (n >= NC) { const k = n - NC, a = Math.floor(k / C) * CW + (k % C), h = k === closed ? BACK : HALF; for (const m of [a, a + 1, a + CW, a + CW + 1]) reach(m, c + h, n); continue; }
+      const i = Math.floor(n / CW), j = n % CW;
+      for (const [r, q, di, dj] of [[i, j, 1, 1], [i, j - 1, 1, -1], [i - 1, j, -1, 1], [i - 1, j - 1, -1, -1]]) {
+        if (r < 0 || q < 0 || r >= g.rows || q >= C) continue;
+        const k = r * C + q;
+        if (k === closed) { reach(NC + k, c + BACK, n); continue; }
+        if (mine[k] !== 1) continue;
+        const isTop = (di === dj) === (inp.topLeg === 'down'), full = isTop ? topDone[k] >= passesOf(k) - 1 : underDone[k] >= passesOf(k);
+        const away = AWAY * Math.abs(r - tr);
+        reach((i + di) * CW + j + dj, c + 1 + away + (full ? OVER : 0), n);
+        reach(NC + k, c + HALF + away, n);
+      }
+    }
+    return null;
+  };
+  /** Fa la strada trovata, dal suo secondo punto. */
+  const follow = (way: number[], closed: number): void => {
+    for (let i = 1; i < way.length; i++) {
+      const a = way[i - 1], b = way[i];
+      if (Number.isInteger(a) && Number.isInteger(b)) passOver(Math.min(Math.floor(a / W), Math.floor(b / W)) * C + Math.min(a % W, b % W) / 2, b);
+      else go(b, closed >= 0 && (a === centre(closed) || b === centre(closed)) ? 'retrace' : 'hidden');
+    }
   };
 
   // ---- i gruppi di X che si toccano, anche di spigolo, dentro lo stesso pezzo
@@ -112,23 +165,51 @@ export function routeCroci(g: GridSpec, inp: CrociInput): ColorRoute {
     comps.push({ cells: q, rank: rk, done: false });
   }
 
-  /** Cuce un gruppo: l'ago è al centro di `start`; torna quando ha chiuso l'ultima X (quella che tocca `endAt`, se c'è). */
-  const sewComp = (cells: number[], start: number, endAt: number | undefined): void => {
-    // i tratti di riga
-    const runs: Run[] = [], runOf = new Map<number, number>();
+  // ---- LE RIGHE (Lorenzo, 2026-12-29, sul suo programma: una riga intera dopo l'altra, sempre nello stesso verso)
+  /** I tratti di riga di un gruppo, dall'alto in basso e da sinistra a destra. */
+  const runsOf = (cells: number[]): Run[] => {
+    const runs: Run[] = [];
     for (const k of [...cells].sort((a, b) => a - b)) {
       const r = Math.floor(k / C), c = k % C, l = runs[runs.length - 1];
       if (l && l.r === r && l.c1 === c - 1) l.c1 = c; else runs.push({ r, c0: c, c1: c });
-      runOf.set(k, runs.length - 1);
     }
-    const near = runs.map((a) => { const s = new Set<number>(); for (const r of [a.r + 1, a.r - 1]) for (let c = a.c0 - 1; c <= a.c1 + 1; c++) { const n = c >= 0 && c < C ? runOf.get(r * C + c) : undefined; if (n !== undefined) s.add(n); } return [...s]; });
-    /** Dove si passa da un tratto all'altro: vicino all'estremità da cui si è entrati, così la riga si fa andata e ritorno. */
-    const link = (ai: number, bi: number, entry: number): [number, number, boolean] => {
-      const a = runs[ai], b = runs[bi], end = entry - a.c0 <= a.c1 - entry ? a.c0 : a.c1;
+    return runs;
+  };
+  /**
+   * Il lato dove finiscono TUTTE le righe. Lo decide la gamba sopra: il suo capo verso la riga dopo deve toccarla anche se
+   * quella rientra di una X. Con «\», scendendo, si chiude verso sinistra e, salendo, verso destra; con «/» il contrario.
+   */
+  const side = (a: Run, up: boolean): number => ((inp.topLeg === 'down') !== up ? a.c0 : a.c1);
+  /**
+   * Da dove comincia un gruppo e se le righe salgono: dal lato che spezza meno righe (una riga si spezza quando la riga dopo
+   * comincia più in dentro di una X); a pari merito, o se `inp.topDown` (la base), dall'alto.
+   */
+  const planOf = (cells: number[]): { start: number; up: boolean } => {
+    const runs = runsOf(cells), rows = new Map<number, Run[]>();
+    for (const a of runs) { const l = rows.get(a.r); if (l) l.push(a); else rows.set(a.r, [a]); }
+    const broken = (up: boolean): number => {
+      let n = 0;
+      for (const a of runs) {
+        const next = (rows.get(a.r + (up ? -1 : 1)) ?? []).filter((b) => b.c0 <= a.c1 + 1 && b.c1 >= a.c0 - 1);
+        if (next.length) n += Math.min(...next.map((b) => Math.max(0, (side(a, up) === a.c0 ? side(b, up) - a.c0 : a.c1 - side(b, up)) - 1)));
+      }
+      return n;
+    };
+    const up = !inp.topDown && broken(true) < broken(false), first = up ? runs[runs.length - 1] : runs[0];
+    return { start: first.r * C + (side(first, up) === first.c0 ? first.c1 : first.c0), up };
+  };
+  /** L'ordine in cui si chiudono le X di un gruppo, da `start`; l'ultima è quella che tocca `endAt`, se c'è. */
+  const orderOf = (cells: number[], start: number, up: boolean, endAt: number | undefined): number[] => {
+    const runs = runsOf(cells), runOf = new Map<number, number>();
+    runs.forEach((a, i) => { for (let c = a.c0; c <= a.c1; c++) runOf.set(a.r * C + c, i); });
+    const near = runs.map((a) => { const s = new Set<number>(); for (const r of up ? [a.r - 1, a.r + 1] : [a.r + 1, a.r - 1]) for (let c = a.c0 - 1; c <= a.c1 + 1; c++) { const n = c >= 0 && c < C ? runOf.get(r * C + c) : undefined; if (n !== undefined) s.add(n); } return [...s]; });
+    /** Dove si passa da un tratto all'altro: il più vicino possibile al lato dove le righe finiscono (`side`). */
+    const link = (ai: number, bi: number): [number, number, boolean] => {
+      const a = runs[ai], b = runs[bi], end = side(a, up), endB = side(b, up);
       let best: [number, number, boolean] = [-1, -1, false], bc = Infinity;
       for (let c = Math.max(a.c0, b.c0 - 1); c <= Math.min(a.c1, b.c1 + 1); c++) for (let d = Math.max(b.c0, c - 1); d <= Math.min(b.c1, c + 1); d++) {
         const x = a.r * C + c, y = b.r * C + d, ok = clean(x, y) && clean(y, x);
-        const cost = Math.abs(c - end) + 0.1 * Math.min(d - b.c0, b.c1 - d) + (ok ? 0 : 1000);
+        const cost = Math.abs(c - end) + 0.1 * Math.abs(d - endB) + (ok ? 0 : 1000);
         if (cost < bc) { bc = cost; best = [x, y, ok]; }
       }
       return best;
@@ -137,26 +218,24 @@ export function routeCroci(g: GridSpec, inp: CrociInput): ColorRoute {
     const parent = new Int32Array(runs.length).fill(-2), depth = new Int32Array(runs.length), links: Array<[number, number]> = [];
     const grow = (from: number): void => {
       const stack = [{ i: from, n: 0 }];
-      const entry = new Map<number, number>([[from, entryOf.get(from) ?? runs[from].c0]]);
       while (stack.length) {
         const f = stack[stack.length - 1], nb = near[f.i];
         if (f.n >= nb.length) { stack.pop(); continue; }
         const j = nb[f.n++];
         if (parent[j] !== -2) continue;
-        const l = link(f.i, j, entry.get(f.i)!);
+        const l = link(f.i, j);
         if (!l[2]) continue;
         parent[j] = f.i; depth[j] = depth[f.i] + 1; links.push([l[0], l[1]]);
-        entry.set(j, l[1] % C); entryOf.set(j, l[1] % C); stack.push({ i: j, n: 0 });
+        stack.push({ i: j, n: 0 });
       }
     };
-    const entryOf = new Map<number, number>([[runOf.get(start)!, start % C]]);
     parent[runOf.get(start)!] = -1;
     grow(runOf.get(start)!);
     for (let again = true; again;) {
       again = false;
       for (let i = 0; i < runs.length && !again; i++) if (parent[i] !== -2) for (const j of near[i]) if (parent[j] === -2) {
-        const l = link(i, j, entryOf.get(i)!);
-        parent[j] = i; depth[j] = depth[i] + 1; links.push([l[0], l[1]]); entryOf.set(j, l[1] % C); grow(j); again = true; break;
+        const l = link(i, j);
+        parent[j] = i; depth[j] = depth[i] + 1; links.push([l[0], l[1]]); grow(j); again = true; break;
       }
     }
     const adj = new Map<number, number[]>(); for (const k of cells) adj.set(k, []);
@@ -168,32 +247,36 @@ export function routeCroci(g: GridSpec, inp: CrociInput): ColorRoute {
     if (last < 0) {
       let far = runOf.get(start)!;
       for (let i = 0; i < runs.length; i++) if (depth[i] > depth[far]) far = i;
-      const a = runs[far], e = entryOf.get(far)!;
-      last = a.r * C + (e - a.c0 <= a.c1 - e ? a.c0 : a.c1);
+      last = runs[far].r * C + side(runs[far], up);
     }
     // la strada maestra da `start` a `last`: le sue X si chiudono andando avanti, tutti i rami prima
     const from = new Map<number, number>([[start, -1]]), q = [start];
     for (let i = 0; i < q.length; i++) for (const n of adj.get(q[i])!) if (!from.has(n)) { from.set(n, q[i]); q.push(n); }
     const trunk: number[] = []; for (let k = last; k >= 0; k = from.get(k)!) trunk.push(k); trunk.reverse();
     const main = new Set(trunk);
-    trunk.forEach((p, i) => {
-      const exit = i + 1 < trunk.length ? exitTo(p, trunk[i + 1]) : endAt !== undefined && (has(topOf(p), endAt) || has(underOf(p), endAt)) ? endAt : null;
-      // i rami: avanti nascosti sotto le X da chiudere, indietro chiudendole
+    const order: number[] = [];
+    for (const p of trunk) {
+      // i rami: in fondo passando sotto le X da chiudere, e indietro chiudendole
       const stack = [{ k: p, up: -1, kids: adj.get(p)!.filter((n) => !main.has(n)), n: 0 }];
       while (stack.length) {
         const f = stack[stack.length - 1];
-        if (f.n < f.kids.length) {
-          const kid = f.kids[f.n++], v = exitTo(kid, f.k);
-          halfLeg(f.k, v, v); halfLeg(kid, centre(kid), v);
-          stack.push({ k: kid, up: f.k, kids: adj.get(kid)!.filter((n) => n !== f.k && !main.has(n)), n: 0 });
-          continue;
-        }
-        stack.pop();
-        if (f.up < 0) { sewCell(f.k, exit); break; }
-        const v = exitTo(f.k, f.up);
-        sewCell(f.k, v); halfLeg(f.up, centre(f.up), v);
+        if (f.n < f.kids.length) { const kid = f.kids[f.n++]; stack.push({ k: kid, up: f.k, kids: adj.get(kid)!.filter((n) => n !== f.k && !main.has(n)), n: 0 }); continue; }
+        stack.pop(); order.push(f.k);
       }
-      if (i + 1 < trunk.length) halfLeg(trunk[i + 1], centre(trunk[i + 1]), exit!);
+    }
+    return order;
+  };
+  /** Cuce le X di un gruppo in quell'ordine; l'ago è già su un angolo del gruppo. */
+  const sewComp = (order: number[], endAt: number | undefined): void => {
+    /** Porta l'ago alla X `k`: la strada è già trovata, o si salta. */
+    const move = (way: number[] | null, k: number, closed: number): void => { if (way) follow(way, closed); else jump(underOf(k)[0]); };
+    move(pathTo([pos], order[0], -1), order[0], -1);
+    order.forEach((k, i) => {
+      mine[k] = 2;
+      const next = order[i + 1], t = topOf(k), way = next === undefined ? null : pathTo(t, next, k);
+      sewCell(k, way ? way[0] : endAt !== undefined && has(t, endAt) ? endAt : t[1]);
+      if (next !== undefined) move(way, next, k);
+      else if (endAt !== undefined && has(underOf(k), endAt)) { go(centre(k), 'retrace'); go(endAt, 'retrace'); }
     });
   };
 
@@ -219,7 +302,15 @@ export function routeCroci(g: GridSpec, inp: CrociInput): ColorRoute {
         return [inp.costs.open, 'visible'];
       };
       if (v === m) for (const at of four) { const q = rateOf(at); if (q) add(at, ...q); }
-      if (four.includes(v)) { const q = rateOf(v); if (q) add(m, ...q); }
+      if (four.includes(v)) {
+        const q = rateOf(v), o = four[3 - four.indexOf(v)], z = rateOf(o);
+        if (q) add(m, ...q);
+        // la gamba intera, in un punto solo: a parità di filo vince sulle due mezze
+        if (q && z && q[1] === z[1]) add(o, 0.49 * (q[0] + z[0]), q[1]);
+      }
+      // un altro punto di questo filo già cucito (una V, una diagonale): ci si ripassa sulle sue gambe
+      const mine0 = inp.sewn?.get(k)?.stitch;
+      if (mine0 && mine0 !== 'cross') for (const l of stitchLegs(g, r, c, mine0, inp.topLeg)) { if (l.a === v) add(l.b, inp.costs.retrace, 'retrace'); if (l.b === v) add(l.a, inp.costs.retrace, 'retrace'); }
       // le gambe delle V che verranno, e la verticale al centro delle V
       for (const s of cv) if (s === 'v' || s === 'lambda') {
         for (const l of stitchLegs(g, r, c, s, inp.topLeg)) { if (l.a === v) add(l.b, inp.costs.hidden, 'hidden'); if (l.b === v) add(l.a, inp.costs.hidden, 'hidden'); }
@@ -264,22 +355,24 @@ export function routeCroci(g: GridSpec, inp: CrociInput): ColorRoute {
     // l'uscita chiesta: il gruppo che la tocca si tiene per ultimo
     const keep = inp.endAt !== undefined ? todo.find((q) => touches(q.cells, inp.endAt!)) : undefined;
     for (let n = todo.length; n > 0; n--) {
+      let enter = -1; // la X da cui si entra, se è già scelta
       /** La X da cui si comincia arrivando all'angolo `v`, o -1. */
       const at = (v: number): number => byCorner.get(v)?.find((k) => { const q = comps[compOf[k]]; return !q.done && q.rank === lv && (n === 1 || q !== keep); }) ?? -1;
-      if (pos < 0) { const k = Math.min(...todo.filter((q) => n === 1 || q !== keep)[0].cells); pos = underOf(k)[inp.topLeg === 'down' ? 1 : 0]; }
+      if (pos < 0) { const k = planOf(todo.filter((q) => n === 1 || q !== keep)[0].cells).start; pos = underOf(k)[0]; enter = k; }
       else if (at(pos) < 0) {
         const way = travel((v) => at(v) >= 0);
         if (way) { segs.push(...way); pos = way[way.length - 1].to; }
         else {
           const [p] = segmentPoints(g, pos, pos); let best = Infinity, to = -1;
           for (const q of todo) if (!q.done && (n === 1 || q !== keep)) for (const k of q.cells) for (const m of [0, 1, 2, 3]) { const v = corner(k, m), [z] = segmentPoints(g, v, v), d = Math.hypot(p.x - z.x, p.y - z.y); if (d < best - 1e-9) { best = d; to = v; } }
-          jump(to);
+          // si salta dritti dove il gruppo comincia
+          enter = planOf(comps[compOf[at(to)]].cells).start; jump(underOf(enter)[0]);
         }
       }
-      const cell = at(pos), q = comps[compOf[cell]];
-      halfLeg(cell, centre(cell), pos);
+      const cell = enter >= 0 ? enter : at(pos), q = comps[compOf[cell]], plan = planOf(q.cells);
       left--;
-      sewComp(q.cells, cell, left === 0 ? inp.endAt : undefined);
+      const out = left === 0 ? inp.endAt : undefined;
+      sewComp(orderOf(q.cells, plan.start, plan.up, out), out);
       q.done = true;
     }
   }

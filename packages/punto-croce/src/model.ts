@@ -446,7 +446,7 @@ export interface KnitOptions {
   stitch: KnitStitch;
 }
 
-export const DEFAULT_KNIT: Omit<KnitOptions, 'background'> = { detailPct: 35, stitch: 'v' };
+export const DEFAULT_KNIT: Omit<KnitOptions, 'background'> = { detailPct: 35, stitch: 'cross' };
 
 /**
  * La MAGLIA da un'immagine: ogni cella della griglia prende il punto scelto e un filo.
@@ -490,7 +490,7 @@ export function knitFromImage(g: GridSpec, img: Pixels, palette: Rgb3[], opts: P
   };
   const background = Math.min(palette.length - 1, Math.max(0, opts.background ?? 0));
   const detail = Math.min(100, Math.max(1, opts.detailPct ?? DEFAULT_KNIT.detailPct)) / 100;
-  const stitch: Stitch = opts.stitch ?? DEFAULT_KNIT.stitch;
+  const stitch: Stitch = opts.stitch ?? 'v';
   const count = new Array<number>(palette.length);
 
   /** Il filo dell'area di immagine [x0,x1) × [y0,y1). */
@@ -543,6 +543,18 @@ export function gridForSize(widthMm: number, heightMm: number, cellW: number, ce
 
 /** Il punto che il pennello mette su una cella vuota. */
 export type BrushStitch = 'v' | 'lambda' | 'diag' | 'cross';
+
+/** Il pennello che mette il punto `s` col tasto sinistro (le due diagonali sono un pennello solo; a metà griglia, V o Λ). */
+export const brushFor = (s: Stitch): BrushStitch => (s === 'cross' ? 'cross' : s === 'down' || s === 'up' ? 'diag' : s.startsWith('lambda') ? 'lambda' : 'v');
+
+/** Il punto più usato nel disegno, o null se è vuoto: il pennello di un progetto riaperto parte da quello. */
+export function prevailingStitch(cells: Cells): Stitch | null {
+  const n = new Map<Stitch, number>();
+  for (const m of cells.values()) n.set(m.stitch, (n.get(m.stitch) ?? 0) + 1);
+  let best: Stitch | null = null;
+  for (const [s, k] of n) if (best === null || k > n.get(best)!) best = s;
+  return best;
+}
 
 /** Il punto del pennello: V/Λ (col destro l'altra), «\»/«/», o croce, secondo il tasto. */
 function freshStitch(stitch: BrushStitch, button: Button): Stitch {

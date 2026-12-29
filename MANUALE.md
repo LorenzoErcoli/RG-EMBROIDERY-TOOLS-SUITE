@@ -632,15 +632,18 @@ la V sta dentro la sua cella — dall'angolo in alto a sinistra alla punta a met
 e su all'angolo in alto a destra — quindi V e croce hanno la stessa misura e si mescolano. Si
 disegna a mano cella per cella, o si parte da un'immagine e la griglia si riempie da sola.
 
-**Come si cuce la croce.** Una X alla volta, riga per riga. Il filo va avanti nascosto sotto le X ancora da fare e torna
-chiudendole: prima la gamba sotto, poi quella sopra. Per spostarsi passa sempre dal **centro** delle X, per mezze gambe:
-mai in orizzontale o in verticale. In un gruppo di X che si toccano, anche solo di spigolo, non ci sono salti.
-- **Le passate** del filo sono quelle della gamba **sopra**. Il filo deve finire all'angolo opposto, quindi le passate
-  intere sono dispari, e una in più la fanno i passaggi: con 5 o 6 ne trovi 6, con 1 o 2 ne trovi 2. La gamba **sotto** ne ha
-  sempre 2.
+**Come si cuce la croce.** Una X alla volta, una riga intera dopo l'altra, **tutte le righe nello stesso verso**: prima la
+gamba sotto, poi quella sopra. Una X chiusa non si tocca più. Una riga si interrompe solo se la forma lo impone (un buco, un
+ramo di lato). In un gruppo di X che si toccano, anche solo di spigolo, non ci sono salti.
+- **Le passate** del filo valgono per tutte e due le gambe: chiedi 2 e ne trovi 2 sotto e 2 sopra, chiedi 3 e ne trovi 3 e 3.
+  Con 1 passata, dove il filo è passato prima per spostarsi, la gamba sopra ne ha 2.
+- **I passaggi** vanno a zig-zag su gambe intere delle X ancora da fare, e quelle gambe contano fra le passate chieste: per
+  spostarsi non si aggiunge filo.
+- **Le mezze gambe** ci sono solo dove servono: due per X, perché dalla gamba sotto a quella sopra si passa solo dal centro, e
+  due in più dove con le gambe intere non si arriva alla riga dopo. Mai tratti orizzontali o verticali.
 - Fra due gruppi staccati il filo passa sotto i colori che vengono dopo; se non può, salta.
-- Se lo stesso filo ha V e croci insieme, si cuce ancora nel modo di prima: per avere le X fatte bene, metti le croci su un
-  filo loro.
+- Se lo stesso filo ha V e croci insieme, si cuciono prima le V (e gli altri punti), poi le croci, sempre una X alla volta.
+  I pezzi staccati si finiscono uno per volta.
 - **Un progetto vecchio a croci** si riapre col percorso nuovo: i salti a mano e i passaggi ridisegnati sulle croci vanno
   rimessi, le strade non sono più quelle.
 
@@ -791,8 +794,9 @@ centro della forma (o del ricamo, senza forma). Sotto, di quanto è spostato, in
 strisce che restano tagliate, anche a sinistra e in alto, usano il percorso del modulo tagliato; le
 strisce partono dalla prima riga del modulo, quindi spostando in giù ne compare una corta in alto.
 
-**Il punto della generazione.** In *Immagine*, *Punto*: V (la maglia, di partenza), Λ (la V
-capovolta), Croce, o la sola diagonale. Uno per cella, ognuno col suo filo. Per più dettaglio
+**Il punto della generazione.** In *Immagine*, *Punto*: Croce (di partenza), V (la maglia), Λ (la V
+capovolta), o la sola diagonale. Uno per cella, ognuno col suo filo. Scegliendolo cambia anche il punto del pennello, così un
+ritocco non mette un punto diverso dal resto. I moduli della maglia partono a V, se il punto non l'hai scelto tu. Per più dettaglio
 in orizzontale si stringe la cella.
 
 **Leggere bene l'immagine.** I colori dei fili si ricavano dall'immagine e si affinano, così un
