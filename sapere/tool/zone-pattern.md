@@ -41,4 +41,15 @@ Nessuna riga del motore toccata.
 chiesti, 0,17% dei segmenti) — è il caso A6a di `STATO.md` peggiorato dall'avere 37 riconnessioni al
 bordo invece di una. Vince la macchina o vince il disegno?
 
+## Quando la strada sui bordi manca (2026-12-23)
+
+I passaggi camminano sulla rete dei bordi, e due bordi sono collegati se hanno un **vertice** in comune. Non basta quando il
+vertice di uno cade a metà del lato dell'altro (si toccano, ma la rete non lo sa) e quando sopra le zone è appoggiata una fascia:
+il filo sale sul suo bordo, che è il più vicino, e da lì non va da nessuna parte. In quei casi tirava dritto, anche fuori dal pezzo.
+
+Ora, **solo se la strada normale non c'è**, si contano anche i contatti a metà lato (entro 0,15 mm) e i bordi accanto, a meno di un
+punto di passaggio, e si prende la strada più corta. Contare solo i contatti non bastava: sul cartamodello curvo del cannage il filo
+restava sui bordi ma andava e tornava, 316 mm invece di 157. «Solo se» perché i ricami di prima non cambino: sui disegni di prova
+cambia quel passaggio, più 16 passaggini da 1–3 mm sui due davanti, spostati di meno di 0,05 mm. Le zone davvero staccate vanno dritte, come prima.
+
 Le aree di scarico valgono anche qui: vedi [aree di scarico](../decisioni/aree-di-scarico.md).

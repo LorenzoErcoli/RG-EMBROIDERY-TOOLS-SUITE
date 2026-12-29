@@ -26,6 +26,8 @@ export type EdgeGraph = {
   adjacency: Edge[][];
   /** Passo della griglia con cui i vertici vicini vengono considerati lo stesso nodo. */
   weldMm: number;
+  /** La stessa rete con le giunture a metà lato: si calcola solo se serve (vedi `conGiunture`). */
+  giunta?: { graph: EdgeGraph; pezzo: Int32Array };
 };
 
 const key = (p: Point, weld: number) => `${Math.round(p.x / weld)}|${Math.round(p.y / weld)}`;
@@ -64,6 +66,60 @@ export function buildEdgeGraph(zones: Zone[], weldMm = 0.15): EdgeGraph {
   return { points, adjacency, weldMm };
 }
 
+/** A quale pezzo della rete appartiene ogni nodo: due nodi dello stesso pezzo sono collegati. */
+function pezziDiRete(graph: EdgeGraph): Int32Array {
+  const pezzo = new Int32Array(graph.points.length).fill(-1);
+  for (let i = 0, n = 0; i < pezzo.length; i++) {
+    if (pezzo[i] >= 0) continue;
+    const daVedere = [i];
+    pezzo[i] = n;
+    while (daVedere.length) {
+      for (const { to } of graph.adjacency[daVedere.pop()!]) if (pezzo[to] < 0) { pezzo[to] = n; daVedere.push(to); }
+    }
+    n++;
+  }
+  return pezzo;
+}
+
+/**
+ * La rete con i pezzi che SI TOCCANO collegati anche quando il vertice di uno cade a metà del lato dell'altro (a meno
+ * di `weldMm`): il filo ci passa, ma senza un vertice in comune `buildEdgeGraph` non lo sa. Con lei, a quale pezzo
+ * della rete di partenza appartiene ogni nodo.
+ */
+function conGiunture(graph: EdgeGraph): { graph: EdgeGraph; pezzo: Int32Array } {
+  if (graph.giunta) return graph.giunta;
+  const { points, weldMm } = graph;
+  const adjacency = graph.adjacency.map((edges) => edges.slice());
+  const pezzo = pezziDiRete(graph);
+  const link = (a: NodeId, b: NodeId) => {
+    const cost = Math.hypot(points[a].x - points[b].x, points[a].y - points[b].y);
+    adjacency[a].push({ to: b, cost });
+    adjacency[b].push({ to: a, cost });
+  };
+  graph.adjacency.forEach((edges, a) => {
+    for (const { to: b } of edges) {
+      if (b < a) continue;                             // ogni lato una volta sola
+      points.forEach((p, i) => {
+        if (pezzo[i] === pezzo[a]) return;
+        const at = suLato(p, points[a], points[b]);
+        if (Math.hypot(p.x - at.x, p.y - at.y) <= weldMm) { link(i, a); link(i, b); }
+      });
+    }
+  });
+  graph.giunta = { graph: { points, adjacency, weldMm }, pezzo };
+  return graph.giunta;
+}
+
+/** Il punto del lato `a`-`b` più vicino a `p`. */
+function suLato(p: Point, a: Point, b: Point): Point {
+  const l2 = (b.x - a.x) ** 2 + (b.y - a.y) ** 2;
+  const t = l2 ? Math.max(0, Math.min(1, ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / l2)) : 0;
+  return { x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y) };
+}
+
+/** Dove si sale sulla rete: il punto su un lato, e i due nodi del lato. */
+type Ingresso = { at: Point; ends: NodeId[] };
+
 /**
  * Il punto della rete più vicino a `p`, e i due nodi del lato su cui cade.
  *
@@ -71,22 +127,39 @@ export function buildEdgeGraph(zones: Zone[], weldMm = 0.15): EdgeGraph {
  * l'angolo del rombo (misurato: fino a 1.05mm dentro il ricamo). Proiettando sul lato, il filo
  * sale sul bordo lì dove si trova e poi cammina — che è quello che fa una mano.
  */
-function enterNetwork(graph: EdgeGraph, p: Point): { at: Point; ends: NodeId[] } | undefined {
-  let best: { at: Point; ends: NodeId[] } | undefined;
+function enterNetwork(graph: EdgeGraph, p: Point): Ingresso | undefined {
+  let best: Ingresso | undefined;
   let bestDistance = Infinity;
   for (let a = 0; a < graph.adjacency.length; a++) {
     for (const edge of graph.adjacency[a]) {
       if (edge.to < a) continue;                       // ogni lato una volta sola
-      const p0 = graph.points[a];
-      const p1 = graph.points[edge.to];
-      const l2 = (p1.x - p0.x) ** 2 + (p1.y - p0.y) ** 2;
-      const t = l2 ? Math.max(0, Math.min(1, ((p.x - p0.x) * (p1.x - p0.x) + (p.y - p0.y) * (p1.y - p0.y)) / l2)) : 0;
-      const at = { x: p0.x + t * (p1.x - p0.x), y: p0.y + t * (p1.y - p0.y) };
+      const at = suLato(p, graph.points[a], graph.points[edge.to]);
       const d = Math.hypot(p.x - at.x, p.y - at.y);
       if (d < bestDistance) { bestDistance = d; best = { at, ends: [a, edge.to] }; }
     }
   }
   return best;
+}
+
+/**
+ * Gli ingressi possibili quando dal bordo più vicino non si arriva: il punto più vicino di OGNI pezzo di rete, purché
+ * non sia oltre `extraMm` più lontano del primo. Il bordo più vicino può essere quello di una zona appoggiata sopra le
+ * altre (una fascia senza ruolo, a 1 mm dal bordo dei rombi) che non porta da nessuna parte, o ci porta dal lato lungo.
+ */
+function ingressiVicini(graph: EdgeGraph, pezzo: Int32Array, p: Point, extraMm: number): Ingresso[] {
+  const perPezzo = new Map<number, Ingresso & { d: number }>();
+  graph.adjacency.forEach((edges, a) => {
+    for (const { to: b } of edges) {
+      if (b < a) continue;                             // ogni lato una volta sola
+      const at = suLato(p, graph.points[a], graph.points[b]);
+      const d = Math.hypot(p.x - at.x, p.y - at.y);
+      const finora = perPezzo.get(pezzo[a]);
+      if (!finora || d < finora.d) perPezzo.set(pezzo[a], { at, ends: [a, b], d });
+    }
+  });
+  const tutti = [...perPezzo.values()];
+  const vicino = Math.min(...tutti.map((i) => i.d));
+  return tutti.filter((i) => i.d <= vicino + extraMm);
 }
 
 /** Dijkstra sulla rete dei bordi. Grafo piccolo (qualche centinaio di archi): basta e avanza. */
@@ -141,30 +214,42 @@ export function resample(points: Point[], stitchMm: number): Point[] {
  * agli estremi (dal punto al nodo) sono gli unici che attraversano, e sono corti per
  * costruzione: partenza e arrivo stanno già sul bordo della propria zona.
  *
- * Se la rete non collega i due punti (zone staccate) si torna alla linea dritta: meglio un
- * passaggio onesto che nessun passaggio.
+ * Se da lì la rete non collega i due punti si riprova con le giunture a metà lato e con i bordi accanto, a meno di un
+ * punto (`conGiunture`, `ingressiVicini`): sul cartamodello curvo del Cannage rafia il filo tirava dritto fuori dal
+ * pezzo per 18 mm (2026-12-23). Solo allora: i passaggi che una strada ce l'hanno già restano quelli. Se nemmeno così
+ * si arriva (zone davvero staccate) si torna alla linea dritta: meglio un passaggio onesto che nessun passaggio.
  */
 export function travelAlongEdges(graph: EdgeGraph, from: Point, to: Point, stitchMm: number): Point[] {
   const start = enterNetwork(graph, from);
   const end = enterNetwork(graph, to);
   if (!start || !end) return resample([from, to], stitchMm);
 
-  // Si entra e si esce sui due lati proiettati; in mezzo si sceglie, fra le quattro
-  // combinazioni di estremi, quella che costa meno filo.
+  let way = stradaPiuCorta(graph, from, to, [start], [end]);
+  if (!way) {
+    const { graph: giunta, pezzo } = conGiunture(graph);
+    way = stradaPiuCorta(giunta, from, to,
+      ingressiVicini(graph, pezzo, from, stitchMm), ingressiVicini(graph, pezzo, to, stitchMm));
+  }
+  return resample(way ? dedupe(way) : [from, to], stitchMm);
+}
+
+/** La strada che costa meno filo, fra tutti gli ingressi, le uscite e i due estremi del lato su cui cadono. */
+function stradaPiuCorta(graph: EdgeGraph, from: Point, to: Point, ingressi: Ingresso[], uscite: Ingresso[]): Point[] | undefined {
   const span = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
   let best: { cost: number; way: Point[] } | undefined;
-  for (const a of start.ends) {
-    for (const b of end.ends) {
-      const middle = a === b ? [a] : shortestPath(graph, a, b);
-      if (!middle) continue;
-      const way = [from, start.at, ...middle.map((id) => graph.points[id]), end.at, to];
-      let cost = 0;
-      for (let i = 1; i < way.length; i++) cost += span(way[i - 1], way[i]);
-      if (!best || cost < best.cost) best = { cost, way };
+  for (const start of ingressi) for (const end of uscite) {
+    for (const a of start.ends) {
+      for (const b of end.ends) {
+        const middle = a === b ? [a] : shortestPath(graph, a, b);
+        if (!middle) continue;
+        const way = [from, start.at, ...middle.map((id) => graph.points[id]), end.at, to];
+        let cost = 0;
+        for (let i = 1; i < way.length; i++) cost += span(way[i - 1], way[i]);
+        if (!best || cost < best.cost) best = { cost, way };
+      }
     }
   }
-  if (!best) return resample([from, to], stitchMm);
-  return resample(dedupe(best.way), stitchMm);
+  return best?.way;
 }
 
 function dedupe(points: Point[], tolerance = 1e-4): Point[] {
