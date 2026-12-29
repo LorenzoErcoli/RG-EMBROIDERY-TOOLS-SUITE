@@ -9306,6 +9306,12 @@ console.log('\nrete-testa-speciale — travetta della testa speciale: compensazi
   proveCannagePatternBasi(rg, check);
 }
 
+// PATTERN A ZONE e basi del cannage: i passaggi dove la rete dei bordi è spezzata (prove nel file suo)
+{
+  const { provePassaggiZone } = await import('./passaggi-zone.mjs');
+  provePassaggiZone(rg, check);
+}
+
 // La chiusura sta SEMPRE in fondo: un blocco scritto dopo process.exit non gira (è successo col cartamodello curvo del cannage, 2026-10-14).
 rmSync(outDir, { recursive: true, force: true });
 console.log(failed ? `\n${failed} test falliti\n` : '\nTutti i test passati\n');
