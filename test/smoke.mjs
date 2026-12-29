@@ -88,7 +88,7 @@ export { raggruppaOggetti, scaricoSulBordo as crScarico } from ${JSON.stringify(
 export { PRESET_LOCALI_KEY as cbChiave, LOCALE as cbLocale, AGGIUNTO as cbAggiunto, leggiPreset as cbLeggi, patternBase as cbPattern, salvaBasi as cbSalva, riapriBasi as cbRiapri } from ${JSON.stringify(posix('apps/cannage-rafia/src/pattern-basi.ts'))};
 export { contaRombi as crContaRombi } from ${JSON.stringify(posix('apps/cannage-rafia/src/curvo.ts'))};
 export { valoriDa as crValoriDa, valoriCorniceDa as crValoriCornice, BASI_PREDEFINITE as crBasiPredefinite, BASI_VALORI as crBasiValori, PROGRAMMA_VALORI as crProgrammaValori } from ${JSON.stringify(posix('apps/cannage-rafia/src/fields.ts'))};
-export { costruisciMacchie as pmCostruisci, reteDelPunto as pmRete, restringi as pmRestringi, ordinaMacchie as pmOrdina, PARAMETRI_MACCHIE as PM_DI_SERIE, fermaSottoIlSecondo as pmFerma, macchiePerStilista as pmPerStilista, tagliDeiSalti as pmTagli, rigaSfrangiata as pmSfrangiata, nelRiquadro as pmNelRiquadro, SottoIlRaso as PmSottoIlRaso, senzaSpezzature as pmSenzaSpezzature } from ${JSON.stringify(posix('apps/pattern-macchie/src/motore.ts'))};
+export { costruisciMacchie as pmCostruisci, reteDelPunto as pmRete, restringi as pmRestringi, ordinaMacchie as pmOrdina, PARAMETRI_MACCHIE as PM_DI_SERIE, fermaSottoIlSecondo as pmFerma, macchiePerStilista as pmPerStilista, tagliDeiSalti as pmTagli, rigaSfrangiata as pmSfrangiata, nelRiquadro as pmNelRiquadro, SottoIlRaso as PmSottoIlRaso, senzaSpezzature as pmSenzaSpezzature, senzaTacche as pmSenzaTacche } from ${JSON.stringify(posix('apps/pattern-macchie/src/motore.ts'))};
 export { lineePerStilista as rcLineeStilista, scegliModelli as rcScegliModelli, oggettiDaMandare as rcOggettiDaMandare, oggettiMancanti as rcOggettiMancanti } from ${JSON.stringify(posix('apps/rete-catenella/src/stilista-psil.ts'))};
 export { aggiungiModulo as rcAggiungiModulo, leggiElenco as rcLeggiElenco, leggiModulo as rcLeggiModulo, scriviElenco as rcScriviElenco, togliModulo as rcTogliModulo } from ${JSON.stringify(posix('apps/rete-catenella/src/elenco-moduli.ts'))};
 export { griglia as rcGriglia, riquadroRete as rcRiquadro, costruisciRete as rcCostruisci, latoSuperioreDritto as rcLatoDritto, filoSopra as rcFiloSopraIntero, stratiRete as rcStrati, catenella as rcCatenella, pezziDentro as rcPezzi, maschera as rcMaschera, PARAMETRI_RETE as RC_PARAMETRI, motore as rcMotore } from ${JSON.stringify(posix('apps/rete-catenella/src/motore.ts'))};
@@ -7405,6 +7405,21 @@ console.log('\npattern-macchie — base intera, raso e punto sopra in due stop, 
     const conte = [r.spezzature, larghe[0][2], larghe[1][2], larghe[2][2]];
     check(`...sulle 84 macchie, a 0,4, 0,6, 0,7 e 1 mm: nessun punto del raso sotto 0,3 mm, pieghe strette nei passaggi ${conte.map((c) => c.pieghe).join(', ')}`,
       [conte.map((c) => c.punti), conte.every((c) => c.pieghe <= 3)], [[0, 0, 0, 0], true]);
+  }
+  // LE TACCHE E I DENTI (Lorenzo, 2026-12-29: «il passaggio dovrebbe essere al centro vicino all'origine dei denti»)
+  {
+    const P = (l) => l.map(([x, y]) => ({ x, y })), area = (m) => Math.abs(m.reduce((s, p, i) => { const q = m[(i + 1) % m.length]; return s + p.x * q.y - q.x * p.y; }, 0) / 2);
+    const quadro = P([[0, 0], [30, 0], [30, 30], [0, 30]]), tacca = P([[0, 0], [10, 0], [10, 1.5], [12, 1.5], [12, 0], [30, 0], [30, 30], [0, 30]]);
+    const baia = P([[0, 0], [10, 0], [10, 8], [18, 8], [18, 0], [30, 0], [30, 30], [0, 30]]), stanza = P([[0, 0], [14, 0], [14, 3], [10, 3], [10, 12], [20, 12], [20, 3], [16, 3], [16, 0], [30, 0], [30, 30], [0, 30]]);
+    const dopo = (m) => +(area(rg.pmSenzaTacche(m)) - area(m)).toFixed(1);
+    check('la tacca del bordo (2 mm per 1,5) si chiude quasi tutta; la baia larga 8 mm e la stanza col collo di 2 mm restano aperte',
+      [dopo(tacca) > 2 && dopo(tacca) <= 3, dopo(baia) < 2, dopo(stanza) < 3, rg.pmSenzaTacche(quadro) === quadro], [true, true, true, true]);
+    // un passaggio da un capo all'altro di una macchia alta 20 mm, con le righe che escono di 4 mm
+    const m = P([[0, 0], [40, 0], [40, 20], [0, 20]]), righe = Array.from({ length: 57 }, (_, i) => P([[0.35 + i * 0.7, -4], [0.35 + i * 0.7, 24]]));
+    const quota = (denti) => { const v = new rg.PmSottoIlRaso(m, righe, 4, { x: 0, y: 1 }, 0.7, denti).strada(righe[8][0], righe[48][0]); let min = 99; for (let i = 1; i < v.length; i++) for (let k = 0; k <= 20; k++) { const x = v[i - 1].x + ((v[i].x - v[i - 1].x) * k) / 20, y = v[i - 1].y + ((v[i].y - v[i - 1].y) * k) / 20; if (x > 10 && x < 30) min = Math.min(min, y); } return min; };
+    check('con la sfrangiatura grande il passaggio sta all’origine dei denti (4 mm dentro); con quella piccola costeggia il bordo come prima', [quota(4) >= 2.5, quota(0.5) < 2.5, quota(0.5) === quota(0)], [true, true, true]);
+    const grande = rg.pmCostruisci([], macchie, {}, { ...rg.PM_DI_SERIE, rasoInterlinea: 0.7, sfrangiatura: 8, rasoPuntoMax: 3 });
+    check('le 84 macchie con righe a 0,7 mm e sfrangiatura 8: nessun passaggio sopra il raso già cucito, al più un salto dentro una macchia (misurato 1; prima dei denti, coi vari valori, uguale)', [sopraIlRaso(grande, 0, false, 0.7), grande.passaggiScoperti <= 1], [0, true]);
   }
   // il raso: nessun punto più lungo del punto massimo (il punto minimo può allungarne qualcuno di un niente)
   let rasoMax = 0; for (const t of r.vista.raso) for (let i = 1; i < t.length; i++) rasoMax = Math.max(rasoMax, Math.hypot(t[i].x - t[i - 1].x, t[i].y - t[i - 1].y));

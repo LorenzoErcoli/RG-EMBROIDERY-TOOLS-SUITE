@@ -993,6 +993,20 @@ const COSTO_SOPRA_PASSATO = 12;
 /** Le spezzature di un passaggio (`senzaSpezzature`): il tratto più corto, mm, e la piega più stretta, gradi. */
 const SPEZZATURA_MIN = 1;
 const PIEGA_MIN_DEG = 60;
+/**
+ * I DENTI (Lorenzo, 2026-12-29: «il passaggio dovrebbe essere al centro vicino all'origine dei denti»). Con la sfrangiatura
+ * grande la fascia lungo il bordo è fatta di denti, e lì copre solo una parte delle righe: se la sfrangiatura entra più di
+ * `DENTI_MIN` mm il passaggio non costeggia il bordo, sta da dove i denti nascono in dentro (o al centro, dove la macchia è
+ * più stretta). `PESO_DENTI`: quanto costa in più un passo sul bordo, a scalare fino all'origine dei denti.
+ */
+const DENTI_MIN = 1.5;
+const PESO_DENTI = 6;
+/**
+ * LE TACCHE (`senzaTacche`), con la stessa sfrangiatura: larghe al più, mm, e di area al più, mm². Una rientranza più larga
+ * o più grande è forma, e resta.
+ */
+const TACCA_LARGA = 3.2;
+const TACCA_AREA = 4;
 /** Sotto quest'angolo col verso del raso che copre, gradi, un tratto resta dritto: va nel verso dei punti (regola 2). */
 const ZIGZAG_DRITTO_DEG = 15;
 
@@ -1118,7 +1132,11 @@ export class SottoIlRaso {
    */
   private readonly allarga: number;
 
-  constructor(macchia: Polyline, righe: Polyline[], fuori = 0, verso: Point | null = null, interlinea = 0) {
+  /** Quanto dentro il bordo nascono i denti, mm: i passaggi stanno da lì in dentro. 0 con la sfrangiatura piccola: costeggiano il bordo. */
+  private readonly denti: number;
+
+  constructor(macchia: Polyline, righe: Polyline[], fuori = 0, verso: Point | null = null, interlinea = 0, dentroSfr = 0) {
+    this.denti = dentroSfr > DENTI_MIN ? dentroSfr : 0;
     this.allarga = interlinea > 0.5 ? (interlinea - 0.5) / 2 : 0;
     this.verso = verso;
     const b = ingombro([...macchia, ...righe.flat()]), g = this.g;
@@ -1334,6 +1352,13 @@ export class SottoIlRaso {
     return senzaSpezzature(lineaSpezzata(via, va, this.verso, Math.round(a.x * 100) * 31 + Math.round(a.y * 100)), copre);
   }
 
+  /** Quanto costa un passo della strada in una cella, per quanto è lontana dal bordo (vedi `stradaTesa`). */
+  private passo(k: number): number {
+    const bv = this.bordo[k];
+    if (bv < MARGINE_COPERTURA) return this.denti ? 1 + PESO_DENTI : COSTO_FASCIA_COPERTURA;
+    return this.denti ? 1 + PESO_DENTI * Math.max(0, 1 - bv / this.denti) : 1 + PESO_BORDO * Math.min(2, bv - MARGINE_COPERTURA);
+  }
+
   /** La strada più corta, coperta, da `a` a `b`, tirata dritta dove resta coperta; null se non c'è. */
   private stradaTesa(a: Point, b: Point): Polyline | null {
     const W = this.W, n = this.daCucire.length, ultima = this.righeCucite;
@@ -1347,17 +1372,21 @@ export class SottoIlRaso {
      * Se il filo dritto da p a q resta coperto, non attraversa righe cucite e non entra nella macchia più dei suoi due
      * capi (più tre decimi): tirando dritta una strada che costeggia il bordo, non si taglia per l'interno.
      */
+    // (`alPiu`: quanto costa la strada fra i due punti; con la sfrangiatura grande il filo dritto, che taglierebbe fra i denti, non
+    // deve costare di più)
     // (`concesso`: quanto di brutto c'è già sulla strada fra i due punti; il filo dritto non ne deve avere di più)
     const brutto = this.brutto(a, b);
-    const libero = (p: Point, q: Point, concesso = 0) => {
+    const libero = (p: Point, q: Point, concesso = 0, alPiu = Infinity) => {
       if (this.cucite.length > 0 && this.attraversa(p, q)) return false;
-      let male = 0;
+      let male = 0, costo = 0;
       // (fino alla fascia dove i passaggi devono stare, un millimetro dentro: R17)
-      const limite = Math.max(this.bordo[this.qui(p)], this.bordo[this.qui(q)], MARGINE_COPERTURA + 0.5) + 0.3;
-      const m = Math.max(1, Math.ceil(Math.hypot(q.x - p.x, q.y - p.y) / (this.g / 3)));
+      const limite = this.denti ? Infinity : Math.max(this.bordo[this.qui(p)], this.bordo[this.qui(q)], MARGINE_COPERTURA + 0.5) + 0.3;
+      const m = Math.max(1, Math.ceil(Math.hypot(q.x - p.x, q.y - p.y) / (this.g / 3))), lungo = Math.hypot(q.x - p.x, q.y - p.y) / (m + 1);
       for (let t = 0; t <= m; t++) {
         const k = this.qui({ x: p.x + ((q.x - p.x) * t) / m, y: p.y + ((q.y - p.y) * t) / m });
         if (!passa(k) || this.bordo[k] > limite) return false;
+        costo += this.passo(k) * lungo;
+        if (costo > alPiu) return false;
         if (t > 0) male += brutto(k);
       }
       return male <= 0 || (concesso > 0 && male / 3 <= concesso + COSTO_SOPRA_PASSATO);
@@ -1390,9 +1419,9 @@ export class SottoIlRaso {
         if (this.cucite.length > 0 && this.attraversa(this.centro(u), this.centro(v))) continue;
         // (2026-10-26, dal DST di Stilista) I PASSAGGI COSTEGGIANO IL BORDO: un passo costa di più quanto più è lontano
         // dal bordo, così la strada non va in mezzo alla macchia. Ma almeno un millimetro dentro (R17, 2026-11-17): nella
-        // fascia lungo il bordo, dove la sfrangiatura può non coprire, un passo costa `COSTO_FASCIA_COPERTURA`
-        const bv = this.bordo[v];
-        const nd = gcost[u] + (bv < MARGINE_COPERTURA ? COSTO_FASCIA_COPERTURA : 1 + PESO_BORDO * Math.min(2, bv - MARGINE_COPERTURA)) + brutto(v);
+        // fascia lungo il bordo, dove la sfrangiatura può non coprire, un passo costa `COSTO_FASCIA_COPERTURA`.
+        // Con la sfrangiatura grande al contrario: costa di più sul bordo, e niente dall'origine dei denti in dentro
+        const nd = gcost[u] + this.passo(v) + brutto(v);
         if (nd < gcost[v]) { gcost[v] = nd; prev[v] = u; heap.push([nd + h(v), v]); su(heap.length - 1); }
       }
     }
@@ -1405,16 +1434,99 @@ export class SottoIlRaso {
     let i = 0;
     const tutte = [a, ...celle.slice(1, -1), b];
     const fin = [0];
+    const costi = [0];
+    for (let k = 1; k < tutte.length; k++) costi.push(costi[k - 1] + this.passo(this.qui(tutte[k])) * this.g);
     for (let k = 1; k < tutte.length; k++) fin.push(fin[k - 1] + brutto(this.qui(tutte[k])));
     while (i < tutte.length - 1) {
       let j = tutte.length - 1;
-      while (j > i + 1 && !libero(tutte[i], tutte[j], fin[j] - fin[i])) j--;
+      while (j > i + 1 && !libero(tutte[i], tutte[j], fin[j] - fin[i], this.denti ? costi[j] - costi[i] : Infinity)) j--;
       if (j === i + 1 && this.cucite.length > 0 && this.attraversa(tutte[i], tutte[j])) return null;
       out.push(tutte[j]);
       i = j;
     }
     return out;
   }
+}
+
+/**
+ * LA MACCHIA SENZA LE TACCHE DEL BORDO, per calcolare righe e parti (Lorenzo, 2026-12-29, sui grumi di passaggi: «vediamo come
+ * possiamo risolverle»). Una rientranza di un paio di millimetri interrompe le righe: lì il raso si divideva in strisce di una,
+ * due, tre righe, e ognuna voleva i suoi passaggi (sul suo disegno due parti su tre). La sfrangiatura grande la riempie comunque.
+ * Si riempie dove un cerchio largo `TACCA_LARGA` non entra, un pezzo per volta, se è piccolo (`TACCA_AREA`) e ha una bocca sola:
+ * con due bocche è il collo di un'apertura, e tapparlo la chiuderebbe. Il contorno resta quello, tranne lì: da una
+ * sponda all'altra va l'arco di quel cerchio (con un filo dritto le sponde diventavano spigoli, e il raso si divideva di nuovo lì). Senza tacche torna la macchia com'è.
+ */
+export function senzaTacche(macchia: Polyline): Polyline {
+  const g = PASSO_GRIGLIA, r = TACCA_LARGA / 2, b = ingombro(macchia), orlo = Math.ceil(r / g) + 4;
+  const ox = b.x0 - orlo * g, oy = b.y0 - orlo * g, W = Math.ceil((b.x1 - b.x0) / g) + 2 * orlo + 1, H = Math.ceil((b.y1 - b.y0) / g) + 2 * orlo + 1;
+  const m = rasterizza([macchia], g, ox, oy, W, H), n = W * H, R2 = (r / g) * (r / g);
+  // allargata di r e ristretta di r: dove il cerchio non entra resta pieno
+  const f2 = distanzeAlQuadrato(m.map((x) => (x ? 0 : 1)), W, H), largo = new Uint8Array(n);
+  for (let k = 0; k < n; k++) largo[k] = m[k] || f2[k] <= R2 ? 1 : 0;
+  const d2 = distanzeAlQuadrato(largo, W, H), visto = new Uint8Array(n);
+  /** Di quale tacca è ogni cella (1, 2, …), e una cella attorno: per trovare il pezzo di contorno che la chiude. */
+  const tacca = new Int32Array(n);
+  let chiuse = 0;
+  for (let k0 = 0; k0 < n; k0++) {
+    if (m[k0] || visto[k0] || !(largo[k0] && d2[k0] > R2)) continue;
+    const pezzo = [k0];
+    visto[k0] = 1;
+    for (let z = 0; z < pezzo.length; z++) for (const s of [1, -1, W, -W]) {
+      const q = pezzo[z] + s;
+      if (!m[q] && !visto[q] && largo[q] && d2[q] > R2) { visto[q] = 1; pezzo.push(q); }
+    }
+    if (pezzo.length * g * g < 0.02 || pezzo.length * g * g > TACCA_AREA) continue;
+    // le bocche: le celle vuote tutt'attorno, a gruppi che si toccano
+    const mio = new Set(pezzo), attorno = new Set<number>(), otto = [1, -1, W, -W, W + 1, W - 1, -W + 1, -W - 1];
+    for (const c of pezzo) for (const s of otto) if (!m[c + s] && !mio.has(c + s)) attorno.add(c + s);
+    let bocche = 0;
+    while (attorno.size) {
+      const coda = [attorno.values().next().value as number];
+      attorno.delete(coda[0]);
+      bocche++;
+      while (coda.length) { const c = coda.pop()!; for (const s of otto) if (attorno.delete(c + s)) coda.push(c + s); }
+    }
+    if (bocche !== 1) continue;
+    chiuse++;
+    for (const c of pezzo) for (const s of [0, ...otto]) tacca[c + s] = chiuse;
+  }
+  if (!chiuse) return macchia;
+  // il contorno a passi di un decimo: per ogni tacca, dal primo all'ultimo punto che la tocca
+  const chiusa = Math.hypot(macchia[0].x - macchia[macchia.length - 1].x, macchia[0].y - macchia[macchia.length - 1].y) < 1e-9;
+  const base = chiusa ? macchia.slice(0, -1) : macchia, fitto: Array<{ p: Point; vero: boolean }> = [];
+  base.forEach((p, i) => {
+    const q = base[(i + 1) % base.length], passi = Math.max(1, Math.ceil(Math.hypot(q.x - p.x, q.y - p.y) / g));
+    for (let z = 0; z < passi; z++) fitto.push({ p: { x: p.x + ((q.x - p.x) * z) / passi, y: p.y + ((q.y - p.y) * z) / passi }, vero: z === 0 });
+  });
+  const N = fitto.length, tocca: number[][] = Array.from({ length: chiuse + 1 }, () => []);
+  fitto.forEach(({ p }, i) => { const t = tacca[Math.floor((p.y - oy) / g) * W + Math.floor((p.x - ox) / g)]; if (t) tocca[t].push(i); });
+  const tolti = new Uint8Array(N), archi = new Map<number, Polyline>(), segno = Math.sign(polygonArea(base));
+  for (const l of tocca) {
+    if (l.length < 2) continue;
+    // (il giro è chiuso: la tacca va dal punto dopo il vuoto più lungo a quello prima)
+    let z0 = 0, vuoto = -1;
+    l.forEach((i, z) => { const v = ((i - l[(z + l.length - 1) % l.length] + N - 1) % N) + 1; if (v > vuoto) { vuoto = v; z0 = z; } });
+    const da = l[z0], quanti = N - vuoto;
+    let doppia = 0, corsa = 0;
+    for (let k = 1; k <= quanti; k++) {
+      const o = fitto[da].p, u = fitto[(da + k - 1) % N].p, q = fitto[(da + k) % N].p;
+      doppia += (u.x - o.x) * (q.y - o.y) - (q.x - o.x) * (u.y - o.y); corsa += Math.hypot(q.x - u.x, q.y - u.y);
+    }
+    // (mai più di una tacca: il taglio che porta a un buco, `conBuco`, può cominciare proprio lì)
+    if (quanti < 2 || corsa > 8 * TACCA_LARGA || Math.abs(doppia) / 2 > 2 * TACCA_AREA) continue;
+    for (let k = 1; k < quanti; k++) tolti[(da + k) % N] = 1;
+    // l'arco, che entra verso la macchia
+    const p = fitto[da].p, q = fitto[(da + quanti) % N].p, c = Math.hypot(q.x - p.x, q.y - p.y) || 1e-9, R = Math.max(r, c / 2);
+    const ux = (q.x - p.x) / c, uy = (q.y - p.y) / c, nx = -uy * segno, ny = ux * segno, h = Math.sqrt(Math.max(0, R * R - (c * c) / 4));
+    const a0 = Math.asin(Math.min(1, c / 2 / R)), pezzi = Math.max(2, Math.ceil((2 * a0 * R) / 0.3)), arco: Polyline = [p];
+    for (let z = 1; z < pezzi; z++) {
+      const w = -a0 + (2 * a0 * z) / pezzi, l = R * Math.sin(w), f = R * Math.cos(w) - h;
+      arco.push({ x: (p.x + q.x) / 2 + ux * l + nx * f, y: (p.y + q.y) / 2 + uy * l + ny * f });
+    }
+    archi.set(da, [...arco, q]);
+  }
+  const out = simplifyPolyline(fitto.flatMap((f, i) => (tolti[i] ? [] : archi.get(i) ?? (f.vero ? [f.p] : []))), 0.02);
+  return out.length < 4 ? macchia : chiusa ? [...out, out[0]] : out;
 }
 
 /** Un numero a caso fra 0 e 1, sempre lo stesso per gli stessi tre interi: stesso disegno, stesso ricamo. */
@@ -1485,20 +1597,23 @@ function celleDelRaso(righe: Polyline[], u: Point, interlinea: number, macchia?:
 const STRADA_MAX = 150;
 const STRADA_BANDA = 2;
 
-function stradaVera(macchia: Polyline): (a: Point, b: Point) => number {
-  const g = 0.25, b0 = ingombro(macchia);
+function stradaVera(macchia: Polyline, dentroSfr = 0): (a: Point, b: Point) => number {
+  // (con la sfrangiatura grande i passaggi non costeggiano: si misura su tutta la macchia, col costo che ha la loro griglia;
+  // celle da mezzo millimetro, che tutta la macchia è grande)
+  const denti = dentroSfr > DENTI_MIN ? dentroSfr : 0;
+  const g = denti ? 0.5 : 0.25, b0 = ingombro(macchia);
   const W = Math.ceil((b0.x1 - b0.x0) / g) + 5, H = Math.ceil((b0.y1 - b0.y0) / g) + 5, ox = b0.x0 - 2 * g, oy = b0.y0 - 2 * g;
   const tutta = rasterizza([macchia], g, ox, oy, W, H);
   const d2 = distanzeAlQuadrato(tutta, W, H);
   // solo la fascia entro 2 mm dal bordo: i passaggi la costeggiano, e così le mappe costano un terzo (sul pannello di
   // prova stessi passaggi, 2.001 mm contro 1.989 con la macchia intera; 2,6 s invece di 7,9)
   const dentro = new Uint8Array(W * H);
-  for (let k = 0; k < W * H; k++) dentro[k] = tutta[k] && (Math.sqrt(d2[k]) - 0.5) * g <= STRADA_BANDA ? 1 : 0;
+  for (let k = 0; k < W * H; k++) dentro[k] = tutta[k] && (denti > 0 || (Math.sqrt(d2[k]) - 0.5) * g <= STRADA_BANDA) ? 1 : 0;
   // (lo stesso costo della griglia dei passaggi, R17 compresa: un millimetro dentro costa uno)
   const peso = new Float32Array(W * H);
   for (let k = 0; k < W * H; k++) {
     const bv = Math.max(0, Math.sqrt(d2[k]) - 0.5) * g;
-    peso[k] = dentro[k] ? (bv < MARGINE_COPERTURA ? COSTO_FASCIA_COPERTURA : 1 + PESO_BORDO * Math.min(2, bv - MARGINE_COPERTURA)) : 0;
+    peso[k] = dentro[k] ? (bv < MARGINE_COPERTURA ? COSTO_FASCIA_COPERTURA : denti ? 1 + PESO_DENTI * Math.max(0, 1 - bv / denti) : 1 + PESO_BORDO * Math.min(2, bv - MARGINE_COPERTURA)) : 0;
   }
   /** La cella dentro più vicina a p (i capi delle righe sfrangiate stanno anche mezzo millimetro fuori). */
   const cella = (p: Point): number => {
@@ -1544,7 +1659,10 @@ function stradaVera(macchia: Polyline): (a: Point, b: Point) => number {
         if (vx < 0 || vy < 0 || vx >= W || vy >= H) continue;
         const v = vy * W + vx;
         if (!dentro[v]) continue;
-        const nd = du + DL[t] * g * (peso[u] + peso[v]) / 2;
+        const esatto = du + DL[t] * g * (peso[u] + peso[v]) / 2;
+        // (coi denti il costo in mezzo è tutto uguale: va arrotondato come lo tiene la mappa, se no a parità la stessa cella torna
+        // in coda senza fine)
+        const nd = denti ? Math.fround(esatto) : esatto;
         if (nd < dist[v]) { dist[v] = nd; metti(nd, v); }
       }
     }
@@ -2724,6 +2842,8 @@ export function costruisciMacchie(
   let uscita: Point | undefined = fineStop;
   ordine.forEach((i, k) => {
     const m = forme[i];
+    // (righe, parti e passaggi si calcolano senza le tacche del bordo, che la sfrangiatura grande riempie; il contorno resta m)
+    const mRighe = dentroSfr > DENTI_MIN ? senzaTacche(m) : m;
     // (col secondo livello: si finisce dove comincia la strada sotto il secondo fino alla macchia dopo, se ce n'è una e
     // le due macchie non si toccano già)
     const dopoDi = k + 1 < ordine.length ? ordine[k + 1] : -1;
@@ -2738,16 +2858,16 @@ export function costruisciMacchie(
     // seguono senza interruzioni: si cuce intera, in serpentina, poi la cella più vicina. Con quale cella e da
     // quale angolo cominciare: quello che fa FINIRE il raso più vicino alla macchia dopo (all'inizio si arriva
     // comunque sotto il raso, dove il filo non si vede).
-    const grezze = buildParallelFill(m, [], { angleDeg: par.rasoAngolo, spacingMm: par.rasoInterlinea, maxStitchMm: par.rasoPuntoMax, mode: 'serpentine',
+    const grezze = buildParallelFill(mRighe, [], { angleDeg: par.rasoAngolo, spacingMm: par.rasoInterlinea, maxStitchMm: par.rasoPuntoMax, mode: 'serpentine',
       // (il secondo riempimento delle stesse macchie: le sue righe a metà fra quelle del primo, non negli stessi buchi)
       gridOriginMm: passata === 2 ? par.rasoInterlinea / 2 : 0 });
     let n = 0;
     // (la riga 0 della fase: la prima riga della macchia)
     const origine = grezze.length ? -grezze[0][0].x * verso.y + grezze[0][0].y * verso.x : 0;
-    const divise = celleDelRaso(grezze, verso, par.rasoInterlinea, m);
+    const divise = celleDelRaso(grezze, verso, par.rasoInterlinea, mRighe);
     const celle = divise.celle
       .map((c) => c.map((r) => sfrangia(r, i + off, n++, dentroSfr, fuori)).filter((r): r is Polyline => !!r && r.length >= 2).map((r) => aFase(r, par.rasoPuntoMax, par.rasoFase, verso, par.rasoInterlinea, origine)));
-    const interno = new SottoIlRaso(m, celle.flat(), fuori, verso, par.rasoInterlinea);
+    const interno = new SottoIlRaso(mRighe, celle.flat(), fuori, verso, par.rasoInterlinea, dentroSfr);
     const bm = ingombro(m);
     interno.giaCucite(rasoCucito.filter((r) => { const b = ingombro(r); return b.x1 > bm.x0 - 1 && b.x0 < bm.x1 + 1 && b.y1 > bm.y0 - 1 && b.y0 < bm.y1 + 1; }), uscita);
     // L'INGRESSO: il punto più vicino a dove si è usciti fra quelli che il raso coprirà. Se il passaggio da lì resta
@@ -2819,7 +2939,7 @@ export function costruisciMacchie(
     // IL PIANO: ogni passaggio sotto il raso che verrà (vedi `pianoDelRaso`). Se non ce n'è uno (non è mai successo
     // sul pannello di prova), il vecchio modo: la cella più vicina.
     const daDove = passate && uscita && !rotta ? uscita : ingresso;
-    const pianifica = (ingressoCosto?: (b: Point) => number) => pianoDelRaso(celle, divise.lati, daDove, meta, asse.has(i) || !!dalSecondo, verso, par.daSinistra === true, passate, unito, passate ? stradaVera(m) : undefined, passate ? saltoSopra : undefined, uscita ? ingresso : undefined,
+    const pianifica = (ingressoCosto?: (b: Point) => number) => pianoDelRaso(celle, divise.lati, daDove, meta, asse.has(i) || !!dalSecondo, verso, par.daSinistra === true, passate, unito, passate ? stradaVera(mRighe, dentroSfr) : undefined, passate ? saltoSopra : undefined, uscita ? ingresso : undefined,
       passate && k + 1 < ordine.length ? piuViciniFra(i, ordine[k + 1])[1] : undefined, ingressoCosto, par.rasoInterlinea);
     // il passaggio sotto il raso dall'ingresso (o, unite, da dove la macchia prima è finita) fino a `b`, se c'è
     const sottoFino = (b: Point): Polyline | null => {
@@ -2863,7 +2983,7 @@ export function costruisciMacchie(
     // (per finire dove comincia il filo fra i due livelli il piano può spezzare la macchia in due parti. Se fra le due non c'è
     // strada sotto il raso, costerebbe un salto dentro la macchia: meglio finire altrove, il filo la strada la trova lo stesso)
     if (dalSecondo && pianoTrovato) {
-      const prova = new SottoIlRaso(m, celle.flat(), fuori, verso, par.rasoInterlinea);
+      const prova = new SottoIlRaso(mRighe, celle.flat(), fuori, verso, par.rasoInterlinea, dentroSfr);
       prova.giaCucite(rasoCucito.filter((r) => { const b = ingombro(r); return b.x1 > bm.x0 - 1 && b.x0 < bm.x1 + 1 && b.y1 > bm.y0 - 1 && b.y0 < bm.y1 + 1; }), uscita);
       let qui: Point | null = null, cucibile = true;
       for (const righe of pianoTrovato) {
@@ -2873,7 +2993,7 @@ export function costruisciMacchie(
         qui = ult[ult.length - 1];
         prova.occupa(righe);
       }
-      if (!cucibile) pianoTrovato = pianoDelRaso(celle, divise.lati, daDove, uscitaVerso(ordine, k), asse.has(i), verso, par.daSinistra === true, passate, unito, passate ? stradaVera(m) : undefined, passate ? saltoSopra : undefined, uscita ? ingresso : undefined,
+      if (!cucibile) pianoTrovato = pianoDelRaso(celle, divise.lati, daDove, uscitaVerso(ordine, k), asse.has(i), verso, par.daSinistra === true, passate, unito, passate ? stradaVera(mRighe, dentroSfr) : undefined, passate ? saltoSopra : undefined, uscita ? ingresso : undefined,
         passate && k + 1 < ordine.length ? piuViciniFra(i, ordine[k + 1])[1] : undefined, undefined, par.rasoInterlinea) ?? pianoTrovato;
     }
     let blocchi = pianoTrovato ?? pianoVicino(celle.filter((c) => c.length), daDove, meta);

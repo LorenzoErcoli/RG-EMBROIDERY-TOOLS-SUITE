@@ -404,6 +404,18 @@ coi salti ridotti al minimo; *«dove le macchie si toccano conviene mettere in c
    (`senzaPuntini`). Il conto di quelle rimaste sta nel risultato (`spezzature`), nella riga dei salti della pagina e nelle
    prove. Sul suo disegno le pieghe strette passano da 21 a 10 (erano 14 prima della decisione 51, coi salti), i punti sotto 0,3 mm da una quarantina a zero. Restano: le
    pieghe dove il filo gira attorno a una riga già cucita, e i tratti di un'interlinea da una riga alla vicina.
+54. (2026-12-29) **Con la sfrangiatura grande: niente tacche, e i passaggi all'origine dei denti.** Lorenzo: *«ci sono dei aglomerati
+   di passaggi più intensi i altri»*, poi *«il passaggio dovrebbe essere al centro vicino all'origine dei denti»*, e *«sì, mettili tutti
+   e due»*. Vale quando la sfrangiatura entra più di 1,5 mm (`DENTI_MIN`; di serie 0,5: il ricamo resta identico).
+   (a) *Le tacche* (`senzaTacche`): una rientranza larga fino a 3,2 mm interrompeva le righe e il raso si divideva in strisce di 1–3
+   righe, ognuna coi suoi passaggi (due parti su tre). Righe, parti e passaggi si calcolano senza; il contorno resta quello
+   disegnato. Una rientranza sopra i 4 mm² o con due bocche è forma, e resta. Si chiude ad arco: con un filo dritto le sponde
+   diventavano spigoli e il raso si divideva di nuovo lì.
+   (b) *I denti*: la fascia lungo il bordo la copre solo una parte delle righe. Il passaggio sta da dove i denti nascono in dentro, o
+   al centro dove la macchia è stretta. **Cambia, solo in questo caso, la regola di costeggiare il bordo** (2026-10-26, decisione 43).
+   Anche il piano misura le strade così (`stradaVera`).
+   Sul suo disegno, 3° livello, i due riempimenti: passaggi oltre 2 mm da 871 a 668, filo nascosto da 8,9 a 7,5 m, tratti con tre o
+   più fili vicini da 27 a 10 cm. Distanziare i passaggi e basta, provato, non cambiava niente. Non provato a macchina.
 
 ## Come è fatto, e perché
 - **I due livelli** (2026-11-03). `costruisciMacchie(…, secondo)` lavora un livello alla volta (`unLivello`), con lo stesso
