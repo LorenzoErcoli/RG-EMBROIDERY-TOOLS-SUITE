@@ -359,6 +359,19 @@ coi salti ridotti al minimo; *«dove le macchie si toccano conviene mettere in c
    (`nelRiquadro`) un contorno conta se il suo ingombro tocca il riquadro (così c'è anche guardando dentro una macchia
    grande, senza il suo bordo), e con lui vengono i contorni dello stesso livello che stanno dentro uno preso: le sue aree
    vuote e le isole dentro di loro. Non provato a macchina né in Stilista.
+50. (2026-12-29) **Le stesse macchie con due riempimenti sovrapposti.** Lorenzo, sul 3° livello: *«che una macchia (in questo
+   caso la terza la più sopra) venga usata per fare due riempimenti sovrapposti, uno sfrangiato e uno normale … L'idea
+   sarebbe quella di raddoppiare le macchie, ma vorrei usare una sola due volte per avere anche più controllo»*. In fondo al
+   pannellino di ogni livello la casella *Un secondo riempimento sopra, sulle stesse macchie* (`doppia`, `doppia2`,
+   `doppia3`), spenta di serie: le macchie si cuciono due volte, una dopo l'altra, in **due stop**, e compare un secondo
+   pannellino coi parametri del riempimento sopra (gli stessi nomi con una B in fondo). Per il motore sono due livelli di
+   seguito con le stesse forme (`passata` 1 e 2): il filo del primo passa sotto il secondo. Scelte mie, da confermare:
+   appena si accende, il secondo parte dai parametri del primo ma dell'altro tipo (raso ↔ sfrangiato); le sue righe cadono
+   a metà fra quelle del primo, non negli stessi buchi (a pari direzione e distanza); il primo non si ferma sotto il secondo
+   nemmeno coi livelli non interi, e ha gli stessi ponti; il punto sopra si cuce una volta sola, dopo il secondo; con le
+   zone, prima tutte le zone del primo riempimento e poi quelle del secondo. Spenta, il ricamo è identico a prima (provato
+   sul suo disegno: 201 macchie, tre livelli). Acceso sul 3°, i primi due livelli non cambiano, i punti del 3° passano da
+   3.241 a 12.632 (sfrangiato) + 3.229 (raso), 42 e 43 salti. Non provato a macchina né in Stilista.
 
 ## Come è fatto, e perché
 - **I due livelli** (2026-11-03). `costruisciMacchie(…, secondo)` lavora un livello alla volta (`unLivello`), con lo stesso

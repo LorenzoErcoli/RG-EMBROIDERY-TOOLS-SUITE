@@ -2,8 +2,7 @@ import type { SchedaParametri } from '../tipi';
 
 // Pattern a macchie: i parametri sono `params` = PARAMETRI_MACCHIE (apps/pattern-macchie/src/motore.ts).
 // Non registrati perché dati e non parametri: `pattern` (preset del Generatore pattern scelto) e `ruoli`.
-export const scheda: SchedaParametri = {
-  parametri: [
+const parametri: SchedaParametri['parametri'] = [
     {
       id: 'withBase', nome: 'conBase', etichetta: 'La base',
       aiuto: 'La base col pattern su tutto il pannello. Spenta: niente base.',
@@ -254,5 +253,20 @@ export const scheda: SchedaParametri = {
       aiuto: 'Di quanto la base entra nella macchia quando si buca: il raso la copre.',
       tipo: 'num', unita: 'mm', predefinito: 2, concetto: 'rientro',
     },
-  ],
-};
+];
+
+// LE STESSE MACCHIE, DUE RIEMPIMENTI (Lorenzo, 2026-12-29): per ogni livello la casella, e i parametri del secondo riempimento,
+// che sono quelli del livello con una B in fondo al nome.
+const DEL_LIVELLO = ['daSinistra', 'rasoAngolo', 'rasoInterlinea', 'rasoPuntoMax', 'rasoFase', 'sfrangiatura', 'sfrangiaturaFuori', 'riempimento', 'frangiaMin', 'frangiaMax'];
+const secondi: SchedaParametri['parametri'] = ['', '2', '3'].flatMap((livello) => [
+  {
+    id: `secondFill${livello}`, nome: `doppia${livello}`, etichetta: `${livello ? `${livello}° livello: un` : 'Un'} secondo riempimento sopra, sulle stesse macchie`,
+    aiuto: 'Le stesse macchie si cuciono due volte, in due stop: prima un riempimento, poi il secondo, sopra, coi suoi parametri.',
+    tipo: 'bool', unita: '', predefinito: false, concetto: 'interruttore',
+  } as const,
+  ...parametri.filter((p) => DEL_LIVELLO.some((n) => p.nome === n + livello)).map((p) => ({
+    ...p, id: `${p.id}Second`, nome: `${p.nome}B`, etichetta: `Secondo riempimento, ${livello ? p.etichetta : p.etichetta.charAt(0).toLowerCase() + p.etichetta.slice(1)}`,
+  })),
+]);
+
+export const scheda: SchedaParametri = { parametri: [...parametri, ...secondi] };

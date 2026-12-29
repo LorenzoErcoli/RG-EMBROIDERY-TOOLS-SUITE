@@ -20,7 +20,25 @@
 import { buildParallelFill, clipSegmentToPolygon, distanceToBoundary, enforceMinStitch, pointInPolygon, polygonArea, simplifyPolyline, type Point, type Polyline } from '@rg/core';
 import { generateFinalPatternPoints, type ImportedBoundary, type PatternConfig } from '@rg/pattern-grammar';
 
-export type ParametriMacchie = {
+/** I parametri che ogni riempimento ha per sé. Il 1° livello li ha con questi nomi, il 2° e il 3° con un 2 o un 3 in fondo. */
+export const DEL_LIVELLO = ['daSinistra', 'rasoAngolo', 'rasoInterlinea', 'rasoPuntoMax', 'rasoFase', 'sfrangiatura', 'sfrangiaturaFuori', 'riempimento', 'frangiaMin', 'frangiaMax'] as const;
+type DelLivello = {
+  daSinistra: boolean; rasoAngolo: number; rasoInterlinea: number; rasoPuntoMax: number; rasoFase: number;
+  sfrangiatura: number; sfrangiaturaFuori: number; riempimento: Riempimento; frangiaMin: number; frangiaMax: number;
+};
+/** Di chi sono i parametri: il livello (niente, 2, 3) e, per il suo secondo riempimento, una B. */
+export type Suffisso = '' | '2' | '3' | 'B' | '2B' | '3B';
+type ConSuffisso<S extends string> = { [K in keyof DelLivello as `${K}${S}`]: DelLivello[K] };
+
+/**
+ * LE STESSE MACCHIE, DUE RIEMPIMENTI (Lorenzo, 2026-12-29: «una macchia venga usata per fare due riempimenti sovrapposti, uno
+ * sfrangiato e uno normale… vorrei usare una sola due volte per avere anche più controllo»): con `doppia` (`doppia2`,
+ * `doppia3`) le macchie del livello si cuciono due volte, una dopo l'altra, in due stop. Il primo riempimento ha i parametri
+ * del livello, il secondo i suoi (gli stessi nomi con una B in fondo).
+ */
+type SecondiRiempimenti = { doppia: boolean; doppia2: boolean; doppia3: boolean } & ConSuffisso<'B'> & ConSuffisso<'2B'> & ConSuffisso<'3B'>;
+
+export type ParametriMacchie = SecondiRiempimenti & {
   /**
    * LA BASE E IL PUNTO SOPRA SOLO SE RICHIESTI (Lorenzo, 2026-11-03: «il punto speciale sopra deve essere qualcosa che non
    * deve esserci per forza, ma solo se richiesto e lo stesso vale per la base. magari io chiedo solo di fare le macchie»).
@@ -185,7 +203,20 @@ const RASO_PUNTO_MIN = 0.3;
 /** Il riempimento di un livello: il raso, o il raso fatto di andate e ritorno dal centro (`rigaSfrangiata`). */
 export type Riempimento = 'raso' | 'sfrangiato';
 
+const SECONDO_DI_SERIE: DelLivello = {
+  daSinistra: false, rasoAngolo: 90, rasoInterlinea: 0.4, rasoPuntoMax: 4, rasoFase: 30, sfrangiatura: 1, sfrangiaturaFuori: 50,
+  riempimento: 'raso', frangiaMin: 2, frangiaMax: 6,
+};
+const conSuffisso = <S extends string>(suf: S) =>
+  Object.fromEntries(Object.entries(SECONDO_DI_SERIE).map(([k, v]) => [k + suf, v])) as ConSuffisso<S>;
+
 export const PARAMETRI_MACCHIE: ParametriMacchie = {
+  doppia: false,
+  doppia2: false,
+  doppia3: false,
+  ...conSuffisso('B'),
+  ...conSuffisso('2B'),
+  ...conSuffisso('3B'),
   conBase: false,
   conSopra: false,
   secondoMargine: 1,
@@ -247,6 +278,13 @@ export type Livello = {
 
 /** I livelli di macchie: il 3 è il più alto, e si cuce per ultimo. */
 export type Strato = 1 | 2 | 3;
+/** Quale riempimento delle stesse macchie: il primo, o il secondo cucito sopra (`doppia`). */
+export type Passata = 1 | 2;
+export type ChiaveRaso = 'raso' | 'raso2' | 'raso3' | 'rasoB' | 'raso2B' | 'raso3B';
+export const suffissoDi = (strato: Strato, passata: Passata) => `${strato > 1 ? strato : ''}${passata === 2 ? 'B' : ''}` as Suffisso;
+export const chiaveRaso = (strato: Strato, passata: Passata): ChiaveRaso => `raso${suffissoDi(strato, passata)}`;
+/** Se le macchie di un livello si cuciono con due riempimenti. */
+export const doppiaDi = (par: ParametriMacchie, strato: Strato): boolean => (strato === 3 ? par.doppia3 : strato === 2 ? par.doppia2 : par.doppia) === true;
 
 export type RisultatoMacchie = {
   /** Stop 1: la base su tutto il pannello. */
@@ -259,6 +297,8 @@ export type RisultatoMacchie = {
     tipo: 'raso' | 'sopra'; zona: number; livello: Livello;
     /** Il livello di macchie: 1, 2 o 3, cuciti in quest'ordine. */
     strato: Strato;
+    /** Con due riempimenti sulle stesse macchie, quale: il primo o il secondo, sopra. Il punto sopra sta dopo l'ultimo. */
+    passata: Passata;
     /** Le macchie dello stop nel loro ordine, indici di `forme`. */
     indici: number[];
     /** Solo nel raso, per ogni macchia di `indici`: dove comincia a cucire e dove finisce (null se non cuce niente). */
@@ -270,7 +310,7 @@ export type RisultatoMacchie = {
   /** Le zone: per ognuna le macchie nel loro ordine (con più livelli, dal primo in su). */
   zone: number[][];
   /** Per vedere i fili coi loro colori: il raso, il punto sopra, i passaggi sotto il raso e (`fra`) il filo fra le macchie del primo livello (sono già in `macchie`). */
-  vista: { raso: Polyline[]; raso2: Polyline[]; raso3: Polyline[]; sopra: Polyline[]; sotto: Polyline[]; fra: Polyline[]; aVista: Polyline[] };
+  vista: Record<ChiaveRaso, Polyline[]> & { sopra: Polyline[]; sotto: Polyline[]; fra: Polyline[]; aVista: Polyline[] };
   /**
    * Quante macchie dei livelli sotto ne raggiungono un'altra col filo invece che col salto, e con quanto filo (mm); di
    * quel filo, quanto resta a vista (mm) e in quanti attraversamenti. `giro`: per rifilarli a mano, quanta strada dall'uno
@@ -285,7 +325,7 @@ export type RisultatoMacchie = {
   ordine: number[];
   /** Quanti ponti, e i salti: fra una macchia e l'altra (nel raso e nel punto sopra, in mm), e dentro (punto sopra in gruppi staccati). */
   ponti: number;
-  saltiFra: { raso: number[]; raso2: number[]; raso3: number[]; sopra: number[] };
+  saltiFra: Record<ChiaveRaso | 'sopra', number[]>;
   saltiDentro: number;
   /**
    * I salti dentro le macchie nel raso: dove da una parte all'altra non c'è strada SOTTO il raso (passare sopra
@@ -2321,8 +2361,8 @@ export function costruisciMacchie(
   const sx = par.sopraSfasaX || 0, sy = par.sopraSfasaY || 0;
   const baseSopra = sx || sy ? baseLinee.map((l) => l.map((p) => ({ x: p.x + sx, y: p.y + sy }))) : baseLinee;
 
-  const vista = { raso: [] as Polyline[], raso2: [] as Polyline[], raso3: [] as Polyline[], sopra: [] as Polyline[], sotto: [] as Polyline[], fra: [] as Polyline[], aVista: [] as Polyline[] };
-  const saltiFra = { raso: [] as number[], raso2: [] as number[], raso3: [] as number[], sopra: [] as number[] };
+  const vista: RisultatoMacchie['vista'] = { raso: [], raso2: [], raso3: [], rasoB: [], raso2B: [], raso3B: [], sopra: [], sotto: [], fra: [], aVista: [] };
+  const saltiFra: RisultatoMacchie['saltiFra'] = { raso: [], raso2: [], raso3: [], rasoB: [], raso2B: [], raso3B: [], sopra: [] };
   const sottoIlSecondo = { collegate: 0, mm: 0, aVista: 0, attraversamenti: 0, giro: 0, versoIlSalto: 0, saltoAccorciato: 0 };
   /** Dove il filo è già passato a vista: lì attraversare costa meno (`vistaVicini`). */
   const passatiAVista: Point[] = [];
@@ -2338,16 +2378,10 @@ export function costruisciMacchie(
   let fineStop: Point | undefined = fineBase;
   // (un tratto di un punto solo è un passaggio del salto, non un punto cucito: il DST lo salta, e con lui il suo taglio)
   const livello = (t: Polyline[]): Livello => { const v = t.filter((x) => x.length > 1); return { tratti: v, punti: contaPunti(v), salti: Math.max(0, v.length - 1) }; };
-  // i livelli sopra il primo, coi loro parametri del raso
-  const delSecondo: ParametriMacchie = {
-    ...par, daSinistra: par.daSinistra2, rasoAngolo: par.rasoAngolo2, rasoInterlinea: par.rasoInterlinea2, rasoPuntoMax: par.rasoPuntoMax2,
-    rasoFase: par.rasoFase2, sfrangiatura: par.sfrangiatura2, sfrangiaturaFuori: par.sfrangiaturaFuori2,
-    riempimento: par.riempimento2, frangiaMin: par.frangiaMin2, frangiaMax: par.frangiaMax2,
-  };
-  const delTerzo: ParametriMacchie = {
-    ...par, daSinistra: par.daSinistra3, rasoAngolo: par.rasoAngolo3, rasoInterlinea: par.rasoInterlinea3, rasoPuntoMax: par.rasoPuntoMax3,
-    rasoFase: par.rasoFase3, sfrangiatura: par.sfrangiatura3, sfrangiaturaFuori: par.sfrangiaturaFuori3,
-    riempimento: par.riempimento3, frangiaMin: par.frangiaMin3, frangiaMax: par.frangiaMax3,
+  /** I parametri di un riempimento, coi nomi del primo livello. */
+  const delRiempimento = (strato: Strato, passata: Passata): ParametriMacchie => {
+    const suf = suffissoDi(strato, passata), p = par as Record<string, unknown>;
+    return suf ? { ...par, ...Object.fromEntries(DEL_LIVELLO.map((k) => [k, p[k + suf]])) } : par;
   };
   const sfrangiaturaDentro = (p: ParametriMacchie) => Math.max(0, p.sfrangiatura) * (1 - Math.min(1, Math.max(0, p.sfrangiaturaFuori / 100)));
 
@@ -2395,7 +2429,7 @@ export function costruisciMacchie(
 
   // UN LIVELLO DI MACCHIE: i suoi stop, nel suo ordine. `scure`: le macchie dei livelli che verranno dopo, che copriranno i
   // passaggi di questo; `sopra`: i loro parametri; `dabbasso`: le macchie dei livelli già cuciti.
-  const unLivello = (macchie: Polyline[], strato: Strato, scure: Polyline[], sopra: ParametriMacchie[], dabbasso: Polyline[], par: ParametriMacchie, piano?: ReturnType<typeof ordineEPonti>) => {
+  const unLivello = (macchie: Polyline[], strato: Strato, passata: Passata, scure: Polyline[], sopra: ParametriMacchie[], dabbasso: Polyline[], par: ParametriMacchie, piano?: ReturnType<typeof ordineEPonti>) => {
   const off = formeTutte.length;
   const ang = (par.rasoAngolo * Math.PI) / 180, verso = { x: Math.cos(ang), y: Math.sin(ang) };
   const fuori = Math.max(0, par.sfrangiatura) * Math.min(1, Math.max(0, par.sfrangiaturaFuori / 100));
@@ -2410,8 +2444,7 @@ export function costruisciMacchie(
   const conFilo = scure.length > 0 || dabbasso.length > 0;
   const coperte = conFilo ? new SottoIlSecondo(scure, dalBordo, Math.max(0, par.secondoVista), dabbasso, vicini, versoSopra) : null;
   const vicineAlBordo = conFilo && par.secondoVista > 0 && dalBordo > 0.5 ? new SottoIlSecondo(scure, 0.5, par.secondoVista, dabbasso, vicini, versoSopra) : null;
-  const saltiDelRaso = strato === 3 ? saltiFra.raso3 : strato === 2 ? saltiFra.raso2 : saltiFra.raso;
-  const vistaDelRaso = strato === 3 ? vista.raso3 : strato === 2 ? vista.raso2 : vista.raso;
+  const saltiDelRaso = saltiFra[chiaveRaso(strato, passata)], vistaDelRaso = vista[chiaveRaso(strato, passata)];
 
   // (l'ordine segue i livelli sopra: prima le macchie che il filo può collegare sotto di loro)
   const { ordini, forme, ponteVerso, asse } = piano ?? ordineEPonti(macchie, fineStop, par,
@@ -2534,7 +2567,9 @@ export function costruisciMacchie(
     // seguono senza interruzioni: si cuce intera, in serpentina, poi la cella più vicina. Con quale cella e da
     // quale angolo cominciare: quello che fa FINIRE il raso più vicino alla macchia dopo (all'inizio si arriva
     // comunque sotto il raso, dove il filo non si vede).
-    const grezze = buildParallelFill(m, [], { angleDeg: par.rasoAngolo, spacingMm: par.rasoInterlinea, maxStitchMm: par.rasoPuntoMax, mode: 'serpentine' });
+    const grezze = buildParallelFill(m, [], { angleDeg: par.rasoAngolo, spacingMm: par.rasoInterlinea, maxStitchMm: par.rasoPuntoMax, mode: 'serpentine',
+      // (il secondo riempimento delle stesse macchie: le sue righe a metà fra quelle del primo, non negli stessi buchi)
+      gridOriginMm: passata === 2 ? par.rasoInterlinea / 2 : 0 });
     let n = 0;
     // (la riga 0 della fase: la prima riga della macchia)
     const origine = grezze.length ? -grezze[0][0].x * verso.y + grezze[0][0].y * verso.x : 0;
@@ -2843,7 +2878,7 @@ export function costruisciMacchie(
     capi.push(cucita && uscita ? { inizio: sottoCucito[0], fine: uscita } : null);
   });
   const indici = ordine.map((i) => i + off);
-  stop.push({ tipo: 'raso', zona, strato, indici, capi, livello: livello(stopRaso.tratti) });
+  stop.push({ tipo: 'raso', zona, strato, passata, indici, capi, livello: livello(stopRaso.tratti) });
   fineStop = stopRaso.tratti.length ? stopRaso.tratti[stopRaso.tratti.length - 1].at(-1) : uscita;
   const ordineSopra = sopraDi[zona];
   if (!par.conSopra || !ordineSopra.length) return;
@@ -2887,7 +2922,7 @@ export function costruisciMacchie(
     if (tratti.length) uscita = tratti[tratti.length - 1].at(-1);
   });
 
-  stop.push({ tipo: 'sopra', zona, strato, indici: ordineSopra.map((i) => i + off), capi: [], livello: livello(stopSopra.tratti) });
+  stop.push({ tipo: 'sopra', zona, strato, passata, indici: ordineSopra.map((i) => i + off), capi: [], livello: livello(stopSopra.tratti) });
   fineStop = stopSopra.tratti.length ? stopSopra.tratti[stopSopra.tratti.length - 1].at(-1) : uscita;
   });
   formeTutte.push(...forme);
@@ -2898,19 +2933,26 @@ export function costruisciMacchie(
   // I LIVELLI A CASCATA (Lorenzo, 2026-11-05: «il 3 è il più alto il due il medio e l'1 il primo. ovviamente a cascata si
   // distribuiscono i passaggi nascosti»): ognuno si ferma sotto tutti quelli sopra (un pezzo che resta staccato è una macchia
   // a sé), e il suo filo passa sotto tutti quelli sopra. Dal più alto in giù, perché ognuno copre quello dopo.
-  const livelli = ([[1, macchie, par], [2, secondo, delSecondo], [3, terzo, delTerzo]] as Array<[Strato, Polyline[], ParametriMacchie]>)
-    .filter(([, m]) => m.length).map(([strato, m, p]) => ({ strato, macchie: m, par: p }));
+  // Con `doppia` le stesse macchie sono due livelli di seguito: il filo del primo riempimento passa sotto il secondo. Il punto
+  // sopra solo dopo l'ultimo (sul primo resterebbe coperto).
+  const livelli = ([[1, macchie], [2, secondo], [3, terzo]] as Array<[Strato, Polyline[]]>).filter(([, m]) => m.length)
+    .flatMap(([strato, m]): Array<{ strato: Strato; passata: Passata; macchie: Polyline[]; par: ParametriMacchie }> => doppiaDi(par, strato)
+      ? [{ strato, passata: 1, macchie: m, par: { ...delRiempimento(strato, 1), conSopra: false } }, { strato, passata: 2, macchie: m, par: delRiempimento(strato, 2) }]
+      : [{ strato, passata: 1, macchie: m, par: delRiempimento(strato, 1) }]);
   const cima = livelli[livelli.length - 1];
   const sottoLaCima = livelli.slice(0, -1);
   const aCascata = (forme: Polyline[]) => {
-    const out: Array<{ strato: Strato; par: ParametriMacchie; fermate: Polyline[]; scure: Polyline[] }> = [];
-    let scure = forme;
+    const out: Array<{ strato: Strato; passata: Passata; par: ParametriMacchie; fermate: Polyline[]; scure: Polyline[] }> = [];
+    let scure = forme, sopraDiLui: { strato: Strato; fermate: Polyline[] } = { strato: cima.strato, fermate: forme };
     for (const l of sottoLaCima.slice().reverse()) {
       const a = (l.par.rasoAngolo * Math.PI) / 180;
       // (sovrapposti: la macchia resta intera; il filo passa lo stesso sotto quelli sopra)
-      const fermate = par.sovrapposti ? l.macchie.slice() : l.macchie.flatMap((m) => fermaSottoIlSecondo(m, scure, par.secondoMargine, { x: Math.cos(a), y: Math.sin(a) }));
-      out.unshift({ strato: l.strato, par: { ...l.par, ponti: 0 }, fermate, scure });
-      scure = [...fermate, ...scure];
+      // (il primo riempimento ha la stessa forma del secondo, coi suoi ponti: non si ferma sotto di lui)
+      const gemello = sopraDiLui.strato === l.strato;
+      const fermate = gemello ? sopraDiLui.fermate : par.sovrapposti ? l.macchie.slice() : l.macchie.flatMap((m) => fermaSottoIlSecondo(m, scure, par.secondoMargine, { x: Math.cos(a), y: Math.sin(a) }));
+      out.unshift({ strato: l.strato, passata: l.passata, par: { ...l.par, ponti: 0 }, fermate, scure });
+      if (!gemello) scure = [...fermate, ...scure];
+      sopraDiLui = { strato: l.strato, fermate };
     }
     return out;
   };
@@ -2994,10 +3036,10 @@ export function costruisciMacchie(
     let dabbasso: Polyline[] = [];
     cascata.forEach((l, n) => {
       const sopra = [...cascata.slice(n + 1).map((q) => q.par), cima.par];
-      unLivello(l.fermate, l.strato, l.scure, sopra, dabbasso, l.par);
+      unLivello(l.fermate, l.strato, l.passata, l.scure, sopra, dabbasso, l.par);
       dabbasso = [...dabbasso, ...l.fermate];
     });
-    unLivello(cima.macchie, cima.strato, [], [], dabbasso, cima.par, pianoCima);
+    unLivello(cima.macchie, cima.strato, cima.passata, [], [], dabbasso, cima.par, pianoCima);
   }
   sottoIlSecondo.giro = giroDelRifilo(passatiAVista);
 
@@ -3437,10 +3479,11 @@ export function tagliDeiSalti(tratti: Polyline[], oltre: number): boolean[] {
  * ognuna col contorno (coi ponti, se ci sono) e l'ingresso e l'uscita del nostro raso — il primo e l'ultimo punto
  * cucito di quella macchia — portati sul contorno: Stilista li segue solo lì (sapere/codice/stilista-ingresso-uscita.md).
  */
-export function macchiePerStilista(r: RisultatoMacchie): Array<{ zona: number; strato: Strato; macchie: MacchiaPerStilista[] }> {
+export function macchiePerStilista(r: RisultatoMacchie): Array<{ zona: number; strato: Strato; passata: Passata; macchie: MacchiaPerStilista[] }> {
   return r.stop.filter((st) => st.tipo === 'raso').map((st) => ({
     zona: st.zona,
     strato: st.strato,
+    passata: st.passata,
     macchie: st.indici.flatMap((i, j) => {
       const capi = st.capi[j], c = r.forme[i];
       return capi ? [{ contorno: c, inizio: sulContorno(capi.inizio, c), fine: sulContorno(capi.fine, c) }] : [];

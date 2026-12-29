@@ -11,7 +11,10 @@ import { montaSimulatore, type Simulatore } from '@rg/ui/simulatore';
 import { saveTextFile, saveBinaryFile, saveOutcomeMessage } from '@rg/ui/save';
 import { collegaStilista, prendiSelezioneStilista, stratiCuciti, type AggancioStilista } from '@rg/ui/stilista';
 import sharedPresetsRaw from '../../pattern-grammar/src/presets.shared.json?raw';
-import { costruisciMacchie, macchiePerStilista, nelRiquadro, tagliDeiSalti, PARAMETRI_MACCHIE, type ParametriMacchie, type Riempimento, type RisultatoMacchie, type Strato } from './motore';
+import {
+  chiaveRaso, costruisciMacchie, doppiaDi, macchiePerStilista, nelRiquadro, suffissoDi, tagliDeiSalti, DEL_LIVELLO, PARAMETRI_MACCHIE,
+  type ChiaveRaso, type ParametriMacchie, type Passata, type Riempimento, type RisultatoMacchie, type Strato, type Suffisso,
+} from './motore';
 import { barraAnteprima, barraStato, campoNumero, sezioneSorgente, attivaCampiNumero, leggiCampo } from '@rg/ui/anatomia';
 
 /** I pattern pronti: la libreria condivisa del Generatore pattern, e quelli salvati nel Generatore su questo computer. */
@@ -44,8 +47,6 @@ const MAX_DRAWING_KB = 256;
 type Ruolo = '' | 'pannello' | 'macchie' | 'macchie2' | 'macchie3';
 const RUOLI: Array<[Ruolo, string]> = [['', '— (non usare)'], ['pannello', 'Pannello (contorno)'], ['macchie', 'Macchie'], ['macchie2', 'Macchie, 2° livello'], ['macchie3', 'Macchie, 3° livello (il più alto)']];
 
-/** I parametri del raso che ogni livello ha per sé: il secondo e il terzo hanno gli stessi nomi con un 2 o un 3 in fondo. */
-const DEL_LIVELLO = ['daSinistra', 'rasoAngolo', 'rasoInterlinea', 'rasoPuntoMax', 'rasoFase', 'sfrangiatura', 'sfrangiaturaFuori', 'riempimento', 'frangiaMin', 'frangiaMax'] as const;
 /**
  * Un progetto (o l'ultimo punto ricordato) di prima: base e punto sopra c'erano sempre, e si riapre così; un secondo
  * livello senza parametri suoi lavora come il primo, come lavorava allora, e un terzo come il secondo.
@@ -66,12 +67,15 @@ const SCALE_MODES: Array<[string, string]> = [
 ];
 
 /** I colori degli stop: la base, il raso delle macchie, il punto sopra (con le zone, raso e punto sopra si ripetono). */
-const COLORI_STOP = { base: '#8a6d4e', raso: '#1f1a17', raso2: '#6b3fa0', raso3: '#0f7a5a', sopra: '#c8952e' } as const;
+const COLORI_STOP = { base: '#8a6d4e', raso: '#1f1a17', raso2: '#6b3fa0', raso3: '#0f7a5a', rasoB: '#8f6f5f', raso2B: '#b48ad8', raso3B: '#56b893', sopra: '#c8952e' } as const;
 const FILI = [
   { chiave: 'base', nome: 'Base', colore: '#8a6d4e' },
   { chiave: 'raso', nome: 'Raso', colore: '#1f1a17' },
+  { chiave: 'rasoB', nome: 'Secondo riempimento sulle stesse macchie', colore: COLORI_STOP.rasoB },
   { chiave: 'raso2', nome: 'Raso, 2° livello', colore: '#6b3fa0' },
+  { chiave: 'raso2B', nome: '2° livello, secondo riempimento', colore: COLORI_STOP.raso2B },
   { chiave: 'raso3', nome: 'Raso, 3° livello', colore: '#0f7a5a' },
+  { chiave: 'raso3B', nome: '3° livello, secondo riempimento', colore: COLORI_STOP.raso3B },
   { chiave: 'sopra', nome: 'Punto sopra', colore: '#c8952e' },
   { chiave: 'sotto', nome: 'Passaggi sotto il raso', colore: '#3b78c4' },
   { chiave: 'fra', nome: 'Passaggi fra le macchie, livelli sotto', colore: '#0a9396' },
@@ -105,7 +109,7 @@ const CAMPI_COSA: Campo[] = [
  * Il secondo e il terzo livello hanno gli stessi campi coi loro parametri (`suf` 2 o 3; Lorenzo, 2026-11-03: «ogni livello di
  * macchia deve avere il suo pannellino dei parametri»).
  */
-function campiDelLivello(suf: '' | '2' | '3', riempimento: Riempimento): Campo[] {
+function campiDelLivello(suf: Suffisso, riempimento: Riempimento): Campo[] {
   const n = (k: string) => `${k}${suf}` as keyof ParametriMacchie;
   const sfr = riempimento === 'sfrangiato';
   return [
@@ -134,10 +138,22 @@ function campiDelLivello(suf: '' | '2' | '3', riempimento: Riempimento): Campo[]
       aiuto: sfr ? 'Il capo della colonna, da cui parte la punta, cade a caso un po’ dentro o un po’ fuori dal bordo. 0 = sul bordo: variano solo le punte.' : 'Il bordo della macchia non è più una linea netta. 0 = netto.' },
     { nome: n('sfrangiaturaFuori'), etichetta: '…di cui oltre il bordo', unita: '%', passo: 10, min: 0, max: 100,
       aiuto: `0 = ${sfr ? 'le colonne' : 'le righe'} si accorciano soltanto; 100 = si allungano soltanto.` },
+    ...(suf === '' || suf === '2' || suf === '3' ? [{ nome: `doppia${suf}` as const, etichetta: 'Un secondo riempimento sopra, sulle stesse macchie', unita: '', passo: 1, min: 0,
+      aiuto: 'Le stesse macchie si cuciono due volte, in due stop: prima questo riempimento, poi il secondo, sopra, coi suoi parametri nel pannellino qui sotto. Il filo del primo fra una macchia e l’altra passa sotto il secondo.' }] : []),
   ];
 }
 /** Il titolo del pannellino: Raso o Sfrangiato. */
 const nomeRiemp = (r: Riempimento) => (r === 'sfrangiato' ? 'Sfrangiato' : 'Raso');
+/**
+ * Il secondo riempimento appena acceso (Lorenzo, 2026-12-29: «uno sfrangiato e uno normale»): se nessuno l'ha ancora toccato
+ * parte da quello che c'è già, ma dell'altro tipo. Se no resta com'era.
+ */
+function preparaIlSecondo(par: ParametriMacchie, suf: '' | '2' | '3') {
+  const p = par as Record<string, unknown>, serie = PARAMETRI_MACCHIE as Record<string, unknown>;
+  if (DEL_LIVELLO.some((k) => p[`${k}${suf}B`] !== serie[`${k}${suf}B`])) return;
+  for (const k of DEL_LIVELLO) p[`${k}${suf}B`] = p[k + suf];
+  p[`riempimento${suf}B`] = p[`riempimento${suf}`] === 'sfrangiato' ? 'raso' : 'sfrangiato';
+}
 const CAMPI_FRA_I_LIVELLI: Campo[] = [
   { nome: 'sovrapposti', etichetta: 'I livelli sotto restano interi: quelli sopra si cuciono sopra', unita: '', passo: 1, min: 0,
     aiuto: 'Spenta: dove una macchia sta sotto una di un livello più alto si ferma, e ci entra solo di «Un livello entra sotto quelli sopra di».' },
@@ -206,7 +222,7 @@ export function mountPatternMacchie(root: HTMLElement, opts: { backHref?: string
     : { nome: Object.keys(PRESET_CONDIVISI)[0] ?? '', config: Object.values(PRESET_CONDIVISI)[0] ?? ({} as PatternConfig) };
   const ricordaPunto = () => { try { localStorage.setItem(ULTIMO_KEY, JSON.stringify({ pattern, params: par })); } catch { /* senza memoria si riparte dai valori di serie */ } };
   let risultato: RisultatoMacchie | null = null;
-  const visibili: Record<ChiaveFilo | 'salti' | 'contorni', boolean> = { base: true, raso: true, raso2: true, raso3: true, sopra: true, sotto: false, fra: true, aVista: true, salti: true, contorni: false };
+  const visibili: Record<ChiaveFilo | 'salti' | 'contorni', boolean> = { base: true, raso: true, raso2: true, raso3: true, rasoB: true, raso2B: true, raso3B: true, sopra: true, sotto: false, fra: true, aVista: true, salti: true, contorni: false };
   let testoDisegno = 'Nessun disegno caricato.';
   let simulando = false;
   let simulatore: Simulatore | null = null;
@@ -258,7 +274,8 @@ export function mountPatternMacchie(root: HTMLElement, opts: { backHref?: string
         inp.checked = Boolean(par[f.nome]);
         inp.addEventListener('change', () => {
           (par as Record<string, unknown>)[f.nome] = inp.checked;
-          if (f.nome === 'conBase' || f.nome === 'conSopra') buildPanel();   // (il pattern e il punto sopra compaiono solo se servono)
+          if (inp.checked && f.nome.startsWith('doppia')) preparaIlSecondo(par, f.nome.slice(6) as '' | '2' | '3');
+          if (f.nome === 'conBase' || f.nome === 'conSopra' || f.nome.startsWith('doppia')) buildPanel();   // (il pattern e il punto sopra compaiono solo se servono)
           daRifare();
         });
         lab.append(inp, document.createTextNode(' ' + f.etichetta));
@@ -381,6 +398,11 @@ export function mountPatternMacchie(root: HTMLElement, opts: { backHref?: string
     return box;
   }
 
+  /** I livelli di macchie del disegno, coi ruoli di adesso, e i riempimenti di ognuno. */
+  const livelliDelDisegno = (): Strato[] => { const g = geometria(); return ([[1, g.macchie], [2, g.secondo], [3, g.terzo]] as Array<[Strato, Polyline[]]>).filter(([, m]) => m.length).map(([n]) => n); };
+  const passateDi = (n: Strato): Passata[] => (doppiaDi(par, n) ? [1, 2] : [1]);
+  /** Fra i fili da accendere, quelli dei secondi riempimenti solo se ci sono. */
+  const siVede = (chiave: ChiaveFilo) => !chiave.endsWith('B') || !!risultato?.vista[chiave as ChiaveRaso].length || livelliDelDisegno().some((n) => doppiaDi(par, n) && chiaveRaso(n, 2) === chiave);
   /** Quanti salti dello stop portano il taglio nel DST. */
   const tagliTesto = (tratti: Polyline[]) => { const n = tagliDeiSalti(tratti, par.tagliaOltre).filter(Boolean).length; return n ? `, di cui ${n} col taglio` : ''; };
   function livelliGrid(): HTMLElement {
@@ -391,7 +413,7 @@ export function mountPatternMacchie(root: HTMLElement, opts: { backHref?: string
       + (l.livello ? ` — ${l.livello.punti.toLocaleString('it-IT')} punti, ${l.livello.salti} salti` + tagliTesto(l.livello.tratti) : '') + '</p>').join('');
     const descrivi = (v: number[]) => { const f = v.slice().sort((a, b) => a - b); return `${f.length}` + (f.length ? ` (fino a 5 mm ${f.filter((d) => d <= 5).length}, oltre 12 mm ${f.filter((d) => d > 12).length}, il più lungo ${f[f.length - 1].toFixed(1)} mm)` : ''); };
     const dettaglio = r
-      ? `<p class="rg-field__help rg-param-grid__wide">Salti fra una macchia e l'altra — ${livelliDi(r).length > 1 ? livelliDi(r).map((n) => `raso del ${n}° livello: ${descrivi(n === 3 ? r.saltiFra.raso3 : n === 2 ? r.saltiFra.raso2 : r.saltiFra.raso)}`).join('; ') + ' (l’ultimo sopra non ha niente che copra il filo)' : `raso: ${descrivi([...r.saltiFra.raso, ...r.saltiFra.raso2, ...r.saltiFra.raso3])}`}; punto sopra: ${descrivi(r.saltiFra.sopra)}`
+      ? `<p class="rg-field__help rg-param-grid__wide">Salti fra una macchia e l'altra — ${livelliDi(r).length > 1 ? livelliDi(r).map((n) => `raso del ${n}° livello: ${descrivi([...r.saltiFra[chiaveRaso(n, 1)], ...r.saltiFra[chiaveRaso(n, 2)]])}`).join('; ') + ' (l’ultimo sopra non ha niente che copra il filo)' : `raso: ${descrivi([...r.saltiFra.raso, ...r.saltiFra.raso2, ...r.saltiFra.raso3])}`}; punto sopra: ${descrivi(r.saltiFra.sopra)}`
         + ` · dentro le macchie: raso ${r.passaggiScoperti}, punto sopra ${r.saltiDentro}` + (r.ponti ? ` · ponti: ${r.ponti}` : '')
         + (r.tolto > 0.5 ? ` · punto sopra tolto: ${r.tolto.toFixed(0)} mm` : '') + '</p>'
       + (r.sottoIlSecondo.collegate ? `<p class="rg-field__help rg-param-grid__wide">Livelli sotto: ${r.sottoIlSecondo.collegate} passaggi invece di un salto, ${r.sottoIlSecondo.mm.toFixed(0)} mm di filo`
@@ -399,7 +421,7 @@ export function mountPatternMacchie(root: HTMLElement, opts: { backHref?: string
         + (r.sottoIlSecondo.versoIlSalto ? `; dove una strada tutta coperta non c'è, ${r.sottoIlSecondo.versoIlSalto} volte coperti dove si può e i salti solo sopra il tessuto libero o il già cucito (${r.sottoIlSecondo.saltoAccorciato.toFixed(0)} mm di salto in meno)` : '')
         + (par.rasoDiStilista ? ' (non col raso di Stilista: lì si salta)' : '') + '</p>' : '')
       : '';
-    const caselle = FILI.map((l) => `<label class="rg-choice rg-param-grid__wide"><input type="checkbox" data-livello="${l.chiave}"${visibili[l.chiave] ? ' checked' : ''}>`
+    const caselle = FILI.filter((l) => siVede(l.chiave)).map((l) => `<label class="rg-choice rg-param-grid__wide"><input type="checkbox" data-livello="${l.chiave}"${visibili[l.chiave] ? ' checked' : ''}>`
       + `<span class="macchie-ink" style="--ink:${l.colore}"></span>${l.nome}</label>`).join('');
     box.innerHTML = stop + dettaglio + caselle
       + `<label class="rg-choice rg-param-grid__wide"><input type="checkbox" data-livello="salti"${visibili.salti ? ' checked' : ''}> I salti, tratteggiati:`
@@ -417,28 +439,23 @@ export function mountPatternMacchie(root: HTMLElement, opts: { backHref?: string
     const scroll = panel.scrollTop;
     panel.innerHTML = '';
     panel.insertAdjacentHTML('beforeend', sezioneCartamodello());
-    const g = geometria();
-    const piuLivelli = [g.macchie, g.secondo, g.terzo].filter((m) => m.length).length > 1;
+    const livelli = livelliDelDisegno();
+    const piuLivelli = livelli.length > 1;
     const sezioni: Array<[string, string, HTMLElement]> = [
       ['cosa', 'Cosa ricamare', campi(CAMPI_COSA)],
       ...(serveIlPattern() ? [['pattern', 'Pattern della base', patternGrid()] as [string, string, HTMLElement]] : []),
-      ...(piuLivelli
-        ? [
-          ...(g.macchie.length ? [['raso', `${nomeRiemp(par.riempimento)}, 1° livello`, campi(campiDelLivello('', par.riempimento))]] : []),
-          ...(g.secondo.length ? [['raso2', `${nomeRiemp(par.riempimento2)}, 2° livello`, campi(campiDelLivello('2', par.riempimento2))]] : []),
-          ...(g.terzo.length ? [['raso3', `${nomeRiemp(par.riempimento3)}, 3° livello`, campi(campiDelLivello('3', par.riempimento3))]] : []),
-          ['livelli', 'Fra i livelli', campi(CAMPI_FRA_I_LIVELLI)],
-        ] as Array<[string, string, HTMLElement]>
-        : g.terzo.length ? [['raso3', `${nomeRiemp(par.riempimento3)} delle macchie`, campi(campiDelLivello('3', par.riempimento3))]] as Array<[string, string, HTMLElement]>
-          : g.secondo.length ? [['raso2', `${nomeRiemp(par.riempimento2)} delle macchie`, campi(campiDelLivello('2', par.riempimento2))]] as Array<[string, string, HTMLElement]>
-            : [['raso', `${nomeRiemp(par.riempimento)} delle macchie`, campi(campiDelLivello('', par.riempimento))]] as Array<[string, string, HTMLElement]>),
+      ...(livelli.length ? livelli : [1] as Strato[]).flatMap((n) => passateDi(n).map((passata): [string, string, HTMLElement] => {
+        const suf = suffissoDi(n, passata), riempimento = (par as Record<string, unknown>)[`riempimento${suf}`] as Riempimento;
+        return [chiaveRaso(n, passata), nomeRiemp(riempimento) + (piuLivelli ? `, ${n}° livello` : ' delle macchie') + (doppiaDi(par, n) ? (passata === 1 ? ', 1° riempimento (sotto)' : ', 2° riempimento (sopra)') : ''), campi(campiDelLivello(suf, riempimento))];
+      })),
+      ...(piuLivelli || livelli.some((n) => doppiaDi(par, n)) ? [['livelli', 'Fra i livelli', campi(CAMPI_FRA_I_LIVELLI)] as [string, string, HTMLElement]] : []),
       ...(par.conSopra ? [['sopra', 'Punto sopra le macchie', campi(CAMPI_SOPRA)] as [string, string, HTMLElement]] : []),
       ['ponti', 'Macchie vicine', campi(CAMPI_PONTI)],
       ['zone', 'Zone', campi(CAMPI_ZONE)],
       ['programma', 'Programma', livelliGrid()],
     ];
     sezioni.forEach(([chiave, titolo, corpo], k) => {
-      const det = accordionSection(String(k + 2).padStart(2, '0'), titolo, corpo, (piuLivelli && !cerano.has(chiave) && chiave.startsWith('raso')) || (primaVolta ? chiave === 'cosa' || chiave === 'pattern' || chiave === 'programma' : aperti.has(chiave) || chiave === 'cosa'));
+      const det = accordionSection(String(k + 2).padStart(2, '0'), titolo, corpo, ((piuLivelli || chiave.endsWith('B')) && !cerano.has(chiave) && chiave.startsWith('raso')) || (primaVolta ? chiave === 'cosa' || chiave === 'pattern' || chiave === 'programma' : aperti.has(chiave) || chiave === 'cosa'));
       det.dataset.sezione = chiave;
       panel.appendChild(det);
     });
@@ -629,11 +646,11 @@ export function mountPatternMacchie(root: HTMLElement, opts: { backHref?: string
     if (!risultato) { disegnaContorni(); return; }
     if (simulando && simula()) { if (adatta) pz.fit(); return; }
     const r = risultato;
-    const linee: Record<ChiaveFilo, Polyline[]> = { base: r.base.tratti, raso: r.vista.raso, raso2: r.vista.raso2, raso3: r.vista.raso3, sopra: r.vista.sopra, sotto: r.vista.sotto, fra: r.vista.fra, aVista: r.vista.aVista };
+    const linee: Record<ChiaveFilo, Polyline[]> = { base: r.base.tratti, raso: r.vista.raso, raso2: r.vista.raso2, raso3: r.vista.raso3, rasoB: r.vista.rasoB, raso2B: r.vista.raso2B, raso3B: r.vista.raso3B, sopra: r.vista.sopra, sotto: r.vista.sotto, fra: r.vista.fra, aVista: r.vista.aVista };
     // un solo tracciato per filo, al decimo di millimetro: su un pannello di 400.000 punti l'anteprima a una linea per
     // tratto era un SVG da 8 MB con 16.600 elementi, pesante da ridisegnare a ogni zoom (2026-10-27)
     const fili = FILI.filter((l) => visibili[l.chiave])
-      .map((l) => `<path d="${percorso(linee[l.chiave])}" fill="none" stroke="${l.colore}" stroke-width="${l.chiave === 'raso' || l.chiave === 'raso2' || l.chiave === 'raso3' ? 0.1 : l.chiave === 'sotto' ? 0.2 : l.chiave === 'fra' ? 0.3 : l.chiave === 'aVista' ? 0.6 : 0.14}" stroke-linejoin="round"/>`)
+      .map((l) => `<path d="${percorso(linee[l.chiave])}" fill="none" stroke="${l.colore}" stroke-width="${l.chiave.startsWith('raso') ? 0.1 : l.chiave === 'sotto' ? 0.2 : l.chiave === 'fra' ? 0.3 : l.chiave === 'aVista' ? 0.6 : 0.14}" stroke-linejoin="round"/>`)
       .join('');
     // (i salti del raso e quelli del punto sopra di colori diversi: Lorenzo, 2026-10-28, «per capire perché ci sono più
     // salti che escono dalla stessa macchia»)
@@ -652,21 +669,22 @@ export function mountPatternMacchie(root: HTMLElement, opts: { backHref?: string
    */
   function elencoStop(): Array<{ id: string; nome: string; colore: string; livello: RisultatoMacchie['base'] | null }> {
     const r = risultato;
-    const { macchie, secondo, terzo } = geometria();
-    const previsti = ([[1, macchie], [2, secondo], [3, terzo]] as Array<[Strato, Polyline[]]>).filter(([, m]) => m.length).map(([n]) => n);
+    const previsti = livelliDelDisegno();
     const piuLivelli = (r ? livelliDi(r).length : previsti.length) > 1;
     const n = r ? new Set(r.stop.map((st) => st.zona)).size : Math.max(1, Math.round(par.zone || 1));
-    const nome = (tipo: 'raso' | 'sopra', strato: Strato, z: number) => (tipo === 'raso' ? 'Raso delle macchie' : 'Punto sopra le macchie')
-      + (piuLivelli ? `, ${strato}° livello` : '') + (n > 1 ? ` — zona ${z + 1} di ${n}` : '');
-    const voce = (tipo: 'raso' | 'sopra', strato: Strato, z: number, livello: RisultatoMacchie['base'] | null) => ({
-      id: `${tipo}${strato > 1 ? strato : ''}-${z + 1}`, nome: nome(tipo, strato, z),
-      colore: tipo === 'raso' && strato === 2 ? COLORI_STOP.raso2 : tipo === 'raso' && strato === 3 ? COLORI_STOP.raso3 : COLORI_STOP[tipo], livello,
+    const doppio = (strato: Strato) => (r ? r.stop.some((st) => st.strato === strato && st.passata === 2) : doppiaDi(par, strato));
+    const nome = (tipo: 'raso' | 'sopra', strato: Strato, passata: Passata, z: number) => (tipo === 'raso' ? 'Raso delle macchie' : 'Punto sopra le macchie')
+      + (piuLivelli ? `, ${strato}° livello` : '') + (tipo === 'raso' && doppio(strato) ? `, ${passata}° riempimento (${par[`riempimento${suffissoDi(strato, passata)}`]})` : '') + (n > 1 ? ` — zona ${z + 1} di ${n}` : '');
+    const voce = (tipo: 'raso' | 'sopra', strato: Strato, passata: Passata, z: number, livello: RisultatoMacchie['base'] | null) => ({
+      id: `${tipo}${tipo === 'raso' ? suffissoDi(strato, passata) : strato > 1 ? strato : ''}-${z + 1}`, nome: nome(tipo, strato, passata, z),
+      colore: COLORI_STOP[tipo === 'raso' ? chiaveRaso(strato, passata) : tipo], livello,
     });
     const out: Array<{ id: string; nome: string; colore: string; livello: RisultatoMacchie['base'] | null }> = par.conBase ? [{ id: 'base', nome: 'Base', colore: COLORI_STOP.base, livello: r?.base ?? null }] : [];
-    if (r) for (const st of r.stop) out.push(voce(st.tipo, st.strato, st.zona, st.livello));
-    else for (const strato of previsti.length ? previsti : [1] as Strato[]) for (let z = 0; z < n; z++) {
-      out.push(voce('raso', strato, z, null));
-      if (par.conSopra) out.push(voce('sopra', strato, z, null));
+    if (r) for (const st of r.stop) out.push(voce(st.tipo, st.strato, st.passata, st.zona, st.livello));
+    else for (const strato of previsti.length ? previsti : [1] as Strato[]) for (const passata of passateDi(strato)) for (let z = 0; z < n; z++) {
+      out.push(voce('raso', strato, passata, z, null));
+      // (il punto sopra una volta sola, dopo l'ultimo riempimento)
+      if (par.conSopra && passata === passateDi(strato).length) out.push(voce('sopra', strato, passata, z, null));
     }
     return out;
   }
@@ -714,11 +732,11 @@ export function mountPatternMacchie(root: HTMLElement, opts: { backHref?: string
       if (!risultato || superato) throw new Error(!risultato ? 'premi prima Genera' : ultimaProva ? 'questa è una prova su un pezzo: premi Genera' : 'i parametri sono cambiati: premi Genera');
       const cuciti = stratiCuciti(strati());
       if (!risultato || !par.rasoDiStilista) return cuciti;
-      const perZona = new Map(macchiePerStilista(risultato).map((z) => [`raso${z.strato > 1 ? z.strato : ''}-${z.zona + 1}`, z.macchie]));
+      const perZona = new Map(macchiePerStilista(risultato).map((z) => [`${chiaveRaso(z.strato, z.passata)}-${z.zona + 1}`, z]));
       return cuciti.map((s) => {
-        const sfrangiato = (s.nome?.startsWith('raso3-') ? par.riempimento3 : s.nome?.startsWith('raso2-') ? par.riempimento2 : par.riempimento) === 'sfrangiato';
-        const forme = s.nome && !sfrangiato ? perZona.get(s.nome) : undefined;
-        return forme ? { ...s, polylines: [], riempimenti: { orientamentoDeg: s.nome?.startsWith('raso3-') ? par.rasoAngolo3 : s.nome?.startsWith('raso2-') ? par.rasoAngolo2 : par.rasoAngolo, forme } } : s;
+        const z = s.nome ? perZona.get(s.nome) : undefined, suf = z ? suffissoDi(z.strato, z.passata) : '';
+        if (!z || par[`riempimento${suf}`] === 'sfrangiato') return s;
+        return { ...s, polylines: [], riempimenti: { orientamentoDeg: par[`rasoAngolo${suf}`], forme: z.macchie } };
       });
     },
     dst() {

@@ -7596,6 +7596,31 @@ console.log('\npattern-macchie — base intera, raso e punto sopra in due stop, 
       [conTutto.base.punti > 0, conTutto.stop.every((s, i, a) => s.tipo === (i % 2 ? 'sopra' : 'raso') && (i === 0 || a[i - 1].strato <= s.strato)), new Set(conTutto.stop.map((s) => s.strato)).size],
       [true, true, 2]);
     const q = (x, y, l) => [{ x, y }, { x: x + l, y }, { x: x + l, y: y + l }, { x, y: y + l }];
+    // LE STESSE MACCHIE, DUE RIEMPIMENTI (Lorenzo, 2026-12-29: «una macchia venga usata per fare due riempimenti sovrapposti, uno
+    // sfrangiato e uno normale… vorrei usare una sola due volte per avere anche più controllo»)
+    {
+      const sotto2 = [q(0, 0, 12), q(30, 0, 12)], cima2 = [q(2, 20, 12), q(18, 20, 12), q(60, 20, 12)];
+      const P2 = { ...rg.PM_DI_SERIE, sfrangiatura2: 0, sfrangiatura2B: 0 };
+      const una = rg.pmCostruisci([], sotto2, {}, P2, cima2);
+      const doppia = rg.pmCostruisci([], sotto2, {}, { ...P2, doppia2: true, riempimento2: 'sfrangiato', riempimento2B: 'raso' }, cima2);
+      const nomi = (r) => r.stop.map((s) => `${s.tipo}${s.strato}.${s.passata}`).join();
+      const formeDi = (r, st) => st.indici.map((i) => JSON.stringify(r.forme[i])).sort().join();
+      const alto = (st) => Math.min(...st.livello.tratti.flat().map((p) => p.y)), righe = (st) => new Set(st.livello.tratti.flat().filter((p) => p.y > 31.9 && p.y < 32.1).map((p) => p.x.toFixed(2)));
+      check('due riempimenti sulle stesse macchie: un solo livello, due stop, prima lo sfrangiato e poi il raso; gli altri livelli non cambiano',
+        [nomi(una), nomi(doppia), formeDi(doppia, doppia.stop[1]) === formeDi(doppia, doppia.stop[2]), alto(doppia.stop[1]) < 18.1, alto(doppia.stop[2]) > 19.9,
+          JSON.stringify(una.stop[0].livello) === JSON.stringify(doppia.stop[0].livello)],
+        ['raso1.1,raso2.1', 'raso1.1,raso2.1,raso2.2', true, true, true, true]);
+      const rasi = rg.pmCostruisci([], sotto2, {}, { ...P2, doppia2: true }, cima2);
+      check('...le righe del secondo cadono fra quelle del primo, non negli stessi buchi',
+        [righe(rasi.stop[1]).size > 20, [...righe(rasi.stop[2])].filter((x) => righe(rasi.stop[1]).has(x)).length], [true, 0]);
+      const fermi = rg.pmCostruisci([], sotto2, {}, { ...P2, doppia: true, doppia2: true, sovrapposti: false, ponti: 5 }, cima2);
+      check('...anche coi livelli non interi e coi ponti: il primo riempimento non sparisce sotto il secondo, e ha gli stessi ponti',
+        [nomi(fermi), fermi.stop.map((s) => s.indici.length), fermi.ponti, formeDi(fermi, fermi.stop[2]) === formeDi(fermi, fermi.stop[3])],
+        ['raso1.1,raso1.2,raso2.1,raso2.2', [2, 2, 3, 3], 1, true]);
+      const conSopra2 = rg.pmCostruisci(pannello, macchie.slice(0, 2), squame, { ...rg.PM_DI_SERIE, conSopra: true, doppia: true });
+      check('...il punto sopra una volta sola, dopo il secondo; in Stilista ognuno coi suoi riempimenti',
+        [nomi(conSopra2), rg.pmPerStilista(doppia).map((z) => `${z.strato}.${z.passata}:${z.macchie.length}`).join()], ['raso1.1,raso1.2,sopra1.2', '1.1:2,2.1:3,2.2:3']);
+    }
     // I PONTI CON DUE LIVELLI (Lorenzo, 2026-11-04: «li costruisce il sistema non è che vanno forzati per forza per far passare il
     // filo»): solo sul secondo livello, il filo del primo li usa, e dove due macchie sono più lontane del limite il salto resta
     const conPonti = rg.pmCostruisci([], chiare, {}, { ...FERMI, ponti: 5 }, scure);
