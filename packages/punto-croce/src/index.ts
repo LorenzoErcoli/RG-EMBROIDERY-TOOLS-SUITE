@@ -3,6 +3,7 @@
 // dello stesso motore: le app non si importano fra loro. Nessun DOM.
 export * from './model';
 export * from './routing';
+export * from './croci';
 export * from './zones';
 export * from './strips';
 export * from './module';

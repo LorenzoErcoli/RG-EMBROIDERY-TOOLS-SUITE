@@ -138,8 +138,22 @@ export function freeCoords(g: GridSpec, v: number): { i: number; j: number } {
   return { i: i + ((n % 100) - 50) / 100, j: j + (Math.floor(n / 100) - 50) / 100 };
 }
 
+/**
+ * IL CENTRO DI UNA CELLA, dove si incontrano le due gambe della X (croci.ts). È un punto libero col suo scarto fisso
+ * (mezza riga più su della riga sotto): così passa anche lui per tutti i conti che spostano i vertici.
+ */
+const CENTRE = 0.50005;
+export const cellCentre = (g: GridSpec, r: number, c: number): number => vertexIndex(g, r + 1, 2 * c + 1) + CENTRE;
+/** La riga della cella di cui `v` è il centro, o -1. */
+export function centreRow(g: GridSpec, v: number): number {
+  const i = Math.floor(v / latticeWidth(g)), j = v - i * latticeWidth(g);
+  return Math.floor(j) % 2 === 1 && Math.abs(j - Math.floor(j) - CENTRE) < 1e-5 ? i - 1 : -1;
+}
+
 /** Dove sta un punto libero, mm. */
 export function freePos(g: GridSpec, v: number): { x: number; y: number } {
+  const r = centreRow(g, v);
+  if (r >= 0) return { x: Math.floor(v % latticeWidth(g)) * (g.cellW / 2), y: r * rowPitch(g) + g.cellH / 2 };
   const c = freeCoords(g, v);
   return { x: c.j * (g.cellW / 2), y: c.i * rowPitch(g) };
 }
@@ -154,7 +168,13 @@ export function pointInRow(g: GridSpec, v: number, r: number): { x: number; y: n
 
 /** I due capi in mm di un tratto fra due vertici del reticolo, ognuno nella riga giusta. */
 export function segmentPoints(g: GridSpec, from: number, to: number): [{ x: number; y: number }, { x: number; y: number }] {
-  if (isFreePoint(from) || isFreePoint(to)) return [knitVertex(g, from), knitVertex(g, to)];
+  if (isFreePoint(from) || isFreePoint(to)) {
+    // mezza gamba di una X, fra il centro e un angolo: l'angolo è quello della riga della X
+    const r = isFreePoint(from) ? centreRow(g, from) : centreRow(g, to), whole = isFreePoint(from) ? to : from;
+    const i = Math.floor(whole / latticeWidth(g));
+    if (r >= 0 && !isFreePoint(whole) && (i === r || i === r + 1)) return [pointInRow(g, from, r), pointInRow(g, to, r)];
+    return [knitVertex(g, from), knitVertex(g, to)];
+  }
   const W = latticeWidth(g);
   const i1 = Math.floor(from / W), i2 = Math.floor(to / W);
   const j1 = from - i1 * W, j2 = to - i2 * W;

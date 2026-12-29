@@ -631,12 +631,17 @@ la V sta dentro la sua cella — dall'angolo in alto a sinistra alla punta a met
 e su all'angolo in alto a destra — quindi V e croce hanno la stessa misura e si mescolano. Si
 disegna a mano cella per cella, o si parte da un'immagine e la griglia si riempie da sola.
 
-**I passaggi della croce.** Fra le due stanghette di una X il filo deve fare un passo di lato (sul bordo
-della cella): i loro angoli stanno su due reti diverse e per diagonali non ci si arriva. Per non farlo a
-ogni croce, un blocco di croci si cuce in tre fasi: le stanghette di sotto di una rete, tutte quelle
-dell'altra, poi le stanghette di sopra rimaste. Il filo passa sulle stanghette (sotto quelle da fare o
-sopra quelle fatte) e fa solo **due passi di lato per blocco**. In cambio ripassa di più sulle
-stanghette già cucite.
+**Come si cuce la croce.** Una X alla volta, riga per riga. Il filo va avanti nascosto sotto le X ancora da fare e torna
+chiudendole: prima la gamba sotto, poi quella sopra. Per spostarsi passa sempre dal **centro** delle X, per mezze gambe:
+mai in orizzontale o in verticale. In un gruppo di X che si toccano, anche solo di spigolo, non ci sono salti.
+- **Le passate** del filo sono quelle della gamba **sopra**. Il filo deve finire all'angolo opposto, quindi le passate
+  intere sono dispari, e una in più la fanno i passaggi: con 5 o 6 ne trovi 6, con 1 o 2 ne trovi 2. La gamba **sotto** ne ha
+  sempre 2.
+- Fra due gruppi staccati il filo passa sotto i colori che vengono dopo; se non può, salta.
+- Se lo stesso filo ha V e croci insieme, si cuce ancora nel modo di prima: per avere le X fatte bene, metti le croci su un
+  filo loro.
+- **Un progetto vecchio a croci** si riapre col percorso nuovo: i salti a mano e i passaggi ridisegnati sulle croci vanno
+  rimessi, le strade non sono più quelle.
 
 **Il pannello e la barra: si vede solo quello che serve.** A sinistra, dall'alto: *Immagine* (caricare, riaprire un
 progetto, un esempio pronto; i comandi della maglia compaiono quando c'è un'immagine), *Misure del ricamo* (anche la
