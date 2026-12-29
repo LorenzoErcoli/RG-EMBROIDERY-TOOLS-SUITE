@@ -94,6 +94,12 @@ function baseWholeRoute(g: GridSpec, cells: Cells, params: RouteParams): { route
   // punti in cui c'è la scollatura»): la base si cuce a pezzi (basePieces), una spalla tutta e poi l'altra,
   // ognuno dall'alto in basso; da un pezzo all'altro il filo va con un'impuntura dentro la forma, dove la base
   // non è ancora cucita (baseTravel): la copre la base che viene dopo. Prima passava a vista sopra il vuoto.
+  // LA BASE A X VERE (croci.ts): righe dall'alto in basso anche lei, ma tutte insieme: il metodo passa da una riga (o da una
+  // spalla) all'altra sotto le X ancora da chiudere, senza bisogno di fasce
+  if (params.realCross && base.stitch === 'cross') {
+    const res = routeCells(g, new Map(), { ...params, strips: null, modulePath: null, areas: null, groups: undefined, pieceOf: undefined, forced: [] });
+    return res.colors.length ? { route: res.colors[0], metrics: res.metrics, rest } : null;
+  }
   const W = 2 * g.cols + 1;
   const mask = params.mask && params.mask.length === g.rows * g.cols ? params.mask : null;
   const segs: RouteSeg[] = [];

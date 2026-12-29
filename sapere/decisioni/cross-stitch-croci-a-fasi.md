@@ -5,6 +5,10 @@ tool: [cross-stitch]
 data: 2026-10-07
 ---
 
+> **Superata il 2026-12-28** per i fili di sole croci nel Punto croce: vedi [le X vere](punto-croce-x-vere.md). «Per
+> diagonali non ci si arriva» era sbagliato: dal centro della X ci si arriva. Vale ancora per i fili con V e croci insieme
+> e per il Riempimento punto croce.
+
 Il 2026-10-07 Lorenzo: «i passaggi del punto croce devono passare sulle stanghette della X, non possono
 andare in verticale, si vedrebbe».
 

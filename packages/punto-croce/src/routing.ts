@@ -37,6 +37,7 @@
 
 import type { Cells, GridSpec, Leg, Stitch } from './model';
 import { freeCoords, isFreePoint, isHalfStitch, latticeWidth, pointInRow, rowPitch, segmentPoints, stitchLegs, vertexCount, vertexIndex } from './model';
+import { allCrosses, routeCroci } from './croci';
 import { groupOfCell, zonesOf, type ZoneGroup, type ZoneOptions } from './zones';
 
 export interface TravelCosts {
@@ -262,6 +263,11 @@ export interface RouteParams {
    * finito il blocco prima ed esce, con un passaggio nascosto, vicino al blocco dopo. Il tool lo accende di base.
    */
   shortJumps?: boolean;
+  /**
+   * LE X VERE (croci.ts; Lorenzo, 2026-12-28): un filo di sole croci si cuce una X alla volta, coi passaggi per mezze
+   * gambe sotto le X ancora da chiudere. Assente = come prima (lo usa ancora il Riempimento, che ha le sue strade).
+   */
+  realCross?: boolean;
 }
 
 // Salti quasi mai: a macchina un salto lascia un filo che attraversa gli altri colori (Lorenzo).
@@ -385,6 +391,65 @@ class MinHeap {
  * degli aghi). `colorOrder` permette un ordine diverso; i colori senza celle si saltano.
  */
 export function routeCells(g: GridSpec, cells: Cells, params: RouteParams, colorOrder?: number[]): RouteResult {
+  return params.realCross ? routeWithCroci(g, cells, params, colorOrder) : routeThreads(g, cells, params, colorOrder);
+}
+
+/** I fili di sole croci a X vere (croci.ts), gli altri col motore di sempre; ognuno sa cosa si cuce dopo di lui. */
+function routeWithCroci(g: GridSpec, cells: Cells, params: RouteParams, colorOrder?: number[]): RouteResult {
+  const size = g.rows * g.cols, base = params.base ?? null;
+  const mask = params.mask && params.mask.length === size ? params.mask : null;
+  const relief = params.relief && params.relief.length === size ? params.relief : null;
+  const inside = (k: number): boolean => !mask || mask[k] === 1;
+  const byColor = new Map<number, Cells>();
+  if (base) { const b: Cells = new Map(); for (let k = 0; k < size; k++) if (inside(k)) b.set(k, { stitch: base.stitch, color: base.color }); byColor.set(base.color, b); }
+  let mixed = false; // una croce col filo della base sopra una base che non è a croce: due punti nella stessa cella
+  for (const [k, m] of cells) {
+    if (!inside(k)) continue;
+    if (base && m.color === base.color) { if (base.stitch !== 'cross') mixed = true; continue; }
+    if (!byColor.has(m.color)) byColor.set(m.color, new Map());
+    byColor.get(m.color)!.set(k, m);
+  }
+  const order = colorOrder ?? [...byColor.keys()].sort((a, b) => (base ? (b === base.color ? 1 : 0) - (a === base.color ? 1 : 0) : 0) || a - b);
+  const isX = (c: number): boolean => !(mixed && base?.color === c) && !!byColor.get(c) && allCrosses(byColor.get(c)!.values());
+  if (!order.some(isX)) return routeThreads(g, cells, params, colorOrder);
+  // gli altri fili si calcolano sul disegno intero, come sempre; quelli a croce si sostituiscono
+  const rest = order.filter((c) => byColor.get(c) && !isX(c));
+  const old = rest.length ? routeThreads(g, cells, params, colorOrder) : null;
+  const metrics: RouteMetrics = { legs: 0, hiddenMm: 0, verticalMm: 0, retraceMm: 0, visibleMm: 0, jumps: 0, jumpMm: 0, maxExtra: old?.metrics.maxExtra ?? 0 };
+  const colors: ColorRoute[] = [];
+  const groups = params.groups ?? [];
+  const rank = (k: number): number => {
+    const gi = groups.length ? groupOfCell(g, Math.floor(k / g.cols), k % g.cols, groups) : -1;
+    if (gi >= 0) return gi;
+    const pc = params.pieceOf?.[k] ?? 0;
+    return groups.length + (pc > 0 ? pc : 1e9);
+  };
+  order.forEach((color, n) => {
+    const own = byColor.get(color);
+    if (!own?.size) return;
+    let route = isX(color) ? null : old!.colors.find((x) => x.color === color) ?? null;
+    if (isX(color)) {
+      const later = order.slice(n + 1).flatMap((c) => (byColor.get(c) ? [byColor.get(c)!] : []));
+      if (params.cover) later.push(params.cover);
+      route = routeCroci(g, {
+        color, cells: [...own.keys()], topLeg: params.topLeg, passes: Math.max(1, Math.round(params.passesByColor?.[color] ?? params.repetitions)),
+        later, sewn: params.sewn, rank: params.blocks === false || (base && color === base.color) ? undefined : rank, mask, relief, noVisible: params.noVisible === true, jumpMm: params.jumpMm,
+        costs: { ...DEFAULT_COSTS, ...(params.costs ?? {}) }, startAt: params.startAt?.[color], endAt: params.endAt?.[color], cuts: params.cuts,
+      });
+      metrics.legs += 2 * own.size;
+    } else metrics.legs += [...own.values()].reduce((t, m) => t + (m.stitch === 'down' || m.stitch === 'up' ? 1 : 2), 0);
+    if (!route) return;
+    colors.push(route);
+    for (const sg of route.segs) {
+      if (sg.kind === 'stitch') continue;
+      const [p, q] = segmentPoints(g, sg.from, sg.to), mm = Math.hypot(q.x - p.x, q.y - p.y);
+      if (sg.kind === 'jump') { metrics.jumps++; metrics.jumpMm += mm; } else metrics[`${sg.kind}Mm` as 'hiddenMm'] += mm;
+    }
+  });
+  return { colors, metrics };
+}
+
+function routeThreads(g: GridSpec, cells: Cells, params: RouteParams, colorOrder?: number[]): RouteResult {
   const fw = routeCellsOnce(g, cells, params, colorOrder, null);
   // con «mai in vista» (di base): coi passaggi in vista permessi un verticale sopra le proprie V non si conta in vista
   if (params.backward === false || !params.noVisible || params.fixedDirection) return fw;

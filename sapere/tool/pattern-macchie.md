@@ -402,7 +402,7 @@ coi salti ridotti al minimo; *«dove le macchie si toccano conviene mettere in c
    nessuna piega sotto 60°, dove si può restando coperti (`senzaSpezzature`: si toglie il gomito, si uniscono due gomiti
    vicini, o si smussa la piega); nel raso nessun punto sotto 0,3 mm, nemmeno dove un pezzo si attacca al dopo
    (`senzaPuntini`). Il conto di quelle rimaste sta nel risultato (`spezzature`), nella riga dei salti della pagina e nelle
-   prove. Sul suo disegno le pieghe strette passano da 21 a 10, i punti sotto 0,3 mm da una quarantina a zero. Restano: le
+   prove. Sul suo disegno le pieghe strette passano da 21 a 10 (erano 14 prima della decisione 51, coi salti), i punti sotto 0,3 mm da una quarantina a zero. Restano: le
    pieghe dove il filo gira attorno a una riga già cucita, e i tratti di un'interlinea da una riga alla vicina.
 
 ## Come è fatto, e perché

@@ -9348,6 +9348,12 @@ console.log('\nrete-testa-speciale — travetta della testa speciale: compensazi
   proveRiempimentoCroce(rg, check);
 }
 
+// PUNTO CROCE: le X vere (prove nel file suo)
+{
+  const { provePuntoCroceXVere } = await import('./punto-croce-x-vere.mjs');
+  provePuntoCroceXVere(rg, check);
+}
+
 // CANNAGE RAFIA: le aree vuote (prove nel file suo)
 {
   const { proveCannageVuoti } = await import('./cannage-vuoti.mjs');
@@ -9360,6 +9366,12 @@ console.log('\nrete-testa-speciale — travetta della testa speciale: compensazi
   proveCannageSpoline(rg, check);
   const { proveCannagePatternBasi } = await import('./cannage-pattern-basi.mjs');
   proveCannagePatternBasi(rg, check);
+}
+
+// PATTERN A ZONE e basi del cannage: i passaggi dove la rete dei bordi è spezzata (prove nel file suo)
+{
+  const { provePassaggiZone } = await import('./passaggi-zone.mjs');
+  provePassaggiZone(rg, check);
 }
 
 // La chiusura sta SEMPRE in fondo: un blocco scritto dopo process.exit non gira (è successo col cartamodello curvo del cannage, 2026-10-14).
