@@ -386,6 +386,24 @@ coi salti ridotti al minimo; *«dove le macchie si toccano conviene mettere in c
    macchie* a 5 mm porta a 97 salti (513 mm), ma cambia il disegno; il bordo irregolare tutto verso fuori (100%) a 145
    (562 mm); rendere più regolare solo il riempimento in cima non aiuta (191 salti, 925 mm). Non provato a macchina: con le
    righe a 0,7 mm il filo che passa sotto può intravedersi fra una riga e l'altra.
+52. (2026-12-29) **I passaggi sotto il raso, ordinati.** Lorenzo, visti i salti spariti: *«mi sembra molto più pulito, ma i
+   passaggi sotto sono ordinati?»*. Nelle macchie grandi e coi rami no: fino a sei fili nello stesso posto. Tre cose:
+   (1) un passaggio già cucito si segna (`passato`) e quelli dopo gli corrono accanto, non sopra; (2) fuori dal bordo, fra le
+   punte del bordo irregolare, il filo va solo lungo la riga da cui parte e quella a cui arriva, che lo copre; (3) nelle
+   macchie con più di una ventina di parti la ricerca dell'ordine arrivava al tetto e teneva un piano qualunque: ora si rifà
+   provando a ogni passo solo le due o tre mosse meno care. Sul suo disegno, 3° livello: i punti con tre o più fili da 118 e
+   178 a 12 e 3 (al più tre fili), il filo nascosto da 4,7 e 4,8 m a 4,4 e 4,6, quello fuori dal bordo lontano dalla sua riga
+   da 16 e 15 mm a 2 e 2; stessi salti, stesso tempo. Coi valori di serie il ricamo cambia di poco. Non provato a macchina.
+   **Da pensare con lui** (*«si può pensare diversamente il ruolo dei passaggi»*): il filo va in fondo al ramo e il ricamo
+   torna indietro coprendolo, un filo solo per ramo, che fa anche da sottopunto. L'ordine nuovo ci va già vicino: prima la
+   prova a macchina.
+53. (2026-12-29) **Le spezzature, controllate sempre.** Lorenzo: *«unica cosa controlliamo sempre che non ci siano spezzature
+   troppo piccole e acute»*. Le misure le ho scelte io, da confermare: in un passaggio nascosto nessun tratto sotto 1 mm e
+   nessuna piega sotto 60°, dove si può restando coperti (`senzaSpezzature`: si toglie il gomito, si uniscono due gomiti
+   vicini, o si smussa la piega); nel raso nessun punto sotto 0,3 mm, nemmeno dove un pezzo si attacca al dopo
+   (`senzaPuntini`). Il conto di quelle rimaste sta nel risultato (`spezzature`), nella riga dei salti della pagina e nelle
+   prove. Sul suo disegno le pieghe strette passano da 21 a 10, i punti sotto 0,3 mm da una quarantina a zero. Restano: le
+   pieghe dove il filo gira attorno a una riga già cucita, e i tratti di un'interlinea da una riga alla vicina.
 
 ## Come è fatto, e perché
 - **I due livelli** (2026-11-03). `costruisciMacchie(…, secondo)` lavora un livello alla volta (`unLivello`), con lo stesso

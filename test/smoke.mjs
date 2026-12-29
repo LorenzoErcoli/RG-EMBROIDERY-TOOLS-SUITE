@@ -88,7 +88,7 @@ export { raggruppaOggetti, scaricoSulBordo as crScarico } from ${JSON.stringify(
 export { PRESET_LOCALI_KEY as cbChiave, LOCALE as cbLocale, AGGIUNTO as cbAggiunto, leggiPreset as cbLeggi, patternBase as cbPattern, salvaBasi as cbSalva, riapriBasi as cbRiapri } from ${JSON.stringify(posix('apps/cannage-rafia/src/pattern-basi.ts'))};
 export { contaRombi as crContaRombi } from ${JSON.stringify(posix('apps/cannage-rafia/src/curvo.ts'))};
 export { valoriDa as crValoriDa, valoriCorniceDa as crValoriCornice, BASI_PREDEFINITE as crBasiPredefinite, BASI_VALORI as crBasiValori, PROGRAMMA_VALORI as crProgrammaValori } from ${JSON.stringify(posix('apps/cannage-rafia/src/fields.ts'))};
-export { costruisciMacchie as pmCostruisci, reteDelPunto as pmRete, restringi as pmRestringi, ordinaMacchie as pmOrdina, PARAMETRI_MACCHIE as PM_DI_SERIE, fermaSottoIlSecondo as pmFerma, macchiePerStilista as pmPerStilista, tagliDeiSalti as pmTagli, rigaSfrangiata as pmSfrangiata, nelRiquadro as pmNelRiquadro } from ${JSON.stringify(posix('apps/pattern-macchie/src/motore.ts'))};
+export { costruisciMacchie as pmCostruisci, reteDelPunto as pmRete, restringi as pmRestringi, ordinaMacchie as pmOrdina, PARAMETRI_MACCHIE as PM_DI_SERIE, fermaSottoIlSecondo as pmFerma, macchiePerStilista as pmPerStilista, tagliDeiSalti as pmTagli, rigaSfrangiata as pmSfrangiata, nelRiquadro as pmNelRiquadro, SottoIlRaso as PmSottoIlRaso, senzaSpezzature as pmSenzaSpezzature } from ${JSON.stringify(posix('apps/pattern-macchie/src/motore.ts'))};
 export { lineePerStilista as rcLineeStilista, scegliModelli as rcScegliModelli, oggettiDaMandare as rcOggettiDaMandare, oggettiMancanti as rcOggettiMancanti } from ${JSON.stringify(posix('apps/rete-catenella/src/stilista-psil.ts'))};
 export { aggiungiModulo as rcAggiungiModulo, leggiElenco as rcLeggiElenco, leggiModulo as rcLeggiModulo, scriviElenco as rcScriviElenco, togliModulo as rcTogliModulo } from ${JSON.stringify(posix('apps/rete-catenella/src/elenco-moduli.ts'))};
 export { griglia as rcGriglia, riquadroRete as rcRiquadro, costruisciRete as rcCostruisci, latoSuperioreDritto as rcLatoDritto, filoSopra as rcFiloSopraIntero, stratiRete as rcStrati, catenella as rcCatenella, pezziDentro as rcPezzi, maschera as rcMaschera, PARAMETRI_RETE as RC_PARAMETRI, motore as rcMotore } from ${JSON.stringify(posix('apps/rete-catenella/src/motore.ts'))};
@@ -7377,9 +7377,34 @@ console.log('\npattern-macchie — base intera, raso e punto sopra in due stop, 
   check('...dove sotto il raso non c’è strada si salta: nessun salto dentro le macchie (misurati 0)', r.passaggiScoperti <= 1, true);
   // LE RIGHE DISTANTI (Lorenzo, 2026-12-29: «fanno dei salti tanto lunghi quando invece potrebbero passare sotto»; le sue erano a
   // 0,7 mm): «accanto» era mezzo millimetro fisso, e da 0,6 mm in su ogni parte della macchia si raggiungeva con un salto
+  const larghe = [0.6, 0.7, 1].map((il) => { const x = rg.pmCostruisci([], macchie, {}, { ...rg.PM_DI_SERIE, rasoInterlinea: il }); return [x.passaggiScoperti, sopraIlRaso(x, 0, false, il), x.spezzature]; });
+  check(`...anche con le righe a 0,6, 0,7 e 1 mm: al più un salto dentro le macchie, nessun passaggio sopra il cucito (salti ${larghe.map((x) => x[0]).join(', ')})`, larghe.map(([n, m]) => [n <= 1, m]), [[true, 0], [true, 0], [true, 0]]);
+  // I PASSAGGI ORDINATI (Lorenzo, 2026-12-29: «i passaggi sotto sono ordinati?»): righe a 0,7 mm che escono di 4 mm dal bordo
   {
-    const larghe = [0.6, 0.7, 1].map((il) => { const x = rg.pmCostruisci([], macchie, {}, { ...rg.PM_DI_SERIE, rasoInterlinea: il }); return [x.passaggiScoperti, sopraIlRaso(x, 0, false, il)]; });
-    check(`...anche con le righe a 0,6, 0,7 e 1 mm: al più un salto dentro le macchie, nessun passaggio sopra il cucito (salti ${larghe.map((x) => x[0]).join(', ')})`, larghe.map(([n, m]) => [n <= 1, m]), [[true, 0], [true, 0], [true, 0]]);
+    const m = [{ x: 0, y: 0 }, { x: 40, y: 0 }, { x: 40, y: 10 }, { x: 0, y: 10 }], righe = Array.from({ length: 57 }, (_, i) => [{ x: 0.35 + i * 0.7, y: -4 }, { x: 0.35 + i * 0.7, y: 14 }]);
+    const s = new rg.PmSottoIlRaso(m, righe, 4, { x: 0, y: 1 }, 0.7), a = righe[8][0], b = righe[48][0];
+    const punti = (t) => t.slice(1).flatMap((q, i) => { const p = t[i], n = Math.ceil(Math.hypot(q.x - p.x, q.y - p.y) / 0.1); return Array.from({ length: n }, (_, k) => ({ x: p.x + ((q.x - p.x) * k) / n, y: p.y + ((q.y - p.y) * k) / n })); });
+    const v1 = s.strada(a, b), fuori = punti(v1).filter((p) => p.y < -0.7 && Math.min(Math.abs(p.x - a.x), Math.abs(p.x - b.x)) > 0.7).length;
+    check('un passaggio da punta a punta: fuori dal bordo solo lungo la riga da cui parte e quella a cui arriva', fuori, 0);
+    s.passato(v1);
+    const v2 = s.strada(a, b), mezzo = (v) => punti(v).filter((p) => p.x > a.x + 1.5 && p.x < b.x - 1.5);
+    check('...il passaggio dopo, fra gli stessi due punti, gli corre accanto e non sopra', [mezzo(v2).length > 200, mezzo(v2).filter((p) => mezzo(v1).some((q) => Math.hypot(p.x - q.x, p.y - q.y) < 0.15)).length], [true, 0]);
+  }
+  // LE SPEZZATURE, SEMPRE (Lorenzo, 2026-12-29: «controlliamo sempre che non ci siano spezzature troppo piccole e acute»)
+  {
+    const lib = () => true, P = (l) => l.map(([x, y]) => ({ x, y }));
+    const lati = (t) => t.slice(1).map((q, i) => Math.hypot(q.x - t[i].x, q.y - t[i].y));
+    const pieghe = (t) => t.slice(2).map((c, i) => { const a = t[i], b = t[i + 1]; return (Math.acos(((a.x - b.x) * (c.x - b.x) + (a.y - b.y) * (c.y - b.y)) / (Math.hypot(a.x - b.x, a.y - b.y) * Math.hypot(c.x - b.x, c.y - b.y))) * 180) / Math.PI; });
+    const rotta = P([[0, 0], [5, 0], [5.3, 0.2], [5.4, 0.5], [9, 1], [6, 1.5], [12, 3]]), pulita = rg.pmSenzaSpezzature(rotta, lib);
+    check('un passaggio con pezzetti e pieghe strette, ripulito: nessun tratto sotto 1 mm, nessuna piega sotto 60°, gli stessi capi',
+      [Math.min(...lati(pulita)) >= 1, pieghe(pulita).every((g) => g >= 60), pulita[0], pulita.at(-1)], [true, true, rotta[0], rotta.at(-1)]);
+    // (un muro in mezzo: la piega resta, il filo non passa dove non è coperto)
+    const muro = (p, q) => !(Math.min(p.x, q.x) < 5 && Math.max(p.x, q.x) > 5 && p.y + ((q.y - p.y) * (5 - p.x)) / (q.x - p.x) < 9);
+    const giro = P([[4, 0], [5, 10], [6, 0]]);
+    check('...ma non a costo di uscire da dove è coperto', JSON.stringify(rg.pmSenzaSpezzature(giro, muro)) === JSON.stringify(giro) || rg.pmSenzaSpezzature(giro, muro).every((q, k, t) => k === 0 || muro(t[k - 1], q)), true);
+    const conte = [r.spezzature, larghe[0][2], larghe[1][2], larghe[2][2]];
+    check(`...sulle 84 macchie, a 0,4, 0,6, 0,7 e 1 mm: nessun punto del raso sotto 0,3 mm, pieghe strette nei passaggi ${conte.map((c) => c.pieghe).join(', ')}`,
+      [conte.map((c) => c.punti), conte.every((c) => c.pieghe <= 3)], [[0, 0, 0, 0], true]);
   }
   // il raso: nessun punto più lungo del punto massimo (il punto minimo può allungarne qualcuno di un niente)
   let rasoMax = 0; for (const t of r.vista.raso) for (let i = 1; i < t.length; i++) rasoMax = Math.max(rasoMax, Math.hypot(t[i].x - t[i - 1].x, t[i].y - t[i - 1].y));

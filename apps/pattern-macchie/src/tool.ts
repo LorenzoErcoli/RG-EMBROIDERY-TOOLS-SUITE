@@ -415,6 +415,7 @@ export function mountPatternMacchie(root: HTMLElement, opts: { backHref?: string
     const dettaglio = r
       ? `<p class="rg-field__help rg-param-grid__wide">Salti fra una macchia e l'altra — ${livelliDi(r).length > 1 ? livelliDi(r).map((n) => `raso del ${n}° livello: ${descrivi([...r.saltiFra[chiaveRaso(n, 1)], ...r.saltiFra[chiaveRaso(n, 2)]])}`).join('; ') + ' (l’ultimo sopra non ha niente che copra il filo)' : `raso: ${descrivi([...r.saltiFra.raso, ...r.saltiFra.raso2, ...r.saltiFra.raso3])}`}; punto sopra: ${descrivi(r.saltiFra.sopra)}`
         + ` · dentro le macchie: raso ${r.passaggiScoperti}, punto sopra ${r.saltiDentro}` + (r.ponti ? ` · ponti: ${r.ponti}` : '')
+        + ` · spezzature nel raso: ${r.spezzature.pieghe} pieghe sotto 60° nei passaggi nascosti, ${r.spezzature.punti} punti sotto 0,3 mm`
         + (r.tolto > 0.5 ? ` · punto sopra tolto: ${r.tolto.toFixed(0)} mm` : '') + '</p>'
       + (r.sottoIlSecondo.collegate ? `<p class="rg-field__help rg-param-grid__wide">Livelli sotto: ${r.sottoIlSecondo.collegate} passaggi invece di un salto, ${r.sottoIlSecondo.mm.toFixed(0)} mm di filo`
         + (r.sottoIlSecondo.attraversamenti ? `, di cui salti senza punti fra una copertura e l’altra ${r.sottoIlSecondo.aVista.toFixed(0)} mm in ${r.sottoIlSecondo.attraversamenti} salti da rifilare (il giro per rifilarli a mano: ${r.sottoIlSecondo.giro.toFixed(0)} mm)` : ', tutti coperti')
