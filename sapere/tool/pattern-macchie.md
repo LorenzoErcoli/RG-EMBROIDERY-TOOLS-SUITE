@@ -359,6 +359,63 @@ coi salti ridotti al minimo; *«dove le macchie si toccano conviene mettere in c
    (`nelRiquadro`) un contorno conta se il suo ingombro tocca il riquadro (così c'è anche guardando dentro una macchia
    grande, senza il suo bordo), e con lui vengono i contorni dello stesso livello che stanno dentro uno preso: le sue aree
    vuote e le isole dentro di loro. Non provato a macchina né in Stilista.
+50. (2026-12-29) **Le stesse macchie con due riempimenti sovrapposti.** Lorenzo, sul 3° livello: *«che una macchia (in questo
+   caso la terza la più sopra) venga usata per fare due riempimenti sovrapposti, uno sfrangiato e uno normale … L'idea
+   sarebbe quella di raddoppiare le macchie, ma vorrei usare una sola due volte per avere anche più controllo»*. In fondo al
+   pannellino di ogni livello la casella *Un secondo riempimento sopra, sulle stesse macchie* (`doppia`, `doppia2`,
+   `doppia3`), spenta di serie: le macchie si cuciono due volte, una dopo l'altra, in **due stop**, e compare un secondo
+   pannellino coi parametri del riempimento sopra (gli stessi nomi con una B in fondo). Per il motore sono due livelli di
+   seguito con le stesse forme (`passata` 1 e 2): il filo del primo passa sotto il secondo. Scelte mie, da confermare:
+   appena si accende, il secondo parte dai parametri del primo ma dell'altro tipo (raso ↔ sfrangiato); le sue righe cadono
+   a metà fra quelle del primo, non negli stessi buchi (a pari direzione e distanza); il primo non si ferma sotto il secondo
+   nemmeno coi livelli non interi, e ha gli stessi ponti; il punto sopra si cuce una volta sola, dopo il secondo; con le
+   zone, prima tutte le zone del primo riempimento e poi quelle del secondo. Spenta, il ricamo è identico a prima (provato
+   sul suo disegno: 201 macchie, tre livelli). Acceso sull'ultimo livello, i primi due non cambiano. Lorenzo l'ha
+   mandato in Stilista: quattro stop, quattro oggetti. Non provato a macchina.
+51. (2026-12-29) **I salti lunghi con le righe distanti.** Lorenzo: *«soprattutto i primi livelli fanno dei salti tanto lunghi
+   quando invece potrebbero passare sotto alle macchie successive. come mai? ci sono parametri che dovrei settare meglio?»*.
+   Erano quattro numeri del programma, non i suoi parametri: (1) per il piano del raso due parti di una macchia erano
+   «accanto» solo entro 0,55 mm: con le righe a 0,6 mm o più nessuna parte era raggiungibile, e ognuna costava un salto
+   (ora 1,2 volte la distanza fra le righe); (2) una riga copriva 0,6 mm fissi, e con le righe più distanti restavano strisce
+   scoperte che chiudevano le strade sotto il raso (ora coprono fino a metà strada dalla riga accanto); (3) una strada coperta
+   più lunga di 150 mm si scartava, e al suo posto c'era un salto dritto (una di 156 mm diventava un salto di 124): ora si fa;
+   (4) con due riempimenti sulle stesse macchie contava il bordo del più irregolare dei due: ora quello del più pieno.
+   Sul suo disegno (107 macchie, tre livelli, i valori ricavati dai suoi punti: righe a 0,5 / 0,67 / 0,7 mm, bordo irregolare
+   5 / 5 / 8 mm) i salti passano da 440 (3.766 mm) a 174 (818 mm), quelli oltre 12 mm da 94 a 5, e il calcolo da 76 a 34 s.
+   Con le righe a 0,4 e 0,5 mm e un riempimento per livello il ricamo è identico a prima. **Misurato, sui parametri:** *Unisci le
+   macchie* a 5 mm porta a 97 salti (513 mm), ma cambia il disegno; il bordo irregolare tutto verso fuori (100%) a 145
+   (562 mm); rendere più regolare solo il riempimento in cima non aiuta (191 salti, 925 mm). Non provato a macchina: con le
+   righe a 0,7 mm il filo che passa sotto può intravedersi fra una riga e l'altra.
+52. (2026-12-29) **I passaggi sotto il raso, ordinati.** Lorenzo, visti i salti spariti: *«mi sembra molto più pulito, ma i
+   passaggi sotto sono ordinati?»*. Nelle macchie grandi e coi rami no: fino a sei fili nello stesso posto. Tre cose:
+   (1) un passaggio già cucito si segna (`passato`) e quelli dopo gli corrono accanto, non sopra; (2) fuori dal bordo, fra le
+   punte del bordo irregolare, il filo va solo lungo la riga da cui parte e quella a cui arriva, che lo copre; (3) nelle
+   macchie con più di una ventina di parti la ricerca dell'ordine arrivava al tetto e teneva un piano qualunque: ora si rifà
+   provando a ogni passo solo le due o tre mosse meno care. Sul suo disegno, 3° livello: i punti con tre o più fili da 118 e
+   178 a 12 e 3 (al più tre fili), il filo nascosto da 4,7 e 4,8 m a 4,4 e 4,6, quello fuori dal bordo lontano dalla sua riga
+   da 16 e 15 mm a 2 e 2; stessi salti, stesso tempo. Coi valori di serie il ricamo cambia di poco. Non provato a macchina.
+   **Da pensare con lui** (*«si può pensare diversamente il ruolo dei passaggi»*): il filo va in fondo al ramo e il ricamo
+   torna indietro coprendolo, un filo solo per ramo, che fa anche da sottopunto. L'ordine nuovo ci va già vicino: prima la
+   prova a macchina.
+53. (2026-12-29) **Le spezzature, controllate sempre.** Lorenzo: *«unica cosa controlliamo sempre che non ci siano spezzature
+   troppo piccole e acute»*. Le misure le ho scelte io, da confermare: in un passaggio nascosto nessun tratto sotto 1 mm e
+   nessuna piega sotto 60°, dove si può restando coperti (`senzaSpezzature`: si toglie il gomito, si uniscono due gomiti
+   vicini, o si smussa la piega); nel raso nessun punto sotto 0,3 mm, nemmeno dove un pezzo si attacca al dopo
+   (`senzaPuntini`). Il conto di quelle rimaste sta nel risultato (`spezzature`), nella riga dei salti della pagina e nelle
+   prove. Sul suo disegno le pieghe strette passano da 21 a 10 (erano 14 prima della decisione 51, coi salti), i punti sotto 0,3 mm da una quarantina a zero. Restano: le
+   pieghe dove il filo gira attorno a una riga già cucita, e i tratti di un'interlinea da una riga alla vicina.
+54. (2026-12-29) **Con la sfrangiatura grande: niente tacche, e i passaggi all'origine dei denti.** Lorenzo: *«ci sono dei aglomerati
+   di passaggi più intensi i altri»*, poi *«il passaggio dovrebbe essere al centro vicino all'origine dei denti»*, e *«sì, mettili tutti
+   e due»*. Vale quando la sfrangiatura entra più di 1,5 mm (`DENTI_MIN`; di serie 0,5: il ricamo resta identico).
+   (a) *Le tacche* (`senzaTacche`): una rientranza larga fino a 3,2 mm interrompeva le righe e il raso si divideva in strisce di 1–3
+   righe, ognuna coi suoi passaggi (due parti su tre). Righe, parti e passaggi si calcolano senza; il contorno resta quello
+   disegnato. Una rientranza sopra i 4 mm² o con due bocche è forma, e resta. Si chiude ad arco: con un filo dritto le sponde
+   diventavano spigoli e il raso si divideva di nuovo lì.
+   (b) *I denti*: la fascia lungo il bordo la copre solo una parte delle righe. Il passaggio sta da dove i denti nascono in dentro, o
+   al centro dove la macchia è stretta. **Cambia, solo in questo caso, la regola di costeggiare il bordo** (2026-10-26, decisione 43).
+   Anche il piano misura le strade così (`stradaVera`).
+   Sul suo disegno, 3° livello, i due riempimenti: passaggi oltre 2 mm da 871 a 668, filo nascosto da 8,9 a 7,5 m, tratti con tre o
+   più fili vicini da 27 a 10 cm. Distanziare i passaggi e basta, provato, non cambiava niente. Non provato a macchina.
 
 ## Come è fatto, e perché
 - **I due livelli** (2026-11-03). `costruisciMacchie(…, secondo)` lavora un livello alla volta (`unLivello`), con lo stesso
