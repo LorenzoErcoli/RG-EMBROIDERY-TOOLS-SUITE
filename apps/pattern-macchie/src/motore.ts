@@ -1041,7 +1041,15 @@ class SottoIlRaso {
   /** Il verso delle righe del raso che coprirà i passaggi: lì il passaggio resta dritto (R17, regola 2). */
   private readonly verso: Point | null;
 
-  constructor(macchia: Polyline, righe: Polyline[], fuori = 0, verso: Point | null = null) {
+  /**
+   * Quanto la fascia di una riga si allarga ai suoi lati, mm. Una riga copre una cella per parte (0,6 mm in tutto): con le
+   * righe più distanti restavano strisce che nessuna copriva, le strade sotto il raso si chiudevano e il filo saltava
+   * (Lorenzo, 2026-12-29: «fanno dei salti tanto lunghi quando invece potrebbero passare sotto»; le sue erano a 0,7).
+   */
+  private readonly allarga: number;
+
+  constructor(macchia: Polyline, righe: Polyline[], fuori = 0, verso: Point | null = null, interlinea = 0) {
+    this.allarga = interlinea > 0.5 ? (interlinea - 0.5) / 2 : 0;
     this.verso = verso;
     const b = ingombro([...macchia, ...righe.flat()]), g = this.g;
     this.capi = Math.max(5, Math.ceil((fuori + 0.4) / g));
@@ -1064,15 +1072,17 @@ class SottoIlRaso {
   /** Quanto ogni cella è lontana dal bordo della macchia, mm (0 fuori). */
   private readonly bordo: Float32Array;
 
-  /** Le celle della fascia di una riga (la riga e una cella per parte). */
+  /** Le celle della fascia di una riga (la riga e una cella per parte; con le righe distanti, fino a metà strada dalle accanto). */
   private fascia(righe: Polyline[], fai: (k: number, riga: number) => void): void {
-    const g = this.g;
+    const g = this.g, lati = [0];
+    for (let m = 1, n = Math.ceil(this.allarga / g); m <= n; m++) { const l = (this.allarga * m) / n; lati.push(-l, l); }
     righe.forEach((r, z) => {
       const viste = new Set<number>();
       for (let k = 1; k < r.length; k++) {
-        const a = r[k - 1], b = r[k], n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) / (g / 2)));
-        for (let t = 0; t <= n; t++) {
-          const i = Math.floor((a.x + ((b.x - a.x) * t) / n - this.ox) / g), j = Math.floor((a.y + ((b.y - a.y) * t) / n - this.oy) / g);
+        const a = r[k - 1], b = r[k], L = Math.hypot(b.x - a.x, b.y - a.y), n = Math.max(1, Math.ceil(L / (g / 2)));
+        const nx = L ? -(b.y - a.y) / L : 0, ny = L ? (b.x - a.x) / L : 0;
+        for (let t = 0; t <= n; t++) for (const l of lati) {
+          const i = Math.floor((a.x + ((b.x - a.x) * t) / n + nx * l - this.ox) / g), j = Math.floor((a.y + ((b.y - a.y) * t) / n + ny * l - this.oy) / g);
           for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++) {
             const x = i + di, y = j + dj;
             if (x < 0 || y < 0 || x >= this.W || y >= this.H) continue;
@@ -1474,6 +1484,7 @@ function pianoDelRaso(
   celle: Polyline[][], lati: Array<[number, number]>, ingresso: Point, meta: Point | null, ponte: boolean, u: Point,
   daSinistra = false, passate = false, ingressoCucito = false, strada?: (a: Point, b: Point) => number,
   saltoSopra?: (a: Point, b: Point) => boolean, ingressoVicino?: Point, versoDopo?: Point, ingressoCosto?: (b: Point) => number,
+  passoRighe = 0,
 ): Polyline[][] | null {
   // i passaggi dentro la macchia si misurano sulla strada vera (lungo il bordo); il salto d'ingresso in linea d'aria
   const lungo = (primo: boolean, a: Point, b: Point) => (strada && !(primo && !ingressoCucito) ? strada(a, b) : d(a, b));
@@ -1550,10 +1561,12 @@ function pianoDelRaso(
   // le righe come segmenti, per sapere quali celle stanno subito accanto a un punto
   const segmenti = celle.map((c) => c.map((r) => [r[0], r[r.length - 1]] as [Point, Point]));
   // (un passaggio può scorrere lungo l'ultima riga cucita, nel suo stesso solco: si raggiunge ogni cella che ha una
-  // riga subito accanto a quella, non solo al punto dove la riga finisce)
+  // riga subito accanto a quella, non solo al punto dove la riga finisce). «Accanto» è un'interlinea: era mezzo millimetro
+  // fisso, e con le righe a 0,6 mm o più nessuna cella risultava raggiungibile — un salto a ogni cella (2026-12-29)
+  const vicino = Math.max(0.55, passoRighe * 1.2);
   const accanto = (riga: Polyline, z: number) => {
     const p = riga[0], q = riga[riga.length - 1];
-    return segmenti[z].some(([a, b]) => Math.min(distanzaSegmento(p, a, b), distanzaSegmento(q, a, b), distanzaSegmento(a, p, q), distanzaSegmento(b, p, q)) <= 0.55);
+    return segmenti[z].some(([a, b]) => Math.min(distanzaSegmento(p, a, b), distanzaSegmento(q, a, b), distanzaSegmento(a, p, q), distanzaSegmento(b, p, q)) <= vicino);
   };
   /**
    * Le celle ancora da cucire raggiungibili da dove si è finiti passando solo da celle non cucite: si parte da quelle
@@ -2200,7 +2213,9 @@ class SottoIlSecondo {
       if (salti.includes(s - 1 - sposta)) pezzi.push([tutta[s]]);
       else pezzi[pezzi.length - 1].push(tutta[s]);
     }
-    if (pezzi.reduce((t, p) => t + lunghezza(p), 0) > SOTTO_SECONDO_MAX) return null;
+    // (coi salti nessun limite: al suo posto ci sarebbe un salto dritto, sopra quello che si cucirà dopo. Sul disegno di
+    // Lorenzo, 2026-12-29, una strada coperta di 156 mm diventava un salto di 124)
+    if (!aSalti && pezzi.reduce((t, p) => t + lunghezza(p), 0) > SOTTO_SECONDO_MAX) return null;
     this.pezzi = pezzi;
     return tutta;
   }
@@ -2383,6 +2398,9 @@ export function costruisciMacchie(
     const suf = suffissoDi(strato, passata), p = par as Record<string, unknown>;
     return suf ? { ...par, ...Object.fromEntries(DEL_LIVELLO.map((k) => [k, p[k + suf]])) } : par;
   };
+  /** Dei due riempimenti delle stesse macchie, per coprire il filo conta quello che arriva più vicino al bordo. */
+  const unoPerLivello = (l: Array<{ strato: Strato; par: ParametriMacchie }>): ParametriMacchie[] => l
+    .filter((a, i) => !l.some((b, j) => j !== i && b.strato === a.strato && (sfrangiaturaDentro(b.par) < sfrangiaturaDentro(a.par) || (j > i && sfrangiaturaDentro(b.par) === sfrangiaturaDentro(a.par))))).map((x) => x.par);
   const sfrangiaturaDentro = (p: ParametriMacchie) => Math.max(0, p.sfrangiatura) * (1 - Math.min(1, Math.max(0, p.sfrangiaturaFuori / 100)));
 
   const ordineEPonti = (macchie: Polyline[], inizio: Point | undefined, par: ParametriMacchie, nascosto?: (a: number, b: number) => number | undefined) => {
@@ -2576,7 +2594,7 @@ export function costruisciMacchie(
     const divise = celleDelRaso(grezze, verso, par.rasoInterlinea, m);
     const celle = divise.celle
       .map((c) => c.map((r) => sfrangia(r, i + off, n++, dentroSfr, fuori)).filter((r): r is Polyline => !!r && r.length >= 2).map((r) => aFase(r, par.rasoPuntoMax, par.rasoFase, verso, par.rasoInterlinea, origine)));
-    const interno = new SottoIlRaso(m, celle.flat(), fuori, verso);
+    const interno = new SottoIlRaso(m, celle.flat(), fuori, verso, par.rasoInterlinea);
     const bm = ingombro(m);
     interno.giaCucite(rasoCucito.filter((r) => { const b = ingombro(r); return b.x1 > bm.x0 - 1 && b.x0 < bm.x1 + 1 && b.y1 > bm.y0 - 1 && b.y0 < bm.y1 + 1; }), uscita);
     // L'INGRESSO: il punto più vicino a dove si è usciti fra quelli che il raso coprirà. Se il passaggio da lì resta
@@ -2649,7 +2667,7 @@ export function costruisciMacchie(
     // sul pannello di prova), il vecchio modo: la cella più vicina.
     const daDove = passate && uscita && !rotta ? uscita : ingresso;
     const pianifica = (ingressoCosto?: (b: Point) => number) => pianoDelRaso(celle, divise.lati, daDove, meta, asse.has(i) || !!dalSecondo, verso, par.daSinistra === true, passate, unito, passate ? stradaVera(m) : undefined, passate ? saltoSopra : undefined, uscita ? ingresso : undefined,
-      passate && k + 1 < ordine.length ? piuViciniFra(i, ordine[k + 1])[1] : undefined, ingressoCosto);
+      passate && k + 1 < ordine.length ? piuViciniFra(i, ordine[k + 1])[1] : undefined, ingressoCosto, par.rasoInterlinea);
     // il passaggio sotto il raso dall'ingresso (o, unite, da dove la macchia prima è finita) fino a `b`, se c'è
     const sottoFino = (b: Point): Polyline | null => {
       const cerca = () => (unito && uscita && !rotta ? interno.strada(uscita, b) : null) ?? interno.strada(ingresso, b);
@@ -2692,7 +2710,7 @@ export function costruisciMacchie(
     // (per finire dove comincia il filo fra i due livelli il piano può spezzare la macchia in due parti. Se fra le due non c'è
     // strada sotto il raso, costerebbe un salto dentro la macchia: meglio finire altrove, il filo la strada la trova lo stesso)
     if (dalSecondo && pianoTrovato) {
-      const prova = new SottoIlRaso(m, celle.flat(), fuori, verso);
+      const prova = new SottoIlRaso(m, celle.flat(), fuori, verso, par.rasoInterlinea);
       prova.giaCucite(rasoCucito.filter((r) => { const b = ingombro(r); return b.x1 > bm.x0 - 1 && b.x0 < bm.x1 + 1 && b.y1 > bm.y0 - 1 && b.y0 < bm.y1 + 1; }), uscita);
       let qui: Point | null = null, cucibile = true;
       for (const righe of pianoTrovato) {
@@ -2703,7 +2721,7 @@ export function costruisciMacchie(
         prova.occupa(righe);
       }
       if (!cucibile) pianoTrovato = pianoDelRaso(celle, divise.lati, daDove, uscitaVerso(ordine, k), asse.has(i), verso, par.daSinistra === true, passate, unito, passate ? stradaVera(m) : undefined, passate ? saltoSopra : undefined, uscita ? ingresso : undefined,
-        passate && k + 1 < ordine.length ? piuViciniFra(i, ordine[k + 1])[1] : undefined) ?? pianoTrovato;
+        passate && k + 1 < ordine.length ? piuViciniFra(i, ordine[k + 1])[1] : undefined, undefined, par.rasoInterlinea) ?? pianoTrovato;
     }
     let blocchi = pianoTrovato ?? pianoVicino(celle.filter((c) => c.length), daDove, meta);
     const primaRiga = blocchi.find((b) => b.length)?.[0]?.[0] ?? ingresso;
@@ -3035,7 +3053,7 @@ export function costruisciMacchie(
     const cascata = aCascata(pianoCima?.forme ?? cima.macchie);
     let dabbasso: Polyline[] = [];
     cascata.forEach((l, n) => {
-      const sopra = [...cascata.slice(n + 1).map((q) => q.par), cima.par];
+      const sopra = unoPerLivello([...cascata.slice(n + 1), cima]);
       unLivello(l.fermate, l.strato, l.passata, l.scure, sopra, dabbasso, l.par);
       dabbasso = [...dabbasso, ...l.fermate];
     });

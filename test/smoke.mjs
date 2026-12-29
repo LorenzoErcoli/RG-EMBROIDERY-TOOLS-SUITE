@@ -7331,7 +7331,7 @@ console.log('\npattern-macchie — base intera, raso e punto sopra in due stop, 
   // punta di una riga, entro 0,7 mm dal capo)
   // (`coperto`: un incrocio entro 1,1 mm dalla punta della riga non conta se una riga cucita dopo, nello stesso tratto,
   // ci passa sopra: è la punta di una riga del ponte della macchia prima, dentro la macchia dopo, e il suo raso la copre)
-  const sopraIlRaso = (rr, punta = 0, coperto = false) => {
+  const sopraIlRaso = (rr, punta = 0, coperto = false, il = 0.4) => {
     // (i passaggi d'ingresso, che il motore dà in `vista.sotto`, non sono righe anche quando corrono dritti lungo una
     // colonna: dal 2026-10-26 costeggiano il bordo, e sul bordo verticale di una macchia stanno sulla griglia)
     const passaggio = new Set();
@@ -7342,8 +7342,8 @@ console.log('\npattern-macchie — base intera, raso e punto sopra in due stop, 
       // la griglia delle righe di questo tratto: la x della corsa verticale più lunga, poi ogni interlinea
       let x0 = t[0].x, lMax = 0;
       for (let i = 1; i < t.length; i++) if (Math.abs(t[i].x - t[i - 1].x) < 0.02 && Math.abs(t[i].y - t[i - 1].y) > lMax) { lMax = Math.abs(t[i].y - t[i - 1].y); x0 = t[i].x; }
-      const sullaGriglia = (x) => Math.abs((x - x0) / 0.4 - Math.round((x - x0) / 0.4)) < 0.02;   // (i passaggi, a centri di cella, ne stanno fuori)
-      const volta = (i) => i > 0 && i < t.length && Math.abs(Math.abs(t[i].x - t[i - 1].x) - 0.4) < 0.05;
+      const sullaGriglia = (x) => Math.abs((x - x0) / il - Math.round((x - x0) / il)) < 0.02;   // (i passaggi, a centri di cella, ne stanno fuori)
+      const volta = (i) => i > 0 && i < t.length && Math.abs(Math.abs(t[i].x - t[i - 1].x) - il) < 0.05;
       const righe = [];
       for (let i = 1; i < t.length; i++) {
         const a = t[i - 1], b = t[i];
@@ -7355,7 +7355,7 @@ console.log('\npattern-macchie — base intera, raso e punto sopra in due stop, 
           if (sullaGriglia(a.x) && (volta(i0 - 1) || volta(i1 + 1)) && !passaggio.has(`${a.x.toFixed(3)},${a.y.toFixed(3)},${b.x.toFixed(3)},${b.y.toFixed(3)}`)) righe.push([a, b]);
           continue;
         }
-        if (Math.abs(b.x - a.x) <= 0.45) continue;
+        if (Math.abs(b.x - a.x) <= il + 0.05) continue;
         // (una riga da cui il passaggio parte o a cui arriva non è attraversata: la si lascia, o la si raggiunge)
         const tocca = (c, d) => { const dd = (p) => { const dx = d.x - c.x, dy = d.y - c.y, l = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((p.x - c.x) * dx + (p.y - c.y) * dy) / l)); return Math.hypot(c.x + dx * t - p.x, c.y + dy * t - p.y); }; return dd(a) < 0.15 || dd(b) < 0.15; };
         const incrocia = righe.filter(([c, d]) => inc(a, b, c, d) && !tocca(c, d));
@@ -7375,6 +7375,12 @@ console.log('\npattern-macchie — base intera, raso e punto sopra in due stop, 
   };
   check('raso: nessun passaggio sopra le righe già cucite', sopraIlRaso(r), 0);
   check('...dove sotto il raso non c’è strada si salta: nessun salto dentro le macchie (misurati 0)', r.passaggiScoperti <= 1, true);
+  // LE RIGHE DISTANTI (Lorenzo, 2026-12-29: «fanno dei salti tanto lunghi quando invece potrebbero passare sotto»; le sue erano a
+  // 0,7 mm): «accanto» era mezzo millimetro fisso, e da 0,6 mm in su ogni parte della macchia si raggiungeva con un salto
+  {
+    const larghe = [0.6, 0.7, 1].map((il) => { const x = rg.pmCostruisci([], macchie, {}, { ...rg.PM_DI_SERIE, rasoInterlinea: il }); return [x.passaggiScoperti, sopraIlRaso(x, 0, false, il)]; });
+    check(`...anche con le righe a 0,6, 0,7 e 1 mm: al più un salto dentro le macchie, nessun passaggio sopra il cucito (salti ${larghe.map((x) => x[0]).join(', ')})`, larghe.map(([n, m]) => [n <= 1, m]), [[true, 0], [true, 0], [true, 0]]);
+  }
   // il raso: nessun punto più lungo del punto massimo (il punto minimo può allungarne qualcuno di un niente)
   let rasoMax = 0; for (const t of r.vista.raso) for (let i = 1; i < t.length; i++) rasoMax = Math.max(rasoMax, Math.hypot(t[i].x - t[i - 1].x, t[i].y - t[i - 1].y));
   check('raso: nessun punto oltre il punto massimo (4 mm, più il punto minimo)', rasoMax <= 4.3, true);
@@ -7617,6 +7623,12 @@ console.log('\npattern-macchie — base intera, raso e punto sopra in due stop, 
       check('...anche coi livelli non interi e coi ponti: il primo riempimento non sparisce sotto il secondo, e ha gli stessi ponti',
         [nomi(fermi), fermi.stop.map((s) => s.indici.length), fermi.ponti, formeDi(fermi, fermi.stop[2]) === formeDi(fermi, fermi.stop[3])],
         ['raso1.1,raso1.2,raso2.1,raso2.2', [2, 2, 3, 3], 1, true]);
+      const [pari, irregolare] = [{}, { doppia2: true, sfrangiatura2B: 8 }].map((o) => rg.pmCostruisci([], [q(0, 0, 10), q(26, 0, 10)], {}, { ...P2, sfrangiatura: 0, ...o }, [q(-2, 5, 40)]));
+      check('...il filo di sotto lo copre il riempimento col bordo più pieno: un secondo molto irregolare non toglie strade al primo livello',
+        JSON.stringify(irregolare.stop[0].livello) === JSON.stringify(pari.stop[0].livello), true);
+      // (una strada coperta di 160 mm: oltre il limite di 150 diventava un salto dritto, lungo uguale)
+      const lunga = rg.pmCostruisci([], [q(0, 0, 10), q(170, 0, 10)], {}, { ...P2, sfrangiatura: 0 }, [[{ x: 2, y: -5 }, { x: 178, y: -5 }, { x: 178, y: 15 }, { x: 2, y: 15 }]]);
+      check('una strada tutta coperta più lunga di 150 mm si fa, non diventa un salto', lunga.stop[0].livello.salti, 0);
       const conSopra2 = rg.pmCostruisci(pannello, macchie.slice(0, 2), squame, { ...rg.PM_DI_SERIE, conSopra: true, doppia: true });
       check('...il punto sopra una volta sola, dopo il secondo; in Stilista ognuno coi suoi riempimenti',
         [nomi(conSopra2), rg.pmPerStilista(doppia).map((z) => `${z.strato}.${z.passata}:${z.macchie.length}`).join()], ['raso1.1,raso1.2,sopra1.2', '1.1:2,2.1:3,2.2:3']);

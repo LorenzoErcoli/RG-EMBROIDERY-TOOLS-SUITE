@@ -370,8 +370,22 @@ coi salti ridotti al minimo; *«dove le macchie si toccano conviene mettere in c
    a metà fra quelle del primo, non negli stessi buchi (a pari direzione e distanza); il primo non si ferma sotto il secondo
    nemmeno coi livelli non interi, e ha gli stessi ponti; il punto sopra si cuce una volta sola, dopo il secondo; con le
    zone, prima tutte le zone del primo riempimento e poi quelle del secondo. Spenta, il ricamo è identico a prima (provato
-   sul suo disegno: 201 macchie, tre livelli). Acceso sul 3°, i primi due livelli non cambiano, i punti del 3° passano da
-   3.241 a 12.632 (sfrangiato) + 3.229 (raso), 42 e 43 salti. Non provato a macchina né in Stilista.
+   sul suo disegno: 201 macchie, tre livelli). Acceso sull'ultimo livello, i primi due non cambiano. Lorenzo l'ha
+   mandato in Stilista: quattro stop, quattro oggetti. Non provato a macchina.
+51. (2026-12-29) **I salti lunghi con le righe distanti.** Lorenzo: *«soprattutto i primi livelli fanno dei salti tanto lunghi
+   quando invece potrebbero passare sotto alle macchie successive. come mai? ci sono parametri che dovrei settare meglio?»*.
+   Erano quattro numeri del programma, non i suoi parametri: (1) per il piano del raso due parti di una macchia erano
+   «accanto» solo entro 0,55 mm: con le righe a 0,6 mm o più nessuna parte era raggiungibile, e ognuna costava un salto
+   (ora 1,2 volte la distanza fra le righe); (2) una riga copriva 0,6 mm fissi, e con le righe più distanti restavano strisce
+   scoperte che chiudevano le strade sotto il raso (ora coprono fino a metà strada dalla riga accanto); (3) una strada coperta
+   più lunga di 150 mm si scartava, e al suo posto c'era un salto dritto (una di 156 mm diventava un salto di 124): ora si fa;
+   (4) con due riempimenti sulle stesse macchie contava il bordo del più irregolare dei due: ora quello del più pieno.
+   Sul suo disegno (107 macchie, tre livelli, i valori ricavati dai suoi punti: righe a 0,5 / 0,67 / 0,7 mm, bordo irregolare
+   5 / 5 / 8 mm) i salti passano da 440 (3.766 mm) a 174 (818 mm), quelli oltre 12 mm da 94 a 5, e il calcolo da 76 a 34 s.
+   Con le righe a 0,4 e 0,5 mm e un riempimento per livello il ricamo è identico a prima. **Misurato, sui parametri:** *Unisci le
+   macchie* a 5 mm porta a 97 salti (513 mm), ma cambia il disegno; il bordo irregolare tutto verso fuori (100%) a 145
+   (562 mm); rendere più regolare solo il riempimento in cima non aiuta (191 salti, 925 mm). Non provato a macchina: con le
+   righe a 0,7 mm il filo che passa sotto può intravedersi fra una riga e l'altra.
 
 ## Come è fatto, e perché
 - **I due livelli** (2026-11-03). `costruisciMacchie(…, secondo)` lavora un livello alla volta (`unLivello`), con lo stesso
