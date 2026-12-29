@@ -58,6 +58,12 @@ export type ParametriMacchie = SecondiRiempimenti & {
    */
   sovrapposti: boolean;
   /**
+   * L'ORDINE DEI RIEMPIMENTI (Lorenzo, 2026-12-29: «se volessi per esempio che uno della doppia macchia andasse in cima? insomma
+   * come posso muovere i vari livelli come pare a me?»): dal primo che si cuce all'ultimo, il livello (1, 2, 3) e, per il suo
+   * secondo riempimento, una B. Chi sta dopo si cuce sopra. Si legge con `ordineDeiRiempimenti`.
+   */
+  ordineRiempimenti: string;
+  /**
    * IL TAGLIO SUI SALTI LUNGHI (Lorenzo, 2026-11-06: «Manca la gestione dei salti sui passaggi sopra un tot, sia un dst che
    * nel rimandalo a stilista»; scelto «salto lungo → taglio»): nel DST un salto più lungo di tanti mm porta il taglio del
    * filo. Non cambia il ricamo: lo usa l'export (`tagliDeiSalti`). 0 = mai.
@@ -221,6 +227,7 @@ export const PARAMETRI_MACCHIE: ParametriMacchie = {
   conSopra: false,
   secondoMargine: 1,
   sovrapposti: true,
+  ordineRiempimenti: '1 1B 2 2B 3 3B',
   tagliaOltre: 10,
   secondoVista: 12,
   daSinistra2: false,
@@ -276,7 +283,7 @@ export type Livello = {
   salti: number;
 };
 
-/** I livelli di macchie: il 3 è il più alto, e si cuce per ultimo. */
+/** I livelli di macchie (ognuno un colore del disegno). Di serie il 3 è il più alto e si cuce per ultimo; se no, `ordineRiempimenti`. */
 export type Strato = 1 | 2 | 3;
 /** Quale riempimento delle stesse macchie: il primo, o il secondo cucito sopra (`doppia`). */
 export type Passata = 1 | 2;
@@ -285,6 +292,22 @@ export const suffissoDi = (strato: Strato, passata: Passata) => `${strato > 1 ? 
 export const chiaveRaso = (strato: Strato, passata: Passata): ChiaveRaso => `raso${suffissoDi(strato, passata)}`;
 /** Se le macchie di un livello si cuciono con due riempimenti. */
 export const doppiaDi = (par: ParametriMacchie, strato: Strato): boolean => (strato === 3 ? par.doppia3 : strato === 2 ? par.doppia2 : par.doppia) === true;
+
+/** Un riempimento: di quali macchie, e quale dei due. */
+export type Riempimenti = { strato: Strato; passata: Passata };
+/** Il nome di un riempimento in `ordineRiempimenti`: 1, 1B, 2, 2B, 3, 3B. */
+export const siglaDi = (strato: Strato, passata: Passata) => `${strato}${passata === 2 ? 'B' : ''}`;
+const DI_SERIE: Riempimenti[] = ([1, 2, 3] as const).flatMap((strato) => ([1, 2] as const).map((passata) => ({ strato, passata })));
+/**
+ * I sei riempimenti possibili nell'ordine scelto, dal primo che si cuce (anche quelli che il disegno non usa: tengono il posto).
+ * Uno che nella scritta manca va subito sopra quello che di serie lo precede: un ordine rovinato non fa mai sparire un raso.
+ */
+export function ordineDeiRiempimenti(par: Pick<ParametriMacchie, 'ordineRiempimenti'>): Riempimenti[] {
+  const scritte = [...new Set(String(par.ordineRiempimenti ?? '').split(/[\s,]+/))];
+  const out = scritte.flatMap((s) => DI_SERIE.filter((x) => siglaDi(x.strato, x.passata) === s));
+  DI_SERIE.forEach((x, i) => { if (!out.includes(x)) out.splice(i ? out.indexOf(DI_SERIE[i - 1]) + 1 : 0, 0, x); });
+  return out;
+}
 
 export type RisultatoMacchie = {
   /** Stop 1: la base su tutto il pannello. */
@@ -295,7 +318,7 @@ export type RisultatoMacchie = {
    */
   stop: Array<{
     tipo: 'raso' | 'sopra'; zona: number; livello: Livello;
-    /** Il livello di macchie: 1, 2 o 3, cuciti in quest'ordine. */
+    /** Il livello di macchie: 1, 2 o 3 (gli stop sono in ordine di cucitura: `ordineRiempimenti`). */
     strato: Strato;
     /** Con due riempimenti sulle stesse macchie, quale: il primo o il secondo, sopra. Il punto sopra sta dopo l'ultimo. */
     passata: Passata;
@@ -3227,26 +3250,33 @@ export function costruisciMacchie(
   // I LIVELLI A CASCATA (Lorenzo, 2026-11-05: «il 3 è il più alto il due il medio e l'1 il primo. ovviamente a cascata si
   // distribuiscono i passaggi nascosti»): ognuno si ferma sotto tutti quelli sopra (un pezzo che resta staccato è una macchia
   // a sé), e il suo filo passa sotto tutti quelli sopra. Dal più alto in giù, perché ognuno copre quello dopo.
-  // Con `doppia` le stesse macchie sono due livelli di seguito: il filo del primo riempimento passa sotto il secondo. Il punto
-  // sopra solo dopo l'ultimo (sul primo resterebbe coperto).
-  const livelli = ([[1, macchie], [2, secondo], [3, terzo]] as Array<[Strato, Polyline[]]>).filter(([, m]) => m.length)
-    .flatMap(([strato, m]): Array<{ strato: Strato; passata: Passata; macchie: Polyline[]; par: ParametriMacchie }> => doppiaDi(par, strato)
-      ? [{ strato, passata: 1, macchie: m, par: { ...delRiempimento(strato, 1), conSopra: false } }, { strato, passata: 2, macchie: m, par: delRiempimento(strato, 2) }]
-      : [{ strato, passata: 1, macchie: m, par: delRiempimento(strato, 1) }]);
+  // Con `doppia` le stesse macchie sono due livelli: il filo di quello sotto passa sotto l'altro. Il punto sopra solo dopo
+  // l'ultimo dei due (sul primo resterebbe coperto). L'ordine è quello scelto: fra i due può starci dell'altro.
+  const delLivello = { 1: macchie, 2: secondo, 3: terzo };
+  const livelli = ordineDeiRiempimenti(par).filter((x) => delLivello[x.strato].length && (x.passata === 1 || doppiaDi(par, x.strato)))
+    .map((x, i, tutti): Riempimenti & { macchie: Polyline[]; par: ParametriMacchie } => {
+      const suoi = delRiempimento(x.strato, x.passata);
+      return { ...x, macchie: delLivello[x.strato], par: tutti.slice(i + 1).some((y) => y.strato === x.strato) ? { ...suoi, conSopra: false } : suoi };
+    });
   const cima = livelli[livelli.length - 1];
   const sottoLaCima = livelli.slice(0, -1);
   const aCascata = (forme: Polyline[]) => {
-    const out: Array<{ strato: Strato; passata: Passata; par: ParametriMacchie; fermate: Polyline[]; scure: Polyline[] }> = [];
-    let scure = forme, sopraDiLui: { strato: Strato; fermate: Polyline[] } = { strato: cima.strato, fermate: forme };
+    const out: Array<Riempimenti & { par: ParametriMacchie; fermate: Polyline[]; scure: Polyline[] }> = [];
+    /** Quelli sopra, dal più alto in giù. */
+    const sopraDiLui: Array<{ strato: Strato; fermate: Polyline[] }> = [{ strato: cima.strato, fermate: forme }];
+    let scure = forme;
     for (const l of sottoLaCima.slice().reverse()) {
       const a = (l.par.rasoAngolo * Math.PI) / 180;
+      // (l'altro riempimento delle stesse macchie, se sta sopra: ha la stessa forma, coi suoi ponti, e questo non si ferma sotto di
+      // lui ma solo sotto quelli che stanno in mezzo)
+      const gemello = sopraDiLui.findIndex((x) => x.strato === l.strato);
+      const intere = gemello < 0 ? l.macchie : sopraDiLui[gemello].fermate;
+      const daCuiSiFerma = gemello < 0 ? scure : sopraDiLui.slice(gemello + 1).flatMap((x) => x.fermate);
       // (sovrapposti: la macchia resta intera; il filo passa lo stesso sotto quelli sopra)
-      // (il primo riempimento ha la stessa forma del secondo, coi suoi ponti: non si ferma sotto di lui)
-      const gemello = sopraDiLui.strato === l.strato;
-      const fermate = gemello ? sopraDiLui.fermate : par.sovrapposti ? l.macchie.slice() : l.macchie.flatMap((m) => fermaSottoIlSecondo(m, scure, par.secondoMargine, { x: Math.cos(a), y: Math.sin(a) }));
+      const fermate = par.sovrapposti || !daCuiSiFerma.length ? intere.slice() : intere.flatMap((m) => fermaSottoIlSecondo(m, daCuiSiFerma, par.secondoMargine, { x: Math.cos(a), y: Math.sin(a) }));
       out.unshift({ strato: l.strato, passata: l.passata, par: { ...l.par, ponti: 0 }, fermate, scure });
-      if (!gemello) scure = [...fermate, ...scure];
-      sopraDiLui = { strato: l.strato, fermate };
+      if (gemello < 0) scure = [...fermate, ...scure];
+      sopraDiLui.push({ strato: l.strato, fermate });
     }
     return out;
   };

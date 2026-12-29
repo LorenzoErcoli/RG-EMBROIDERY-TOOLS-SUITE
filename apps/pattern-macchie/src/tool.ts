@@ -12,8 +12,8 @@ import { saveTextFile, saveBinaryFile, saveOutcomeMessage } from '@rg/ui/save';
 import { collegaStilista, prendiSelezioneStilista, stratiCuciti, type AggancioStilista } from '@rg/ui/stilista';
 import sharedPresetsRaw from '../../pattern-grammar/src/presets.shared.json?raw';
 import {
-  chiaveRaso, costruisciMacchie, doppiaDi, macchiePerStilista, nelRiquadro, suffissoDi, tagliDeiSalti, DEL_LIVELLO, PARAMETRI_MACCHIE,
-  type ChiaveRaso, type ParametriMacchie, type Passata, type Riempimento, type RisultatoMacchie, type Strato, type Suffisso,
+  chiaveRaso, costruisciMacchie, doppiaDi, macchiePerStilista, nelRiquadro, ordineDeiRiempimenti, siglaDi, suffissoDi, tagliDeiSalti, DEL_LIVELLO, PARAMETRI_MACCHIE,
+  type ChiaveRaso, type ParametriMacchie, type Passata, type Riempimento, type Riempimenti, type RisultatoMacchie, type Strato, type Suffisso,
 } from './motore';
 import { barraAnteprima, barraStato, campoNumero, sezioneSorgente, attivaCampiNumero, leggiCampo } from '@rg/ui/anatomia';
 
@@ -45,7 +45,7 @@ const ultimoPunto = (): Punto | null => {
 const MAX_DRAWING_KB = 256;
 
 type Ruolo = '' | 'pannello' | 'macchie' | 'macchie2' | 'macchie3';
-const RUOLI: Array<[Ruolo, string]> = [['', '— (non usare)'], ['pannello', 'Pannello (contorno)'], ['macchie', 'Macchie'], ['macchie2', 'Macchie, 2° livello'], ['macchie3', 'Macchie, 3° livello (il più alto)']];
+const RUOLI: Array<[Ruolo, string]> = [['', '— (non usare)'], ['pannello', 'Pannello (contorno)'], ['macchie', 'Macchie 1'], ['macchie2', 'Macchie 2'], ['macchie3', 'Macchie 3']];
 
 /**
  * Un progetto (o l'ultimo punto ricordato) di prima: base e punto sopra c'erano sempre, e si riapre così; un secondo
@@ -70,12 +70,12 @@ const SCALE_MODES: Array<[string, string]> = [
 const COLORI_STOP = { base: '#8a6d4e', raso: '#1f1a17', raso2: '#6b3fa0', raso3: '#0f7a5a', rasoB: '#8f6f5f', raso2B: '#b48ad8', raso3B: '#56b893', sopra: '#c8952e' } as const;
 const FILI = [
   { chiave: 'base', nome: 'Base', colore: '#8a6d4e' },
-  { chiave: 'raso', nome: 'Raso', colore: '#1f1a17' },
-  { chiave: 'rasoB', nome: 'Secondo riempimento sulle stesse macchie', colore: COLORI_STOP.rasoB },
-  { chiave: 'raso2', nome: 'Raso, 2° livello', colore: '#6b3fa0' },
-  { chiave: 'raso2B', nome: '2° livello, secondo riempimento', colore: COLORI_STOP.raso2B },
-  { chiave: 'raso3', nome: 'Raso, 3° livello', colore: '#0f7a5a' },
-  { chiave: 'raso3B', nome: '3° livello, secondo riempimento', colore: COLORI_STOP.raso3B },
+  { chiave: 'raso', nome: 'Macchie 1', colore: COLORI_STOP.raso },
+  { chiave: 'rasoB', nome: 'Macchie 1, secondo riempimento', colore: COLORI_STOP.rasoB },
+  { chiave: 'raso2', nome: 'Macchie 2', colore: COLORI_STOP.raso2 },
+  { chiave: 'raso2B', nome: 'Macchie 2, secondo riempimento', colore: COLORI_STOP.raso2B },
+  { chiave: 'raso3', nome: 'Macchie 3', colore: COLORI_STOP.raso3 },
+  { chiave: 'raso3B', nome: 'Macchie 3, secondo riempimento', colore: COLORI_STOP.raso3B },
   { chiave: 'sopra', nome: 'Punto sopra', colore: '#c8952e' },
   { chiave: 'sotto', nome: 'Passaggi sotto il raso', colore: '#3b78c4' },
   { chiave: 'fra', nome: 'Passaggi fra le macchie, livelli sotto', colore: '#0a9396' },
@@ -138,8 +138,8 @@ function campiDelLivello(suf: Suffisso, riempimento: Riempimento): Campo[] {
       aiuto: sfr ? 'Il capo della colonna, da cui parte la punta, cade a caso un po’ dentro o un po’ fuori dal bordo. 0 = sul bordo: variano solo le punte.' : 'Il bordo della macchia non è più una linea netta. 0 = netto.' },
     { nome: n('sfrangiaturaFuori'), etichetta: '…di cui oltre il bordo', unita: '%', passo: 10, min: 0, max: 100,
       aiuto: `0 = ${sfr ? 'le colonne' : 'le righe'} si accorciano soltanto; 100 = si allungano soltanto.` },
-    ...(suf === '' || suf === '2' || suf === '3' ? [{ nome: `doppia${suf}` as const, etichetta: 'Un secondo riempimento sopra, sulle stesse macchie', unita: '', passo: 1, min: 0,
-      aiuto: 'Le stesse macchie si cuciono due volte, in due stop: prima questo riempimento, poi il secondo, sopra, coi suoi parametri nel pannellino qui sotto. Il filo del primo fra una macchia e l’altra passa sotto il secondo.' }] : []),
+    ...(suf === '' || suf === '2' || suf === '3' ? [{ nome: `doppia${suf}` as const, etichetta: 'Un secondo riempimento, sulle stesse macchie', unita: '', passo: 1, min: 0,
+      aiuto: 'Le stesse macchie si cuciono due volte, in due stop. Il secondo compare nell’elenco subito sopra questo, coi suoi parametri: da lì lo sposti dove vuoi.' }] : []),
   ];
 }
 /** Il titolo del pannellino: Raso o Sfrangiato. */
@@ -154,6 +154,21 @@ function preparaIlSecondo(par: ParametriMacchie, suf: '' | '2' | '3') {
   for (const k of DEL_LIVELLO) p[`${k}${suf}B`] = p[k + suf];
   p[`riempimento${suf}B`] = p[`riempimento${suf}`] === 'sfrangiato' ? 'raso' : 'sfrangiato';
 }
+/** Un secondo riempimento appena acceso sta subito sopra il primo, ovunque fosse finito l'ultima volta; da lì si sposta. */
+function mettiSopraIlPrimo(par: ParametriMacchie, strato: Strato) {
+  const sigle = ordineDeiRiempimenti(par).map((x) => siglaDi(x.strato, x.passata)).filter((s) => s !== siglaDi(strato, 2));
+  sigle.splice(sigle.indexOf(siglaDi(strato, 1)) + 1, 0, siglaDi(strato, 2));
+  par.ordineRiempimenti = sigle.join(' ');
+}
+/** Le icone delle righe: disegno della casa (24 × 24, tratto 1,5), che nel set del design system non ci sono ancora. */
+const icona = (dentro: string) => `<svg class="rg-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square">${dentro}</svg>`;
+const ICONE = {
+  su: icona('<path d="M12 20V5M6 11l6-6 6 6"/>'),
+  giu: icona('<path d="M12 4v15M6 13l6 6 6-6"/>'),
+  visto: icona('<path d="M2 12c3-5 6-7 10-7s7 2 10 7c-3 5-6 7-10 7s-7-2-10-7z"/><circle cx="12" cy="12" r="3"/>'),
+  nascosto: icona('<path d="M2 12c3-5 6-7 10-7s7 2 10 7c-3 5-6 7-10 7s-7-2-10-7zM4 20L20 4"/>'),
+  presa: icona('<path d="M9 6v.01M15 6v.01M9 12v.01M15 12v.01M9 18v.01M15 18v.01" stroke-width="2.5"/>'),
+};
 const CAMPI_FRA_I_LIVELLI: Campo[] = [
   { nome: 'sovrapposti', etichetta: 'I livelli sotto restano interi: quelli sopra si cuciono sopra', unita: '', passo: 1, min: 0,
     aiuto: 'Spenta: dove una macchia sta sotto una di un livello più alto si ferma, e ci entra solo di «Un livello entra sotto quelli sopra di».' },
@@ -222,6 +237,8 @@ export function mountPatternMacchie(root: HTMLElement, opts: { backHref?: string
     : { nome: Object.keys(PRESET_CONDIVISI)[0] ?? '', config: Object.values(PRESET_CONDIVISI)[0] ?? ({} as PatternConfig) };
   const ricordaPunto = () => { try { localStorage.setItem(ULTIMO_KEY, JSON.stringify({ pattern, params: par })); } catch { /* senza memoria si riparte dai valori di serie */ } };
   let risultato: RisultatoMacchie | null = null;
+  /** Se dopo l'ultimo calcolo è cambiato qualcosa: i conti nelle righe dell'elenco sono di prima. */
+  let contiVecchi = false;
   const visibili: Record<ChiaveFilo | 'salti' | 'contorni', boolean> = { base: true, raso: true, raso2: true, raso3: true, rasoB: true, raso2B: true, raso3B: true, sopra: true, sotto: false, fra: true, aVista: true, salti: true, contorni: false };
   let testoDisegno = 'Nessun disegno caricato.';
   let simulando = false;
@@ -274,7 +291,11 @@ export function mountPatternMacchie(root: HTMLElement, opts: { backHref?: string
         inp.checked = Boolean(par[f.nome]);
         inp.addEventListener('change', () => {
           (par as Record<string, unknown>)[f.nome] = inp.checked;
-          if (inp.checked && f.nome.startsWith('doppia')) preparaIlSecondo(par, f.nome.slice(6) as '' | '2' | '3');
+          if (inp.checked && f.nome.startsWith('doppia')) {
+            const suf = f.nome.slice(6) as '' | '2' | '3';
+            preparaIlSecondo(par, suf);
+            mettiSopraIlPrimo(par, (Number(suf) || 1) as Strato);
+          }
           if (f.nome === 'conBase' || f.nome === 'conSopra' || f.nome.startsWith('doppia')) buildPanel();   // (il pattern e il punto sopra compaiono solo se servono)
           daRifare();
         });
@@ -398,11 +419,140 @@ export function mountPatternMacchie(root: HTMLElement, opts: { backHref?: string
     return box;
   }
 
-  /** I livelli di macchie del disegno, coi ruoli di adesso, e i riempimenti di ognuno. */
+  /** I livelli di macchie del disegno, coi ruoli di adesso. */
   const livelliDelDisegno = (): Strato[] => { const g = geometria(); return ([[1, g.macchie], [2, g.secondo], [3, g.terzo]] as Array<[Strato, Polyline[]]>).filter(([, m]) => m.length).map(([n]) => n); };
-  const passateDi = (n: Strato): Passata[] => (doppiaDi(par, n) ? [1, 2] : [1]);
-  /** Fra i fili da accendere, quelli dei secondi riempimenti solo se ci sono. */
-  const siVede = (chiave: ChiaveFilo) => !chiave.endsWith('B') || !!risultato?.vista[chiave as ChiaveRaso].length || livelliDelDisegno().some((n) => doppiaDi(par, n) && chiaveRaso(n, 2) === chiave);
+  /** I riempimenti che si cuciono, nell'ordine scelto: dal primo all'ultimo, che sta in cima. */
+  const riempimentiInFila = (): Riempimenti[] => {
+    const ci = livelliDelDisegno();
+    return ordineDeiRiempimenti(par).filter((x) => (ci.length ? ci : [1]).includes(x.strato) && (x.passata === 1 || doppiaDi(par, x.strato)));
+  };
+  /** Il nome di un riempimento: «Macchie 2, sfrangiato». Il numero solo se nel disegno ce n'è più d'uno; quale dei due solo se sono uguali. */
+  const nomeRiempimento = ({ strato, passata }: Riempimenti, numero: boolean): string => {
+    const tipo = (n: Passata) => (par as Record<string, unknown>)[`riempimento${suffissoDi(strato, n)}`] as Riempimento;
+    return `Macchie${numero ? ` ${strato}` : ''}, ${nomeRiemp(tipo(passata)).toLowerCase()}` + (doppiaDi(par, strato) && tipo(1) === tipo(2) ? ` (${passata}° riempimento)` : '');
+  };
+  /** I punti e i salti di un riempimento nell'ultimo calcolo. */
+  function contoDi({ strato, passata }: Riempimenti): string {
+    const suoi = (risultato?.stop ?? []).filter((st) => st.tipo === 'raso' && st.strato === strato && st.passata === passata);
+    if (!suoi.length) return 'premi Genera per i punti e i salti';
+    const somma = (k: 'punti' | 'salti') => suoi.reduce((n, st) => n + st.livello[k], 0), salti = somma('salti');
+    return (contiVecchi ? 'prima: ' : ultimaProva ? 'nel pezzo: ' : '') + `${somma('punti').toLocaleString('it-IT')} punti · ${salti.toLocaleString('it-IT')} ${salti === 1 ? 'salto' : 'salti'}`;
+  }
+  /** Sposta un riempimento: `posto` è il suo indice nella fila di cucitura (0 = il primo che si cuce). */
+  function spostaRiempimento(sigla: string, posto: number, fuoco?: string) {
+    const fila = riempimentiInFila().map((x) => siglaDi(x.strato, x.passata)), da = fila.indexOf(sigla);
+    if (da < 0 || posto < 0 || posto >= fila.length || posto === da) return;
+    fila.splice(da, 1);
+    fila.splice(posto, 0, sigla);
+    ordina(fila, fuoco && `[data-riempimento="${sigla}"] [data-azione="${fuoco}"]`);
+  }
+  /** Mette in fila i riempimenti che ci sono; quelli che il disegno non usa tengono il loro posto. */
+  function ordina(fila: string[], fuoco?: string) {
+    const ci = new Set(fila), coda = fila.slice();
+    par.ordineRiempimenti = ordineDeiRiempimenti(par).map((x) => siglaDi(x.strato, x.passata)).map((s) => (ci.has(s) ? coda.shift()! : s)).join(' ');
+    rifaiElenco(fuoco);
+    aggiornaProgramma();
+    // (l'anteprima mette subito sopra chi sta sopra; il filo dei passaggi resta quello dell'ultimo calcolo)
+    if (!simulando) disegna();
+    daRifare();
+  }
+  /**
+   * L'ELENCO DEI RIEMPIMENTI (Lorenzo, 2026-12-29: «come posso muovere i vari livelli come pare a me?»; vista la bozza: «sì,
+   * costruiscilo così»): una riga per riempimento, in cima chi si cuce per ultimo, come i livelli di Illustrator. Si trascina
+   * o si usano le frecce; l'occhio lo nasconde nell'anteprima; i suoi parametri si aprono nella riga.
+   */
+  function elencoRiempimenti(aperti: Set<string>): HTMLElement {
+    const box = document.createElement('div');
+    box.className = 'rg-param-grid';
+    const fila = riempimentiInFila(), piu = fila.length > 1, numero = new Set(fila.map((x) => x.strato)).size > 1;
+    const riga = (testo: string) => { const p = document.createElement('p'); p.className = 'rg-field__help rg-param-grid__wide'; p.textContent = testo; return p; };
+    const ul = document.createElement('ul');
+    ul.className = 'macchie-elenco rg-param-grid__wide';
+    ul.setAttribute('aria-label', 'I riempimenti, da quello in cima a quello in fondo');
+    let presa: string | null = null;
+    const pulisci = () => { for (const x of ul.children) x.classList.remove('macchie-prima', 'macchie-dopo'); };
+    fila.map((x, posto) => ({ ...x, posto })).reverse().forEach((x) => {
+      const sigla = siglaDi(x.strato, x.passata), chiave = chiaveRaso(x.strato, x.passata), suf = suffissoDi(x.strato, x.passata);
+      const nome = nomeRiempimento(x, numero), li = document.createElement('li');
+      li.className = 'rg-list-row';
+      li.dataset.riempimento = sigla;
+      const bottone = (azione: string, disegno: string, etichetta: string, altro = '') => `<button type="button" class="rg-icon-button" data-azione="${azione}" aria-label="${etichetta}" title="${etichetta}"${altro}>${disegno}</button>`;
+      const occhio = () => (visibili[chiave] ? ICONE.visto : ICONE.nascosto);
+      li.innerHTML = `<div class="rg-list-row__head"${piu ? ' draggable="true"' : ''}>
+          <span class="rg-list-row__title">${piu ? `<span class="macchie-presa">${ICONE.presa}</span>` : ''}<span class="macchie-ink" style="--ink:${COLORI_STOP[chiave]}"></span>${nome}</span>
+          <span class="rg-list-row__actions">${piu ? bottone('su', ICONE.su, `Sposta su: ${nome}`, x.posto === fila.length - 1 ? ' disabled' : '') + bottone('giu', ICONE.giu, `Sposta giù: ${nome}`, x.posto === 0 ? ' disabled' : '') : ''}${bottone('occhio', occhio(), `Mostra nell’anteprima: ${nome}`, ` aria-pressed="${visibili[chiave]}"`)}</span>
+        </div>
+        <div class="rg-list-row__meta"><span data-conto="${sigla}">${contoDi(x)}</span></div>`;
+      const det = document.createElement('details');
+      det.className = 'rg-disclosure';
+      det.dataset.sezione = chiave;
+      det.open = aperti.has(chiave);
+      const sum = document.createElement('summary');
+      sum.className = 'rg-disclosure__trigger';
+      sum.textContent = 'Parametri';
+      det.append(sum, campi(campiDelLivello(suf, (par as Record<string, unknown>)[`riempimento${suf}`] as Riempimento)));
+      li.appendChild(det);
+      const azione = (a: string, fai: (b: HTMLButtonElement) => void) => { const b = li.querySelector<HTMLButtonElement>(`[data-azione="${a}"]`); b?.addEventListener('click', () => fai(b)); };
+      azione('su', () => spostaRiempimento(sigla, x.posto + 1, 'su'));
+      azione('giu', () => spostaRiempimento(sigla, x.posto - 1, 'giu'));
+      azione('occhio', (b) => { visibili[chiave] = !visibili[chiave]; b.setAttribute('aria-pressed', String(visibili[chiave])); b.innerHTML = occhio(); disegna(); });
+      const testa = li.querySelector<HTMLElement>('.rg-list-row__head')!;
+      testa.addEventListener('dragstart', (e) => {
+        presa = sigla;
+        e.dataTransfer!.effectAllowed = 'move';
+        e.dataTransfer!.setData('text/plain', nome);
+        // (dopo che il browser ha preso l'immagine della riga: i parametri aperti si chiudono alla vista, le righe si avvicinano)
+        window.setTimeout(() => { if (presa) { ul.classList.add('macchie-trascina'); li.classList.add('is-selected'); } });
+      });
+      testa.addEventListener('dragend', () => { presa = null; pulisci(); ul.classList.remove('macchie-trascina'); li.classList.remove('is-selected'); });
+      const inAlto = (e: DragEvent) => { const b = li.getBoundingClientRect(); return e.clientY < b.top + b.height / 2; };
+      li.addEventListener('dragover', (e) => {
+        if (!presa) return;
+        e.preventDefault();
+        pulisci();
+        if (presa !== sigla) li.classList.add(inAlto(e) ? 'macchie-prima' : 'macchie-dopo');
+      });
+      li.addEventListener('drop', (e) => {
+        if (!presa) return;
+        e.preventDefault();
+        const da = fila.findIndex((y) => siglaDi(y.strato, y.passata) === presa), chi = presa;
+        presa = null;
+        // (nella metà alta della riga: subito sopra, cioè cucito dopo; togliendo la riga presa quelle sopra di lei scalano di uno)
+        const a = x.posto + (inAlto(e) ? 1 : 0);
+        if (chi !== sigla) spostaRiempimento(chi, a > da ? a - 1 : a);
+        else pulisci();
+      });
+      ul.appendChild(li);
+    });
+    if (piu) box.append(riga('In cima chi si cuce per ultimo, e resta sopra. Trascina le righe o usa le frecce.'));
+    box.append(ul);
+    const diSerie = ordineDeiRiempimenti(PARAMETRI_MACCHIE).map((x) => siglaDi(x.strato, x.passata)).filter((s) => fila.some((x) => siglaDi(x.strato, x.passata) === s));
+    if (piu && diSerie.join() !== fila.map((x) => siglaDi(x.strato, x.passata)).join()) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'rg-button rg-button--ghost rg-button--small rg-param-grid__wide';
+      b.textContent = 'Torna all’ordine di partenza';
+      b.addEventListener('click', () => ordina(diSerie));
+      box.append(b);
+    }
+    return box;
+  }
+  /** Rifà solo l'elenco, coi parametri aperti come sono. `fuoco`: il bottone su cui resta la tastiera. */
+  function rifaiElenco(fuoco?: string) {
+    const det = $('panel').querySelector<HTMLDetailsElement>('details[data-sezione="ordine"]'), vecchio = det?.querySelector(':scope > .rg-param-grid');
+    if (!det || !vecchio) { buildPanel(); return; }
+    const aperti = new Set([...vecchio.querySelectorAll<HTMLDetailsElement>('details[data-sezione]')].filter((x) => x.open).map((x) => x.dataset.sezione!));
+    const nuovo = elencoRiempimenti(aperti);
+    vecchio.replaceWith(nuovo);
+    if (!fuoco) return;
+    const b = nuovo.querySelector<HTMLButtonElement>(fuoco);
+    (b?.disabled ? b.parentElement!.querySelector<HTMLButtonElement>('button:not(:disabled)') : b)?.focus();
+  }
+  function aggiornaConti() {
+    for (const x of riempimentiInFila()) { const el = $('panel').querySelector(`[data-conto="${siglaDi(x.strato, x.passata)}"]`); if (el) el.textContent = contoDi(x); }
+  }
+  /** Fra i fili da accendere, quelli dei riempimenti no: hanno l'occhio nella loro riga. */
+  const siVede = (chiave: ChiaveFilo) => !chiave.startsWith('raso');
   /** Quanti salti dello stop portano il taglio nel DST. */
   const tagliTesto = (tratti: Polyline[]) => { const n = tagliDeiSalti(tratti, par.tagliaOltre).filter(Boolean).length; return n ? `, di cui ${n} col taglio` : ''; };
   function livelliGrid(): HTMLElement {
@@ -413,7 +563,7 @@ export function mountPatternMacchie(root: HTMLElement, opts: { backHref?: string
       + (l.livello ? ` — ${l.livello.punti.toLocaleString('it-IT')} punti, ${l.livello.salti} salti` + tagliTesto(l.livello.tratti) : '') + '</p>').join('');
     const descrivi = (v: number[]) => { const f = v.slice().sort((a, b) => a - b); return `${f.length}` + (f.length ? ` (fino a 5 mm ${f.filter((d) => d <= 5).length}, oltre 12 mm ${f.filter((d) => d > 12).length}, il più lungo ${f[f.length - 1].toFixed(1)} mm)` : ''); };
     const dettaglio = r
-      ? `<p class="rg-field__help rg-param-grid__wide">Salti fra una macchia e l'altra — ${livelliDi(r).length > 1 ? livelliDi(r).map((n) => `raso del ${n}° livello: ${descrivi([...r.saltiFra[chiaveRaso(n, 1)], ...r.saltiFra[chiaveRaso(n, 2)]])}`).join('; ') + ' (l’ultimo sopra non ha niente che copra il filo)' : `raso: ${descrivi([...r.saltiFra.raso, ...r.saltiFra.raso2, ...r.saltiFra.raso3])}`}; punto sopra: ${descrivi(r.saltiFra.sopra)}`
+      ? `<p class="rg-field__help rg-param-grid__wide">Salti fra una macchia e l'altra — ${livelliDi(r).length > 1 ? livelliDi(r).map((n) => `Macchie ${n}: ${descrivi([...r.saltiFra[chiaveRaso(n, 1)], ...r.saltiFra[chiaveRaso(n, 2)]])}`).join('; ') + ' (quello in cima non ha niente che copra il filo)' : `raso: ${descrivi([...r.saltiFra.raso, ...r.saltiFra.raso2, ...r.saltiFra.raso3])}`}; punto sopra: ${descrivi(r.saltiFra.sopra)}`
         + ` · dentro le macchie: raso ${r.passaggiScoperti}, punto sopra ${r.saltiDentro}` + (r.ponti ? ` · ponti: ${r.ponti}` : '')
         + ` · spezzature nel raso: ${r.spezzature.pieghe} pieghe sotto 60° nei passaggi nascosti, ${r.spezzature.punti} punti sotto 0,3 mm`
         + (r.tolto > 0.5 ? ` · punto sopra tolto: ${r.tolto.toFixed(0)} mm` : '') + '</p>'
@@ -425,8 +575,8 @@ export function mountPatternMacchie(root: HTMLElement, opts: { backHref?: string
     const caselle = FILI.filter((l) => siVede(l.chiave)).map((l) => `<label class="rg-choice rg-param-grid__wide"><input type="checkbox" data-livello="${l.chiave}"${visibili[l.chiave] ? ' checked' : ''}>`
       + `<span class="macchie-ink" style="--ink:${l.colore}"></span>${l.nome}</label>`).join('');
     box.innerHTML = stop + dettaglio + caselle
-      + `<label class="rg-choice rg-param-grid__wide"><input type="checkbox" data-livello="salti"${visibili.salti ? ' checked' : ''}> I salti, tratteggiati:`
-      + ` <span class="macchie-ink" style="--ink:${COLORE_SALTI_RASO}"></span>del raso${r && r.stop.some((st) => st.strato === 2) ? `, <span class="macchie-ink" style="--ink:${COLORE_SALTI_RASO_2}"></span>del raso del 2° livello` : ''}${r && r.stop.some((st) => st.strato === 3) ? `, <span class="macchie-ink" style="--ink:${COLORE_SALTI_RASO_3}"></span>del raso del 3° livello` : ''}, <span class="macchie-ink" style="--ink:${COLORE_SALTI_SOPRA}"></span>del punto sopra</label>`
+      + `<label class="rg-choice rg-param-grid__wide"><input type="checkbox" data-livello="salti"${visibili.salti ? ' checked' : ''}><span>I salti, tratteggiati:`
+      + ` <span class="macchie-ink" style="--ink:${COLORE_SALTI_RASO}"></span>delle macchie${r && livelliDi(r).length > 1 ? ' 1' : ''}${r && r.stop.some((st) => st.strato === 2) ? `, <span class="macchie-ink" style="--ink:${COLORE_SALTI_RASO_2}"></span>delle macchie 2` : ''}${r && r.stop.some((st) => st.strato === 3) ? `, <span class="macchie-ink" style="--ink:${COLORE_SALTI_RASO_3}"></span>delle macchie 3` : ''}, <span class="macchie-ink" style="--ink:${COLORE_SALTI_SOPRA}"></span>del punto sopra</span></label>`
       + `<label class="rg-choice rg-param-grid__wide"><input type="checkbox" data-livello="contorni"${visibili.contorni ? ' checked' : ''}> Il contorno delle macchie (coi ponti)</label>`;
     return box;
   }
@@ -435,8 +585,6 @@ export function mountPatternMacchie(root: HTMLElement, opts: { backHref?: string
     const panel = $('panel');
     const aperti = new Set([...panel.querySelectorAll<HTMLDetailsElement>('details[data-sezione]')].filter((x) => x.open).map((x) => x.dataset.sezione!));
     const primaVolta = !panel.childElementCount;
-    // (quando compaiono più livelli, i loro pannellini si aprono)
-    const cerano = new Set([...panel.querySelectorAll<HTMLDetailsElement>('details[data-sezione^="raso"]')].map((x) => x.dataset.sezione!));
     const scroll = panel.scrollTop;
     panel.innerHTML = '';
     panel.insertAdjacentHTML('beforeend', sezioneCartamodello());
@@ -445,10 +593,7 @@ export function mountPatternMacchie(root: HTMLElement, opts: { backHref?: string
     const sezioni: Array<[string, string, HTMLElement]> = [
       ['cosa', 'Cosa ricamare', campi(CAMPI_COSA)],
       ...(serveIlPattern() ? [['pattern', 'Pattern della base', patternGrid()] as [string, string, HTMLElement]] : []),
-      ...(livelli.length ? livelli : [1] as Strato[]).flatMap((n) => passateDi(n).map((passata): [string, string, HTMLElement] => {
-        const suf = suffissoDi(n, passata), riempimento = (par as Record<string, unknown>)[`riempimento${suf}`] as Riempimento;
-        return [chiaveRaso(n, passata), nomeRiemp(riempimento) + (piuLivelli ? `, ${n}° livello` : ' delle macchie') + (doppiaDi(par, n) ? (passata === 1 ? ', 1° riempimento (sotto)' : ', 2° riempimento (sopra)') : ''), campi(campiDelLivello(suf, riempimento))];
-      })),
+      ['ordine', riempimentiInFila().length > 1 ? 'Macchie, in ordine' : 'Macchie', elencoRiempimenti(aperti)],
       ...(piuLivelli || livelli.some((n) => doppiaDi(par, n)) ? [['livelli', 'Fra i livelli', campi(CAMPI_FRA_I_LIVELLI)] as [string, string, HTMLElement]] : []),
       ...(par.conSopra ? [['sopra', 'Punto sopra le macchie', campi(CAMPI_SOPRA)] as [string, string, HTMLElement]] : []),
       ['ponti', 'Macchie vicine', campi(CAMPI_PONTI)],
@@ -456,7 +601,7 @@ export function mountPatternMacchie(root: HTMLElement, opts: { backHref?: string
       ['programma', 'Programma', livelliGrid()],
     ];
     sezioni.forEach(([chiave, titolo, corpo], k) => {
-      const det = accordionSection(String(k + 2).padStart(2, '0'), titolo, corpo, ((piuLivelli || chiave.endsWith('B')) && !cerano.has(chiave) && chiave.startsWith('raso')) || (primaVolta ? chiave === 'cosa' || chiave === 'pattern' || chiave === 'programma' : aperti.has(chiave) || chiave === 'cosa'));
+      const det = accordionSection(String(k + 2).padStart(2, '0'), titolo, corpo, (primaVolta ? ['cosa', 'pattern', 'ordine', 'programma'].includes(chiave) : aperti.has(chiave) || chiave === 'cosa'));
       det.dataset.sezione = chiave;
       panel.appendChild(det);
     });
@@ -468,7 +613,7 @@ export function mountPatternMacchie(root: HTMLElement, opts: { backHref?: string
   /**
    * I ruoli di un disegno nuovo. Il colore più grande fa il pannello: con la base o il punto sopra sempre, senza solo se è
    * davvero un contorno (un tracciato solo, attorno a tutto il resto). Degli altri, se sono due o tre, il primo sono le macchie
-   * e i seguenti il 2° e il 3° livello (dalla selezione di Stilista: gli stop, nell'ordine); se no, tutti macchie.
+   * 1 e i seguenti le 2 e le 3 (dalla selezione di Stilista: gli stop, nell'ordine); se no, tutti macchie.
    */
   function ruoliDiSerie(colori: BoundaryChoice[]) {
     const area = (c: BoundaryChoice) => (c.bounds.maxX - c.bounds.minX) * (c.bounds.maxY - c.bounds.minY);
@@ -540,6 +685,8 @@ export function mountPatternMacchie(root: HTMLElement, opts: { backHref?: string
     window.clearTimeout(attesa);
     if (occupato) { worker?.terminate(); worker = null; occupato = false; }
     superato = true;
+    contiVecchi = !!risultato;
+    aggiornaConti();
     exportPronti(false);
     $('genBtn').classList.replace('rg-button--outline', 'rg-button--primary');
     if (!model) return;
@@ -552,7 +699,7 @@ export function mountPatternMacchie(root: HTMLElement, opts: { backHref?: string
     let { pannello, macchie, secondo, terzo } = g;
     if (!model) { $('status').textContent = 'Carica prima un disegno.'; return; }
     if (!pannello && serveIlPattern()) { $('status').textContent = 'Dai a un colore il ruolo «Pannello»: serve per la base e il punto sopra.'; return; }
-    if (!macchie.length && !secondo.length && !terzo.length) { $('status').textContent = 'Dai a un colore il ruolo «Macchie».'; return; }
+    if (!macchie.length && !secondo.length && !terzo.length) { $('status').textContent = 'Dai a un colore il ruolo «Macchie 1».'; return; }
     const tutte = macchie.length + secondo.length + terzo.length;
     if (zona) {
       // (le macchie che toccano il riquadro, intere e con le loro aree vuote; il pannello della base, se c'è, è il riquadro)
@@ -580,9 +727,10 @@ export function mountPatternMacchie(root: HTMLElement, opts: { backHref?: string
       else $('genBtn').classList.replace('rg-button--primary', 'rg-button--outline');
       exportPronti(!zona);
       risultato = r;
+      contiVecchi = false;
       if (!r) { $('status').textContent = 'Errore: ' + errore; return; }
       const punti = r.base.punti + r.raso.punti + r.sopra.punti;
-      $('status').textContent = (zona ? `Prova qui: ${macchie.length + secondo.length + terzo.length} macchie di ${tutte} (per il DST premi Genera) · ` : `${tutte} macchie · `) + `${(par.conBase ? 1 : 0) + r.stop.length} stop · salti: ${livelliDi(r).length > 1 ? 'raso ' + livelliDi(r).map((n) => `${n}° livello ${saltiDelRaso(r, n)}`).join(', ') : `raso ${r.raso.salti}`}` + (par.conSopra ? `, punto sopra ${r.sopra.salti}` : '')
+      $('status').textContent = (zona ? `Prova qui: ${macchie.length + secondo.length + terzo.length} macchie di ${tutte} (per il DST premi Genera) · ` : `${tutte} macchie · `) + `${(par.conBase ? 1 : 0) + r.stop.length} stop · salti: ${livelliDi(r).length > 1 ? livelliDi(r).map((n) => `Macchie ${n}: ${saltiDelRaso(r, n)}`).join(', ') : `raso ${r.raso.salti}`}` + (par.conSopra ? `, punto sopra ${r.sopra.salti}` : '')
         + (r.ponti ? ` · ${r.ponti} ponti` : '') + ` · ${(r.tempoMs / 1000).toFixed(1)} s`;
       $('misure').textContent = `${punti.toLocaleString('it-IT')} punti`;
       aggiornaProgramma();
@@ -630,10 +778,11 @@ export function mountPatternMacchie(root: HTMLElement, opts: { backHref?: string
   /** Il disegno com'è arrivato: il pannello col tratto, le macchie in trasparenza. */
   function contorniSvg(opacita: number): string {
     const { pannello, macchie, secondo, terzo } = geometria();
+    const tinte: Record<Strato, [Polyline[], string, string]> = { 1: [macchie, '#e8c547', '#b8941f'], 2: [secondo, '#8e6bbf', '#6b3fa0'], 3: [terzo, '#4fae8c', '#0f7a5a'] };
+    // (dal basso: ognuna dove sta il suo riempimento più alto)
+    const dalBasso = [...new Set(ordineDeiRiempimenti(par).filter((x) => x.passata === 1 || doppiaDi(par, x.strato)).reverse().map((x) => x.strato))].reverse();
     return (pannello ? `<polygon points="${d(pannello)}" fill="none" stroke="#c0392b" stroke-width="0.3"/>` : '')
-      + (macchie.length ? `<path d="${percorso(macchie.map((m) => [...m, m[0]]))}" fill="#e8c547" fill-opacity="${opacita}" stroke="#b8941f" stroke-width="0.15"/>` : '')
-      + (secondo.length ? `<path d="${percorso(secondo.map((m) => [...m, m[0]]))}" fill="#8e6bbf" fill-opacity="${opacita}" stroke="#6b3fa0" stroke-width="0.15"/>` : '')
-      + (terzo.length ? `<path d="${percorso(terzo.map((m) => [...m, m[0]]))}" fill="#4fae8c" fill-opacity="${opacita}" stroke="#0f7a5a" stroke-width="0.15"/>` : '');
+      + dalBasso.filter((n) => tinte[n][0].length).map((n) => `<path d="${percorso(tinte[n][0].map((m) => [...m, m[0]]))}" fill="${tinte[n][1]}" fill-opacity="${opacita}" stroke="${tinte[n][2]}" stroke-width="0.15"/>`).join('');
   }
 
   function disegnaContorni() {
@@ -650,7 +799,10 @@ export function mountPatternMacchie(root: HTMLElement, opts: { backHref?: string
     const linee: Record<ChiaveFilo, Polyline[]> = { base: r.base.tratti, raso: r.vista.raso, raso2: r.vista.raso2, raso3: r.vista.raso3, rasoB: r.vista.rasoB, raso2B: r.vista.raso2B, raso3B: r.vista.raso3B, sopra: r.vista.sopra, sotto: r.vista.sotto, fra: r.vista.fra, aVista: r.vista.aVista };
     // un solo tracciato per filo, al decimo di millimetro: su un pannello di 400.000 punti l'anteprima a una linea per
     // tratto era un SVG da 8 MB con 16.600 elementi, pesante da ridisegnare a ogni zoom (2026-10-27)
-    const fili = FILI.filter((l) => visibili[l.chiave])
+    // (i riempimenti nell'ordine scelto, dal basso; gli altri fili al loro posto)
+    const inFila = ordineDeiRiempimenti(par).map((x): ChiaveFilo => chiaveRaso(x.strato, x.passata));
+    const dalBasso = (['base', ...inFila, ...FILI.map((l) => l.chiave).filter((k) => k !== 'base' && !inFila.includes(k))] as ChiaveFilo[]).map((k) => FILI.find((l) => l.chiave === k)!);
+    const fili = dalBasso.filter((l) => visibili[l.chiave])
       .map((l) => `<path d="${percorso(linee[l.chiave])}" fill="none" stroke="${l.colore}" stroke-width="${l.chiave.startsWith('raso') ? 0.1 : l.chiave === 'sotto' ? 0.2 : l.chiave === 'fra' ? 0.3 : l.chiave === 'aVista' ? 0.6 : 0.14}" stroke-linejoin="round"/>`)
       .join('');
     // (i salti del raso e quelli del punto sopra di colori diversi: Lorenzo, 2026-10-28, «per capire perché ci sono più
@@ -665,28 +817,26 @@ export function mountPatternMacchie(root: HTMLElement, opts: { backHref?: string
   }
 
   /**
-   * Gli stop, in ordine: la base (se richiesta), poi per ogni livello di macchie e per ogni zona il raso e il punto sopra
+   * Gli stop, in ordine: la base (se richiesta), poi per ogni riempimento e per ogni zona il raso e il punto sopra
    * (se richiesto). Senza risultato, quelli previsti dai parametri (per mostrarli nel programma).
    */
   function elencoStop(): Array<{ id: string; nome: string; colore: string; livello: RisultatoMacchie['base'] | null }> {
     const r = risultato;
-    const previsti = livelliDelDisegno();
-    const piuLivelli = (r ? livelliDi(r).length : previsti.length) > 1;
+    const piuLivelli = (r ? livelliDi(r).length : livelliDelDisegno().length) > 1;
     const n = r ? new Set(r.stop.map((st) => st.zona)).size : Math.max(1, Math.round(par.zone || 1));
-    const doppio = (strato: Strato) => (r ? r.stop.some((st) => st.strato === strato && st.passata === 2) : doppiaDi(par, strato));
-    const nome = (tipo: 'raso' | 'sopra', strato: Strato, passata: Passata, z: number) => (tipo === 'raso' ? 'Raso delle macchie' : 'Punto sopra le macchie')
-      + (piuLivelli ? `, ${strato}° livello` : '') + (tipo === 'raso' && doppio(strato) ? `, ${passata}° riempimento (${par[`riempimento${suffissoDi(strato, passata)}`]})` : '') + (n > 1 ? ` — zona ${z + 1} di ${n}` : '');
+    const nome = (tipo: 'raso' | 'sopra', strato: Strato, passata: Passata, z: number) => (tipo === 'raso' ? nomeRiempimento({ strato, passata }, piuLivelli) : `Punto sopra le macchie${piuLivelli ? ` ${strato}` : ''}`)
+      + (n > 1 ? ` — zona ${z + 1} di ${n}` : '');
     const voce = (tipo: 'raso' | 'sopra', strato: Strato, passata: Passata, z: number, livello: RisultatoMacchie['base'] | null) => ({
       id: `${tipo}${tipo === 'raso' ? suffissoDi(strato, passata) : strato > 1 ? strato : ''}-${z + 1}`, nome: nome(tipo, strato, passata, z),
       colore: COLORI_STOP[tipo === 'raso' ? chiaveRaso(strato, passata) : tipo], livello,
     });
     const out: Array<{ id: string; nome: string; colore: string; livello: RisultatoMacchie['base'] | null }> = par.conBase ? [{ id: 'base', nome: 'Base', colore: COLORI_STOP.base, livello: r?.base ?? null }] : [];
     if (r) for (const st of r.stop) out.push(voce(st.tipo, st.strato, st.passata, st.zona, st.livello));
-    else for (const strato of previsti.length ? previsti : [1] as Strato[]) for (const passata of passateDi(strato)) for (let z = 0; z < n; z++) {
+    else riempimentiInFila().forEach(({ strato, passata }, i, fila) => { for (let z = 0; z < n; z++) {
       out.push(voce('raso', strato, passata, z, null));
       // (il punto sopra una volta sola, dopo l'ultimo riempimento)
-      if (par.conSopra && passata === passateDi(strato).length) out.push(voce('sopra', strato, passata, z, null));
-    }
+      if (par.conSopra && !fila.slice(i + 1).some((x) => x.strato === strato)) out.push(voce('sopra', strato, passata, z, null));
+    } });
     return out;
   }
 
@@ -720,7 +870,7 @@ export function mountPatternMacchie(root: HTMLElement, opts: { backHref?: string
     },
     ruoli(fori) {
       if (!fori) return;
-      // (i ruoli di serie, senza il colore dei fori: non è né il pannello né un livello di macchie)
+      // (i ruoli di serie, senza il colore dei fori: non è né il pannello né delle macchie)
       ruoliDiSerie((model?.choices ?? []).filter((c) => c.color?.toLowerCase() !== fori));
       for (const c of model?.choices ?? []) if (c.color?.toLowerCase() === fori) ruoli[c.id] = '';
       buildPanel();
@@ -891,6 +1041,7 @@ export function mountPatternMacchie(root: HTMLElement, opts: { backHref?: string
    * scrivere in un campo mentre si calcola, e rifare tutto il pannello lo cancellerebbe).
    */
   function aggiornaProgramma() {
+    aggiornaConti();
     const det = $('panel').querySelector<HTMLDetailsElement>('details[data-sezione="programma"]');
     const vecchia = det?.querySelector(':scope > .rg-param-grid');
     if (!det || !vecchia) { buildPanel(); return; }

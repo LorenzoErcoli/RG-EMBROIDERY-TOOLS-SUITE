@@ -2049,6 +2049,11 @@
           "default": true,
           "x-id": "levelsOverlap"
         },
+        "ordineRiempimenti": {
+          "$ref": "#/$defs/satinFillOrder",
+          "default": "1 1B 2 2B 3 3B",
+          "x-id": "satinFillOrder"
+        },
         "secondoMargine": {
           "$ref": "#/$defs/secondLevelMargin",
           "default": 1,
@@ -6242,6 +6247,12 @@
       "description": "Spenta: dove una macchia sta sotto una di un livello più alto si ferma, e ci entra solo di «Un livello entra sotto quelli sopra di».",
       "x-concetto": "interruttore"
     },
+    "satinFillOrder": {
+      "type": "string",
+      "title": "L’ordine dei riempimenti",
+      "description": "Dal primo che si cuce all’ultimo, che resta in cima: 1, 2, 3 sono i gruppi di macchie, con una B il loro secondo riempimento. Nella pagina si trascinano le righe dell’elenco.",
+      "x-concetto": "ordine-cucitura"
+    },
     "secondLevelMargin": {
       "type": "number",
       "title": "Un livello entra sotto quelli sopra di",
@@ -6271,7 +6282,7 @@
     },
     "fillType3": {
       "type": "string",
-      "title": "3° livello: riempimento",
+      "title": "Macchie 3: riempimento",
       "description": "Raso, o sfrangiato: ogni riga diventa due andate e ritorno dal suo centro fino oltre il bordo, negli stessi buchi.",
       "enum": [
         "raso",
@@ -6281,7 +6292,7 @@
     },
     "fringeTipMin3": {
       "type": "number",
-      "title": "3° livello: punte oltre il bordo: almeno",
+      "title": "Macchie 3: punte oltre il bordo: almeno",
       "description": "Di quanto ogni punta va oltre il capo della riga, al minimo.",
       "x-unita": "mm",
       "minimum": 0,
@@ -6290,7 +6301,7 @@
     },
     "fringeTipMax3": {
       "type": "number",
-      "title": "3° livello: punte oltre il bordo: al più",
+      "title": "Macchie 3: punte oltre il bordo: al più",
       "description": "Ogni punta va oltre il capo della riga di una lunghezza a caso fra il minimo e questo.",
       "x-unita": "mm",
       "minimum": 0,
@@ -6299,13 +6310,13 @@
     },
     "leftToRightOrder3": {
       "type": "boolean",
-      "title": "3° livello: le macchie da sinistra a destra",
+      "title": "Macchie 3: le macchie da sinistra a destra",
       "description": "Come «Le macchie da sinistra a destra», per il terzo livello.",
       "x-concetto": "ordine-cucitura"
     },
     "satinAngle3": {
       "type": "number",
-      "title": "3° livello: direzione del raso",
+      "title": "Macchie 3: direzione del raso",
       "description": "Direzione delle righe del raso del terzo livello, gradi (90 = verticale).",
       "x-unita": "deg",
       "minimum": -180,
@@ -6314,7 +6325,7 @@
     },
     "satinRowSpacing3": {
       "type": "number",
-      "title": "3° livello: interlinea del raso",
+      "title": "Macchie 3: interlinea del raso",
       "description": "Distanza fra le righe del raso del terzo livello.",
       "x-unita": "mm",
       "minimum": 0.1,
@@ -6323,7 +6334,7 @@
     },
     "satinMaxStitch3": {
       "type": "number",
-      "title": "3° livello: punto massimo del raso",
+      "title": "Macchie 3: punto massimo del raso",
       "description": "Le macchie larghe non fanno punti da bordo a bordo.",
       "x-unita": "mm",
       "minimum": 1,
@@ -6332,7 +6343,7 @@
     },
     "satinPhase3": {
       "type": "number",
-      "title": "3° livello: fase degli aghi",
+      "title": "Macchie 3: fase degli aghi",
       "description": "Di quanto gli aghi di una riga sono spostati rispetto alla riga accanto, in % del punto.",
       "x-unita": "%",
       "minimum": 0,
@@ -6342,7 +6353,7 @@
     },
     "fringeAmount3": {
       "type": "number",
-      "title": "3° livello: sfrangiatura",
+      "title": "Macchie 3: sfrangiatura",
       "description": "Di quanto, a caso, ogni riga finisce prima o dopo il bordo. 0 = netto.",
       "x-unita": "mm",
       "minimum": 0,
@@ -6351,7 +6362,7 @@
     },
     "fringeOutsidePercent3": {
       "type": "number",
-      "title": "3° livello: …di cui oltre il bordo",
+      "title": "Macchie 3: …di cui oltre il bordo",
       "description": "0 = le righe si accorciano soltanto; 100 = si allungano soltanto.",
       "x-unita": "%",
       "minimum": 0,
@@ -6361,7 +6372,7 @@
     },
     "fillType2": {
       "type": "string",
-      "title": "2° livello: riempimento",
+      "title": "Macchie 2: riempimento",
       "description": "Raso, o sfrangiato: ogni riga diventa due andate e ritorno dal suo centro fino oltre il bordo, negli stessi buchi.",
       "enum": [
         "raso",
@@ -6371,7 +6382,7 @@
     },
     "fringeTipMin2": {
       "type": "number",
-      "title": "2° livello: punte oltre il bordo: almeno",
+      "title": "Macchie 2: punte oltre il bordo: almeno",
       "description": "Di quanto ogni punta va oltre il capo della riga, al minimo.",
       "x-unita": "mm",
       "minimum": 0,
@@ -6380,7 +6391,7 @@
     },
     "fringeTipMax2": {
       "type": "number",
-      "title": "2° livello: punte oltre il bordo: al più",
+      "title": "Macchie 2: punte oltre il bordo: al più",
       "description": "Ogni punta va oltre il capo della riga di una lunghezza a caso fra il minimo e questo.",
       "x-unita": "mm",
       "minimum": 0,
@@ -6389,13 +6400,13 @@
     },
     "leftToRightOrder2": {
       "type": "boolean",
-      "title": "2° livello: le macchie da sinistra a destra",
+      "title": "Macchie 2: le macchie da sinistra a destra",
       "description": "Come «Le macchie da sinistra a destra», per il secondo livello.",
       "x-concetto": "ordine-cucitura"
     },
     "satinAngle2": {
       "type": "number",
-      "title": "2° livello: direzione del raso",
+      "title": "Macchie 2: direzione del raso",
       "description": "Direzione delle righe del raso del secondo livello, gradi (90 = verticale).",
       "x-unita": "deg",
       "minimum": -180,
@@ -6404,7 +6415,7 @@
     },
     "satinRowSpacing2": {
       "type": "number",
-      "title": "2° livello: interlinea del raso",
+      "title": "Macchie 2: interlinea del raso",
       "description": "Distanza fra le righe del raso del secondo livello.",
       "x-unita": "mm",
       "minimum": 0.1,
@@ -6413,7 +6424,7 @@
     },
     "satinMaxStitch2": {
       "type": "number",
-      "title": "2° livello: punto massimo del raso",
+      "title": "Macchie 2: punto massimo del raso",
       "description": "Le macchie larghe non fanno punti da bordo a bordo.",
       "x-unita": "mm",
       "minimum": 1,
@@ -6422,7 +6433,7 @@
     },
     "satinPhase2": {
       "type": "number",
-      "title": "2° livello: fase degli aghi",
+      "title": "Macchie 2: fase degli aghi",
       "description": "Di quanto gli aghi di una riga sono spostati rispetto alla riga accanto, in % del punto.",
       "x-unita": "%",
       "minimum": 0,
@@ -6432,7 +6443,7 @@
     },
     "fringeAmount2": {
       "type": "number",
-      "title": "2° livello: sfrangiatura",
+      "title": "Macchie 2: sfrangiatura",
       "description": "Di quanto, a caso, ogni riga finisce prima o dopo il bordo. 0 = netto.",
       "x-unita": "mm",
       "minimum": 0,
@@ -6441,7 +6452,7 @@
     },
     "fringeOutsidePercent2": {
       "type": "number",
-      "title": "2° livello: …di cui oltre il bordo",
+      "title": "Macchie 2: …di cui oltre il bordo",
       "description": "0 = le righe si accorciano soltanto; 100 = si allungano soltanto.",
       "x-unita": "%",
       "minimum": 0,
@@ -6634,8 +6645,8 @@
     },
     "secondFill": {
       "type": "boolean",
-      "title": "Un secondo riempimento sopra, sulle stesse macchie",
-      "description": "Le stesse macchie si cuciono due volte, in due stop: prima un riempimento, poi il secondo, sopra, coi suoi parametri.",
+      "title": "Un secondo riempimento, sulle stesse macchie",
+      "description": "Le stesse macchie si cuciono due volte, in due stop, ognuno coi suoi parametri. Il secondo parte subito sopra il primo e si sposta nell’elenco.",
       "x-concetto": "interruttore"
     },
     "fillTypeSecond": {
@@ -6730,13 +6741,13 @@
     },
     "secondFill2": {
       "type": "boolean",
-      "title": "2° livello: un secondo riempimento sopra, sulle stesse macchie",
-      "description": "Le stesse macchie si cuciono due volte, in due stop: prima un riempimento, poi il secondo, sopra, coi suoi parametri.",
+      "title": "Macchie 2: un secondo riempimento, sulle stesse macchie",
+      "description": "Le stesse macchie si cuciono due volte, in due stop, ognuno coi suoi parametri. Il secondo parte subito sopra il primo e si sposta nell’elenco.",
       "x-concetto": "interruttore"
     },
     "fillType2Second": {
       "type": "string",
-      "title": "Secondo riempimento, 2° livello: riempimento",
+      "title": "Secondo riempimento, Macchie 2: riempimento",
       "description": "Raso, o sfrangiato: ogni riga diventa due andate e ritorno dal suo centro fino oltre il bordo, negli stessi buchi.",
       "enum": [
         "raso",
@@ -6746,7 +6757,7 @@
     },
     "fringeTipMin2Second": {
       "type": "number",
-      "title": "Secondo riempimento, 2° livello: punte oltre il bordo: almeno",
+      "title": "Secondo riempimento, Macchie 2: punte oltre il bordo: almeno",
       "description": "Di quanto ogni punta va oltre il capo della riga, al minimo.",
       "x-unita": "mm",
       "minimum": 0,
@@ -6755,7 +6766,7 @@
     },
     "fringeTipMax2Second": {
       "type": "number",
-      "title": "Secondo riempimento, 2° livello: punte oltre il bordo: al più",
+      "title": "Secondo riempimento, Macchie 2: punte oltre il bordo: al più",
       "description": "Ogni punta va oltre il capo della riga di una lunghezza a caso fra il minimo e questo.",
       "x-unita": "mm",
       "minimum": 0,
@@ -6764,13 +6775,13 @@
     },
     "leftToRightOrder2Second": {
       "type": "boolean",
-      "title": "Secondo riempimento, 2° livello: le macchie da sinistra a destra",
+      "title": "Secondo riempimento, Macchie 2: le macchie da sinistra a destra",
       "description": "Come «Le macchie da sinistra a destra», per il secondo livello.",
       "x-concetto": "ordine-cucitura"
     },
     "satinAngle2Second": {
       "type": "number",
-      "title": "Secondo riempimento, 2° livello: direzione del raso",
+      "title": "Secondo riempimento, Macchie 2: direzione del raso",
       "description": "Direzione delle righe del raso del secondo livello, gradi (90 = verticale).",
       "x-unita": "deg",
       "minimum": -180,
@@ -6779,7 +6790,7 @@
     },
     "satinRowSpacing2Second": {
       "type": "number",
-      "title": "Secondo riempimento, 2° livello: interlinea del raso",
+      "title": "Secondo riempimento, Macchie 2: interlinea del raso",
       "description": "Distanza fra le righe del raso del secondo livello.",
       "x-unita": "mm",
       "minimum": 0.1,
@@ -6788,7 +6799,7 @@
     },
     "satinMaxStitch2Second": {
       "type": "number",
-      "title": "Secondo riempimento, 2° livello: punto massimo del raso",
+      "title": "Secondo riempimento, Macchie 2: punto massimo del raso",
       "description": "Le macchie larghe non fanno punti da bordo a bordo.",
       "x-unita": "mm",
       "minimum": 1,
@@ -6797,7 +6808,7 @@
     },
     "satinPhase2Second": {
       "type": "number",
-      "title": "Secondo riempimento, 2° livello: fase degli aghi",
+      "title": "Secondo riempimento, Macchie 2: fase degli aghi",
       "description": "Di quanto gli aghi di una riga sono spostati rispetto alla riga accanto, in % del punto.",
       "x-unita": "%",
       "minimum": 0,
@@ -6807,7 +6818,7 @@
     },
     "fringeAmount2Second": {
       "type": "number",
-      "title": "Secondo riempimento, 2° livello: sfrangiatura",
+      "title": "Secondo riempimento, Macchie 2: sfrangiatura",
       "description": "Di quanto, a caso, ogni riga finisce prima o dopo il bordo. 0 = netto.",
       "x-unita": "mm",
       "minimum": 0,
@@ -6816,7 +6827,7 @@
     },
     "fringeOutsidePercent2Second": {
       "type": "number",
-      "title": "Secondo riempimento, 2° livello: …di cui oltre il bordo",
+      "title": "Secondo riempimento, Macchie 2: …di cui oltre il bordo",
       "description": "0 = le righe si accorciano soltanto; 100 = si allungano soltanto.",
       "x-unita": "%",
       "minimum": 0,
@@ -6826,13 +6837,13 @@
     },
     "secondFill3": {
       "type": "boolean",
-      "title": "3° livello: un secondo riempimento sopra, sulle stesse macchie",
-      "description": "Le stesse macchie si cuciono due volte, in due stop: prima un riempimento, poi il secondo, sopra, coi suoi parametri.",
+      "title": "Macchie 3: un secondo riempimento, sulle stesse macchie",
+      "description": "Le stesse macchie si cuciono due volte, in due stop, ognuno coi suoi parametri. Il secondo parte subito sopra il primo e si sposta nell’elenco.",
       "x-concetto": "interruttore"
     },
     "fillType3Second": {
       "type": "string",
-      "title": "Secondo riempimento, 3° livello: riempimento",
+      "title": "Secondo riempimento, Macchie 3: riempimento",
       "description": "Raso, o sfrangiato: ogni riga diventa due andate e ritorno dal suo centro fino oltre il bordo, negli stessi buchi.",
       "enum": [
         "raso",
@@ -6842,7 +6853,7 @@
     },
     "fringeTipMin3Second": {
       "type": "number",
-      "title": "Secondo riempimento, 3° livello: punte oltre il bordo: almeno",
+      "title": "Secondo riempimento, Macchie 3: punte oltre il bordo: almeno",
       "description": "Di quanto ogni punta va oltre il capo della riga, al minimo.",
       "x-unita": "mm",
       "minimum": 0,
@@ -6851,7 +6862,7 @@
     },
     "fringeTipMax3Second": {
       "type": "number",
-      "title": "Secondo riempimento, 3° livello: punte oltre il bordo: al più",
+      "title": "Secondo riempimento, Macchie 3: punte oltre il bordo: al più",
       "description": "Ogni punta va oltre il capo della riga di una lunghezza a caso fra il minimo e questo.",
       "x-unita": "mm",
       "minimum": 0,
@@ -6860,13 +6871,13 @@
     },
     "leftToRightOrder3Second": {
       "type": "boolean",
-      "title": "Secondo riempimento, 3° livello: le macchie da sinistra a destra",
+      "title": "Secondo riempimento, Macchie 3: le macchie da sinistra a destra",
       "description": "Come «Le macchie da sinistra a destra», per il terzo livello.",
       "x-concetto": "ordine-cucitura"
     },
     "satinAngle3Second": {
       "type": "number",
-      "title": "Secondo riempimento, 3° livello: direzione del raso",
+      "title": "Secondo riempimento, Macchie 3: direzione del raso",
       "description": "Direzione delle righe del raso del terzo livello, gradi (90 = verticale).",
       "x-unita": "deg",
       "minimum": -180,
@@ -6875,7 +6886,7 @@
     },
     "satinRowSpacing3Second": {
       "type": "number",
-      "title": "Secondo riempimento, 3° livello: interlinea del raso",
+      "title": "Secondo riempimento, Macchie 3: interlinea del raso",
       "description": "Distanza fra le righe del raso del terzo livello.",
       "x-unita": "mm",
       "minimum": 0.1,
@@ -6884,7 +6895,7 @@
     },
     "satinMaxStitch3Second": {
       "type": "number",
-      "title": "Secondo riempimento, 3° livello: punto massimo del raso",
+      "title": "Secondo riempimento, Macchie 3: punto massimo del raso",
       "description": "Le macchie larghe non fanno punti da bordo a bordo.",
       "x-unita": "mm",
       "minimum": 1,
@@ -6893,7 +6904,7 @@
     },
     "satinPhase3Second": {
       "type": "number",
-      "title": "Secondo riempimento, 3° livello: fase degli aghi",
+      "title": "Secondo riempimento, Macchie 3: fase degli aghi",
       "description": "Di quanto gli aghi di una riga sono spostati rispetto alla riga accanto, in % del punto.",
       "x-unita": "%",
       "minimum": 0,
@@ -6903,7 +6914,7 @@
     },
     "fringeAmount3Second": {
       "type": "number",
-      "title": "Secondo riempimento, 3° livello: sfrangiatura",
+      "title": "Secondo riempimento, Macchie 3: sfrangiatura",
       "description": "Di quanto, a caso, ogni riga finisce prima o dopo il bordo. 0 = netto.",
       "x-unita": "mm",
       "minimum": 0,
@@ -6912,7 +6923,7 @@
     },
     "fringeOutsidePercent3Second": {
       "type": "number",
-      "title": "Secondo riempimento, 3° livello: …di cui oltre il bordo",
+      "title": "Secondo riempimento, Macchie 3: …di cui oltre il bordo",
       "description": "0 = le righe si accorciano soltanto; 100 = si allungano soltanto.",
       "x-unita": "%",
       "minimum": 0,
@@ -8279,6 +8290,7 @@
         "gapCrossMm",
         "buildMode",
         "trimJumpsOver",
+        "satinFillOrder",
         "fillType3",
         "leftToRightOrder3",
         "fillType2",

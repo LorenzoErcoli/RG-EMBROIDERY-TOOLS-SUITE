@@ -88,7 +88,7 @@ export { raggruppaOggetti, scaricoSulBordo as crScarico } from ${JSON.stringify(
 export { PRESET_LOCALI_KEY as cbChiave, LOCALE as cbLocale, AGGIUNTO as cbAggiunto, leggiPreset as cbLeggi, patternBase as cbPattern, salvaBasi as cbSalva, riapriBasi as cbRiapri } from ${JSON.stringify(posix('apps/cannage-rafia/src/pattern-basi.ts'))};
 export { contaRombi as crContaRombi } from ${JSON.stringify(posix('apps/cannage-rafia/src/curvo.ts'))};
 export { valoriDa as crValoriDa, valoriCorniceDa as crValoriCornice, BASI_PREDEFINITE as crBasiPredefinite, BASI_VALORI as crBasiValori, PROGRAMMA_VALORI as crProgrammaValori } from ${JSON.stringify(posix('apps/cannage-rafia/src/fields.ts'))};
-export { costruisciMacchie as pmCostruisci, reteDelPunto as pmRete, restringi as pmRestringi, ordinaMacchie as pmOrdina, PARAMETRI_MACCHIE as PM_DI_SERIE, fermaSottoIlSecondo as pmFerma, macchiePerStilista as pmPerStilista, tagliDeiSalti as pmTagli, rigaSfrangiata as pmSfrangiata, nelRiquadro as pmNelRiquadro, SottoIlRaso as PmSottoIlRaso, senzaSpezzature as pmSenzaSpezzature, senzaTacche as pmSenzaTacche } from ${JSON.stringify(posix('apps/pattern-macchie/src/motore.ts'))};
+export { costruisciMacchie as pmCostruisci, reteDelPunto as pmRete, restringi as pmRestringi, ordinaMacchie as pmOrdina, PARAMETRI_MACCHIE as PM_DI_SERIE, fermaSottoIlSecondo as pmFerma, macchiePerStilista as pmPerStilista, tagliDeiSalti as pmTagli, rigaSfrangiata as pmSfrangiata, nelRiquadro as pmNelRiquadro, SottoIlRaso as PmSottoIlRaso, senzaSpezzature as pmSenzaSpezzature, senzaTacche as pmSenzaTacche, ordineDeiRiempimenti as pmOrdineRiempimenti } from ${JSON.stringify(posix('apps/pattern-macchie/src/motore.ts'))};
 export { lineePerStilista as rcLineeStilista, scegliModelli as rcScegliModelli, oggettiDaMandare as rcOggettiDaMandare, oggettiMancanti as rcOggettiMancanti } from ${JSON.stringify(posix('apps/rete-catenella/src/stilista-psil.ts'))};
 export { aggiungiModulo as rcAggiungiModulo, leggiElenco as rcLeggiElenco, leggiModulo as rcLeggiModulo, scriviElenco as rcScriviElenco, togliModulo as rcTogliModulo } from ${JSON.stringify(posix('apps/rete-catenella/src/elenco-moduli.ts'))};
 export { griglia as rcGriglia, riquadroRete as rcRiquadro, costruisciRete as rcCostruisci, latoSuperioreDritto as rcLatoDritto, filoSopra as rcFiloSopraIntero, stratiRete as rcStrati, catenella as rcCatenella, pezziDentro as rcPezzi, maschera as rcMaschera, PARAMETRI_RETE as RC_PARAMETRI, motore as rcMotore } from ${JSON.stringify(posix('apps/rete-catenella/src/motore.ts'))};
@@ -7672,6 +7672,28 @@ console.log('\npattern-macchie — base intera, raso e punto sopra in due stop, 
       const conSopra2 = rg.pmCostruisci(pannello, macchie.slice(0, 2), squame, { ...rg.PM_DI_SERIE, conSopra: true, doppia: true });
       check('...il punto sopra una volta sola, dopo il secondo; in Stilista ognuno coi suoi riempimenti',
         [nomi(conSopra2), rg.pmPerStilista(doppia).map((z) => `${z.strato}.${z.passata}:${z.macchie.length}`).join()], ['raso1.1,raso1.2,sopra1.2', '1.1:2,2.1:3,2.2:3']);
+    }
+    // I RIEMPIMENTI NELL'ORDINE CHE SI VUOLE (Lorenzo, 2026-12-29: «se volessi per esempio che uno della doppia macchia andasse in
+    // cima? insomma come posso muovere i vari livelli come pare a me?»)
+    {
+      const sigle = (o) => rg.pmOrdineRiempimenti({ ordineRiempimenti: o }).map((x) => `${x.strato}${x.passata === 2 ? 'B' : ''}`).join(' ');
+      check('l’ordine dei riempimenti: quello scritto; chi manca va sopra quello che di serie lo precede; scritto male o assente non perde nessuno',
+        [sigle('3 1 2 3B 1B 2B'), sigle('1 2 1B'), sigle('boh 2 2'), sigle(undefined), sigle(rg.PM_DI_SERIE.ordineRiempimenti)],
+        ['3 1 2 3B 1B 2B', '1 2 2B 3 3B 1B', '1 1B 2 2B 3 3B', '1 1B 2 2B 3 3B', '1 1B 2 2B 3 3B']);
+      const A = [q(0, 0, 20), q(40, 0, 20)], B = [q(10, 5, 20), q(50, 5, 20)], area = (r, i) => r.stop[i].indici.reduce((n, k) => n + Math.abs(rg.polygonArea(r.forme[k])), 0);
+      const nomi = (r) => r.stop.map((s) => `${s.tipo}${s.strato}.${s.passata}`).join();
+      const P3 = { ...rg.PM_DI_SERIE, sfrangiatura: 0, sfrangiatura2: 0, sfrangiaturaB: 0, doppia: true };
+      const inMezzo = rg.pmCostruisci([], A, {}, { ...P3, ordineRiempimenti: '1 2 1B' }, B);
+      check('...uno della doppia in cima e l’altro in fondo, con un altro livello in mezzo: tre stop in quell’ordine, tutti interi',
+        [nomi(inMezzo), [0, 1, 2].map((i) => Math.round(area(inMezzo, i)))], ['raso1.1,raso2.1,raso1.2', [800, 800, 800]]);
+      // (coi livelli fermati: il 2 entra sotto la cima solo di 1 mm; chi sta sotto il suo gemello non sparisce)
+      const fermi = rg.pmCostruisci([], A, {}, { ...P3, ordineRiempimenti: '1 2 1B', sovrapposti: false }, B);
+      check('...e coi livelli fermati il riempimento in fondo non sparisce sotto il suo gemello in cima: si ferma solo sotto chi sta in mezzo',
+        [nomi(fermi), area(fermi, 0) > 780, area(fermi, 1) < 560, Math.round(area(fermi, 2))], ['raso1.1,raso2.1,raso1.2', true, true, 800]);
+      const scambiati = rg.pmCostruisci([], A, {}, { ...P3, doppia: false, ordineRiempimenti: '2 1' }, B), alContrario = rg.pmCostruisci([], B, {}, { ...P3, doppia: false }, A);
+      check('...due livelli scambiati danno lo stesso ricamo dei colori scambiati', JSON.stringify(scambiati.stop.map((s) => s.livello)) === JSON.stringify(alContrario.stop.map((s) => s.livello)), true);
+      const conSopra3 = rg.pmCostruisci(pannello, macchie.slice(0, 2), squame, { ...rg.PM_DI_SERIE, conSopra: true, doppia: true, ordineRiempimenti: '1 2 1B' }, macchie.slice(2, 4));
+      check('...e il punto sopra di ogni gruppo sta dopo il suo ultimo riempimento', nomi(conSopra3), 'raso1.1,raso2.1,sopra2.1,raso1.2,sopra1.2');
     }
     // I PONTI CON DUE LIVELLI (Lorenzo, 2026-11-04: «li costruisce il sistema non è che vanno forzati per forza per far passare il
     // filo»): solo sul secondo livello, il filo del primo li usa, e dove due macchie sono più lontane del limite il salto resta

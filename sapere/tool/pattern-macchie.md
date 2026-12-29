@@ -416,6 +416,18 @@ coi salti ridotti al minimo; *«dove le macchie si toccano conviene mettere in c
    Anche il piano misura le strade così (`stradaVera`).
    Sul suo disegno, 3° livello, i due riempimenti: passaggi oltre 2 mm da 871 a 668, filo nascosto da 8,9 a 7,5 m, tratti con tre o
    più fili vicini da 27 a 10 cm. Distanziare i passaggi e basta, provato, non cambiava niente. Non provato a macchina.
+55. (2026-12-29) **I riempimenti nell'ordine che si vuole.** Lorenzo: *«se volessi per esempio che uno della doppia macchia andasse in
+   cima? insomma come posso muovere i vari livelli come pare a me?»*; vista la bozza dell'elenco: *«sì, costruiscilo così»*. Nella
+   pagina un elenco solo, come i livelli di Illustrator: una riga per riempimento, in cima chi si cuce per ultimo; si trascina o si
+   usano le frecce, l'occhio lo nasconde nell'anteprima, i parametri si aprono nella riga (prima un pannellino ciascuno). Parametro
+   `ordineRiempimenti` (di serie `1 1B 2 2B 3 3B`: ricamo identico a prima; i progetti vecchi si riaprono così).
+   - I due riempimenti delle stesse macchie possono stare lontani, con altro in mezzo. Non si tagliano mai fra loro: coi livelli non
+     interi quello sotto si ferma solo sotto chi sta in mezzo. Il punto sopra viene dopo l'ultimo dei due.
+   - I ponti stanno su chi è in cima, chiunque sia. I passaggi si rifanno per il nuovo ordine.
+   - I gruppi si chiamano *Macchie 1, 2, 3* e non più *1°, 2°, 3° livello*: il numero dice il colore, l'elenco dice chi sta sopra.
+     Una riga sposta tutte le macchie di quel colore, non una sola.
+   - L'ordine cambia i salti. Sul suo disegno, i due riempimenti del 3 separati dal 2: i salti del 2 da 258 a 651 mm, perché dove il
+     raso del 3 è già cucito il filo non può più passarci sopra scoperto. Per questo i salti stanno accanto a ogni riga.
 
 ## Come è fatto, e perché
 - **I due livelli** (2026-11-03). `costruisciMacchie(…, secondo)` lavora un livello alla volta (`unLivello`), con lo stesso
