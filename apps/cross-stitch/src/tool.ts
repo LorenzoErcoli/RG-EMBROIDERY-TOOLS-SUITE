@@ -15,7 +15,7 @@ import { saveTextFile, saveBinaryFile, saveOutcomeMessage } from '@rg/ui/save';
 import { collegaStilista, stratiCuciti, BOTTONE_PRENDI_STILISTA, type AggancioStilista } from '@rg/ui/stilista';
 import {
   type Button, type CellEdit, type Cells, type GridSpec, type Leg, type Stitch, type Thread, type Tool,
-  type Pixels, type BrushStitch, type KnitStitch, DEFAULT_GRID, applyEdits, brushArea, brushEdits, fillEdits, knitFromImage, gridForSize, refinePalette, paletteShares, DEFAULT_KNIT, cellIndex, cellsFromJson, cellsToJson, editsFor, fromThreadRoute, fromTwoColumnV, stitchLegs, halfEdits, isHalfStitch,
+  type Pixels, type BrushStitch, type KnitStitch, DEFAULT_GRID, applyEdits, brushArea, brushEdits, brushFor, prevailingStitch, fillEdits, knitFromImage, gridForSize, refinePalette, paletteShares, DEFAULT_KNIT, cellIndex, cellsFromJson, cellsToJson, editsFor, fromThreadRoute, fromTwoColumnV, stitchLegs, halfEdits, isHalfStitch,
   resizeCells, pointInRow, segmentPoints, knitVertex, rowPitch, gridHeight, freePoint,
 } from '@rg/punto-croce';
 import {
@@ -48,7 +48,7 @@ type Mode = 'pan' | 'paint' | 'fill' | 'erase' | 'select' | 'group' | 'cut' | 'i
 
 const MODE_HELP: Record<Mode, string> = {
   pan: 'Sposta: trascina per muovere la vista, rotella per ingrandire. Il ricamo non si tocca.',
-  paint: 'Pennello: trascina per passare le V al filo scelto. Mette il punto scelto qui a fianco (V, croce, diagonale), anche dove c’era già un punto. Maiuscolo + trascina cancella.',
+  paint: 'Pennello: trascina per passare i punti al filo scelto. Mette il punto scelto qui a fianco (V, croce, diagonale), anche dove c’era già un punto. Maiuscolo + trascina cancella.',
   fill: 'Riempi: un clic passa al filo scelto tutta la zona collegata dello stesso colore — per esempio l’interno di una lettera.',
   erase: 'Gomma: trascina per cancellare; lì non si cuce niente.',
   select: 'Modifica: trascina un riquadro intorno alle V; poi trascinalo dentro per spostare le V disegnate (la base resta dov’è), Alt + trascina per spostarne una copia, frecce per una V alla volta, Canc per cancellarle. Ctrl+C copia, Ctrl+X taglia, Ctrl+V incolla accanto: il pezzo incollato resta sospeso, lo trascini o lo sposti con le frecce, Invio (o un clic fuori) lo posa, Esc lo toglie. Con un modulo vale su tutte le copie come il pennello.',
@@ -499,7 +499,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
   };
   let mode: Mode = 'paint';
   let brushSize = 1;
-  let brushStitch: BrushStitch = 'v';
+  let brushStitch: BrushStitch = 'cross'; // si parte dalla croce (Lorenzo, 2026-12-29)
   let activeThread = 0;
   let showPaths = true;
   /** La vista dell'ordine: i punti dal primo (azzurro) all'ultimo (nero), fino a orderUpTo. */
@@ -521,7 +521,9 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
   /** L'immagine caricata sopra un disegno già fatto: solo riferimento, niente maglia né misure nuove. */
   let imageAsReference = false;
   /** Come si legge l'immagine: il punto e la soglia del dettaglio. */
-  const knit = { ...DEFAULT_KNIT };
+  const knit = { ...DEFAULT_KNIT }; // si parte dalla croce (Lorenzo, 2026-12-29)
+  /** Vero se il punto l'ha scelto chi usa il tool (o il progetto riaperto): se no un modulo nuovo, che è maglia, parte a V. */
+  let stitchChosen = false;
   /** L'immagine originale e il pezzo ritagliato (px dell'originale); null = tutta. */
   let source: { img: HTMLImageElement; name: string } | null = null;
   let crop: { x: number; y: number; w: number; h: number } | null = null;
@@ -3964,6 +3966,14 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
     update();
   }
 
+  /** Il punto dell'immagine e, con lui, quello del pennello: un ritocco non deve mettere un punto diverso dal resto. */
+  function useStitch(s: KnitStitch): void {
+    knit.stitch = s;
+    brushStitch = brushFor(s);
+    syncKnit();
+    syncSegmented();
+  }
+
   function syncKnit(): void {
     num('detailPct').value = fmtNum(knit.detailPct);
     root.querySelectorAll<HTMLButtonElement>('#knitStitchSel .rg-segmented__item').forEach((b) => {
@@ -3973,8 +3983,8 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
     });
   }
   root.querySelectorAll<HTMLButtonElement>('#knitStitchSel .rg-segmented__item').forEach((b) => b.addEventListener('click', () => {
-    knit.stitch = b.dataset.kstitch as KnitStitch;
-    syncKnit();
+    stitchChosen = true;
+    useStitch(b.dataset.kstitch as KnitStitch);
     reknit();
   }));
   num('detailPct').addEventListener('change', () => {
@@ -4248,6 +4258,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
       const found = findModule(px!, { colors: 7, band, rows: forceRows });
       moduleFactor = { c: found.imageCells.cols / found.cols, r: found.imageCells.rows / found.rows };
       pushUndo();
+      if (!stitchChosen) useStitch('v'); // i moduli si leggono sulle V dell'immagine
       const stitch = knit.stitch === 'cross' || knit.stitch === 'down' || knit.stitch === 'up' || knit.stitch === 'lambda' ? knit.stitch : 'v';
       const gp = found.guidePx;
       const guide = { x: px!.cr.x + gp.x / px!.scale, y: px!.cr.y + gp.y / px!.scale, w: gp.w / px!.scale, h: gp.h / px!.scale };
@@ -4262,7 +4273,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
         st.module.guide = guide;
         st.module.drawn = true;
       }
-      if (!keep) { st.threads = found.palette.map((hex, i) => ({ hex, passes: passesOf(i) })); st.route.base = { color: 0, stitch: 'v' }; }
+      if (!keep) { st.threads = found.palette.map((hex, i) => ({ hex, passes: passesOf(i) })); st.route.base = { color: 0, stitch: fill || !m0 ? stitch : 'v' }; }
       if (!band) st.route.strips = { rows: found.rows, shiftMm: st.route.strips?.shiftMm ?? 0 };
       guideSnapped = true;
       const rgrid = realGrid();
@@ -4315,6 +4326,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
   }
   /** Un modulo nuovo, tutto base, agganciato all'immagine intera (o al ritaglio). */
   function newModule(): void {
+    if (!stitchChosen) useStitch('v'); // un modulo nuovo è tutto V: il pennello pure
     const pitch = rowPitch(realGrid());
     const cr = source ? (crop ?? { x: 0, y: 0, w: source.img.naturalWidth, h: source.img.naturalHeight }) : null;
     const cols = st.module?.cols ?? 24;
@@ -4642,7 +4654,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
     }
     svg.appendChild(layer);
   }
-  let editorSnap: { grid: GridSpec; cells: Cells; module: KnitModule | null; threads: Thread[]; route: RouteParams; retouch: State['retouch']; changed: boolean } | null = null;
+  let editorSnap: { grid: GridSpec; cells: Cells; module: KnitModule | null; threads: Thread[]; route: RouteParams; retouch: State['retouch']; stitch: KnitStitch; brush: BrushStitch; changed: boolean } | null = null;
   const realGrid = (): GridSpec => (moduleView && realDesign ? realDesign.grid : st.grid);
   /** La tela dell'editor rifatta dal modulo (dopo un cambio di misure, di griglia, di modulo). */
   function refreshEditorView(): void {
@@ -4706,7 +4718,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
   }
   function openEditor(): void {
     if (editorOpen) return;
-    editorSnap = { grid: { ...st.grid }, cells: cloneCells(st.cells), module: cloneModule(st.module), threads: st.threads.map((t) => ({ ...t })), route: JSON.parse(JSON.stringify(st.route)), retouch: new Map(st.retouch), changed: false };
+    editorSnap = { grid: { ...st.grid }, cells: cloneCells(st.cells), module: cloneModule(st.module), threads: st.threads.map((t) => ({ ...t })), route: JSON.parse(JSON.stringify(st.route)), retouch: new Map(st.retouch), stitch: knit.stitch, brush: brushStitch, changed: false };
     editorOpen = true;
     $('edScaleInfo').textContent = '';
     if (st.module) num('edModW').placeholder = fmtNum(Math.round(st.module.cols * realGrid().cellW * 10) / 10);
@@ -4771,6 +4783,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
       // si torna com'era all'apertura
       moduleView = false; realDesign = null;
       st.grid = editorSnap.grid; st.cells = editorSnap.cells; st.module = editorSnap.module; st.threads = editorSnap.threads; st.route = editorSnap.route; st.retouch = editorSnap.retouch;
+      useStitch(editorSnap.stitch); brushStitch = editorSnap.brush; syncSegmented();
       target = { w: st.grid.cols * st.grid.cellW, h: gridHeight(st.grid) }; // anche le misure (Ingrandisci)
       syncFields(); buildThreads(); syncModuleUI(); update();
       requestAnimationFrame(() => pz.fit());
@@ -4931,9 +4944,10 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
     if (meta.stitch && typeof meta.stitch === 'object') st.stitch = { ...DEFAULT_STITCH, straightHidden: true, ...(meta.stitch as Partial<StitchParams>) };
     // una base che punta a un filo che non c'è (file ritoccato a mano, fili tolti): niente base
     if (st.route.base && !(Number.isInteger(st.route.base.color) && st.route.base.color >= 0 && st.route.base.color < st.threads.length)) st.route.base = null;
+    stitchChosen = true;
     if (meta.knit && typeof meta.knit === 'object') {
       const mk = meta.knit as Record<string, unknown>;
-      Object.assign(knit, DEFAULT_KNIT, { detailPct: mk.detailPct ?? DEFAULT_KNIT.detailPct, stitch: mk.stitch ?? DEFAULT_KNIT.stitch });
+      Object.assign(knit, DEFAULT_KNIT, { detailPct: mk.detailPct ?? DEFAULT_KNIT.detailPct, stitch: mk.stitch ?? 'v' });
     }
     syncKnit();
     st.cells = cellsFromJson(st.grid, meta.cells);
@@ -4988,6 +5002,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
     buildShapeRoles();
     if (!pieceShape) $('shapeStatus').textContent = 'Nessuna forma: si ricama tutto il rettangolo.';
     target = { w: st.grid.cols * st.grid.cellW, h: gridHeight(st.grid) };
+    brushStitch = brushFor(prevailingStitch(st.cells) ?? st.route.base?.stitch ?? knit.stitch);
     syncFields();
     buildThreads();
     buildGroups();
@@ -5025,6 +5040,7 @@ export function mountCrossStitch(root: HTMLElement, opts: { backHref?: string } 
     if (isBand(st.module)) centerBand(next);
     st.grid = next;
     st.cells = tileReal(next, st.module);
+    brushStitch = brushFor(prevailingStitch(st.cells) ?? mf.base?.stitch ?? knit.stitch);
     st.area = clampArea(st.grid, st.area);
     syncFields();
     update();

@@ -35,8 +35,8 @@
 //
 // Nessun DOM.
 
-import type { Cells, GridSpec, Leg, Stitch } from './model';
-import { freeCoords, isFreePoint, isHalfStitch, latticeWidth, pointInRow, rowPitch, segmentPoints, stitchLegs, vertexCount, vertexIndex } from './model';
+import type { CellMark, Cells, GridSpec, Leg, Stitch } from './model';
+import { cellCentre, freeCoords, isFreePoint, isHalfStitch, latticeWidth, pointInRow, rowPitch, segmentPoints, stitchLegs, vertexCount, vertexIndex } from './model';
 import { allCrosses, routeCroci } from './croci';
 import { groupOfCell, zonesOf, type ZoneGroup, type ZoneOptions } from './zones';
 
@@ -264,8 +264,9 @@ export interface RouteParams {
    */
   shortJumps?: boolean;
   /**
-   * LE X VERE (croci.ts; Lorenzo, 2026-12-28): un filo di sole croci si cuce una X alla volta, coi passaggi per mezze
-   * gambe sotto le X ancora da chiudere. Assente = come prima (lo usa ancora il Riempimento, che ha le sue strade).
+   * LE X VERE (croci.ts; Lorenzo, 2026-12-28): le croci si cuciono una X alla volta, coi passaggi per mezze gambe sotto le
+   * X ancora da chiudere; in un filo misto prima gli altri punti, poi le croci. Assente = come prima (lo usa ancora il
+   * Riempimento, che ha le sue strade).
    */
   realCross?: boolean;
 }
@@ -394,7 +395,10 @@ export function routeCells(g: GridSpec, cells: Cells, params: RouteParams, color
   return params.realCross ? routeWithCroci(g, cells, params, colorOrder) : routeThreads(g, cells, params, colorOrder);
 }
 
-/** I fili di sole croci a X vere (croci.ts), gli altri col motore di sempre; ognuno sa cosa si cuce dopo di lui. */
+/**
+ * Le croci a X vere (croci.ts), gli altri punti col motore di sempre; ognuno sa cosa si cuce dopo di lui. Un filo può averli
+ * tutti e due (mixedThread): prima una V sola riportava tutto il filo al motore di prima, senza dirlo (2026-12-29).
+ */
 function routeWithCroci(g: GridSpec, cells: Cells, params: RouteParams, colorOrder?: number[]): RouteResult {
   const size = g.rows * g.cols, base = params.base ?? null;
   const mask = params.mask && params.mask.length === size ? params.mask : null;
@@ -402,18 +406,20 @@ function routeWithCroci(g: GridSpec, cells: Cells, params: RouteParams, colorOrd
   const inside = (k: number): boolean => !mask || mask[k] === 1;
   const byColor = new Map<number, Cells>();
   if (base) { const b: Cells = new Map(); for (let k = 0; k < size; k++) if (inside(k)) b.set(k, { stitch: base.stitch, color: base.color }); byColor.set(base.color, b); }
-  let mixed = false; // una croce col filo della base sopra una base che non è a croce: due punti nella stessa cella
+  const over: Cells = new Map(); // i punti col filo della base sopra una base che non è a croce: due punti nella stessa cella
   for (const [k, m] of cells) {
     if (!inside(k)) continue;
-    if (base && m.color === base.color) { if (base.stitch !== 'cross') mixed = true; continue; }
+    if (base && m.color === base.color) { if (base.stitch !== 'cross' && (m.stitch === 'cross' || isHalfStitch(m.stitch))) over.set(k, m); continue; }
     if (!byColor.has(m.color)) byColor.set(m.color, new Map());
     byColor.get(m.color)!.set(k, m);
   }
   const order = colorOrder ?? [...byColor.keys()].sort((a, b) => (base ? (b === base.color ? 1 : 0) - (a === base.color ? 1 : 0) : 0) || a - b);
-  const isX = (c: number): boolean => !(mixed && base?.color === c) && !!byColor.get(c) && allCrosses(byColor.get(c)!.values());
-  if (!order.some(isX)) return routeThreads(g, cells, params, colorOrder);
-  // gli altri fili si calcolano sul disegno intero, come sempre; quelli a croce si sostituiscono
-  const rest = order.filter((c) => byColor.get(c) && !isX(c));
+  const hasX = (m: Cells | undefined): boolean => !!m && [...m.values()].some((x) => x.stitch === 'cross');
+  const isX = (c: number): boolean => !!byColor.get(c) && allCrosses(byColor.get(c)!.values());
+  const isMixed = (c: number): boolean => !isX(c) && (hasX(byColor.get(c)) || (base?.color === c && hasX(over)));
+  if (!order.some((c) => isX(c) || isMixed(c))) return routeThreads(g, cells, params, colorOrder);
+  // i fili senza croci si calcolano sul disegno intero, come sempre; quelli con le croci si sostituiscono
+  const rest = order.filter((c) => byColor.get(c) && !isX(c) && !isMixed(c));
   const old = rest.length ? routeThreads(g, cells, params, colorOrder) : null;
   const metrics: RouteMetrics = { legs: 0, hiddenMm: 0, verticalMm: 0, retraceMm: 0, visibleMm: 0, jumps: 0, jumpMm: 0, maxExtra: old?.metrics.maxExtra ?? 0 };
   const colors: ColorRoute[] = [];
@@ -427,17 +433,24 @@ function routeWithCroci(g: GridSpec, cells: Cells, params: RouteParams, colorOrd
   order.forEach((color, n) => {
     const own = byColor.get(color);
     if (!own?.size) return;
-    let route = isX(color) ? null : old!.colors.find((x) => x.color === color) ?? null;
-    if (isX(color)) {
-      const later = order.slice(n + 1).flatMap((c) => (byColor.get(c) ? [byColor.get(c)!] : []));
-      if (params.cover) later.push(params.cover);
+    let route: ColorRoute | null;
+    const later = order.slice(n + 1).flatMap((c) => (byColor.get(c) ? [byColor.get(c)!] : []));
+    if (params.cover) later.push(params.cover);
+    if (isMixed(color)) {
+      const isBase = base?.color === color;
+      route = mixedThread(g, color, own, isBase ? over : null, later, { ...params, base: isBase ? base : null }, isBase || params.blocks === false ? null : rank, { mask, relief });
+      for (const m of [...own.values(), ...(isBase ? over.values() : [])]) metrics.legs += m.stitch === 'down' || m.stitch === 'up' ? 1 : 2;
+    } else if (isX(color)) {
       route = routeCroci(g, {
         color, cells: [...own.keys()], topLeg: params.topLeg, passes: Math.max(1, Math.round(params.passesByColor?.[color] ?? params.repetitions)),
         later, sewn: params.sewn, rank: params.blocks === false || (base && color === base.color) ? undefined : rank, mask, relief, noVisible: params.noVisible === true, jumpMm: params.jumpMm,
-        costs: { ...DEFAULT_COSTS, ...(params.costs ?? {}) }, startAt: params.startAt?.[color], endAt: params.endAt?.[color], cuts: params.cuts,
+        costs: { ...DEFAULT_COSTS, ...(params.costs ?? {}) }, startAt: params.startAt?.[color], endAt: params.endAt?.[color], topDown: base?.color === color, cuts: params.cuts,
       });
       metrics.legs += 2 * own.size;
-    } else metrics.legs += [...own.values()].reduce((t, m) => t + (m.stitch === 'down' || m.stitch === 'up' ? 1 : 2), 0);
+    } else {
+      route = old!.colors.find((x) => x.color === color) ?? null;
+      metrics.legs += [...own.values()].reduce((t, m) => t + (m.stitch === 'down' || m.stitch === 'up' ? 1 : 2), 0);
+    }
     if (!route) return;
     colors.push(route);
     for (const sg of route.segs) {
@@ -447,6 +460,128 @@ function routeWithCroci(g: GridSpec, cells: Cells, params: RouteParams, colorOrd
     }
   });
   return { colors, metrics };
+}
+
+/** I punti di un pezzo divisi in croci e resto. */
+function splitCross(cells: Iterable<[number, CellMark]>): { rest: Cells; cross: Cells } {
+  const o = { rest: new Map() as Cells, cross: new Map() as Cells };
+  for (const [k, m] of cells) (m.stitch === 'cross' ? o.cross : o.rest).set(k, m);
+  return o;
+}
+
+/**
+ * I pezzi di un filo misto, nell'ordine in cui si cuciono: i pezzi staccati senza croci tutti insieme (l'ordine lo sceglie il
+ * motore), poi uno alla volta quelli con croci e altri punti, dal più vicino, poi quelli di sole croci tutti insieme.
+ */
+function mixedPieces(g: GridSpec, cells: Cells): Array<{ rest: Cells; cross: Cells }> {
+  const seen = new Set<number>(), plain: Cells = new Map(), only: Cells = new Map(), both: Array<Array<[number, CellMark]>> = [];
+  for (const k0 of [...cells.keys()].sort((a, b) => a - b)) {
+    if (seen.has(k0)) continue;
+    const q = [k0]; seen.add(k0);
+    for (let i = 0; i < q.length; i++) {
+      const r = Math.floor(q[i] / g.cols), c = q[i] % g.cols;
+      for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+        const k = (r + dr) * g.cols + c + dc;
+        if (c + dc >= 0 && c + dc < g.cols && cells.has(k) && !seen.has(k)) { seen.add(k); q.push(k); }
+      }
+    }
+    const x = q.filter((k) => cells.get(k)!.stitch === 'cross').length;
+    if (x && x < q.length) both.push(q.map((k) => [k, cells.get(k)!])); else for (const k of q) (x ? only : plain).set(k, cells.get(k)!);
+  }
+  const out = plain.size ? [splitCross(plain)] : [];
+  // tantissimi pezzetti sparsi: uno alla volta ci vorrebbe troppo tempo, si fanno insieme
+  if (both.length > MAX_MIXED_PIECES) out.push(splitCross(both.flat()));
+  else {
+    const mid = both.map((q) => { let r = 0, c = 0; for (const [k] of q) { r += Math.floor(k / g.cols); c += k % g.cols; } return { x: (c / q.length) * g.cellW, y: (r / q.length) * rowPitch(g) }; });
+    const todo = new Set(both.keys());
+    for (let at = 0; todo.size;) { out.push(splitCross(both[at])); todo.delete(at); let best = -1, d = Infinity; for (const j of todo) { const e = Math.hypot(mid[j].x - mid[at].x, mid[j].y - mid[at].y); if (e < d) { d = e; best = j; } } at = best; }
+  }
+  if (only.size) out.push(splitCross(only));
+  return out;
+}
+const MAX_MIXED_PIECES = 60;
+
+/** Da un vertice all'altro per mezze gambe, solo sotto le croci di `cover`; null se non ci si arriva entro `maxMm`. */
+function underCrosses(g: GridSpec, cover: Cells, from: number, to: number, maxMm: number): RouteSeg[] | null {
+  const W = latticeWidth(g), step = Math.hypot(g.cellW, g.cellH) / 2, back = new Map<number, number>([[from, from]]);
+  let front = [from];
+  for (let mm = step; front.length && !back.has(to) && mm <= maxMm; mm += step) {
+    const next: number[] = [];
+    const go = (a: number, b: number): void => { if (!back.has(b)) { back.set(b, a); next.push(b); } };
+    for (const v of front) {
+      const i = Math.floor(v / W), j = v - i * W;
+      if (!Number.isInteger(v)) { // un centro: la sua cella sta nella riga sopra
+        const c = (Math.floor(j) - 1) / 2;
+        for (const q of [vertexIndex(g, i - 1, 2 * c), vertexIndex(g, i - 1, 2 * c + 2), vertexIndex(g, i, 2 * c), vertexIndex(g, i, 2 * c + 2)]) go(v, q);
+      } else if (j % 2 === 0) for (const r of [i - 1, i]) for (const c of [j / 2 - 1, j / 2]) {
+        if (r >= 0 && c >= 0 && r < g.rows && c < g.cols && cover.get(r * g.cols + c)?.stitch === 'cross') go(v, cellCentre(g, r, c));
+      }
+    }
+    front = next;
+  }
+  if (!back.has(to)) return null;
+  const out: RouteSeg[] = [];
+  for (let v = to; v !== from; v = back.get(v)!) out.push({ kind: 'hidden', from: back.get(v)!, to: v });
+  return out.reverse();
+}
+
+/**
+ * UN FILO CON LE CROCI E ALTRI PUNTI (Lorenzo, 2026-12-29: bastava una V a pennello e tutto il filo tornava al modo di
+ * prima). Prima gli altri punti, col motore di sempre: i loro passaggi si nascondono sotto le croci, che vengono dopo. Poi le
+ * croci a X vere, da dove è arrivato il filo. Coi gruppi o i pezzi (`rank`) si finisce un gruppo prima di passare al
+ * successivo, e così i pezzi staccati che hanno tutti e due (se no il filo fa due volte il giro). `over`: i punti col filo della base sopra la base (`own` è la base intera).
+ */
+function mixedThread(g: GridSpec, color: number, own: Cells, over: Cells | null, later: Cells[], params: RouteParams, rank: ((k: number) => number) | null, area: { mask: Uint8Array | null; relief: Uint8Array | null }): ColorRoute | null {
+  const design = over ?? own, base = params.base ?? null;
+  const parts = new Map<number, Cells>();
+  for (const [k, m] of design) {
+    const n = rank ? rank(k) : 0, p = parts.get(n);
+    if (p) p.set(k, m); else parts.set(n, new Map([[k, m]]));
+  }
+  const list = [...parts].sort((a, b) => a[0] - b[0]).flatMap(([, p]) => (base ? [splitCross(p)] : mixedPieces(g, p)));
+  const segs: RouteSeg[] = [], sewn: Cells = new Map(params.sewn ?? []);
+  const cover: Cells = new Map();
+  for (const l of [...later].reverse()) for (const [k, m] of l) cover.set(k, m);
+  for (const p of list) for (const [k, m] of [...p.rest, ...p.cross]) cover.set(k, m);
+  let at = params.startAt?.[color];
+  /** Attacca un pezzo di percorso; se non comincia dove è finito quello prima, un salto. */
+  const add = (r: ColorRoute | undefined | null): void => {
+    if (!r?.segs.length) return;
+    if (at !== undefined && r.segs[0].from !== at) segs.push({ kind: 'jump', from: at, to: r.segs[0].from });
+    for (const sg of r.segs) segs.push(sg); // uno alla volta: con decine di migliaia di tratti la copia in blocco si rompe
+    at = segs[segs.length - 1].to;
+  };
+  list.forEach((p, i) => {
+    const last = i === list.length - 1, out = params.endAt?.[color];
+    const end = (yes: boolean): Record<number, number> | undefined => (yes && out !== undefined ? { [color]: out } : undefined);
+    for (const k of p.rest.keys()) cover.delete(k);
+    if (p.rest.size || base) {
+      const r = routeThreads(g, p.rest, {
+        ...params, cover, sewn, groups: undefined, pieceOf: undefined, startAt: at !== undefined ? { [color]: at } : undefined, endAt: end(last && !p.cross.size),
+      }).colors.find((x) => x.color === color);
+      // le gambe di questo pezzo: chi ripassa su un punto cucito in un pezzo di prima è un ripasso, non un punto
+      const legs = new Set<string>(), legKey = (a: number, b: number): string => Math.min(a, b) + '_' + Math.max(a, b);
+      for (const [k, m] of p.rest) for (const l of stitchLegs(g, Math.floor(k / g.cols), k % g.cols, m.stitch, params.topLeg)) legs.add(legKey(l.a, l.b));
+      // dove il motore di sempre salta, sotto le croci ancora da fare di solito si passa: dal centro si va ovunque
+      if (r) add({ color, segs: r.segs.flatMap((sg) => {
+        if (!base && sg.kind === 'stitch' && !legs.has(legKey(sg.from, sg.to))) return [{ ...sg, kind: 'retrace' as const }];
+        if (sg.kind !== 'jump' || sg.trim) return [sg];
+        const way = underCrosses(g, cover, sg.from, sg.to, params.jumpMm / ({ ...DEFAULT_COSTS, ...(params.costs ?? {}) }).hidden);
+        if (!way) return [sg];
+        return params.cuts?.some(([a, b]) => (a === sg.from && b === sg.to) || (a === sg.to && b === sg.from)) ? [{ ...sg, trim: true }] : way;
+      }) });
+    }
+    for (const [k, m] of p.rest) sewn.set(k, m);
+    if (!p.cross.size) return;
+    for (const k of p.cross.keys()) cover.delete(k);
+    add(routeCroci(g, {
+      color, cells: [...p.cross.keys()], topLeg: params.topLeg, passes: Math.max(1, Math.round(params.passesByColor?.[color] ?? params.repetitions)),
+      later: [cover], sewn, ...area, noVisible: params.noVisible === true, jumpMm: params.jumpMm, costs: { ...DEFAULT_COSTS, ...(params.costs ?? {}) },
+      startAt: at, endAt: end(last)?.[color], cuts: params.cuts,
+    }));
+    for (const [k, m] of p.cross) sewn.set(k, m);
+  });
+  return segs.length ? { color, segs } : null;
 }
 
 function routeThreads(g: GridSpec, cells: Cells, params: RouteParams, colorOrder?: number[]): RouteResult {

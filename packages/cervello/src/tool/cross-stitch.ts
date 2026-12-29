@@ -58,7 +58,7 @@ const p: DichiarazioneParametro[] = [
   { id: 'knitDetailPct', nome: 'detailPct', dove: 'knit', etichetta: 'Soglia del dettaglio', aiuto: 'Più bassa salva i tratti sottili.',
     tipo: 'num', unita: '%', min: 1, max: 100, predefinito: 35, concetto: 'immagine' },
   { id: 'knitStitch', nome: 'stitch', dove: 'knit', etichetta: 'Punto', aiuto: 'Il punto con cui la maglia dall’immagine riempie le celle (V, Λ, croce, diagonale discendente o ascendente).',
-    tipo: 'enum', unita: '', opzioni: ['v', 'lambda', 'cross', 'down', 'up'], predefinito: 'v', concetto: 'immagine' },
+    tipo: 'enum', unita: '', opzioni: ['v', 'lambda', 'cross', 'down', 'up'], predefinito: 'cross', concetto: 'immagine' },
 ];
 
 export const scheda: SchedaParametri = { parametri: p };
