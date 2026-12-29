@@ -1219,7 +1219,7 @@ function shortenJumps(g: GridSpec, cells: Cells, cover: Cells, params: RoutePara
   if (cur.some((x) => x.kind === 'stitch')) blocks.push(cur);
   if (blocks.length < 2) return res;
   const cellOf = (sg: RouteSeg) => { const i1 = Math.floor(sg.from / W), i2 = Math.floor(sg.to / W), j1 = sg.from % W, j2 = sg.to % W; return Math.min(i1, i2) * g.cols + Math.floor(Math.min(j1, j2) / 2); };
-  const bCells = blocks.map((b) => { const m: Cells = new Map(); for (const sg of b) if (sg.kind === 'stitch') { const k = cellOf(sg); const mk = cells.get(k); if (mk) m.set(k, mk); } return m; });
+  const bCells = blocks.map((b) => { const m: Cells = new Map(); for (const sg of b) if (sg.kind === 'stitch' && Number.isInteger(sg.from) && Number.isInteger(sg.to)) { const k = cellOf(sg); const mk = cells.get(k); if (mk) m.set(k, mk); } return m; });
   const verts = blocks.map((b) => [...new Set(b.filter((x) => x.kind === 'stitch').flatMap((x) => [x.from, x.to]))]);
   const P = (v: number) => { const i = Math.floor(v / W), j = v - i * W; return { x: j * g.cellW / 2, y: i * rowPitch(g) }; };
   const dist = (a: number, b: number) => { const p = P(a), q = P(b); return Math.hypot(p.x - q.x, p.y - q.y); };
