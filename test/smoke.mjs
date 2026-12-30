@@ -7796,7 +7796,9 @@ console.log('\npattern-macchie — base intera, raso e punto sopra in due stop, 
   }
   const pmTool = readFileSync(join(root, 'apps/pattern-macchie/src/tool.ts'), 'utf8');
   const pmWorker = readFileSync(join(root, 'apps/pattern-macchie/src/macchie.worker.ts'), 'utf8');
-  check('i progetti di prima si riaprono con base e punto sopra, coi livelli sotto fermati e senza tagli', /conQuelliDiPrima\(\{ sovrapposti: false, tagliaOltre: 0, staccaInStilista: false, \.\.\.\(meta\.params/.test(pmTool) && /conBase: true, conSopra: true, \.\.\.p/.test(pmTool), true);
+  check('i progetti di prima si riaprono con base e punto sopra, coi livelli sotto fermati e senza tagli', /conQuelliDiPrima\(\{ sovrapposti: false, tagliaOltre: 0, \.\.\.\(meta\.params/.test(pmTool) && /conBase: true, conSopra: true, \.\.\.p/.test(pmTool), true);
+  check('...e la casella resta accesa anche riaprendo un progetto di prima (Lorenzo: «a me ha ancora portato un oggetto unico»)',
+    [rg.PM_DI_SERIE.oggettiStaccati, /conQuelliDiPrima\(\{[^}]*oggettiStaccati/.test(pmTool)], [true, false]);
   check('i salti in Stilista: l\'invio passa da staccaAiTagli, col raso del tool e con quello di Stilista', (pmTool.match(/return stacca\(cuciti/g) ?? []).length, 2);
   check('il calcolo gira in un Web Worker, che chiama il motore', [/new Worker\(new URL\('\.\/macchie\.worker\.ts'/.test(pmTool), /costruisciMacchie\(/.test(pmWorker)], [true, true]);
   check('...e durante il calcolo gli export sono fermi', /exportPronti\(false\)[\s\S]*worker\.postMessage/.test(pmTool), true);

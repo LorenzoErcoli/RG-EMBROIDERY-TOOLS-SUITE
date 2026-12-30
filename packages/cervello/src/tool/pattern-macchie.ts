@@ -19,7 +19,7 @@ const parametri: SchedaParametri['parametri'] = [
       tipo: 'num', unita: 'mm', min: 0, passo: 0.5, predefinito: 10, concetto: 'ordine-cucitura',
     },
     {
-      id: 'splitObjectsAtTrims', nome: 'staccaInStilista', etichetta: 'In Stilista, un oggetto nuovo a ogni taglio',
+      id: 'splitObjectsAtTrims', nome: 'oggettiStaccati', etichetta: 'In Stilista, un oggetto nuovo a ogni taglio',
       aiuto: 'Con «Invia a Stilista», dove il salto è più lungo di «Taglia i salti più lunghi di» il ricamo si stacca in un altro oggetto, sullo stesso ago e in sequenza. Non cambia il ricamo. Spento: un oggetto solo per ogni stop.',
       tipo: 'bool', unita: '', predefinito: true, concetto: 'interruttore',
     },

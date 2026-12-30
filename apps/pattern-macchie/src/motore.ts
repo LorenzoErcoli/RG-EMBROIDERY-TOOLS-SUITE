@@ -74,7 +74,7 @@ export type ParametriMacchie = SecondiRiempimenti & {
    * siano isolate oggetti in sequenza»): col ritorno in Stilista ogni stop si divide in più oggetti, sullo stesso ago, dove
    * il DST taglierebbe il filo (`tagliaOltre`). Non cambia il ricamo: lo usa l'invio (`staccaAiTagli`).
    */
-  staccaInStilista: boolean;
+  oggettiStaccati: boolean;
   /**
    * ZERO SALTI NEL PRIMO LIVELLO (Lorenzo, 2026-11-03: «deve passare sotto il raso che c'è sopra, andando a zero di salti»;
    * misurato il suo disegno, le macchie del secondo livello quasi non si toccano, e ha scelto «punti corti a vista»): dove
@@ -264,7 +264,7 @@ export const PARAMETRI_MACCHIE: ParametriMacchie = {
   rasoPuntoMax: 4,
   rasoFase: 30,
   rasoDiStilista: false,
-  staccaInStilista: true,
+  oggettiStaccati: true,
   sfrangiatura: 1,
   sfrangiaturaFuori: 50,
   riempimento: 'raso',
