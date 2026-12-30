@@ -26,3 +26,16 @@ body {
   background: var(--ink);
   vertical-align: middle;
 }
+
+/* L'elenco dei riempimenti: le righe sono rg-list-row del DS; qui solo il trascinamento e dove cade la riga. */
+.macchie-elenco { display: grid; gap: var(--rg-space-2); margin: 0; padding: 0; list-style: none; }
+.macchie-elenco [draggable="true"] { cursor: grab; }
+.macchie-presa { margin-right: var(--rg-space-1); color: var(--rg-color-text-secondary); }
+.macchie-elenco .rg-list-row__actions .rg-icon-button[aria-pressed="true"] { color: var(--rg-color-text-secondary); background: transparent; border-color: transparent; }
+.macchie-elenco .rg-list-row__actions .rg-icon-button[aria-pressed="false"] { color: var(--rg-color-neutral-400); }
+.macchie-elenco .rg-disclosure { border: 0; }
+.macchie-elenco .rg-disclosure__trigger { padding-block: var(--rg-space-1); }
+.macchie-elenco .rg-disclosure[open] > .rg-disclosure__trigger { margin-bottom: var(--rg-space-3); }
+.macchie-trascina details { display: none; }
+.macchie-prima { box-shadow: 0 -3px 0 var(--rg-color-focus); }
+.macchie-dopo { box-shadow: 0 3px 0 var(--rg-color-focus); }

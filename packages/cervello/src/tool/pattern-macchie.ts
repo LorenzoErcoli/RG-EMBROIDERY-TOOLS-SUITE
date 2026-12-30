@@ -24,6 +24,11 @@ const parametri: SchedaParametri['parametri'] = [
       tipo: 'bool', unita: '', predefinito: true, concetto: 'interruttore',
     },
     {
+      id: 'satinFillOrder', nome: 'ordineRiempimenti', etichetta: 'L’ordine dei riempimenti',
+      aiuto: 'Dal primo che si cuce all’ultimo, che resta in cima: 1, 2, 3 sono i gruppi di macchie, con una B il loro secondo riempimento. Nella pagina si trascinano le righe dell’elenco.',
+      tipo: 'testo', unita: '', predefinito: '1 1B 2 2B 3 3B', concetto: 'ordine-cucitura',
+    },
+    {
       id: 'secondLevelMargin', nome: 'secondoMargine', etichetta: 'Un livello entra sotto quelli sopra di',
       aiuto: 'Solo coi livelli sotto non interi: dove una macchia sta sotto una di un livello più alto si ferma, e ci entra solo di tanto.',
       tipo: 'num', unita: 'mm', min: 0, passo: 0.1, predefinito: 1, concetto: 'rientro',
@@ -39,102 +44,102 @@ const parametri: SchedaParametri['parametri'] = [
       tipo: 'num', unita: 'mm', min: 0, passo: 1, predefinito: 0, concetto: 'passaggi-nascosti',
     },
     {
-      id: 'fillType3', nome: 'riempimento3', etichetta: '3° livello: riempimento',
+      id: 'fillType3', nome: 'riempimento3', etichetta: 'Macchie 3: riempimento',
       aiuto: 'Raso, o sfrangiato: ogni riga diventa due andate e ritorno dal suo centro fino oltre il bordo, negli stessi buchi.',
       tipo: 'enum', unita: '', opzioni: ['raso', 'sfrangiato'], predefinito: 'raso', concetto: 'ordine-cucitura',
     },
     {
-      id: 'fringeTipMin3', nome: 'frangiaMin3', etichetta: '3° livello: punte oltre il bordo: almeno',
+      id: 'fringeTipMin3', nome: 'frangiaMin3', etichetta: 'Macchie 3: punte oltre il bordo: almeno',
       aiuto: 'Di quanto ogni punta va oltre il capo della riga, al minimo.',
       tipo: 'num', unita: 'mm', min: 0, passo: 0.5, predefinito: 2, concetto: 'variazione',
     },
     {
-      id: 'fringeTipMax3', nome: 'frangiaMax3', etichetta: '3° livello: punte oltre il bordo: al più',
+      id: 'fringeTipMax3', nome: 'frangiaMax3', etichetta: 'Macchie 3: punte oltre il bordo: al più',
       aiuto: 'Ogni punta va oltre il capo della riga di una lunghezza a caso fra il minimo e questo.',
       tipo: 'num', unita: 'mm', min: 0, passo: 0.5, predefinito: 6, concetto: 'variazione',
     },
     {
-      id: 'leftToRightOrder3', nome: 'daSinistra3', etichetta: '3° livello: le macchie da sinistra a destra',
+      id: 'leftToRightOrder3', nome: 'daSinistra3', etichetta: 'Macchie 3: le macchie da sinistra a destra',
       aiuto: 'Come «Le macchie da sinistra a destra», per il terzo livello.',
       tipo: 'bool', unita: '', predefinito: false, concetto: 'ordine-cucitura',
     },
     {
-      id: 'satinAngle3', nome: 'rasoAngolo3', etichetta: '3° livello: direzione del raso',
+      id: 'satinAngle3', nome: 'rasoAngolo3', etichetta: 'Macchie 3: direzione del raso',
       aiuto: 'Direzione delle righe del raso del terzo livello, gradi (90 = verticale).',
       tipo: 'num', unita: 'deg', min: -180, passo: 1, predefinito: 90, concetto: 'angolo',
     },
     {
-      id: 'satinRowSpacing3', nome: 'rasoInterlinea3', etichetta: '3° livello: interlinea del raso',
+      id: 'satinRowSpacing3', nome: 'rasoInterlinea3', etichetta: 'Macchie 3: interlinea del raso',
       aiuto: 'Distanza fra le righe del raso del terzo livello.',
       tipo: 'num', unita: 'mm', min: 0.1, passo: 0.05, predefinito: 0.4, concetto: 'densita',
     },
     {
-      id: 'satinMaxStitch3', nome: 'rasoPuntoMax3', etichetta: '3° livello: punto massimo del raso',
+      id: 'satinMaxStitch3', nome: 'rasoPuntoMax3', etichetta: 'Macchie 3: punto massimo del raso',
       aiuto: 'Le macchie larghe non fanno punti da bordo a bordo.',
       tipo: 'num', unita: 'mm', min: 1, passo: 0.5, predefinito: 4, concetto: 'punto-massimo',
     },
     {
-      id: 'satinPhase3', nome: 'rasoFase3', etichetta: '3° livello: fase degli aghi',
+      id: 'satinPhase3', nome: 'rasoFase3', etichetta: 'Macchie 3: fase degli aghi',
       aiuto: 'Di quanto gli aghi di una riga sono spostati rispetto alla riga accanto, in % del punto.',
       tipo: 'num', unita: '%', min: 0, max: 100, passo: 5, predefinito: 30, concetto: 'spostamento',
     },
     {
-      id: 'fringeAmount3', nome: 'sfrangiatura3', etichetta: '3° livello: sfrangiatura',
+      id: 'fringeAmount3', nome: 'sfrangiatura3', etichetta: 'Macchie 3: sfrangiatura',
       aiuto: 'Di quanto, a caso, ogni riga finisce prima o dopo il bordo. 0 = netto.',
       tipo: 'num', unita: 'mm', min: 0, passo: 0.1, predefinito: 1, concetto: 'variazione',
     },
     {
-      id: 'fringeOutsidePercent3', nome: 'sfrangiaturaFuori3', etichetta: '3° livello: …di cui oltre il bordo',
+      id: 'fringeOutsidePercent3', nome: 'sfrangiaturaFuori3', etichetta: 'Macchie 3: …di cui oltre il bordo',
       aiuto: '0 = le righe si accorciano soltanto; 100 = si allungano soltanto.',
       tipo: 'num', unita: '%', min: 0, max: 100, passo: 10, predefinito: 50, concetto: 'variazione',
     },
     {
-      id: 'fillType2', nome: 'riempimento2', etichetta: '2° livello: riempimento',
+      id: 'fillType2', nome: 'riempimento2', etichetta: 'Macchie 2: riempimento',
       aiuto: 'Raso, o sfrangiato: ogni riga diventa due andate e ritorno dal suo centro fino oltre il bordo, negli stessi buchi.',
       tipo: 'enum', unita: '', opzioni: ['raso', 'sfrangiato'], predefinito: 'raso', concetto: 'ordine-cucitura',
     },
     {
-      id: 'fringeTipMin2', nome: 'frangiaMin2', etichetta: '2° livello: punte oltre il bordo: almeno',
+      id: 'fringeTipMin2', nome: 'frangiaMin2', etichetta: 'Macchie 2: punte oltre il bordo: almeno',
       aiuto: 'Di quanto ogni punta va oltre il capo della riga, al minimo.',
       tipo: 'num', unita: 'mm', min: 0, passo: 0.5, predefinito: 2, concetto: 'variazione',
     },
     {
-      id: 'fringeTipMax2', nome: 'frangiaMax2', etichetta: '2° livello: punte oltre il bordo: al più',
+      id: 'fringeTipMax2', nome: 'frangiaMax2', etichetta: 'Macchie 2: punte oltre il bordo: al più',
       aiuto: 'Ogni punta va oltre il capo della riga di una lunghezza a caso fra il minimo e questo.',
       tipo: 'num', unita: 'mm', min: 0, passo: 0.5, predefinito: 6, concetto: 'variazione',
     },
     {
-      id: 'leftToRightOrder2', nome: 'daSinistra2', etichetta: '2° livello: le macchie da sinistra a destra',
+      id: 'leftToRightOrder2', nome: 'daSinistra2', etichetta: 'Macchie 2: le macchie da sinistra a destra',
       aiuto: 'Come «Le macchie da sinistra a destra», per il secondo livello.',
       tipo: 'bool', unita: '', predefinito: false, concetto: 'ordine-cucitura',
     },
     {
-      id: 'satinAngle2', nome: 'rasoAngolo2', etichetta: '2° livello: direzione del raso',
+      id: 'satinAngle2', nome: 'rasoAngolo2', etichetta: 'Macchie 2: direzione del raso',
       aiuto: 'Direzione delle righe del raso del secondo livello, gradi (90 = verticale).',
       tipo: 'num', unita: 'deg', min: -180, passo: 1, predefinito: 90, concetto: 'angolo',
     },
     {
-      id: 'satinRowSpacing2', nome: 'rasoInterlinea2', etichetta: '2° livello: interlinea del raso',
+      id: 'satinRowSpacing2', nome: 'rasoInterlinea2', etichetta: 'Macchie 2: interlinea del raso',
       aiuto: 'Distanza fra le righe del raso del secondo livello.',
       tipo: 'num', unita: 'mm', min: 0.1, passo: 0.05, predefinito: 0.4, concetto: 'densita',
     },
     {
-      id: 'satinMaxStitch2', nome: 'rasoPuntoMax2', etichetta: '2° livello: punto massimo del raso',
+      id: 'satinMaxStitch2', nome: 'rasoPuntoMax2', etichetta: 'Macchie 2: punto massimo del raso',
       aiuto: 'Le macchie larghe non fanno punti da bordo a bordo.',
       tipo: 'num', unita: 'mm', min: 1, passo: 0.5, predefinito: 4, concetto: 'punto-massimo',
     },
     {
-      id: 'satinPhase2', nome: 'rasoFase2', etichetta: '2° livello: fase degli aghi',
+      id: 'satinPhase2', nome: 'rasoFase2', etichetta: 'Macchie 2: fase degli aghi',
       aiuto: 'Di quanto gli aghi di una riga sono spostati rispetto alla riga accanto, in % del punto.',
       tipo: 'num', unita: '%', min: 0, max: 100, passo: 5, predefinito: 30, concetto: 'spostamento',
     },
     {
-      id: 'fringeAmount2', nome: 'sfrangiatura2', etichetta: '2° livello: sfrangiatura',
+      id: 'fringeAmount2', nome: 'sfrangiatura2', etichetta: 'Macchie 2: sfrangiatura',
       aiuto: 'Di quanto, a caso, ogni riga finisce prima o dopo il bordo. 0 = netto.',
       tipo: 'num', unita: 'mm', min: 0, passo: 0.1, predefinito: 1, concetto: 'variazione',
     },
     {
-      id: 'fringeOutsidePercent2', nome: 'sfrangiaturaFuori2', etichetta: '2° livello: …di cui oltre il bordo',
+      id: 'fringeOutsidePercent2', nome: 'sfrangiaturaFuori2', etichetta: 'Macchie 2: …di cui oltre il bordo',
       aiuto: '0 = le righe si accorciano soltanto; 100 = si allungano soltanto.',
       tipo: 'num', unita: '%', min: 0, max: 100, passo: 10, predefinito: 50, concetto: 'variazione',
     },
@@ -260,8 +265,8 @@ const parametri: SchedaParametri['parametri'] = [
 const DEL_LIVELLO = ['daSinistra', 'rasoAngolo', 'rasoInterlinea', 'rasoPuntoMax', 'rasoFase', 'sfrangiatura', 'sfrangiaturaFuori', 'riempimento', 'frangiaMin', 'frangiaMax'];
 const secondi: SchedaParametri['parametri'] = ['', '2', '3'].flatMap((livello) => [
   {
-    id: `secondFill${livello}`, nome: `doppia${livello}`, etichetta: `${livello ? `${livello}° livello: un` : 'Un'} secondo riempimento sopra, sulle stesse macchie`,
-    aiuto: 'Le stesse macchie si cuciono due volte, in due stop: prima un riempimento, poi il secondo, sopra, coi suoi parametri.',
+    id: `secondFill${livello}`, nome: `doppia${livello}`, etichetta: `${livello ? `Macchie ${livello}: un` : 'Un'} secondo riempimento, sulle stesse macchie`,
+    aiuto: 'Le stesse macchie si cuciono due volte, in due stop, ognuno coi suoi parametri. Il secondo parte subito sopra il primo e si sposta nell’elenco.',
     tipo: 'bool', unita: '', predefinito: false, concetto: 'interruttore',
   } as const,
   ...parametri.filter((p) => DEL_LIVELLO.some((n) => p.nome === n + livello)).map((p) => ({
