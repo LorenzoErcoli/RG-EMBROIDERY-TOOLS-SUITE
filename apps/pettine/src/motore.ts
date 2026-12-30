@@ -93,6 +93,13 @@ export interface ParametriPettine {
    * mezzo passo fra le linee) e ogni radice cuce anche un dente corto all'indietro.
    */
   denteDietroMm?: number;
+  /**
+   * I VUOTI FRA I BLOCCHI SI CHIUDONO DA SOLI (Lorenzo, 2026-12-30: «i vuoti possono essere gestiti
+   * meglio, anche spostando quello che sta sotto più sotto in quei punti in maniera automatica»).
+   * Dove sul confine fra due blocchi resta tessuto a vista, il blocco che si cuce prima si allunga
+   * sotto l'altro, solo lì. Dove il confine è già coperto lo sconfinamento resta quello di `sconfinaMm`.
+   */
+  chiudiVuoti?: boolean;
   /** Sotto questa larghezza di transizione il bordo è netto e il dente si ferma (mm). */
   nettoMm: number;
   /** Mettere i denti (senza, solo le basi: si guarda la struttura). */
@@ -165,7 +172,7 @@ export const parametriPettineDefault: ParametriPettine = {
   basiMm: 2, sormontoMm: 4, addolcisciMm: 0.15, lisciaMaxMm: 8, spianaMm: 5, chiudiMm: 3,
   traslaMaxMm2: 9000, sconfinaMm: 1,
   denteMinMm: 3, denteMaxMm: 5, passoMm: 1.5, aperturaDeg: 40, nettoMm: 2.5,
-  passoPerFilo: '', denteDietroMm: 0,
+  passoPerFilo: '', denteDietroMm: 0, chiudiVuoti: false,
   denti: true, modo: 'auto', mostraNudi: false, mostraPassaggi: true,
   passaggioMaxMm: 30, tintaMinimaMm: 6, passaggioNascostoMm: 400, senzaPassaggiUltimiColori: 0, dst: true,
 };
@@ -180,6 +187,8 @@ export interface StatistichePettine {
   denti: number; filoDentiM: number; dentiFermati: number; dentiAttraversano: number;
   /** Denti cuciti all'indietro, dove il dietro di una riga resta a vista (`denteDietroMm`). */
   dentiDietro: number;
+  /** Tessuto a vista dentro il disegno, mm²: le macchie a piu' di 0,6 mm da ogni filo. */
+  vuotiMm2: number;
   nudoPct: number; densoPct: number; nudoFiloPct: number;
   /** La spaziatura vera fra le righe, in millimetri, e quanto spesso si stringono. */
   spaziaturaMedianaMm: number; spaziaturaDecimoMm: number;
@@ -299,7 +308,40 @@ export function tinteDelDisegno(testoSvg: string, larghezzaRealeMm: number): str
   try { return leggiGruppi(testoSvg, larghezzaRealeMm).colori; } catch { return []; }
 }
 
+/** Un vuoto: oltre questa distanza dal filo piu' vicino il tessuto si vede. */
+const VUOTO_MM = 0.6;
+/** Da questa misura in su, un vuoto sul confine merita che il blocco di sotto si allunghi (mm²). */
+const VUOTO_ALLUNGA_MM2 = 0.5;
+/** Quanto si allunga il blocco di sotto: al primo giro, e quanto in piu' a ogni giro dopo. */
+const ALLUNGO_MM = [1.5, 2.5, 3.5];
+
+/** Un pezzo di confine scoperto e il blocco che gli deve passare sotto. */
+interface VuotoConfine { fi: number; punti: Point[] }
+/** Quanto un blocco si allunga attorno a certi punti. */
+interface Allungo extends VuotoConfine { mm: number }
+
+/**
+ * Il pettine, coi vuoti fra i blocchi chiusi se lo si chiede: si costruisce, si guarda dove il confine e'
+ * rimasto scoperto, si allunga li' il blocco di sotto e si ricostruisce. Tre giri al massimo, e si tiene il
+ * migliore: un allungo che non serve non resta. I giri di prova sono senza cucitura, che e' la parte lenta.
+ */
 export function costruisciPettine(ing: IngressoPettine, par: ParametriPettine = parametriPettineDefault): EsitoPettine {
+  if (!par.chiudiVuoti || !par.denti) return costruisci(ing, par, []).esito;
+  const t0 = Date.now();
+  let allunghi: Allungo[] = [], migliori: Allungo[] = [], minimo = Infinity;
+  for (let giro = 0; giro <= ALLUNGO_MM.length; giro++) {
+    const { esito, vuoti } = costruisci(ing, { ...par, dst: false }, allunghi);
+    if (esito.statistiche.vuotiMm2 < minimo) { minimo = esito.statistiche.vuotiMm2; migliori = allunghi; }
+    if (!vuoti.length || giro === ALLUNGO_MM.length) break;
+    allunghi = [...allunghi, ...vuoti.map((v) => ({ ...v, mm: ALLUNGO_MM[giro] }))];
+  }
+  const { esito } = costruisci(ing, par, migliori);
+  esito.statistiche.secondi = (Date.now() - t0) / 1000;
+  esito.note.push(`VUOTI: restano ${esito.statistiche.vuotiMm2.toFixed(1)} mm², col blocco di sotto allungato in ${migliori.length} punti`);
+  return esito;
+}
+
+function costruisci(ing: IngressoPettine, par: ParametriPettine, allunghi: Allungo[]): { esito: EsitoPettine; vuoti: VuotoConfine[] } {
   const note: string[] = [];
   const casi: CasoStudio[] = [];
   const console = { log: (s: string): void => { note.push(s); } };
@@ -593,6 +635,8 @@ export function costruisciPettine(ing: IngressoPettine, par: ParametriPettine = 
     let celle = 0;
     for (let i = 0; i < COLS * ROWS; i++) if (famDi[i] === fi) { maschera[i] = 1; celle++; }
     if (celle < 40) { famSaltate++; return; }
+    // provando piu' giri, una riga in piu' in un blocco non deve cambiare i denti di tutti i blocchi dopo
+    if (par.chiudiVuoti) idLivello = fi * 10000;
     const unioni = traceRegions(maschera, COLS, ROWS, 1, CELLA, { minAreaMm2: 10, simplifyMm: 0.3 });
     if (!unioni.length) { famSaltate++; return; }
     const u = unioni.sort((a, b) => b.areaMm2 - a.areaMm2)[0];
@@ -689,6 +733,28 @@ export function costruisciPettine(ing: IngressoPettine, par: ParametriPettine = 
         }
       }
     }
+    // IL BLOCCO DI SOTTO SI ALLUNGA dove il confine e' rimasto scoperto: attorno al vuoto, e non oltre `mm` dal suo bordo
+    let allungoMax = 0;
+    for (const a of allunghi) {
+      if (a.fi !== fi) continue;
+      allungoMax = Math.max(allungoMax, a.mm);
+      const ra = Math.round(a.mm / CELLA), rv = Math.round(3 / CELLA);
+      const guardate = new Set<number>();
+      for (const p of a.punti) {
+        const c0 = Math.round((p.x - ORIGX) / CELLA), r0 = Math.round((p.y - ORIGY) / CELLA);
+        for (let dy = -rv; dy <= rv; dy++) for (let dx = -rv; dx <= rv; dx++) {
+          const c = c0 + dx, r = r0 + dy;
+          if (dx * dx + dy * dy <= rv * rv && c >= 0 && r >= 0 && c < COLS && r < ROWS && !largo[r * COLS + c]) guardate.add(r * COLS + c);
+        }
+      }
+      for (const i of guardate) {
+        const c = i % COLS, r = Math.floor(i / COLS);
+        cerca: for (let dy = -ra; dy <= ra; dy++) for (let dx = -ra; dx <= ra; dx++) {
+          const x = c + dx, y = r + dy;
+          if (dx * dx + dy * dy <= ra * ra && x >= 0 && y >= 0 && x < COLS && y < ROWS && maschera[y * COLS + x]) { largo[i] = 1; break cerca; }
+        }
+      }
+    }
     // LA FASCIA ESTESA per spianare: la media mobile ai bordi di `largo` era storta (solo celle da
     // una parte), i livelli nel margine si spostavano e il bordo del pannello tornava nudo. D si
     // prolunga e si spiana su una fascia piu' larga del raggio di spianatura; i livelli restano su `largo`.
@@ -713,7 +779,7 @@ export function costruisciPettine(ing: IngressoPettine, par: ParametriPettine = 
     // la tinta della cella della famiglia piu' vicina, per chi sta nel margine
     const tintaVicina = (p: Point): number => {
       const c0 = Math.round((p.x - ORIGX) / CELLA), r0 = Math.round((p.y - ORIGY) / CELLA);
-      const rMax = Math.round(SCONFINA_MM / CELLA) + 2;
+      const rMax = Math.round(Math.max(SCONFINA_MM, allungoMax) / CELLA) + 2;
       for (let rr = 1; rr <= rMax; rr++) for (let dy = -rr; dy <= rr; dy++) for (let dx = -rr; dx <= rr; dx++) {
         if (Math.max(Math.abs(dx), Math.abs(dy)) !== rr) continue;
         const c = c0 + dx, r = r0 + dy;
@@ -931,7 +997,7 @@ export function costruisciPettine(ing: IngressoPettine, par: ParametriPettine = 
             perColore[curCol].push(via(cur)); const copia = DIETRO_MM > 0 ? cur.map((p) => ({ ...p })) : cur.slice(); lineeFinali.push({ id: idLivello, punti: copia }); cuci(copia); stendi(copia);
             const t: Tratto = { col: curCol, fi, id: idLivello, d, base: copia, denti: [], sotto: new Map() };
             if (DENTI) { const r = pettina(cur, curCol, fi, idLivello); t.denti = r.denti; t.sotto = r.sotto; }
-            if (DIETRO_MM > 0) t.versi = copia.map(gradVersoA);
+            if (DIETRO_MM > 0 || par.chiudiVuoti) t.versi = copia.map(gradVersoA);
             trattiTutti.push(t);
           }
           cur = []; curCol = -2;
@@ -1264,6 +1330,18 @@ export function costruisciPettine(ing: IngressoPettine, par: ParametriPettine = 
       chiudi();
     }
   });
+  /** Spostate le basi o i denti, si rifanno il disegno, la copertura e la mappa delle basi: quelli di prima non ci sono piu'. */
+  const ridisegna = (): void => {
+    cop.fill(0); soprafilo.fill(0); cucito.length = 0;
+    for (const l of [...perColore, ...perColoreDenti]) l.length = 0;
+    const SOGLIA = Math.max(DENTE_MAX, PASSO_MM, DIETRO_MM, ...passiFilo.values()) + 1;
+    for (const t of trattiTutti) {
+      perColore[t.col].push(via(t.base)); cuci(t.base); stendi(t.base);
+      const punti = t.denti.flatMap(([r, tip]) => { const d = t.dietro?.get(r); return d ? [r, tip, r, d, r] : [r, tip, r]; });
+      if (punti.length >= 3) { perColoreDenti[t.col].push(viaSpezzato(punti, SOGLIA)); cuci(punti); }
+      for (const [c, l] of t.sotto) { const q = l.flatMap(([r, tip]) => [r, tip, r]); if (q.length >= 3) perColoreDenti[c].push(viaSpezzato(q, SOGLIA)); }
+    }
+  };
   /**
    * L'ULTIMA RIGA DI UN COLORE: UN DENTE ANCHE ALL'INDIETRO (Lorenzo, 2026-12-30). Il pettine punta al
    * chiaro e il suo dietro lo copre la riga dopo; dove la riga dopo non c'e' resta la linea di base,
@@ -1358,17 +1436,124 @@ export function costruisciPettine(ing: IngressoPettine, par: ParametriPettine = 
       });
       for (const l of t.sotto.values()) l.forEach(muovi);
     });
-    // il disegno, la copertura e la mappa delle basi si rifanno: la linea di prima non c'e' piu'
-    cop.fill(0); soprafilo.fill(0); cucito.length = 0;
-    for (const l of [...perColore, ...perColoreDenti]) l.length = 0;
-    const SOGLIA = Math.max(DENTE_MAX, PASSO_MM, DIETRO_MM, ...passiFilo.values()) + 1;
-    for (const t of trattiTutti) {
-      perColore[t.col].push(via(t.base)); cuci(t.base); stendi(t.base);
-      const punti = t.denti.flatMap(([r, tip]) => { const d = t.dietro?.get(r); return d ? [r, tip, r, d, r] : [r, tip, r]; });
-      if (punti.length >= 3) { perColoreDenti[t.col].push(viaSpezzato(punti, SOGLIA)); cuci(punti); }
-      for (const [c, l] of t.sotto) { const q = l.flatMap(([r, tip]) => [r, tip, r]); if (q.length >= 3) perColoreDenti[c].push(viaSpezzato(q, SOGLIA)); }
-    }
+    ridisegna();
     console.log(`DENTE ALL'INDIETRO: ${dentiDietro} denti su ${trattiTutti.filter((t) => t.dietro?.size).length} righe che restano a vista dietro (linea spostata di ${SPOSTA.toFixed(1)} mm)`);
+  }
+  /**
+   * I VUOTI, misurati fini: un quarto di millimetro, distanza vera dal filo. La mappa `cop` da mezzo millimetro
+   * arrotonda per eccesso, e una fessura larga 1,5 mm non la vede. `fili` conta quante basi e quanti denti coprono
+   * ogni cella: cosi' si sa anche cosa resterebbe scoperto togliendo un dente da dov'e'.
+   */
+  const F = 0.25, FW = Math.ceil(RQ.larghezza / F) + 1, FH = Math.ceil(RQ.altezza / F) + 1;
+  const fili = new Uint16Array(DENTI ? FW * FH : 0);
+  const fPunto = (i: number): Point => ({ x: X0 + (i % FW) * F, y: Y0 + Math.floor(i / FW) * F });
+  const celleDelFilo = (a: Point, b: Point): number[] => {
+    const out: number[] = [];
+    const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy;
+    const x0 = Math.max(0, Math.ceil((Math.min(a.x, b.x) - VUOTO_MM - X0) / F)), x1 = Math.min(FW - 1, Math.floor((Math.max(a.x, b.x) + VUOTO_MM - X0) / F));
+    const y0 = Math.max(0, Math.ceil((Math.min(a.y, b.y) - VUOTO_MM - Y0) / F)), y1 = Math.min(FH - 1, Math.floor((Math.max(a.y, b.y) + VUOTO_MM - Y0) / F));
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const px = X0 + x * F - a.x, py = Y0 + y * F - a.y;
+      const u = l2 > 0 ? Math.max(0, Math.min(1, (px * dx + py * dy) / l2)) : 0;
+      if ((px - dx * u) ** 2 + (py - dy * u) ** 2 <= VUOTO_MM * VUOTO_MM) out.push(y * FW + x);
+    }
+    return out;
+  };
+  /** Le macchie di tessuto a vista dentro il disegno, da un quarto di mm² in su. */
+  const macchieVuote = (): number[][] => {
+    const visto = new Uint8Array(FW * FH), out: number[][] = [];
+    const vuota = (i: number): boolean => !visto[i] && !fili[i] && tintaIn(fPunto(i)) >= 0;
+    for (let i = 0; i < FW * FH; i++) {
+      if (!vuota(i)) continue;
+      const m = [i];
+      visto[i] = 1;
+      for (let h = 0; h < m.length; h++) {
+        const x = m[h] % FW, y = Math.floor(m[h] / FW);
+        for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+          const xx = x + dx, yy = y + dy, j = yy * FW + xx;
+          if (xx >= 0 && yy >= 0 && xx < FW && yy < FH && vuota(j)) { visto[j] = 1; m.push(j); }
+        }
+      }
+      if (m.length * F * F >= 0.25) out.push(m);
+    }
+    return out;
+  };
+  const vuoti: VuotoConfine[] = [];
+  let vuotiMm2 = 0, dentiGirati = 0;
+  if (DENTI) {
+    for (const t of trattiTutti) {
+      for (let i = 1; i < t.base.length; i++) for (const k of celleDelFilo(t.base[i - 1], t.base[i])) fili[k]++;
+      const punte = new Set<Point>();
+      for (const l of [t.denti, ...t.sotto.values()]) for (const [a, b] of l) if (!punte.has(b)) { punte.add(b); for (const k of celleDelFilo(a, b)) fili[k]++; }
+      for (const [a, b] of t.dietro ?? []) for (const k of celleDelFilo(a, b)) fili[k]++;
+    }
+    let macchie = macchieVuote();
+    /**
+     * UN DENTE SI GIRA VERSO IL BUCO, quando si chiede di chiudere i vuoti: la direzione di un dente e' a caso dentro
+     * l'apertura, quindi fra due denti che si scostano resta un buco. Si prende un dente li' vicino e lo si punta sul
+     * buco, sempre dentro l'apertura, le lunghezze e il suo blocco, e solo se copre piu' di quello che scopre.
+     * Nessun punto in piu': e' lo stesso filo messo meglio.
+     */
+    if (par.chiudiVuoti && macchie.length) {
+      const LATO = 6, radici = new Map<number, Array<{ t: Tratto; dente: [Point, Point] }>>();
+      const chiave = (x: number, y: number): number => Math.floor(x / LATO) * 100003 + Math.floor(y / LATO);
+      for (const t of trattiTutti) if (t.versi) for (const dente of t.denti) { const k = chiave(dente[0].x, dente[0].y); const l = radici.get(k) ?? []; l.push({ t, dente }); radici.set(k, l); }
+      for (let giro = 0; giro < 3 && macchie.length; giro++) {
+        let girati = 0;
+        for (const m of macchie) {
+          const libere = m.filter((i) => !fili[i]);
+          if (libere.length * F * F < 0.25) continue;
+          const c = { x: 0, y: 0 };
+          for (const i of libere) { const p = fPunto(i); c.x += p.x / libere.length; c.y += p.y / libere.length; }
+          let scelto: { dente: [Point, Point]; punta: Point; prima: number[]; dopo: number[] } | null = null, utile = 3;
+          for (let gy = -1; gy <= 1; gy++) for (let gx = -1; gx <= 1; gx++) for (const { t, dente } of radici.get(chiave(c.x + gx * LATO, c.y + gy * LATO)) ?? []) {
+            const [a, b] = dente;
+            const dist = Math.hypot(c.x - a.x, c.y - a.y), eLungo = Math.hypot(b.x - a.x, b.y - a.y);
+            if (dist > DENTE_MAX || dist < 0.5 || eLungo < 1.15) continue;   // un dente fermato corto resta com'e'
+            const ux = (c.x - a.x) / dist, uy = (c.y - a.y) / dist;
+            let v = 0, m2 = Infinity;
+            t.base.forEach((p, i) => { const d2 = (p.x - a.x) ** 2 + (p.y - a.y) ** 2; if (d2 < m2) { m2 = d2; v = i; } });
+            if (ux * t.versi![v].x + uy * t.versi![v].y < Math.cos((INCL * Math.PI) / 180)) continue;
+            const L = Math.min(DENTE_MAX, Math.max(eLungo, dist));
+            let dentro = true;
+            for (let s = 0.5; s <= L && dentro; s += 0.5) dentro = famIn({ x: a.x + ux * s, y: a.y + uy * s }) === t.fi;
+            if (!dentro) continue;
+            const punta = { x: a.x + ux * L, y: a.y + uy * L };
+            const prima = celleDelFilo(a, b), dopo = celleDelFilo(a, punta);
+            const poi = new Set(dopo);
+            let conto = 0;
+            for (const i of dopo) if (!fili[i] && tintaIn(fPunto(i)) >= 0) conto++;
+            for (const i of prima) if (fili[i] === 1 && !poi.has(i) && tintaIn(fPunto(i)) >= 0) conto--;
+            if (conto > utile) { utile = conto; scelto = { dente, punta, prima, dopo }; }
+          }
+          if (!scelto) continue;
+          for (const i of scelto.prima) fili[i]--;
+          for (const i of scelto.dopo) fili[i]++;
+          filoMm += 2 * (Math.hypot(scelto.punta.x - scelto.dente[0].x, scelto.punta.y - scelto.dente[0].y) - Math.hypot(scelto.dente[1].x - scelto.dente[0].x, scelto.dente[1].y - scelto.dente[0].y));
+          scelto.dente[1].x = scelto.punta.x; scelto.dente[1].y = scelto.punta.y;   // lo stesso punto e' anche nel sormonto: si girano insieme
+          girati++;
+        }
+        dentiGirati += girati;
+        macchie = macchieVuote();
+        if (!girati) break;
+      }
+      if (dentiGirati) ridisegna();
+    }
+    // di chi e' il confine: per ogni macchia, la tinta piu' vicina di ogni blocco entro 2 mm
+    const VICINO = 2;
+    for (const m of macchie) {
+      const punti = m.map(fPunto);
+      vuotiMm2 += m.length * F * F;
+      if (m.length * F * F < VUOTO_ALLUNGA_MM2) continue;
+      const attorno = new Map<number, { tinta: number; d: number }>();
+      for (const p of punti) for (let dy = -VICINO; dy <= VICINO; dy += CELLA) for (let dx = -VICINO; dx <= VICINO; dx += CELLA) {
+        const d = Math.hypot(dx, dy), q = { x: p.x + dx, y: p.y + dy }, fam = d <= VICINO ? famIn(q) : -1;
+        if (fam >= 0 && d < (attorno.get(fam)?.d ?? Infinity)) attorno.set(fam, { tinta: tintaIn(q), d });
+      }
+      if (attorno.size < 2) continue;
+      // sotto va chi si cuce prima: la tinta piu' chiara; a pari tinta non si vede, e va il primo
+      vuoti.push({ fi: [...attorno].sort((a, b) => a[1].tinta - b[1].tinta || a[0] - b[0])[0][0], punti });
+    }
   }
   const lung = lineeFinali.map((l) => { let t = 0; for (let i = 1; i < l.punti.length; i++) t += Math.hypot(l.punti[i].x - l.punti[i - 1].x, l.punti[i].y - l.punti[i - 1].y); return t; });
   const trattiCorti = lung.filter((v) => v < 5).length;
@@ -1456,6 +1641,7 @@ const spaziatura = { mediana: 0, decimo: 0, sottoMezzoPasso: 0, sottoMezzoPassoS
     // (la percentuale esce dal blocco: serve alle statistiche)
     for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) { if (tintaIn(gPunto(x, y)) < 0) continue; tot++; if (!cop[y * GW + x]) { nudoFilo++; nudiFilo.push(`<rect x="${gPunto(x, y).x.toFixed(1)}" y="${gPunto(x, y).y.toFixed(1)}" width="${G}" height="${G}" fill="#ff2f8f" opacity="0.7"/>`); } }
     nudoFiloPct = (nudoFilo / Math.max(1, tot)) * 100;
+    if (dentiGirati) console.log(`DENTI GIRATI verso un buco: ${dentiGirati}`);
     console.log(`METRO DEL FILO: ${nudoFiloPct.toFixed(1)}% a piu' di 0,75 mm da qualunque filo`);
     // DOVE STANNO le celle nude: sul bordo del pannello, su una giunta fra famiglie, o dentro una famiglia?
     {
@@ -2788,7 +2974,7 @@ const spaziatura = { mediana: 0, decimo: 0, sottoMezzoPasso: 0, sottoMezzoPassoS
   }
 
 
-    return {
+    const esito: EsitoPettine = {
       svg: svgPettine || svgVerifica,
       svgVerifica,
       dst,
@@ -2800,6 +2986,7 @@ const spaziatura = { mediana: 0, decimo: 0, sottoMezzoPasso: 0, sottoMezzoPassoS
         tratti: lineeFinali.length, trattiCorti: trattiCorti, basiM: basiM,
         rammendi,
         denti: dentiTot, filoDentiM: filoMm / 1000, dentiFermati: fermati, dentiAttraversano: attraversano, dentiDietro,
+        vuotiMm2,
         nudoPct: (nude / Math.max(1, dentro)) * 100,
         densoPct: (dense / Math.max(1, dentro)) * 100,
         nudoFiloPct: nudoFiloPct,
@@ -2812,6 +2999,7 @@ const spaziatura = { mediana: 0, decimo: 0, sottoMezzoPasso: 0, sottoMezzoPassoS
       },
       note,
     };
+    return { esito, vuoti };
   }
 // ---- il contratto del motore (K1b) ------------------------------------------------------------------------
 /** Oltre a quello che c'è: il disegno a gruppi (`sagoma` non serve), la fotografia, il ritaglio e la larghezza reale. */

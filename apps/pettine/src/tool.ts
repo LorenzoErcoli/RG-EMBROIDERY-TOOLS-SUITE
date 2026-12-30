@@ -193,6 +193,10 @@ export function mountPettine(root: HTMLElement, opts: { backHref?: string } = {}
       <input type="checkbox" id="denti" checked><span class="rg-toggle__track"></span><span>Metti i denti</span>
     </label>
     <p class="rg-field__help rg-param-grid__wide">Senza denti escono solo le linee di base: si guarda la struttura in un attimo, e non si costruisce il DST.</p>
+    <label class="rg-toggle rg-param-grid__wide">
+      <input type="checkbox" id="chiudiVuoti"><span class="rg-toggle__track"></span><span>${testiCampo('pettine', 'chiudiVuoti').etichetta}</span>
+    </label>
+    <p class="rg-field__help rg-param-grid__wide">${testiCampo('pettine', 'chiudiVuoti').aiuto}</p>
   </div>`,
       }),
       sezione({
@@ -345,7 +349,7 @@ export function mountPettine(root: HTMLElement, opts: { backHref?: string } = {}
     impostaNumero(input('realWidth'), larghezzaRealeMm);
     daRifare();
   });
-  for (const id of ['denti', 'mostraNudi', 'mostraPassaggi'] as const) {
+  for (const id of ['denti', 'chiudiVuoti', 'mostraNudi', 'mostraPassaggi'] as const) {
     const el = input(id);
     el.checked = Boolean(par[id]);
     el.addEventListener('change', () => { (par[id] as boolean) = el.checked; par.dst = par.denti; daRifare(); });
@@ -572,8 +576,9 @@ export function mountPettine(root: HTMLElement, opts: { backHref?: string } = {}
       const v = sp[c.key];
       if (typeof v === 'number' && Number.isFinite(v)) { (par[c.key] as number) = Math.min(c.max, Math.max(c.min, v)); impostaNumero(input(c.id), par[c.key] as number); }
     }
-    // un progetto di prima non ha queste due voci: si riapre com'era, con una densità sola e senza dente all'indietro
+    // un progetto di prima non ha queste tre voci: si riapre com'era, con una densità sola, senza dente all'indietro e coi suoi vuoti
     if (sp) {
+      par.chiudiVuoti = sp.chiudiVuoti === true; input('chiudiVuoti').checked = par.chiudiVuoti;
       par.passoPerFilo = scriviPassi(leggiPassi(sp.passoPerFilo));
       if (typeof sp.denteDietroMm !== 'number') { par.denteDietroMm = 0; impostaNumero(input('denteDietroMm'), 0); }
     }
@@ -636,6 +641,7 @@ export function mountPettine(root: HTMLElement, opts: { backHref?: string } = {}
         ];
         if (s.denti) righe.push(['Denti', `${n0(s.denti)} · ${n1(s.filoDentiM)} m`]);
         if (s.dentiDietro) righe.push(['Denti all\'indietro', n0(s.dentiDietro)]);
+        if (s.denti) righe.push(['Vuoti', `${n1(s.vuotiMm2)} mm²`]);
         righe.push(['Scoperto', `${n1(s.nudoFiloPct)} %`]);
         righe.push(['Spaziatura', `${n1(s.spaziaturaMedianaMm)} mm · il 10% sotto ${n1(s.spaziaturaDecimoMm)}`]);
         righe.push(['Righe addosso', `${n1(s.righeAddossoPct)} % · in un gruppo ${n1(s.righeAddossoStessoGruppoPct)} %`]);

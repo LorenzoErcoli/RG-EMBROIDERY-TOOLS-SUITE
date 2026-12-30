@@ -44,6 +44,11 @@ export const scheda: SchedaParametri = {
       tipo: 'num', unita: 'mm', min: 0, max: 4, predefinito: 0, concetto: 'lunghezza-dente',
     },
     {
+      id: 'closeGaps', nome: 'chiudiVuoti', dove: 'par', etichetta: 'Chiudi i vuoti da solo',
+      aiuto: 'Dove resta tessuto a vista gira un dente vicino verso il buco; sui confini fra due blocchi allunga quello che si cuce prima sotto l\'altro, solo lì. Quasi niente filo in più.',
+      tipo: 'bool', unita: '', predefinito: false, concetto: 'interruttore',
+    },
+    {
       id: 'toothSharpEdgeMm', nome: 'nettoMm', dove: 'par', etichetta: 'Bordo netto',
       aiuto: 'Sotto questa larghezza di transizione il bordo è netto e il dente si ferma.',
       tipo: 'num', unita: 'mm', predefinito: 2.5, concetto: 'tolleranza',

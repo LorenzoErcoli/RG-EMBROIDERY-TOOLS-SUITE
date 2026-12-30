@@ -1651,6 +1651,11 @@
           "default": 0,
           "x-id": "backToothLength"
         },
+        "par.chiudiVuoti": {
+          "$ref": "#/$defs/closeGaps",
+          "default": false,
+          "x-id": "closeGaps"
+        },
         "par.nettoMm": {
           "$ref": "#/$defs/toothSharpEdgeMm",
           "default": 2.5,
@@ -5691,6 +5696,12 @@
       "maximum": 4,
       "x-concetto": "lunghezza-dente"
     },
+    "closeGaps": {
+      "type": "boolean",
+      "title": "Chiudi i vuoti da solo",
+      "description": "Dove resta tessuto a vista gira un dente vicino verso il buco; sui confini fra due blocchi allunga quello che si cuce prima sotto l'altro, solo lì. Quasi niente filo in più.",
+      "x-concetto": "interruttore"
+    },
     "toothSharpEdgeMm": {
       "type": "number",
       "title": "Bordo netto",
@@ -8402,6 +8413,7 @@
         "enableLevel05",
         "secondLevel",
         "thermoOutline",
+        "closeGaps",
         "teeth",
         "buildDst",
         "showBare",

@@ -796,7 +796,10 @@ delle file di raso si allungano a caso, gli uni dentro il territorio degli altri
   avanti e dietro, così magari si vede meno il finale della linea»*. Nel motore `passoPerFilo` (testo, `#f0f0ee=1.2`) e
   `denteDietroMm` (0 = spento, il valore di partenza). Coi valori di partenza il DST è identico a prima byte per byte
   (tre disegni confrontati). Su una tomaia a 7 fili, 2 mm: 227 denti all'indietro su 40 righe, +470 punti, 0 punti corti,
-  0 righe fuori ordine. **Non ancora cucito.** Decisioni e limiti in [`sapere/tool/pettine.md`](sapere/tool/pettine.md).
+  0 righe fuori ordine. Poi, sui vuoti: *«possono essere gestiti meglio, anche spostando quello che sta sotto più sotto in quei
+  punti in maniera automatica»* → `chiudiVuoti` (spento di partenza): gira i denti verso i buchi e allunga il blocco di sotto
+  solo dove il confine è scoperto. Stessa tomaia: tessuto a più di 0,75 mm dal filo da 0,37% a 0,01%, filo da 56,8 a 57,9 m
+  (infittire le linee da 2 a 1,7 mm dava 0,07% con 67,7 m). **Niente è ancora cucito.** Decisioni e limiti in [`sapere/tool/pettine.md`](sapere/tool/pettine.md).
 L'undicesimo strumento. Lorenzo, dopo aver preso il DST del pannello per provarlo in macchina: *«il
 tools è attivo? Puoi in caso attivarlo e permettermi di lavorare su densità, lunghezza punto e
 distanza tra le linee? In più devo chiederti un favore, di darmi la possibilità di croppare

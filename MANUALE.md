@@ -374,6 +374,10 @@ sola: decidere dove il bordo fra due blocchi **stacca** (e allora il dente si fe
    - **Dente all'indietro**: dove un colore finisce e nessun'altra riga gli copre il dietro, l'ultima
      linea resta a vista, dritta. Con un numero qui (per cominciare 2 mm) la linea si sposta di 1 mm
      verso il chiaro e cuce denti corti anche all'indietro. Le righe coperte non cambiano. 0 = spento.
+   - **Chiudi i vuoti da solo**: dove resta tessuto a vista, un dente vicino si gira verso il buco; e sul
+     confine fra due blocchi quello che si cuce prima si allunga sotto l'altro, solo in quei punti. Il
+     blocco sopra non si muove, quindi il suo bordo resta netto. Il filo in più è pochissimo: prima di
+     infittire tutto, conviene provare questo. Nell'esito, «Vuoti» dice quanti mm² restano.
 5. **Sovrapposizione** — il sormonto: se entro tanto, verso il chiaro, c'è una tinta più chiara, il
    dente si cuce **anche** con quella, prima e sotto. È così che alla giunta non si vede la tela.
 6. **Curve** — i gruppi più piccoli della soglia di *traslazione* si costruiscono spostando il muro

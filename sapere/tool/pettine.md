@@ -18,6 +18,22 @@ le decisioni dal 2026-12-30 in poi e quello che serve sapere per preparare un fi
   linea e il dente è avanti e dietro, così magari si vede meno il finale della linea»*. **Perché**: il pettine punta al
   chiaro e il suo dietro lo copre la riga dopo; all'ultima riga resta una linea dritta. **Come si applica**:
   `denteDietroMm`; la linea si sposta verso il chiaro di metà del dente, mai più di mezzo passo fra le linee.
+- **I vuoti si chiudono da soli, spostando sotto quello che sta sotto**: *«i vuoti possono essere gestiti meglio, anche
+  spostando quello che sta sotto più sotto in quei punti in maniera automatica»*. **Perché**: con lo sconfinamento basso
+  (0,5 mm, per avere bordi netti) sul confine fra due blocchi restava una striscia di tessuto; alzarlo dappertutto sporca
+  i bordi, infittire tutto costa filo. **Come si applica**: `chiudiVuoti`.
+
+## Come si chiudono i vuoti
+- Un **vuoto** è tessuto a più di 0,6 mm da ogni filo, in macchie da 0,25 mm² in su. La misura vecchia («Scoperto», celle
+  da mezzo millimetro) arrotonda per eccesso e una fessura larga 1,5 mm non la vedeva.
+- **Prima si girano i denti**: la direzione di un dente è a caso dentro l'apertura, quindi fra due denti può restare un buco.
+  Un dente vicino si punta sul buco, dentro l'apertura e il suo blocco, solo se copre più di quello che scopre.
+- **Poi si allunga il blocco di sotto**, dove sul confine resta una macchia da 0,5 mm² in su: quello che si cuce prima (la
+  tinta più chiara), di 1,5 mm, poi 2,5, poi 3,5 se non basta. Quello sopra non si tocca.
+- Si prova al massimo tre volte e si tiene il risultato con meno vuoti. Sul pannello grande il tempo non cambia: la parte
+  lenta è la cucitura, che si fa una volta sola.
+- **Provato e lasciato**: allungare anche per i buchi piccoli (241 punti invece di 66) portava i salti da 9 a 15.
+- Parte spento, come il dente all'indietro.
 
 ## Come decide il dente all'indietro
 - Si guarda **punto per punto**, non riga per riga: una base è a vista dove nessun dente di una riga **cucita dopo** le
@@ -38,4 +54,5 @@ le decisioni dal 2026-12-30 in poi e quello che serve sapere per preparare un fi
 
 ## Da vedere cucendo
 Niente di quanto sopra è ancora provato in macchina: né la densità diversa per filo, né se il dente all'indietro
-nasconde davvero la linea, né se 2 mm è la misura giusta.
+nasconde davvero la linea, né se 2 mm è la misura giusta, né se i
+vuoti chiusi a disegno lo sono anche sul tessuto, dove il filo tira.

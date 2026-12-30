@@ -5322,6 +5322,46 @@ console.log('Il punto pettine: il ricamo esce, e il progetto torna dentro il fil
     // in scala non tonda i capi non cadono sui decimi: e' li' che l'arrotondamento del DST accorcia il punto
     check('...e al bordo netto il dente all' + String.fromCharCode(39) + 'indietro si accorcia ma mai sotto il millimetro, nemmeno riletto dal DST', [acceso.statistiche.puntiCorti, ...[57.3, 63.7, 71.9].map((l) => rg.misuraDst(fai(2, l).dst).sottoSoglia.punti)], [0, 0, 0, 0]);
   }
+
+  // I VUOTI SI CHIUDONO DA SOLI (Lorenzo, 2026-12-30: «spostando quello che sta sotto piu' sotto in quei punti in maniera
+  // automatica»). Si misura sul filo del DST, non col metro del motore: mm² a piu' di 0,6 mm da ogni punto cucito.
+  {
+    const vuotiCuciti = (e, x0, y0, x1, y1) => {
+      const P = 0.25, coperte = new Set();
+      for (const b of rg.readDst(e.dst).blocks) for (let k = 1; k < b.points_mm.length; k++) {
+        const a = { x: b.points_mm[k - 1][0], y: b.points_mm[k - 1][1] }, z = { x: b.points_mm[k][0], y: b.points_mm[k][1] }, dx = z.x - a.x, dy = z.y - a.y, l2 = dx * dx + dy * dy;
+        for (let y = Math.ceil((Math.min(a.y, z.y) - 0.6) / P); y * P <= Math.max(a.y, z.y) + 0.6; y++) for (let x = Math.ceil((Math.min(a.x, z.x) - 0.6) / P); x * P <= Math.max(a.x, z.x) + 0.6; x++) {
+          const u = l2 ? Math.max(0, Math.min(1, ((x * P - a.x) * dx + (y * P - a.y) * dy) / l2)) : 0;
+          if (Math.hypot(x * P - a.x - dx * u, y * P - a.y - dy * u) <= 0.6) coperte.add(`${x},${y}`);
+        }
+      }
+      let n = 0;
+      for (let y = Math.ceil(y0 / P); y * P <= y1; y++) for (let x = Math.ceil(x0 / P); x * P <= x1; x++) if (!coperte.has(`${x},${y}`)) n++;
+      return n * P * P;
+    };
+    const chiuso = conPar({ chiudiVuoti: true });
+    const v0 = vuotiCuciti(es, 2, 2, 58, 34), v1 = vuotiCuciti(chiuso, 2, 2, 58, 34);
+    check('chiudendo i vuoti il tessuto a vista scende a meno di un terzo, misurato sul DST', v1 < v0 / 3, true);
+    check('...con al massimo il 5% di filo in piu' + String.fromCharCode(39), chiuso.statistiche.filoM < st.filoM * 1.05, true);
+    check('...senza punti corti, senza righe fuori ordine, senza punti oltre il dente piu' + String.fromCharCode(39) + ' lungo',
+      [chiuso.statistiche.puntiCorti, rg.misuraDst(chiuso.dst).sottoSoglia.punti, chiuso.statistiche.righeFuoriOrdine, rg.misuraDst(chiuso.dst).puntoPiuLungoMm <= rg.misuraDst(es.dst).puntoPiuLungoMm + 0.2], [0, 0, 0, true]);
+    check('...e spento non cambia niente', impronta(conPar({ chiudiVuoti: false }).dst) === impronta(es.dst), true);
+    // IL CONFINE: due blocchi con le righe parallele al confine e nessuno sconfinamento. Si allunga il chiaro, che si cuce
+    // prima; lo scuro resta dov'era, o il bordo netto del disegno si sporcherebbe.
+    const r = (x, y, w, h, c) => `<polygon fill="${c}" points="${x},${y} ${x + w},${y} ${x + w},${y + h} ${x},${y + h}"/>`;
+    const svgConfine = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 41"><g id="Livello_1">${r(0, 0, 60, 7, '#ffffff')}${r(0, 7, 60, 12.6, '#cccccc')}</g><g id="Livello_2">${r(0, 32, 60, 9, '#3377bb')}${r(0, 19.6, 60, 12.4, '#112244')}</g></svg>`;
+    const confine = (chiudi) => rg.costruisciPettine({ testoSvg: svgConfine, larghezzaRealeMm: 60, foto: null }, { ...par, sconfinaMm: 0, sormontoMm: 0, chiudiVuoti: chiudi });
+    const aperto = confine(false), sistemato = confine(true);
+    const fin = (e, ago, verso) => { const ys = e.percorsi.filter((p) => p.needle === ago).flatMap((p) => p.points_mm.map((q) => q[1])); return verso * Math.max(...ys.map((y) => verso * y)); };
+    const c0 = vuotiCuciti(aperto, 2, 17, 58, 23), c1 = vuotiCuciti(sistemato, 2, 17, 58, 23);
+    check(`sul confine il blocco che si cuce prima si allunga sotto l'altro di almeno 1,5 mm e il vuoto si chiude (${c0.toFixed(1)} → ${c1.toFixed(1)} mm²)`, [fin(sistemato, 2, 1) - fin(aperto, 2, 1) > 1.5, c1 < c0 / 2], [true, true]);
+    check('...e quello che si cuce dopo non si muove: il bordo netto resta netto', Math.abs(fin(sistemato, 4, -1) - fin(aperto, 4, -1)) < 0.3, true);
+    // con l'apertura a 10 gradi un dente si gira al massimo di 10 gradi: le righe qui sono orizzontali, i denti verticali
+    const stretto = rg.costruisciPettine({ testoSvg: svgConfine, larghezzaRealeMm: 60, foto: null }, { ...par, aperturaDeg: 10, chiudiVuoti: true });
+    const denteStorto = stretto.percorsi.flatMap((p) => p.points_mm.slice(1).map((q, i) => [Math.abs(q[0] - p.points_mm[i][0]), Math.abs(q[1] - p.points_mm[i][1])]))
+      .filter(([dx, dy]) => dy > 2.5 && Math.atan2(dx, dy) > (13 * Math.PI) / 180).length;
+    check('un dente girato verso un buco resta dentro l' + String.fromCharCode(39) + 'apertura scelta', [stretto.note.some((n) => /^DENTI GIRATI/.test(n)), denteStorto], [true, 0]);
+  }
 }
 console.log('');
 console.log('Il motore del pettine gira anche nel browser');
@@ -5338,7 +5378,7 @@ console.log('Il motore del pettine gira anche nel browser');
   const tool = readFileSync(join(root, 'apps/pettine/src/tool.ts'), 'utf8');
   check('e il tool non importa dagli script headless', /from\s+['\"][^'\"]*scripts\//.test(tool), false);
   check('riaprendo un progetto di prima il dente all' + String.fromCharCode(39) + 'indietro resta spento e la densita' + String.fromCharCode(39) + ' una sola',
-    [/par\.passoPerFilo = scriviPassi\(leggiPassi\(sp\.passoPerFilo\)\)/.test(tool), /typeof sp\.denteDietroMm !== 'number'\) \{ par\.denteDietroMm = 0/.test(tool)], [true, true]);
+    [/par\.chiudiVuoti = sp\.chiudiVuoti === true/.test(tool), /par\.passoPerFilo = scriviPassi\(leggiPassi\(sp\.passoPerFilo\)\)/.test(tool), /typeof sp\.denteDietroMm !== 'number'\) \{ par\.denteDietroMm = 0/.test(tool)], [true, true, true]);
 }
 
 // ---------------------------------------------------------------------------
