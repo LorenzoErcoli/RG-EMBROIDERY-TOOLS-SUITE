@@ -70,6 +70,12 @@ export type ParametriMacchie = SecondiRiempimenti & {
    */
   tagliaOltre: number;
   /**
+   * OGGETTI STACCATI IN STILISTA (Lorenzo, 2026-12-30: «vorrei che i salti fossero fatti in stilista e che quindi le macchie
+   * siano isolate oggetti in sequenza»): col ritorno in Stilista ogni stop si divide in più oggetti, sullo stesso ago, dove
+   * il DST taglierebbe il filo (`tagliaOltre`). Non cambia il ricamo: lo usa l'invio (`staccaAiTagli`).
+   */
+  oggettiStaccati: boolean;
+  /**
    * ZERO SALTI NEL PRIMO LIVELLO (Lorenzo, 2026-11-03: «deve passare sotto il raso che c'è sopra, andando a zero di salti»;
    * misurato il suo disegno, le macchie del secondo livello quasi non si toccano, e ha scelto «punti corti a vista»): dove
    * il filo fra due macchie non può restare coperto attraversa lo spazio a vista, al più di tanti mm per volta. 0 = si salta.
@@ -258,6 +264,7 @@ export const PARAMETRI_MACCHIE: ParametriMacchie = {
   rasoPuntoMax: 4,
   rasoFase: 30,
   rasoDiStilista: false,
+  oggettiStaccati: true,
   sfrangiatura: 1,
   sfrangiaturaFuori: 50,
   riempimento: 'raso',
@@ -3797,6 +3804,19 @@ export function tagliDeiSalti(tratti: Polyline[], oltre: number): boolean[] {
     if (k === 0 || !(oltre > 0) || !t.length || !tratti[k - 1].length) return false;
     const a = tratti[k - 1][tratti[k - 1].length - 1], b = t[0];
     return Math.hypot(b.x - a.x, b.y - a.y) > oltre;
+  });
+}
+
+/**
+ * Gli strati per Stilista, ognuno diviso in un oggetto per ogni pezzo di filo fra un taglio e l'altro (`tagliDeiSalti`), nello
+ * stesso ordine. I pezzi di uno strato portano lo stesso `filo`, e strati diversi un filo diverso: gli aghi restano quelli di
+ * prima, uno per stop. I punti non cambiano, e i salti fino a `oltre` mm restano dentro l'oggetto.
+ */
+export function staccaAiTagli<S extends { nome?: string; polylines: Polyline[] }>(strati: S[], oltre: number): Array<S & { filo: string }> {
+  return strati.flatMap((s, n) => {
+    const tagli = tagliDeiSalti(s.polylines, oltre), pezzi: Polyline[][] = [[]];
+    s.polylines.forEach((t, k) => { if (tagli[k]) pezzi.push([]); pezzi[pezzi.length - 1].push(t); });
+    return pezzi.map((polylines, k) => ({ ...s, polylines, filo: `stop ${n + 1}`, ...(s.nome && pezzi.length > 1 ? { nome: `${s.nome}.${k + 1}` } : {}) }));
   });
 }
 
