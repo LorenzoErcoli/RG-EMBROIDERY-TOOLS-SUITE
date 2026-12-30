@@ -88,7 +88,7 @@ export { raggruppaOggetti, scaricoSulBordo as crScarico } from ${JSON.stringify(
 export { PRESET_LOCALI_KEY as cbChiave, LOCALE as cbLocale, AGGIUNTO as cbAggiunto, leggiPreset as cbLeggi, patternBase as cbPattern, salvaBasi as cbSalva, riapriBasi as cbRiapri } from ${JSON.stringify(posix('apps/cannage-rafia/src/pattern-basi.ts'))};
 export { contaRombi as crContaRombi } from ${JSON.stringify(posix('apps/cannage-rafia/src/curvo.ts'))};
 export { valoriDa as crValoriDa, valoriCorniceDa as crValoriCornice, BASI_PREDEFINITE as crBasiPredefinite, BASI_VALORI as crBasiValori, PROGRAMMA_VALORI as crProgrammaValori } from ${JSON.stringify(posix('apps/cannage-rafia/src/fields.ts'))};
-export { costruisciMacchie as pmCostruisci, reteDelPunto as pmRete, restringi as pmRestringi, ordinaMacchie as pmOrdina, PARAMETRI_MACCHIE as PM_DI_SERIE, fermaSottoIlSecondo as pmFerma, macchiePerStilista as pmPerStilista, tagliDeiSalti as pmTagli, rigaSfrangiata as pmSfrangiata, nelRiquadro as pmNelRiquadro, SottoIlRaso as PmSottoIlRaso, senzaSpezzature as pmSenzaSpezzature, senzaTacche as pmSenzaTacche, ordineDeiRiempimenti as pmOrdineRiempimenti } from ${JSON.stringify(posix('apps/pattern-macchie/src/motore.ts'))};
+export { costruisciMacchie as pmCostruisci, reteDelPunto as pmRete, restringi as pmRestringi, ordinaMacchie as pmOrdina, PARAMETRI_MACCHIE as PM_DI_SERIE, fermaSottoIlSecondo as pmFerma, macchiePerStilista as pmPerStilista, tagliDeiSalti as pmTagli, staccaAiTagli as pmStacca, rigaSfrangiata as pmSfrangiata, nelRiquadro as pmNelRiquadro, SottoIlRaso as PmSottoIlRaso, senzaSpezzature as pmSenzaSpezzature, senzaTacche as pmSenzaTacche, ordineDeiRiempimenti as pmOrdineRiempimenti } from ${JSON.stringify(posix('apps/pattern-macchie/src/motore.ts'))};
 export { lineePerStilista as rcLineeStilista, scegliModelli as rcScegliModelli, oggettiDaMandare as rcOggettiDaMandare, oggettiMancanti as rcOggettiMancanti } from ${JSON.stringify(posix('apps/rete-catenella/src/stilista-psil.ts'))};
 export { aggiungiModulo as rcAggiungiModulo, leggiElenco as rcLeggiElenco, leggiModulo as rcLeggiModulo, scriviElenco as rcScriviElenco, togliModulo as rcTogliModulo } from ${JSON.stringify(posix('apps/rete-catenella/src/elenco-moduli.ts'))};
 export { griglia as rcGriglia, riquadroRete as rcRiquadro, costruisciRete as rcCostruisci, latoSuperioreDritto as rcLatoDritto, filoSopra as rcFiloSopraIntero, stratiRete as rcStrati, catenella as rcCatenella, pezziDentro as rcPezzi, maschera as rcMaschera, PARAMETRI_RETE as RC_PARAMETRI, motore as rcMotore } from ${JSON.stringify(posix('apps/rete-catenella/src/motore.ts'))};
@@ -7725,6 +7725,18 @@ console.log('\npattern-macchie — base intera, raso e punto sopra in due stop, 
       const senza = rg.misuraDst(rg.dstFromExportLayers([{ id: 'raso2-1', color: '#000', polylines: st.livello.tratti }]));
       check(`nel DST del 2° livello ${attesi} tagli su ${st.livello.salti} salti (oltre ${rg.PM_DI_SERIE.tagliaOltre} mm); i punti non cambiano`,
         [attesi > 0, conTagli.trim, senza.trim, conTagli.punti === senza.punti], [true, attesi, 0, true]);
+      // OGGETTI STACCATI IN STILISTA (Lorenzo, 2026-12-30: «vorrei che i salti fossero fatti in stilista e che quindi le macchie
+      // siano isolate oggetti in sequenza»): un oggetto per ogni pezzo fra un taglio e l'altro, lo stesso ago per lo stesso stop
+      const due = [{ nome: 'raso-1', polylines: tr }, { nome: 'raso2-1', polylines: tr.slice(0, 2) }], pezzi = rg.pmStacca(due, 3);
+      check('in Stilista un oggetto nuovo a ogni taglio: il salto di 2 mm resta dentro, quello di 10 mm stacca; nome e ordine tenuti',
+        pezzi.map((p) => [p.nome, p.polylines.length]), [['raso-1.1', 2], ['raso-1.2', 1], ['raso2-1', 2]]);
+      check('...i pezzi di uno stop sullo stesso ago, lo stop dopo su quello dopo; con 0 un oggetto per stop',
+        [rg.aghiDegliStrati(pezzi, 7), rg.aghiDegliStrati(rg.pmStacca(due, 0), 7), rg.pmStacca(due, 0).map((p) => p.nome)], [[7, 7, 8], [7, 8], ['raso-1', 'raso2-1']]);
+      const interi = zero.stop.filter((s) => s.livello.tratti.length).map((s, i) => ({ nome: `s${i}`, polylines: s.livello.tratti }));
+      const staccati = rg.pmStacca(interi, rg.PM_DI_SERIE.tagliaOltre);
+      const lunghi = staccati.reduce((n, s) => n + rg.pmTagli(s.polylines, rg.PM_DI_SERIE.tagliaOltre).filter(Boolean).length, 0);
+      check(`...sulle macchie vere: ${interi.length} stop, ${staccati.length} oggetti, nessun salto lungo dentro un oggetto e gli stessi punti nello stesso ordine`,
+        [staccati.length > interi.length, lunghi, JSON.stringify(staccati.flatMap((s) => s.polylines)) === JSON.stringify(interi.flatMap((s) => s.polylines))], [true, 0, true]);
     }
     // IL RIEMPIMENTO SFRANGIATO (Lorenzo, 2026-11-06: «è fondamentalmente un andata e ritorno con il centro al centro della
     // macchia ma sempre in verticale, con spostamento orizzontale»; le punte tutto il giro, 2–6 mm oltre il bordo)
@@ -7784,7 +7796,8 @@ console.log('\npattern-macchie — base intera, raso e punto sopra in due stop, 
   }
   const pmTool = readFileSync(join(root, 'apps/pattern-macchie/src/tool.ts'), 'utf8');
   const pmWorker = readFileSync(join(root, 'apps/pattern-macchie/src/macchie.worker.ts'), 'utf8');
-  check('i progetti di prima si riaprono con base e punto sopra, coi livelli sotto fermati e senza tagli', /conQuelliDiPrima\(\{ sovrapposti: false, tagliaOltre: 0, \.\.\.\(meta\.params/.test(pmTool) && /conBase: true, conSopra: true, \.\.\.p/.test(pmTool), true);
+  check('i progetti di prima si riaprono con base e punto sopra, coi livelli sotto fermati e senza tagli', /conQuelliDiPrima\(\{ sovrapposti: false, tagliaOltre: 0, staccaInStilista: false, \.\.\.\(meta\.params/.test(pmTool) && /conBase: true, conSopra: true, \.\.\.p/.test(pmTool), true);
+  check('i salti in Stilista: l\'invio passa da staccaAiTagli, col raso del tool e con quello di Stilista', (pmTool.match(/return stacca\(cuciti/g) ?? []).length, 2);
   check('il calcolo gira in un Web Worker, che chiama il motore', [/new Worker\(new URL\('\.\/macchie\.worker\.ts'/.test(pmTool), /costruisciMacchie\(/.test(pmWorker)], [true, true]);
   check('...e durante il calcolo gli export sono fermi', /exportPronti\(false\)[\s\S]*worker\.postMessage/.test(pmTool), true);
 }

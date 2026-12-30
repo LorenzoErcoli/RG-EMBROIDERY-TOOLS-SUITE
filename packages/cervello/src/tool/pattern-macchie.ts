@@ -14,9 +14,14 @@ const parametri: SchedaParametri['parametri'] = [
       tipo: 'bool', unita: '', predefinito: false, concetto: 'interruttore',
     },
     {
-      id: 'trimJumpsOver', nome: 'tagliaOltre', etichetta: 'Nel DST, taglia i salti più lunghi di',
-      aiuto: 'Un salto più lungo porta il taglio del filo; uno più corto resta un salto. Non cambia il ricamo: non serve rigenerare. 0 = mai.',
+      id: 'trimJumpsOver', nome: 'tagliaOltre', etichetta: 'Taglia i salti più lunghi di',
+      aiuto: 'Nel DST un salto più lungo porta il taglio del filo; uno più corto resta un salto. Non cambia il ricamo: non serve rigenerare. 0 = mai.',
       tipo: 'num', unita: 'mm', min: 0, passo: 0.5, predefinito: 10, concetto: 'ordine-cucitura',
+    },
+    {
+      id: 'splitObjectsAtTrims', nome: 'staccaInStilista', etichetta: 'In Stilista, un oggetto nuovo a ogni taglio',
+      aiuto: 'Con «Invia a Stilista», dove il salto è più lungo di «Taglia i salti più lunghi di» il ricamo si stacca in un altro oggetto, sullo stesso ago e in sequenza. Non cambia il ricamo. Spento: un oggetto solo per ogni stop.',
+      tipo: 'bool', unita: '', predefinito: true, concetto: 'interruttore',
     },
     {
       id: 'levelsOverlap', nome: 'sovrapposti', etichetta: 'I livelli sotto restano interi: quelli sopra si cuciono sopra',

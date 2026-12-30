@@ -428,6 +428,17 @@ coi salti ridotti al minimo; *«dove le macchie si toccano conviene mettere in c
      Una riga sposta tutte le macchie di quel colore, non una sola.
    - L'ordine cambia i salti. Sul suo disegno, i due riempimenti del 3 separati dal 2: i salti del 2 da 258 a 651 mm, perché dove il
      raso del 3 è già cucito il filo non può più passarci sopra scoperto. Per questo i salti stanno accanto a ogni riga.
+56. (2026-12-30) **I salti lunghi li fa Stilista: oggetti staccati, in sequenza.** Lorenzo: *«vorrei mettere i rasa filo dove i
+   passaggi sono molto lunghi oppure vorrei che i salti fossero fatti in stilista e che quindi le macchie siano isolate oggetti in
+   sequenza»*. Col ritorno in Stilista ogni stop si divide in un oggetto per ogni pezzo di filo fra un taglio e l'altro
+   (`staccaInStilista`, di serie accesa; `staccaAiTagli`), con la stessa misura del taglio nel DST (`tagliaOltre`, 10 mm). I pezzi di
+   uno stop stanno sullo stesso ago. I punti e il loro ordine non cambiano; i progetti salvati prima si riaprono con la casella spenta.
+   - Si stacca dove il filo salta, non a ogni macchia: due macchie unite da un passaggio coperto restano un oggetto solo.
+   - Sul suo disegno, coi riempimenti nell'ordine `1 3 2 3B`: 159 salti, 27 oltre 10 mm, quindi 31 oggetti invece di 4; oltre 5 mm
+     sarebbero 67, oltre 2 mm 118.
+   - Il plugin non è cambiato. Il rasafilo dentro un oggetto solo resta da fare: va capito come Stilista lo segna nei punti (39).
+   - Da provare: se Stilista mette da sé fermatura e rasafilo fra due oggetti di fila sullo stesso ago, e quanto dura l'invio
+     (il plugin controlla ogni oggetto, finora circa 3 secondi l'uno).
 
 ## Come è fatto, e perché
 - **I due livelli** (2026-11-03). `costruisciMacchie(…, secondo)` lavora un livello alla volta (`unLivello`), con lo stesso

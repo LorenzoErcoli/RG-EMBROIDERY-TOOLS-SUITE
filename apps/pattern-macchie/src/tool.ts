@@ -9,10 +9,10 @@ import { topbar } from '@rg/ui/tools';
 import { hookPanZoom } from '@rg/ui/panzoom';
 import { montaSimulatore, type Simulatore } from '@rg/ui/simulatore';
 import { saveTextFile, saveBinaryFile, saveOutcomeMessage } from '@rg/ui/save';
-import { collegaStilista, prendiSelezioneStilista, stratiCuciti, type AggancioStilista } from '@rg/ui/stilista';
+import { collegaStilista, prendiSelezioneStilista, stratiCuciti, type AggancioStilista, type StratoPerStilista } from '@rg/ui/stilista';
 import sharedPresetsRaw from '../../pattern-grammar/src/presets.shared.json?raw';
 import {
-  chiaveRaso, costruisciMacchie, doppiaDi, macchiePerStilista, nelRiquadro, ordineDeiRiempimenti, siglaDi, suffissoDi, tagliDeiSalti, DEL_LIVELLO, PARAMETRI_MACCHIE,
+  chiaveRaso, costruisciMacchie, doppiaDi, macchiePerStilista, nelRiquadro, ordineDeiRiempimenti, siglaDi, suffissoDi, staccaAiTagli, tagliDeiSalti, DEL_LIVELLO, PARAMETRI_MACCHIE,
   type ChiaveRaso, type ParametriMacchie, type Passata, type Riempimento, type Riempimenti, type RisultatoMacchie, type Strato, type Suffisso,
 } from './motore';
 import { barraAnteprima, barraStato, campoNumero, sezioneSorgente, attivaCampiNumero, leggiCampo } from '@rg/ui/anatomia';
@@ -99,8 +99,10 @@ const CAMPI_COSA: Campo[] = [
     aiuto: 'Lo stesso punto della base sopra il raso, dentro le macchie. Spento: solo il raso. Spenti tutti e due, il pattern e il pannello non servono.' },
   { nome: 'rasoDiStilista', etichetta: 'In Stilista, il raso lo fa Stilista', unita: '', passo: 1, min: 0,
     aiuto: 'Con «Invia a Stilista» ogni macchia torna come una copia del riempimento selezionato in Stilista (il modello: selezionalo prima di inviare), nella direzione del raso, con l’ingresso, l’uscita e l’ordine di qui. L’anteprima e il DST restano col raso di qui. Con più livelli il modello è uno solo, e fra un riempimento e l’altro Stilista salta: i passaggi fra le macchie non si cuciono.' },
-  { nome: 'tagliaOltre', etichetta: 'Nel DST, taglia i salti più lunghi di', unita: 'mm', passo: 0.5, min: 0,
-    aiuto: 'Un salto più lungo porta il taglio del filo; uno più corto resta un salto. Non cambia il ricamo: non serve rigenerare. 0 = mai.' },
+  { nome: 'tagliaOltre', etichetta: 'Taglia i salti più lunghi di', unita: 'mm', passo: 0.5, min: 0,
+    aiuto: 'Nel DST un salto più lungo porta il taglio del filo; uno più corto resta un salto. Non cambia il ricamo: non serve rigenerare. 0 = mai.' },
+  { nome: 'staccaInStilista', etichetta: 'In Stilista, un oggetto nuovo a ogni taglio', unita: '', passo: 1, min: 0,
+    aiuto: 'Con «Invia a Stilista», dove il salto è più lungo della misura qui sopra il ricamo si stacca in un altro oggetto, sullo stesso ago e in sequenza: quel salto lo fa Stilista. Le macchie unite da un passaggio coperto restano insieme. Più bassa è la misura, più oggetti arrivano e più l’invio è lento. Spento: un oggetto solo per ogni stop.' },
 ];
 /**
  * I CAMPI DI UN LIVELLO, SECONDO IL RIEMPIMENTO (Lorenzo, 2026-11-06: «i parametri tra raso e sfrangiato non sono molto chiari,
@@ -297,7 +299,7 @@ export function mountPatternMacchie(root: HTMLElement, opts: { backHref?: string
             mettiSopraIlPrimo(par, (Number(suf) || 1) as Strato);
           }
           if (f.nome === 'conBase' || f.nome === 'conSopra' || f.nome.startsWith('doppia')) buildPanel();   // (il pattern e il punto sopra compaiono solo se servono)
-          daRifare();
+          if (f.nome === 'staccaInStilista') aggiornaProgramma(); else daRifare();
         });
         lab.append(inp, document.createTextNode(' ' + f.etichetta));
         grid.appendChild(lab);
@@ -554,7 +556,7 @@ export function mountPatternMacchie(root: HTMLElement, opts: { backHref?: string
   /** Fra i fili da accendere, quelli dei riempimenti no: hanno l'occhio nella loro riga. */
   const siVede = (chiave: ChiaveFilo) => !chiave.startsWith('raso');
   /** Quanti salti dello stop portano il taglio nel DST. */
-  const tagliTesto = (tratti: Polyline[]) => { const n = tagliDeiSalti(tratti, par.tagliaOltre).filter(Boolean).length; return n ? `, di cui ${n} col taglio` : ''; };
+  const tagliTesto = (tratti: Polyline[]) => { const n = tagliDeiSalti(tratti, par.tagliaOltre).filter(Boolean).length; return n ? `, di cui ${n} col taglio${par.staccaInStilista && !par.rasoDiStilista ? ` (in Stilista ${n + 1} oggetti)` : ''}` : ''; };
   function livelliGrid(): HTMLElement {
     const box = document.createElement('div');
     box.className = 'rg-param-grid';
@@ -881,14 +883,14 @@ export function mountPatternMacchie(root: HTMLElement, opts: { backHref?: string
     // col raso fatto da Stilista (rasoDiStilista) ogni stop del raso torna come riempimenti, uno per macchia
     strati: () => {
       if (!risultato || superato) throw new Error(!risultato ? 'premi prima Genera' : ultimaProva ? 'questa è una prova su un pezzo: premi Genera' : 'i parametri sono cambiati: premi Genera');
-      const cuciti = stratiCuciti(strati());
-      if (!risultato || !par.rasoDiStilista) return cuciti;
+      const cuciti = stratiCuciti(strati()), stacca = (s: StratoPerStilista[]) => (par.staccaInStilista ? staccaAiTagli(s, par.tagliaOltre) : s);
+      if (!risultato || !par.rasoDiStilista) return stacca(cuciti);
       const perZona = new Map(macchiePerStilista(risultato).map((z) => [`${chiaveRaso(z.strato, z.passata)}-${z.zona + 1}`, z]));
-      return cuciti.map((s) => {
+      return stacca(cuciti.map((s) => {
         const z = s.nome ? perZona.get(s.nome) : undefined, suf = z ? suffissoDi(z.strato, z.passata) : '';
         if (!z || par[`riempimento${suf}`] === 'sfrangiato') return s;
         return { ...s, polylines: [], riempimenti: { orientamentoDeg: par[`rasoAngolo${suf}`], forme: z.macchie } };
-      });
+      }));
     },
     dst() {
       if (!risultato || superato) throw new Error(!risultato ? 'premi prima Genera' : ultimaProva ? 'questa è una prova su un pezzo: premi Genera' : 'i parametri sono cambiati: premi Genera');
@@ -942,7 +944,7 @@ export function mountPatternMacchie(root: HTMLElement, opts: { backHref?: string
   /** Riapre un progetto; con `soloPunto` ne prende solo pattern e parametri, e il disegno resta quello di adesso. */
   function riapri(meta: Record<string, unknown>, soloPunto = false): void {
     const drawing = meta.drawing as { name?: string; text?: string; scale?: { scaleMode?: string } } | undefined;
-    if (meta.params && typeof meta.params === 'object') Object.assign(par, PARAMETRI_MACCHIE, conQuelliDiPrima({ sovrapposti: false, tagliaOltre: 0, ...(meta.params as Partial<ParametriMacchie>) }));
+    if (meta.params && typeof meta.params === 'object') Object.assign(par, PARAMETRI_MACCHIE, conQuelliDiPrima({ sovrapposti: false, tagliaOltre: 0, staccaInStilista: false, ...(meta.params as Partial<ParametriMacchie>) }));
     const p = meta.pattern as { nome?: string; config?: PatternConfig } | undefined;
     if (p?.config) pattern = { nome: p.nome ?? 'dal file', config: p.config };
     if (soloPunto) { buildPanel(); daRifare(); return; }
