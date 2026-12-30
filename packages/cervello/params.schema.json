@@ -1626,6 +1626,11 @@
           "default": 1.5,
           "x-id": "toothSpacing"
         },
+        "par.passoPerFilo": {
+          "$ref": "#/$defs/toothSpacingByThread",
+          "default": "",
+          "x-id": "toothSpacingByThread"
+        },
         "par.denteMinMm": {
           "$ref": "#/$defs/toothMinLength",
           "default": 3,
@@ -1640,6 +1645,16 @@
           "$ref": "#/$defs/toothOpening",
           "default": 40,
           "x-id": "toothOpening"
+        },
+        "par.denteDietroMm": {
+          "$ref": "#/$defs/backToothLength",
+          "default": 0,
+          "x-id": "backToothLength"
+        },
+        "par.chiudiVuoti": {
+          "$ref": "#/$defs/closeGaps",
+          "default": false,
+          "x-id": "closeGaps"
         },
         "par.nettoMm": {
           "$ref": "#/$defs/toothSharpEdgeMm",
@@ -5639,6 +5654,12 @@
       "maximum": 8,
       "x-concetto": "interlinea"
     },
+    "toothSpacingByThread": {
+      "type": "string",
+      "title": "Densità per filo",
+      "description": "La densità del pettine di un filo solo, al posto di quella comune. Un campo vuoto usa la densità comune.",
+      "x-concetto": "interlinea"
+    },
     "toothMinLength": {
       "type": "number",
       "title": "Lunghezza minima",
@@ -5665,6 +5686,21 @@
       "minimum": 0,
       "maximum": 80,
       "x-concetto": "angolo"
+    },
+    "backToothLength": {
+      "type": "number",
+      "title": "Dente all'indietro",
+      "description": "Dove un colore finisce e il dietro resta a vista, l'ultima linea si sposta verso il chiaro e cuce anche un dente corto all'indietro, lungo al massimo questo. 0 = spento.",
+      "x-unita": "mm",
+      "minimum": 0,
+      "maximum": 4,
+      "x-concetto": "lunghezza-dente"
+    },
+    "closeGaps": {
+      "type": "boolean",
+      "title": "Chiudi i vuoti da solo",
+      "description": "Dove resta tessuto a vista gira un dente vicino verso il buco; sui confini fra due blocchi allunga quello che si cuce prima sotto l'altro, solo lì. Quasi niente filo in più.",
+      "x-concetto": "interruttore"
     },
     "toothSharpEdgeMm": {
       "type": "number",
@@ -7899,6 +7935,7 @@
         "straightSatinPitch",
         "cordPitch",
         "toothSpacing",
+        "toothSpacingByThread",
         "knitRowPitch"
       ]
     },
@@ -8376,6 +8413,7 @@
         "enableLevel05",
         "secondLevel",
         "thermoOutline",
+        "closeGaps",
         "teeth",
         "buildDst",
         "showBare",
@@ -8507,7 +8545,8 @@
       "descrizione": "Lunghezza dei denti del pettine: si estrae fra un minimo e un massimo, e quella è la lunghezza del punto.",
       "parametri": [
         "toothMinLength",
-        "toothMaxLength"
+        "toothMaxLength",
+        "backToothLength"
       ]
     },
     "griglia-moduli": {

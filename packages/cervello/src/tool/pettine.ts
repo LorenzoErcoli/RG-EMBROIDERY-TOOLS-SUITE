@@ -19,6 +19,11 @@ export const scheda: SchedaParametri = {
       tipo: 'num', unita: 'mm', min: 1, max: 8, predefinito: 1.5, concetto: 'interlinea',
     },
     {
+      id: 'toothSpacingByThread', nome: 'passoPerFilo', dove: 'par', etichetta: 'Densità per filo',
+      aiuto: 'La densità del pettine di un filo solo, al posto di quella comune. Un campo vuoto usa la densità comune.',
+      tipo: 'testo', unita: '', predefinito: '', concetto: 'interlinea',
+    },
+    {
       id: 'toothMinLength', nome: 'denteMinMm', dove: 'par', etichetta: 'Lunghezza minima',
       aiuto: 'Quanto è lungo un dente: si estrae fra la lunghezza minima e la massima, e quella è la lunghezza del punto.',
       senzaAiuto: true, tipo: 'num', unita: 'mm', min: 0.5, max: 20, predefinito: 3, concetto: 'lunghezza-dente',
@@ -32,6 +37,16 @@ export const scheda: SchedaParametri = {
       id: 'toothOpening', nome: 'aperturaDeg', dove: 'par', etichetta: 'Apertura',
       aiuto: 'Di quanto il dente si scosta, a caso, dal verso del chiaro. A 0 vanno tutti dritti.',
       tipo: 'num', unita: 'deg', min: 0, max: 80, predefinito: 40, concetto: 'angolo',
+    },
+    {
+      id: 'backToothLength', nome: 'denteDietroMm', dove: 'par', etichetta: 'Dente all\'indietro',
+      aiuto: 'Dove un colore finisce e il dietro resta a vista, l\'ultima linea si sposta verso il chiaro e cuce anche un dente corto all\'indietro, lungo al massimo questo. 0 = spento.',
+      tipo: 'num', unita: 'mm', min: 0, max: 4, predefinito: 0, concetto: 'lunghezza-dente',
+    },
+    {
+      id: 'closeGaps', nome: 'chiudiVuoti', dove: 'par', etichetta: 'Chiudi i vuoti da solo',
+      aiuto: 'Dove resta tessuto a vista gira un dente vicino verso il buco; sui confini fra due blocchi allunga quello che si cuce prima sotto l\'altro, solo lì. Quasi niente filo in più.',
+      tipo: 'bool', unita: '', predefinito: false, concetto: 'interruttore',
     },
     {
       id: 'toothSharpEdgeMm', nome: 'nettoMm', dove: 'par', etichetta: 'Bordo netto',
