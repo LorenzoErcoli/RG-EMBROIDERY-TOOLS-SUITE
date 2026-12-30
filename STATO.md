@@ -791,6 +791,12 @@ delle file di raso si allungano a caso, gli uni dentro il territorio degli altri
   v1.14.1. Il pannello è progettato sul pavimento v1.6.0, quindi regge su tutti e tre.
 
 **Tool `pettine` — LIVE dal 2026-09-09: il «punto pettine sfrangiato», col ritaglio per gli swatch.**
+- **Densità per filo e dente all'indietro (2026-12-30).** Lorenzo: *«aggiungi la possibilità di cambiare densità per ogni
+  filo, di default tutto uguale»* e, per l'ultima riga di un colore, *«che si spostasse un po' più su la linea e il dente è
+  avanti e dietro, così magari si vede meno il finale della linea»*. Nel motore `passoPerFilo` (testo, `#f0f0ee=1.2`) e
+  `denteDietroMm` (0 = spento, il valore di partenza). Coi valori di partenza il DST è identico a prima byte per byte
+  (tre disegni confrontati). Su una tomaia a 7 fili, 2 mm: 227 denti all'indietro su 40 righe, +470 punti, 0 punti corti,
+  0 righe fuori ordine. **Non ancora cucito.** Decisioni e limiti in [`sapere/tool/pettine.md`](sapere/tool/pettine.md).
 L'undicesimo strumento. Lorenzo, dopo aver preso il DST del pannello per provarlo in macchina: *«il
 tools è attivo? Puoi in caso attivarlo e permettermi di lavorare su densità, lunghezza punto e
 distanza tra le linee? In più devo chiederti un favore, di darmi la possibilità di croppare

@@ -26,14 +26,14 @@ import './pettine.css';
 import { DST_FILE, readDstMetadata, conBusta, type PixelImage } from '@rg/core';
 import { topbar } from '@rg/ui/tools';
 import { testiCampo } from '@rg/cervello';
-import { scheletro, sezioneSorgente, sezione, campoNumero, attivaCampiNumero, leggiCampo, impostaNumero, type OpzioniCampoNumero } from '@rg/ui/anatomia';
+import { scheletro, sezioneSorgente, sezione, campoNumero, campoNumeroInline, attivaCampiNumero, leggiCampo, impostaNumero, type OpzioniCampoNumero } from '@rg/ui/anatomia';
 import { hookPanZoom } from '@rg/ui/panzoom';
 import { saveTextFile, saveBinaryFile, saveOutcomeMessage } from '@rg/ui/save';
 import { montaSimulatore, type Simulatore } from '@rg/ui/simulatore';
 // il pannello di esempio, per provare il tool senza cercare i file (e per il simulatore)
 const ESEMPIO_SVG = new URL('../fixtures/VETTORIALE-6-colori-v2-gruppo-blocchi.svg', import.meta.url).href;
 import {
-  costruisciPettine, parametriPettineDefault,
+  costruisciPettine, parametriPettineDefault, tinteDelDisegno, leggiPassi, scriviPassi, chiaveTinta,
   type ParametriPettine, type Riquadro, type EsitoPettine,
 } from './motore';
 
@@ -44,6 +44,7 @@ const CAMPI: Campo[] = [
   { id: 'denteMinMm', key: 'denteMinMm', min: 0.5, max: 20 },
   { id: 'denteMaxMm', key: 'denteMaxMm', min: 0.5, max: 20 },
   { id: 'aperturaDeg', key: 'aperturaDeg', min: 0, max: 80 },
+  { id: 'denteDietroMm', key: 'denteDietroMm', min: 0, max: 4 },
   { id: 'sormontoMm', key: 'sormontoMm', min: 0, max: 20 },
   { id: 'sconfinamentoMm', key: 'sconfinaMm', min: 0, max: 10 },
   { id: 'passaggioMaxMm', key: 'passaggioMaxMm', min: 4, max: 250 },
@@ -63,6 +64,7 @@ const CHIAVE_REGISTRO: Record<string, string> = {
   denteMinMm: 'denteMinMm',
   denteMaxMm: 'denteMaxMm',
   aperturaDeg: 'aperturaDeg',
+  denteDietroMm: 'denteDietroMm',
   sormontoMm: 'sormontoMm',
   sconfinamentoMm: 'sconfinaMm',
   passaggioMaxMm: 'passaggioMaxMm',
@@ -87,6 +89,7 @@ const DATI_CAMPI: Record<string, Omit<OpzioniCampoNumero, 'id' | 'etichetta' | '
   denteMinMm: {valore:3,passo:0.5,min:0.5,max:20,attributi:"aria-describedby=\"aiutoDente\""},
   denteMaxMm: {valore:5,passo:0.5,min:0.5,max:20,attributi:"aria-describedby=\"aiutoDente\""},
   aperturaDeg: {valore:40,passo:1,min:0,max:80},
+  denteDietroMm: {valore:0,passo:0.5,min:0,max:4},
   sormontoMm: {valore:4,passo:0.5,min:0,max:20},
   sconfinamentoMm: {valore:1,passo:0.5,min:0,max:10},
   passaggioMaxMm: {valore:30,passo:1,min:4,max:250},
@@ -176,10 +179,16 @@ export function mountPettine(root: HTMLElement, opts: { backHref?: string } = {}
         indice: 4, titolo: "Pettine", id: 'sezPettine', apribile: true, aperta: true,
         contenuto: `<div class="rg-param-grid">
     ${campo('denteInterlineMm')}
+    <div class="rg-field rg-param-grid__wide">
+      <span class="rg-field__label" id="passiEtichetta">${testiCampo('pettine', 'passoPerFilo').etichetta}</span>
+      <ul class="rg-color-map" id="passiFilo" aria-labelledby="passiEtichetta"></ul>
+      <span class="rg-field__help">${testiCampo('pettine', 'passoPerFilo').aiuto}</span>
+    </div>
     ${campo('denteMinMm')}
     ${campo('denteMaxMm')}
     <p class="rg-field__help rg-param-grid__wide" id="aiutoDente">Quanto è lungo un dente: si estrae fra questi due, e quella è la lunghezza del punto.</p>
     ${campo('aperturaDeg')}
+    ${campo('denteDietroMm')}
     <label class="rg-toggle rg-param-grid__wide">
       <input type="checkbox" id="denti" checked><span class="rg-toggle__track"></span><span>Metti i denti</span>
     </label>
@@ -281,6 +290,41 @@ export function mountPettine(root: HTMLElement, opts: { backHref?: string } = {}
       ? 'La lunghezza minima è sopra la massima: correggi uno dei due, altrimenti i denti restano tutti della misura minima.'
       : 'Quanto è lungo un dente: si estrae fra questi due, e quella è la lunghezza del punto.';
   };
+  /** Una riga per filo, nell'ordine di cucitura: la tinta e la sua densità. Vuoto = quella comune. */
+  const mostraPassi = (): void => {
+    const lista = $('passiFilo');
+    const tinte = testoSvg ? tinteDelDisegno(testoSvg, larghezzaRealeMm) : [];
+    const passi = leggiPassi(par.passoPerFilo);
+    lista.innerHTML = tinte.length ? '' : '<li><p class="rg-color-map__empty">Carica i blocchi: qui compare un campo per ogni filo.</p></li>';
+    tinte.forEach((tinta, i) => {
+      const riga = document.createElement('li');
+      riga.className = 'rg-color-map__row';
+      const pastiglia = document.createElement('span');
+      pastiglia.className = 'rg-color-map__swatch';
+      pastiglia.style.setProperty('--swatch', tinta);
+      const nome = document.createElement('span');
+      nome.className = 'rg-color-map__code';
+      nome.textContent = `${i + 1} · ${tinta.toUpperCase()}`;
+      const posto = document.createElement('span');
+      posto.className = 'rg-color-map__target';
+      posto.innerHTML = campoNumeroInline({
+        aria: `Densità del filo ${i + 1}, ${tinta.toUpperCase()}, in mm (vuoto: la densità comune)`,
+        unita: 'mm', valore: passi.get(chiaveTinta(tinta)) ?? '', passo: 0.1, min: 1, max: 8, larghezza: '6ch',
+      });
+      const el = posto.querySelector('input')!;
+      el.placeholder = n1(par.passoMm);
+      el.addEventListener('change', () => {
+        const letti = leggiPassi(par.passoPerFilo);
+        const v = leggiCampo(el);
+        if (Number.isFinite(v)) letti.set(chiaveTinta(tinta), Math.min(8, Math.max(1, v))); else letti.delete(chiaveTinta(tinta));
+        par.passoPerFilo = scriviPassi(letti);
+        impostaNumero(el, letti.get(chiaveTinta(tinta)) ?? NaN);
+        daRifare();
+      });
+      riga.append(pastiglia, nome, posto);
+      lista.append(riga);
+    });
+  };
   for (const c of CAMPI) {
     const el = input(c.id);
     impostaNumero(el, Number(par[c.key]));
@@ -291,6 +335,7 @@ export function mountPettine(root: HTMLElement, opts: { backHref?: string } = {}
       (par[c.key] as number) = v;
       impostaNumero(el, v);
       controllaDente();
+      if (c.key === 'passoMm') mostraPassi();
       daRifare();
     });
   }
@@ -407,6 +452,7 @@ export function mountPettine(root: HTMLElement, opts: { backHref?: string } = {}
     info.innerHTML = `<dt>Misura</dt><dd>${n1(disegno.larghezza)} × ${n1(disegno.altezza)} mm</dd><dt>Gruppi</dt><dd>${gruppi}</dd>`;
     ($('genBtn') as HTMLButtonElement).disabled = false;
     $('status').textContent = 'Pronto: premi «Genera».';
+    mostraPassi();
     mostraRitaglio();
     mostraDisegno();
   };
@@ -526,6 +572,11 @@ export function mountPettine(root: HTMLElement, opts: { backHref?: string } = {}
       const v = sp[c.key];
       if (typeof v === 'number' && Number.isFinite(v)) { (par[c.key] as number) = Math.min(c.max, Math.max(c.min, v)); impostaNumero(input(c.id), par[c.key] as number); }
     }
+    // un progetto di prima non ha queste due voci: si riapre com'era, con una densità sola e senza dente all'indietro
+    if (sp) {
+      par.passoPerFilo = scriviPassi(leggiPassi(sp.passoPerFilo));
+      if (typeof sp.denteDietroMm !== 'number') { par.denteDietroMm = 0; impostaNumero(input('denteDietroMm'), 0); }
+    }
     if (sp && typeof sp.denti === 'boolean') { par.denti = sp.denti; input('denti').checked = sp.denti; }
     if (sp && typeof sp.mostraNudi === 'boolean') { par.mostraNudi = sp.mostraNudi; input('mostraNudi').checked = sp.mostraNudi; }
     if (sp && typeof sp.mostraPassaggi === 'boolean') { par.mostraPassaggi = sp.mostraPassaggi; input('mostraPassaggi').checked = sp.mostraPassaggi; }
@@ -545,6 +596,7 @@ export function mountPettine(root: HTMLElement, opts: { backHref?: string } = {}
     if (r && typeof r.larghezza === 'number') { rit.x = r.x; rit.y = r.y; rit.larghezza = r.larghezza; rit.altezza = r.altezza; }
     else { rit.x = 0; rit.y = 0; rit.larghezza = 0; rit.altezza = 0; }
     controllaDente();
+    mostraPassi();
     mostraRitaglio();
     mostraDisegno();
     const senzaFoto = p.nomeFoto ? ` La fotografia («${String(p.nomeFoto)}») va ricaricata a mano.` : '';
@@ -583,6 +635,7 @@ export function mountPettine(root: HTMLElement, opts: { backHref?: string } = {}
           ['Linee di base', `${n0(s.tratti)} · ${n1(s.basiM)} m`],
         ];
         if (s.denti) righe.push(['Denti', `${n0(s.denti)} · ${n1(s.filoDentiM)} m`]);
+        if (s.dentiDietro) righe.push(['Denti all\'indietro', n0(s.dentiDietro)]);
         righe.push(['Scoperto', `${n1(s.nudoFiloPct)} %`]);
         righe.push(['Spaziatura', `${n1(s.spaziaturaMedianaMm)} mm · il 10% sotto ${n1(s.spaziaturaDecimoMm)}`]);
         righe.push(['Righe addosso', `${n1(s.righeAddossoPct)} % · in un gruppo ${n1(s.righeAddossoStessoGruppoPct)} %`]);
@@ -645,5 +698,6 @@ export function mountPettine(root: HTMLElement, opts: { backHref?: string } = {}
   });
 
   controllaDente();
+  mostraPassi();
   mostraRitaglio();
 }

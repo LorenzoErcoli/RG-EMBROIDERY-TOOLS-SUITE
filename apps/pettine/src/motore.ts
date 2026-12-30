@@ -79,6 +79,20 @@ export interface ParametriPettine {
   denteMaxMm: number;
   passoMm: number;
   aperturaDeg: number;
+  /**
+   * LA DENSITA' PER FILO (Lorenzo, 2026-12-30: «aggiungi la possibilità di cambiare densità per ogni
+   * filo, di default tutto uguale»). Una voce per filo, `tinta=passo` separate da uno spazio, con la
+   * tinta com'è scritta nel file: `#f0f0ee=1.2 #898885=1.6`. Una tinta che non c'è usa `passoMm`.
+   */
+  passoPerFilo?: string;
+  /**
+   * IL DENTE ALL'INDIETRO (mm; 0 = spento). Dove un colore finisce e nessuna riga cucita dopo copre il
+   * dietro del pettine, la linea di base resta a vista come una riga dritta. Lorenzo (2026-12-30):
+   * «che si spostasse un po' più su la linea e il dente è avanti e dietro, così magari si vede meno il
+   * finale della linea». Lì la base si sposta verso il chiaro di metà di questa misura (mai più di
+   * mezzo passo fra le linee) e ogni radice cuce anche un dente corto all'indietro.
+   */
+  denteDietroMm?: number;
   /** Sotto questa larghezza di transizione il bordo è netto e il dente si ferma (mm). */
   nettoMm: number;
   /** Mettere i denti (senza, solo le basi: si guarda la struttura). */
@@ -151,6 +165,7 @@ export const parametriPettineDefault: ParametriPettine = {
   basiMm: 2, sormontoMm: 4, addolcisciMm: 0.15, lisciaMaxMm: 8, spianaMm: 5, chiudiMm: 3,
   traslaMaxMm2: 9000, sconfinaMm: 1,
   denteMinMm: 3, denteMaxMm: 5, passoMm: 1.5, aperturaDeg: 40, nettoMm: 2.5,
+  passoPerFilo: '', denteDietroMm: 0,
   denti: true, modo: 'auto', mostraNudi: false, mostraPassaggi: true,
   passaggioMaxMm: 30, tintaMinimaMm: 6, passaggioNascostoMm: 400, senzaPassaggiUltimiColori: 0, dst: true,
 };
@@ -163,6 +178,8 @@ export interface StatistichePettine {
   tratti: number; trattiCorti: number; basiM: number;
   rammendi: number;
   denti: number; filoDentiM: number; dentiFermati: number; dentiAttraversano: number;
+  /** Denti cuciti all'indietro, dove il dietro di una riga resta a vista (`denteDietroMm`). */
+  dentiDietro: number;
   nudoPct: number; densoPct: number; nudoFiloPct: number;
   /** La spaziatura vera fra le righe, in millimetri, e quanto spesso si stringono. */
   spaziaturaMedianaMm: number; spaziaturaDecimoMm: number;
@@ -223,6 +240,65 @@ export interface EsitoPettine {
   note: string[];
 }
 
+interface Forma { colore: string; punti: Polyline; area: number }
+
+/** Come si scrive una tinta in `passoPerFilo`: minuscola e senza spazi. */
+export const chiaveTinta = (tinta: string): string => tinta.replace(/\s+/g, '').toLowerCase();
+
+/** `passoPerFilo` letto: tinta → passo fra i denti (mm, mai sotto 1). Le voci che non si leggono non contano. */
+export function leggiPassi(testo: unknown): Map<string, number> {
+  const out = new Map<string, number>();
+  if (typeof testo !== 'string') return out;
+  for (const voce of testo.trim().split(/\s+/)) {
+    const taglio = voce.lastIndexOf('=');
+    const v = Number(voce.slice(taglio + 1));
+    if (taglio > 0 && Number.isFinite(v) && v > 0) out.set(chiaveTinta(voce.slice(0, taglio)), Math.max(1, v));
+  }
+  return out;
+}
+
+export const scriviPassi = (passi: Map<string, number>): string => [...passi].map(([t, v]) => `${t}=${v}`).join(' ');
+
+/** Quanto è chiara una tinta, da 0 a 1: è l'ordine di cucitura, dal chiaro allo scuro. */
+function luminosita(hex: string): number {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) return 1;
+  const n = parseInt(m[1], 16);
+  return (0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255;
+}
+
+/** I gruppi del file con le loro forme, in millimetri, e le tinte nell'ordine di cucitura. */
+function leggiGruppi(testo: string, larghezzaRealeMm: number): { famiglie: Array<{ nome: string; forme: Forma[] }>; colori: string[]; WM: number; HM: number } {
+  const viewBox = /viewBox="([^"]+)"/.exec(testo)![1];
+  const [vbW, vbH] = viewBox.split(/\s+/).slice(2).map(Number);
+  const K = larghezzaRealeMm / vbW;
+  const WM = vbW * K, HM = vbH * K;
+  const stili = new Map<string, string>();
+  for (const m of testo.matchAll(/\.(st\d+)\s*\{[^}]*fill:\s*([^;}\s]+)/g)) stili.set(m[1], m[2]);
+  const famiglie: Array<{ nome: string; forme: Forma[] }> = [];
+  for (const m of testo.matchAll(/<g id="(Livello_\d+)"[^>]*>([\s\S]*?)(?=<g id="Livello_\d+"|<\/svg>)/g)) {
+    const forme: Forma[] = [];
+    for (const el of m[2].matchAll(/<(path|polygon)\b[^>]*>/g)) {
+      const cls = /class="(st\d+)"/.exec(el[0])?.[1];
+      const colore = (cls && stili.get(cls)) || /fill="([^"]+)"/.exec(el[0])?.[1] || '#808080';
+      const letto = parseSvgPolylines(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}">${el[0].replace(/class="st\d+"/, 'fill="#000"')}</svg>`, {});
+      for (const p of letto.polylines) {
+        const pl = p.map((q) => ({ x: q.x * K, y: q.y * K }));
+        const area = Math.abs(polygonArea(pl));
+        if (pl.length >= 3 && area > 5) forme.push({ colore, punti: pl, area });
+      }
+    }
+    if (forme.length) famiglie.push({ nome: m[1], forme });
+  }
+  const colori = [...new Set(famiglie.flatMap((f) => f.forme.map((x) => x.colore)))].sort((a, b) => luminosita(b) - luminosita(a));
+  return { famiglie, colori, WM, HM };
+}
+
+/** Le tinte che il ricamo userà, nell'ordine di cucitura (ago 1, 2, 3…): serve al pannello prima di generare. */
+export function tinteDelDisegno(testoSvg: string, larghezzaRealeMm: number): string[] {
+  try { return leggiGruppi(testoSvg, larghezzaRealeMm).colori; } catch { return []; }
+}
+
 export function costruisciPettine(ing: IngressoPettine, par: ParametriPettine = parametriPettineDefault): EsitoPettine {
   const note: string[] = [];
   const casi: CasoStudio[] = [];
@@ -247,6 +323,9 @@ export function costruisciPettine(ing: IngressoPettine, par: ParametriPettine = 
   const DENTI = par.denti;
   const DENTE_MIN = par.denteMinMm, DENTE_MAX = par.denteMaxMm;
   const PASSO_MM = Math.max(1, par.passoMm), INCL = par.aperturaDeg, NETTO_MM = par.nettoMm;
+  // il passo fra i denti di ogni filo: quello del pannello, se quel filo non ne ha uno suo
+  const passiFilo = leggiPassi(par.passoPerFilo);
+  const DIETRO_MM = Math.max(0, par.denteDietroMm ?? 0);
   const t0 = Date.now();
 
   function caso(a: number, b: number): number {
@@ -255,39 +334,10 @@ export function costruisciPettine(ing: IngressoPettine, par: ParametriPettine = 
     h = Math.imul(h ^ (h >>> 16), 0x45d9f3b);
     return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
   }
-  const luminosita = (hex: string): number => {
-    const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
-    if (!m) return 1;
-    const n = parseInt(m[1], 16);
-    return (0.2126 * ((n >> 16) & 255) + 0.7152 * ((n >> 8) & 255) + 0.0722 * (n & 255)) / 255;
-  };
-
   // --- 1. il file --------------------------------------------------------------------------------------
-  const testo = ing.testoSvg;
-  const viewBox = /viewBox="([^"]+)"/.exec(testo)![1];
-  const [vbW, vbH] = viewBox.split(/\s+/).slice(2).map(Number);
-  const K = LARGHEZZA_REALE_MM / vbW;
-  const WM = vbW * K, HM = vbH * K;
-  const stili = new Map<string, string>();
-  for (const m of testo.matchAll(/\.(st\d+)\s*\{[^}]*fill:\s*([^;}\s]+)/g)) stili.set(m[1], m[2]);
-  interface Forma { colore: string; punti: Polyline; area: number }
-  const famiglie: Array<{ nome: string; forme: Forma[] }> = [];
-  for (const m of testo.matchAll(/<g id="(Livello_\d+)"[^>]*>([\s\S]*?)(?=<g id="Livello_\d+"|<\/svg>)/g)) {
-    const forme: Forma[] = [];
-    for (const el of m[2].matchAll(/<(path|polygon)\b[^>]*>/g)) {
-      const cls = /class="(st\d+)"/.exec(el[0])?.[1];
-      const colore = (cls && stili.get(cls)) || /fill="([^"]+)"/.exec(el[0])?.[1] || '#808080';
-      const letto = parseSvgPolylines(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}">${el[0].replace(/class="st\d+"/, 'fill="#000"')}</svg>`, {});
-      for (const p of letto.polylines) {
-        const pl = p.map((q) => ({ x: q.x * K, y: q.y * K }));
-        const area = Math.abs(polygonArea(pl));
-        if (pl.length >= 3 && area > 5) forme.push({ colore, punti: pl, area });
-      }
-    }
-    if (forme.length) famiglie.push({ nome: m[1], forme });
-  }
-  const colori = [...new Set(famiglie.flatMap((f) => f.forme.map((x) => x.colore)))].sort((a, b) => luminosita(b) - luminosita(a));
+  const { famiglie, colori, WM, HM } = leggiGruppi(ing.testoSvg, LARGHEZZA_REALE_MM);
   const rango = new Map(colori.map((c, i) => [c, i]));
+  const passoDi = (col: number): number => passiFilo.get(chiaveTinta(colori[col])) ?? PASSO_MM;
   console.log(`${WM.toFixed(1)} × ${HM.toFixed(1)} mm · ${famiglie.length} gruppi · ${colori.join(' · ')}`);
 
   // --- 2. la griglia ---------------------------------------------------------------------------------------
@@ -386,9 +436,9 @@ export function costruisciPettine(ing: IngressoPettine, par: ParametriPettine = 
     }
   };
   const perColoreDenti: string[][] = [];
-  let dentiTot = 0, filoMm = 0, fermati = 0, attraversano = 0;
+  let dentiTot = 0, filoMm = 0, fermati = 0, attraversano = 0, dentiDietro = 0;
   // I TRATTI, strutturati, per il DST: base, denti (radice, punta) e denti di sormonto per colore piu' chiaro
-  interface Tratto { col: number; fi: number; id: number; d: number; base: Point[]; denti: Array<[Point, Point]>; sotto: Map<number, Array<[Point, Point]>>; sorm?: boolean; ospite?: boolean; innestato?: boolean }
+  interface Tratto { col: number; fi: number; id: number; d: number; base: Point[]; denti: Array<[Point, Point]>; sotto: Map<number, Array<[Point, Point]>>; versi?: Point[]; dietro?: Map<Point, Point>; sorm?: boolean; ospite?: boolean; innestato?: boolean }
   const trattiTutti: Tratto[] = [];
   const cucito: Point[][] = [];   // tutto cio' che si cuce (basi e denti), per il metro del filo
   // LA COPERTURA, tenuta aggiornata mentre si cuce: celle da 0,5 mm entro 0,75 mm da un filo. Serve al
@@ -798,39 +848,55 @@ export function costruisciPettine(ing: IngressoPettine, par: ParametriPettine = 
       for (let i = 1; i < base.length; i++) { tot += Math.hypot(base[i].x - base[i - 1].x, base[i].y - base[i - 1].y); cum.push(tot); }
       const punti: Point[] = [];
       const puntiSotto = new Map<number, Point[]>();
-      let k = 0;
-      for (let d = 0; d <= tot; d += PASSO_MM, k++) {
-        let i = 1;
-        while (i < cum.length - 1 && cum[i] < d) i++;
-        const tt = (d - cum[i - 1]) / Math.max(1e-9, cum[i] - cum[i - 1]);
-        const pa = base[i - 1], pb = base[i];
-        const p = { x: pa.x + (pb.x - pa.x) * tt, y: pa.y + (pb.y - pa.y) * tt };
-        const v = gradVersoA(p);
-        if (v.x === 0 && v.y === 0) continue;
-        const r1 = caso(famiglia * 7919 + idLiv, k * 2), r2 = caso(famiglia * 104729 + idLiv, k * 2 + 1);
-        let lung = DENTE_MIN + (DENTE_MAX - DENTE_MIN) * r1;
-        const ang = ((r2 * 2 - 1) * INCL * Math.PI) / 180;
-        const ux = v.x * Math.cos(ang) - v.y * Math.sin(ang), uy = v.x * Math.sin(ang) + v.y * Math.cos(ang);
-        for (let s = 0.5; s <= lung; s += 0.5) {
-          const qq = { x: p.x + ux * s, y: p.y + uy * s };
-          if (famIn(qq) === famiglia || dentroFam(qq)) continue;
-          if (!sfumaQui(qq, { x: ux, y: uy })) { lung = Math.max(0.5, s - 0.25); fermati++; } else attraversano++;
-          break;
+      // un giro sulla linea, un dente ogni `passo`: `metti` riceve radice, punta, e la tinta piu' chiara
+      // sotto cui il dente va cucito anche (-1 se non c'e')
+      const giro = (passo: number, conta: boolean, metti: (p: Point, punta: Point, colLa: number) => void): void => {
+        let k = 0;
+        for (let d = 0; d <= tot; d += passo, k++) {
+          let i = 1;
+          while (i < cum.length - 1 && cum[i] < d) i++;
+          const tt = (d - cum[i - 1]) / Math.max(1e-9, cum[i] - cum[i - 1]);
+          const pa = base[i - 1], pb = base[i];
+          const p = { x: pa.x + (pb.x - pa.x) * tt, y: pa.y + (pb.y - pa.y) * tt };
+          const v = gradVersoA(p);
+          if (v.x === 0 && v.y === 0) continue;
+          const r1 = caso(famiglia * 7919 + idLiv, k * 2), r2 = caso(famiglia * 104729 + idLiv, k * 2 + 1);
+          let lung = DENTE_MIN + (DENTE_MAX - DENTE_MIN) * r1;
+          const ang = ((r2 * 2 - 1) * INCL * Math.PI) / 180;
+          const ux = v.x * Math.cos(ang) - v.y * Math.sin(ang), uy = v.x * Math.sin(ang) + v.y * Math.cos(ang);
+          for (let s = 0.5; s <= lung; s += 0.5) {
+            const qq = { x: p.x + ux * s, y: p.y + uy * s };
+            if (famIn(qq) === famiglia || dentroFam(qq)) continue;
+            if (!sfumaQui(qq, { x: ux, y: uy })) { lung = Math.max(0.5, s - 0.25); if (conta) fermati++; } else if (conta) attraversano++;
+            break;
+          }
+          const punta = { x: p.x + ux * lung, y: p.y + uy * lung };
+          if (conta) { dentiTot++; filoMm += 2 * lung; }
+          const qq = { x: p.x + v.x * SORM_MM, y: p.y + v.y * SORM_MM };
+          const colLa = famIn(qq) === famiglia ? tintaIn(qq) : -1;
+          metti(p, punta, colLa >= 0 && colLa < col ? colLa : -1);
         }
-        const punta = { x: p.x + ux * lung, y: p.y + uy * lung };
+      };
+      const mettiSotto = (c: number, p: Point, punta: Point): void => {
+        const l = puntiSotto.get(c) ?? []; l.push(p, punta, p); puntiSotto.set(c, l);
+        const ls = sottoOut.get(c) ?? []; ls.push([p, punta]); sottoOut.set(c, ls);
+      };
+      // i denti di sormonto li cuce il filo piu' chiaro: se quello ha un passo suo, si rifa' il giro col suo
+      const passo = passoDi(col);
+      const altriPassi = new Set<number>();
+      giro(passo, true, (p, punta, colLa) => {
         punti.push(p, punta, p);
         dentiOut.push([p, punta]);
-        dentiTot++; filoMm += 2 * lung;
-        const qq = { x: p.x + v.x * SORM_MM, y: p.y + v.y * SORM_MM };
-        const colLa = famIn(qq) === famiglia ? tintaIn(qq) : -1;
-        if (colLa >= 0 && colLa < col) { const l = puntiSotto.get(colLa) ?? []; l.push(p, punta, p); puntiSotto.set(colLa, l); const ls = sottoOut.get(colLa) ?? []; ls.push([p, punta]); sottoOut.set(colLa, ls); }
-      }
+        if (colLa < 0) return;
+        if (passoDi(colLa) === passo) mettiSotto(colLa, p, punta); else altriPassi.add(colLa);
+      });
+      for (const c of altriPassi) giro(passoDi(c), false, (p, punta, colLa) => { if (colLa === c) mettiSotto(c, p, punta); });
       // LA SOGLIA: dentro una corsa di denti il segmento piu' lungo che il filo fa davvero e' il
       // dente stesso (radice -> punta), non il passo. Con la soglia sul passo — due volte 1,5 mm —
       // ogni dente sopra i 4 mm veniva staccato dal disegno: nell'anteprima sparivano i denti e
       // restavano le sole basi. Il passo fra due radici e' sempre piu' corto del dente, quindi la
       // soglia giusta e' la lunghezza massima del dente con un margine.
-      const SOGLIA_DISEGNO = Math.max(DENTE_MAX, PASSO_MM) + 1;
+      const SOGLIA_DISEGNO = Math.max(DENTE_MAX, PASSO_MM, ...passiFilo.values()) + 1;
       if (punti.length >= 3) { perColoreDenti[col].push(viaSpezzato(punti, SOGLIA_DISEGNO)); cuci(punti); }
       for (const [c, l] of puntiSotto) if (l.length >= 3) perColoreDenti[c].push(viaSpezzato(l, SOGLIA_DISEGNO));
       return { denti: dentiOut, sotto: sottoOut };
@@ -861,9 +927,11 @@ export function costruisciPettine(ing: IngressoPettine, par: ParametriPettine = 
         let cur: Point[] = [], curCol = -2;
         const chiudi = (): void => {
           if (cur.length >= 2 && curCol >= 0 && lunghezza(cur) >= 1.5) {
-            perColore[curCol].push(via(cur)); const copia = cur.slice(); lineeFinali.push({ id: idLivello, punti: copia }); cuci(copia); stendi(copia);
+            // due tratti vicini hanno in comune il punto dove cambia il colore: chi sposta la base ne vuole una copia
+            perColore[curCol].push(via(cur)); const copia = DIETRO_MM > 0 ? cur.map((p) => ({ ...p })) : cur.slice(); lineeFinali.push({ id: idLivello, punti: copia }); cuci(copia); stendi(copia);
             const t: Tratto = { col: curCol, fi, id: idLivello, d, base: copia, denti: [], sotto: new Map() };
             if (DENTI) { const r = pettina(cur, curCol, fi, idLivello); t.denti = r.denti; t.sotto = r.sotto; }
+            if (DIETRO_MM > 0) t.versi = copia.map(gradVersoA);
             trattiTutti.push(t);
           }
           cur = []; curCol = -2;
@@ -1196,6 +1264,112 @@ export function costruisciPettine(ing: IngressoPettine, par: ParametriPettine = 
       chiudi();
     }
   });
+  /**
+   * L'ULTIMA RIGA DI UN COLORE: UN DENTE ANCHE ALL'INDIETRO (Lorenzo, 2026-12-30). Il pettine punta al
+   * chiaro e il suo dietro lo copre la riga dopo; dove la riga dopo non c'e' resta la linea di base,
+   * dritta e a vista. Si cerca punto per punto: una base e' SCOPERTA dove nessun dente di una riga
+   * cucita dopo (stesso colore e stesso gruppo ma piu' lontana dal muro, oppure un colore piu' scuro)
+   * le passa vicino. Li' la base si sposta verso il chiaro e ogni radice cuce anche un dente corto
+   * dall'altra parte, lungo almeno quanto lo spostamento: arriva dov'era la linea.
+   * Si fa qui, prima di ogni misura e della cucitura, perche' da qui in poi la base buona e' una sola.
+   */
+  if (DENTI && DIETRO_MM > 0) {
+    const SPOSTA = Math.min(DIETRO_MM / 2, BASI_MM / 2);
+    const MINIMO = 1.15;          // mai sotto il millimetro (R3), nemmeno dopo che il DST ha arrotondato i due capi al decimo
+    const LATO = 3;               // il lato della griglia di ricerca
+    const griglia = new Map<number, Array<{ t: Tratto; a: Point; b: Point }>>();
+    const chiave = (gx: number, gy: number): number => gx * 100003 + gy;
+    for (const t of trattiTutti) for (const [a, b] of t.denti) {
+      const viste = new Set<number>();
+      const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y)));
+      for (let k = 0; k <= n; k++) viste.add(chiave(Math.floor((a.x + ((b.x - a.x) * k) / n) / LATO), Math.floor((a.y + ((b.y - a.y) * k) / n) / LATO)));
+      for (const k of viste) { const l = griglia.get(k) ?? []; l.push({ t, a, b }); griglia.set(k, l); }
+    }
+    const daSegmento = (p: Point, a: Point, b: Point): number => {
+      const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy;
+      const u = l2 > 0 ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / l2)) : 0;
+      return Math.hypot(p.x - a.x - dx * u, p.y - a.y - dy * u);
+    };
+    const dopo = (altra: Tratto, t: Tratto): boolean => altra.col > t.col || (altra.col === t.col && altra.fi === t.fi && altra.d > t.d + 1e-6);
+    const coperta = (p: Point, t: Tratto): boolean => {
+      const gx = Math.floor(p.x / LATO), gy = Math.floor(p.y / LATO);
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) for (const s of griglia.get(chiave(gx + dx, gy + dy)) ?? []) {
+        if (s.t !== t && dopo(s.t, t) && daSegmento(p, s.a, s.b) < Math.min(LATO, Math.max(1.2, passoDi(s.t.col) * 0.8))) return true;
+      }
+      return false;
+    };
+    // prima si decide per tutte, poi si sposta: spostando intanto, una riga cambierebbe la risposta di un'altra
+    const scoperte = trattiTutti.map((t) => {
+      const s = t.versi ? t.base.map((p) => !coperta(p, t)) : t.base.map(() => false);
+      const passata = (valore: boolean, min: number, ancheAiCapi: boolean): void => {
+        for (let i = 0; i < s.length;) {
+          let j = i; while (j < s.length && s[j] === s[i]) j++;
+          if (s[i] === valore && j - i < min && (ancheAiCapi || (i > 0 && j < s.length))) for (let k = i; k < j; k++) s[k] = !valore;
+          i = j;
+        }
+      };
+      passata(false, 6, false);   // un varco sotto i 3 mm non interrompe il tratto scoperto
+      passata(true, 8, true);     // un tratto scoperto sotto i 4 mm non merita lo spostamento
+      return s;
+    });
+    trattiTutti.forEach((t, quale) => {
+      const s = scoperte[quale];
+      if (!t.versi || !s.includes(true)) return;
+      // quanto pesa lo spostamento: pieno dentro il tratto scoperto, a zero in 2 mm dove la riga torna coperta
+      const peso = s.map((v, i) => {
+        if (!v) return 0;
+        let w = 1;
+        for (let k = 1; k <= 4; k++) if ((i - k >= 0 && !s[i - k]) || (i + k < s.length && !s[i + k])) { w = k / 5; break; }
+        return w;
+      });
+      const vecchia = t.base.map((p) => ({ ...p }));
+      const versi = t.versi;
+      const vicino = (p: Point): number => { let b = 0, m = Infinity; for (let i = 0; i < vecchia.length; i++) { const dd = (vecchia[i].x - p.x) ** 2 + (vecchia[i].y - p.y) ** 2; if (dd < m) { m = dd; b = i; } } return b; };
+      t.base.forEach((p, i) => { p.x += versi[i].x * SPOSTA * peso[i]; p.y += versi[i].y * SPOSTA * peso[i]; });
+      // la radice si sposta con la base, la punta resta dov'e': davanti il pettine copre come prima
+      const mosse = new Set<Point>();
+      const muovi = ([radice, punta]: [Point, Point]): number => {
+        const i = vicino(radice);
+        if (mosse.has(radice)) return i;
+        mosse.add(radice);
+        radice.x += versi[i].x * SPOSTA * peso[i]; radice.y += versi[i].y * SPOSTA * peso[i];
+        // un dente gia' corto (fermato a un bordo netto) finirebbe dietro la radice: si azzera, e non si cuce
+        if ((punta.x - radice.x) * versi[i].x + (punta.y - radice.y) * versi[i].y < 0.5) { punta.x = radice.x; punta.y = radice.y; }
+        return i;
+      };
+      t.dietro = new Map();
+      t.denti.forEach((dente, n) => {
+        const i = muovi(dente);
+        if (!s[i]) return;
+        const r = dente[0], v = versi[i];
+        if (v.x === 0 && v.y === 0) return;
+        const ang = ((caso(t.fi * 15485863 + t.id, n * 2 + 1) * 2 - 1) * INCL * Math.PI) / 180;
+        const ux = -(v.x * Math.cos(ang) - v.y * Math.sin(ang)), uy = -(v.x * Math.sin(ang) + v.y * Math.cos(ang));
+        let L = Math.max(MINIMO, DIETRO_MM * (0.6 + 0.4 * caso(t.fi * 32452843 + t.id, n * 2)));
+        // a un bordo netto si ferma dov'era la linea, come fanno i denti davanti
+        for (let q = 0.5; q <= L; q += 0.5) {
+          const qq = { x: r.x + ux * q, y: r.y + uy * q };
+          if (famIn(qq) === t.fi) continue;
+          if (!sfumaQui(qq, { x: ux, y: uy })) L = Math.max(MINIMO, Math.min(L, q - 0.25));
+          break;
+        }
+        t.dietro!.set(r, { x: r.x + ux * L, y: r.y + uy * L });
+        dentiDietro++; filoMm += 2 * L;
+      });
+      for (const l of t.sotto.values()) l.forEach(muovi);
+    });
+    // il disegno, la copertura e la mappa delle basi si rifanno: la linea di prima non c'e' piu'
+    cop.fill(0); soprafilo.fill(0); cucito.length = 0;
+    for (const l of [...perColore, ...perColoreDenti]) l.length = 0;
+    const SOGLIA = Math.max(DENTE_MAX, PASSO_MM, DIETRO_MM, ...passiFilo.values()) + 1;
+    for (const t of trattiTutti) {
+      perColore[t.col].push(via(t.base)); cuci(t.base); stendi(t.base);
+      const punti = t.denti.flatMap(([r, tip]) => { const d = t.dietro?.get(r); return d ? [r, tip, r, d, r] : [r, tip, r]; });
+      if (punti.length >= 3) { perColoreDenti[t.col].push(viaSpezzato(punti, SOGLIA)); cuci(punti); }
+      for (const [c, l] of t.sotto) { const q = l.flatMap(([r, tip]) => [r, tip, r]); if (q.length >= 3) perColoreDenti[c].push(viaSpezzato(q, SOGLIA)); }
+    }
+    console.log(`DENTE ALL'INDIETRO: ${dentiDietro} denti su ${trattiTutti.filter((t) => t.dietro?.size).length} righe che restano a vista dietro (linea spostata di ${SPOSTA.toFixed(1)} mm)`);
+  }
   const lung = lineeFinali.map((l) => { let t = 0; for (let i = 1; i < l.punti.length; i++) t += Math.hypot(l.punti[i].x - l.punti[i - 1].x, l.punti[i].y - l.punti[i - 1].y); return t; });
   const trattiCorti = lung.filter((v) => v < 5).length;
   const basiM = lung.reduce((a, b) => a + b, 0) / 1000;
@@ -2075,7 +2249,7 @@ const spaziatura = { mediana: 0, decimo: 0, sottoMezzoPasso: 0, sottoMezzoPassoS
       const b0 = inverso ? t.base[t.base.length - 1] : t.base[0], b1 = inverso ? t.base[0] : t.base[t.base.length - 1];
       seq.push(b0);
       if (!denti.length) { for (const q of ricampiona(inverso ? [...t.base].reverse() : t.base, 2)) seq.push(q); }
-      for (const [r, tip] of denti) { if (dist(r, tip) < MIN_MM) { dentiSaltati++; seq.push(r); continue; } seq.push(r, tip, r); }
+      for (const [r, tip] of denti) { if (dist(r, tip) < MIN_MM) { dentiSaltati++; seq.push(r); } else seq.push(r, tip, r); const d = t.dietro?.get(r); if (d) seq.push(d, r); }
       seq.push(b1);
       // un capo di base a meno di un millimetro dalla prima o ultima radice si lascia: l'ultima
       // radice sta a meno di un passo dal capo, e a rovescio faceva un punto da 0,8 mm (783 casi)
@@ -2108,8 +2282,8 @@ const spaziatura = { mediana: 0, decimo: 0, sottoMezzoPasso: 0, sottoMezzoPassoS
       for (const q of ritorno) seq.push(q);
       return seq;
     };
-    const eDente = (ts: Tratto[], q: Point): boolean => ts.some((t) => t.denti.some(([r, tip]) => r === q || tip === q));
-    const ePunta = (ts: Tratto[], q: Point): boolean => ts.some((t) => t.denti.some(([, tip]) => tip === q));
+    const eDente = (ts: Tratto[], q: Point): boolean => ts.some((t) => t.denti.some(([r, tip]) => r === q || tip === q || t.dietro?.get(r) === q));
+    const ePunta = (ts: Tratto[], q: Point): boolean => ts.some((t) => t.denti.some(([r, tip]) => tip === q || t.dietro?.get(r) === q));
     for (let c = 0; c < colori.length; c++) {
       ago = c + 1;
       apri();
@@ -2479,6 +2653,8 @@ const spaziatura = { mediana: 0, decimo: 0, sottoMezzoPasso: 0, sottoMezzoPassoS
             // passaggio sotto il millimetro non si cuce) e un punto forzato li' sarebbe sotto R3
             if (fuori) { prossimoTratto = t; vaiA(r, MACCHIA_CORRIDOIO_MM); fuori = false; } else cuciA(r, n > 0);
             if (dist(r, tip) < MIN_MM) dentiSaltati++; else { cuciA(tip, true, r); cuciA(r, true, r); }
+            const indietro = t.dietro?.get(r);
+            if (indietro) { cuciA(indietro, true, r); cuciA(r, true, r); }
             for (const ins of dentro) {
               if (ins.dente !== n) continue;
               // il primo corridoio puo' essere lungo: e' quello promesso al momento di decidere
@@ -2623,7 +2799,7 @@ const spaziatura = { mediana: 0, decimo: 0, sottoMezzoPasso: 0, sottoMezzoPassoS
         famiglie: famOk, famiglieSaltate: famSaltate,
         tratti: lineeFinali.length, trattiCorti: trattiCorti, basiM: basiM,
         rammendi,
-        denti: dentiTot, filoDentiM: filoMm / 1000, dentiFermati: fermati, dentiAttraversano: attraversano,
+        denti: dentiTot, filoDentiM: filoMm / 1000, dentiFermati: fermati, dentiAttraversano: attraversano, dentiDietro,
         nudoPct: (nude / Math.max(1, dentro)) * 100,
         densoPct: (dense / Math.max(1, dentro)) * 100,
         nudoFiloPct: nudoFiloPct,

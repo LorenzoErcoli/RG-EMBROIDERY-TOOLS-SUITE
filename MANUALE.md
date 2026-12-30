@@ -369,6 +369,11 @@ sola: decidere dove il bordo fra due blocchi **stacca** (e allora il dente si fe
    si estrae a caso fra le due: è la varietà a fare l'effetto sfrangiato. L'**apertura** è di quanto
    ogni dente si scosta dal verso del chiaro. Togliendo i denti restano le sole linee di base: si
    guarda la struttura in un attimo, e non si costruisce il DST.
+   - **Densità per filo**: caricati i blocchi compare un campo per ogni filo, nell'ordine di cucitura.
+     Vuoto vuol dire «la densità comune»; un numero vale solo per quel filo (più basso = più fitto).
+   - **Dente all'indietro**: dove un colore finisce e nessun'altra riga gli copre il dietro, l'ultima
+     linea resta a vista, dritta. Con un numero qui (per cominciare 2 mm) la linea si sposta di 1 mm
+     verso il chiaro e cuce denti corti anche all'indietro. Le righe coperte non cambiano. 0 = spento.
 5. **Sovrapposizione** — il sormonto: se entro tanto, verso il chiaro, c'è una tinta più chiara, il
    dente si cuce **anche** con quella, prima e sotto. È così che alla giunta non si vede la tela.
 6. **Curve** — i gruppi più piccoli della soglia di *traslazione* si costruiscono spostando il muro

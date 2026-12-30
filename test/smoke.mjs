@@ -74,7 +74,7 @@ export { stratiCross as csStratiCross, modulePathOf as csModulePathOf, designIsM
 export { tileDiff as csTileDiff, moduleMarkAt as csModuleMarkAt } from ${JSON.stringify(posix('packages/punto-croce/src/module.ts'))};
 export { brushFor as csBrushFor, prevailingStitch as csPrevailingStitch, halfEdits as csHalfEdits, stitchLegs as csStitchLegs, freePoint as csFreePoint } from ${JSON.stringify(posix('packages/punto-croce/src/model.ts'))};
 export { lumaOf as csLumaOf, evalOrder as csEvalOrder, suggestOrders as csSuggestOrders } from ${JSON.stringify(posix('apps/cross-stitch/src/ordine.ts'))};
-export { costruisciPettine, parametriPettineDefault } from ${JSON.stringify(posix('apps/pettine/src/motore.ts'))};
+export { costruisciPettine, parametriPettineDefault, tinteDelDisegno, leggiPassi } from ${JSON.stringify(posix('apps/pettine/src/motore.ts'))};
 export { generaLinee, programmaLinee, pezzoPiuLungo, PARAMETRI_DAVANTI, PARAMETRI_LATO, ROMBO_RIFERIMENTO } from ${JSON.stringify(posix('apps/cannage-rafia/src/linee.ts'))};
 export { reticoloDaZone, contornoDaZone, zoneDaModello, lineeDaModello } from ${JSON.stringify(posix('apps/cannage-rafia/src/reticolo.ts'))};
 export { leggiReticolo, reticoloCurvoDaZone, mappaBlocchi } from ${JSON.stringify(posix('apps/cannage-rafia/src/curvo.ts'))};
@@ -5267,6 +5267,61 @@ console.log('Il punto pettine: il ricamo esce, e il progetto torna dentro il fil
     }
   }
   check('il disegno contiene tutto il filo, denti compresi', filoDisegnato / 1000 > (st.basiM + st.filoDentiM) * 0.9, true);
+
+  // LA DENSITA' PER FILO (Lorenzo, 2026-12-30: «cambiare densita' per ogni filo, di default tutto uguale»)
+  const impronta = (b) => Buffer.from(b).toString('base64');
+  const conPar = (altri) => rg.costruisciPettine({ testoSvg: svgPettine, larghezzaRealeMm: 60, foto: null, progetto }, { ...par, ...altri });
+  const puntiPerAgo = (e) => { const m = {}; for (const p of e.percorsi) m[p.needle] = (m[p.needle] ?? 0) + p.points_mm.length; return m; };
+  const tinte = rg.tinteDelDisegno(svgPettine, 60);
+  check('il pannello conosce i fili prima di generare, nello stesso ordine degli aghi', tinte, st.colori);
+  check('un filo con la stessa densita' + String.fromCharCode(39) + ' degli altri da' + String.fromCharCode(39) + ' lo stesso file, byte per byte',
+    impronta(conPar({ passoPerFilo: `${tinte[0].toUpperCase()}=1.5` }).dst) === impronta(es.dst), true);
+  {
+    // il filo del pettine per ago: piu' fitto il primo, gli altri restano com'erano (cambiano solo i passaggi)
+    const fitto = conPar({ passoPerFilo: `${tinte[0]}=1` });
+    const a = puntiPerAgo(es), b = puntiPerAgo(fitto);
+    check('il primo filo a 1 mm invece di 1,5 ha almeno un quarto di punti in piu' + String.fromCharCode(39), b[1] > a[1] * 1.25, true);
+    check('...e gli altri fili restano com' + String.fromCharCode(39) + 'erano (entro il 5%)', [2, 3, 4].every((n) => Math.abs(b[n] / a[n] - 1) < 0.05), true);
+    check('...sempre senza punti corti e senza righe fuori ordine', [fitto.statistiche.puntiCorti, fitto.statistiche.righeFuoriOrdine], [0, 0]);
+  }
+  check('una densita' + String.fromCharCode(39) + ' scritta male non conta, e sotto 1 mm non si scende',
+    [[...rg.leggiPassi('#AA0000=0.4 ciao #bb0000= =2 #cc0000=1.7')], rg.leggiPassi(undefined).size], [[['#aa0000', 1], ['#cc0000', 1.7]], 0]);
+
+  // IL DENTE ALL'INDIETRO dove un colore finisce a vista (Lorenzo, 2026-12-30)
+  // le basi sono i tracciati pari del disegno (basi e denti, un paio per filo): stessi punti, spostati al massimo di 1 mm
+  const basiDi = (e) => [...e.svg.matchAll(/<path d="([^"]*)"[^>]*stroke-width="0.1"/g)].filter((_, i) => i % 2 === 0)
+    .flatMap((m) => [...m[1].matchAll(/(-?[0-9.]+) (-?[0-9.]+)/g)].map((q) => [Number(q[1]), Number(q[2])]));
+  {
+    const dietro = conPar({ denteDietroMm: 2 });
+    const sd = dietro.statistiche;
+    check('il dente all' + String.fromCharCode(39) + 'indietro c' + String.fromCharCode(39) + 'e' + String.fromCharCode(39) + ' solo se lo si chiede', [st.dentiDietro, sd.dentiDietro > 10], [0, true]);
+    check('...e solo sulle righe che restano a vista: meno di un dente su dieci', sd.dentiDietro < sd.denti * 0.1, true);
+    check('...senza punti corti, senza righe fuori ordine, col pannello coperto', [sd.puntiCorti, sd.righeFuoriOrdine, sd.nudoFiloPct < 1], [0, 0, true]);
+    const prima = basiDi(es), poi = basiDi(dietro);
+    const mosse = prima.map((p, i) => Math.hypot(p[0] - (poi[i]?.[0] ?? 1e9), p[1] - (poi[i]?.[1] ?? 1e9)));
+    check('la linea si sposta di 1 mm e mai di piu' + String.fromCharCode(39) + ' (nessun punto spostato due volte)', [prima.length === poi.length, Math.max(...mosse) > 0.9, Math.max(...mosse) < 1.1], [true, true, true]);
+    check('...e quasi tutte le altre linee restano ferme', mosse.filter((m) => m < 0.02).length > mosse.length * 0.8, true);
+    // i denti all'indietro sono cuciti davvero: dal DST, il filo in piu' e' il loro
+    check('i denti all' + String.fromCharCode(39) + 'indietro sono nel DST, non solo nel disegno', rg.misuraDst(dietro.dst).punti - rg.misuraDst(es.dst).punti > sd.dentiDietro, true);
+  }
+  // DUE CASI DIFFICILI, su un disegno fatto apposta: un blocco con una fascia chiara e sotto due tinte affiancate (l'ultima
+  // riga cambia colore a meta'), e dietro un blocco chiaro, cucito prima. La fotografia stacca di netto fra i due blocchi.
+  {
+    const r = (x, y, w, h, c) => `<polygon fill="${c}" points="${x},${y} ${x + w},${y} ${x + w},${y + h} ${x},${y + h}"/>`;
+    const svgNetto = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 40"><g id="Livello_1">${r(0, 0, 60, 8, '#eeeeee')}${r(0, 8, 30, 14, '#3377bb')}${r(30, 8, 30, 14, '#112244')}</g><g id="Livello_2">${r(0, 22, 60, 8, '#ffffff')}${r(0, 30, 60, 10, '#cccccc')}</g></svg>`;
+    const fotoNetta = { width: 600, height: 400, rgba: new Uint8ClampedArray(600 * 400 * 4) };
+    for (let y = 0; y < 400; y++) for (let x = 0; x < 600; x++) fotoNetta.rgba.set(y < 220 ? [20, 40, 90, 255] : [240, 240, 240, 255], (y * 600 + x) * 4);
+    const fai = (mm, largo = 60) => rg.costruisciPettine({ testoSvg: svgNetto, larghezzaRealeMm: largo, foto: fotoNetta }, { ...par, denteDietroMm: mm });
+    const spento = fai(0), acceso = fai(2);
+    const a = basiDi(spento), b = basiDi(acceso);
+    const quanto = a.map((p, i) => Math.hypot(p[0] - b[i][0], p[1] - b[i][1]));
+    check('l' + String.fromCharCode(39) + 'ultima riga si sposta di 1 mm anche qui', [a.length === b.length, acceso.statistiche.dentiDietro > 10, Math.max(...quanto) > 0.9, Math.max(...quanto) < 1.1], [true, true, true, true]);
+    // due tratti vicini hanno in comune il punto dove cambia il colore: spostandone uno, l'altro si portava dietro il suo capo
+    const strappi = a.filter((p, i) => i > 0 && Math.hypot(p[0] - a[i - 1][0], p[1] - a[i - 1][1]) > 0.1 && Math.hypot(p[0] - a[i - 1][0], p[1] - a[i - 1][1]) < 1 && Math.abs(quanto[i] - quanto[i - 1]) > 0.5);
+    check('...e dove la riga cambia colore il tratto accanto non si porta dietro il capo: lungo una riga lo spostamento cambia piano', strappi, []);
+    // in scala non tonda i capi non cadono sui decimi: e' li' che l'arrotondamento del DST accorcia il punto
+    check('...e al bordo netto il dente all' + String.fromCharCode(39) + 'indietro si accorcia ma mai sotto il millimetro, nemmeno riletto dal DST', [acceso.statistiche.puntiCorti, ...[57.3, 63.7, 71.9].map((l) => rg.misuraDst(fai(2, l).dst).sottoSoglia.punti)], [0, 0, 0, 0]);
+  }
 }
 console.log('');
 console.log('Il motore del pettine gira anche nel browser');
@@ -5282,6 +5337,8 @@ console.log('Il motore del pettine gira anche nel browser');
   check('...ne legge o scrive file', /(^|[^A-Za-z])(readFileSync|writeFileSync|mkdirSync)\s*\(/.test(codice), false);
   const tool = readFileSync(join(root, 'apps/pettine/src/tool.ts'), 'utf8');
   check('e il tool non importa dagli script headless', /from\s+['\"][^'\"]*scripts\//.test(tool), false);
+  check('riaprendo un progetto di prima il dente all' + String.fromCharCode(39) + 'indietro resta spento e la densita' + String.fromCharCode(39) + ' una sola',
+    [/par\.passoPerFilo = scriviPassi\(leggiPassi\(sp\.passoPerFilo\)\)/.test(tool), /typeof sp\.denteDietroMm !== 'number'\) \{ par\.denteDietroMm = 0/.test(tool)], [true, true]);
 }
 
 // ---------------------------------------------------------------------------
